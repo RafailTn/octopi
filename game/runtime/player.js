@@ -1,0 +1,665 @@
+// The player: one step on screen at a time. The learner commits an answer or
+// reaches a goal in a figure, gets the reason straight away, and moves on.
+// `StepView` renders a single step; `Player` runs a sequence of them, either
+// the steps of one lesson or a mixed set drawn from many (review, warm-up,
+// checkpoint).
+//
+// An optional `game` hook adds the game layer without the player knowing its
+// rules: a node for the header, a story line above each step, and companions
+// who can be asked for a hint. Grading never changes.
+
+import { h, clear, button } from '../../app/runtime/dom.js';
+import { renderMd, renderInline, num } from '../../app/runtime/md.js';
+import { RNG } from '../../engine/rng.js';
+import { val, grade, solve, wrongResponse, widgetSpec, optionsOf, numericTarget, shuffledOrder, solutionPatch, stepKey, GRADED, REVIEWABLE, PHASES, PHASE_LABEL, RATINGS } from '../../app/runtime/steps.js';
+
+const MAX_TRIES_BEFORE_REVEAL = 3;
+const CONFIDENCE = [{ value: 'guess', label: 'Guessing' }, { value: 'think', label: 'Fairly sure' }, { value: 'certain', label: 'Certain' }];
+const ICON = { right: '✓', wrong: '✕', neutral: '→' };
+
+export class StepView {
+  constructor(container, { lesson, ctx, index, onPassed, onChange, showPhase = true, frame = '' }) {
+    this.lesson = lesson; this.ctx = ctx; this.index = index; this.showPhase = showPhase; this.frame = frame;
+    this.asked = new Set(); this.assist = null; this.placed = null;
+    this.step = lesson.steps[index];
+    this.onPassed = onPassed || (() => {}); this.onChange = onChange || (() => {});
+    this.passed = false; this.tries = 0; this.firstTry = true; this.hintsShown = 0; this.revealed = false;
+    this.response = null; this.widget = null; this.wstate = null; this.confidence = null; this.missed = [];
+    this.el = h('section', { class: `step step-${this.step.kind}${this.step.widget ? ' has-figure' : ''}` });
+    container.append(this.el);
+    this.render();
+  }
+
+  get graded() { return GRADED.has(this.step.kind); }
+  get kind() { return this.step.kind; }
+  // Steps answered by picking one option.
+  get picks() { const s = this.step; return s.kind === 'choice' || s.kind === 'example' || (s.kind === 'predict' && (s.input || 'choice') === 'choice'); }
+  get types() { const s = this.step; return s.kind === 'numeric' || (s.kind === 'predict' && s.input === 'numeric'); }
+
+  render() {
+    const { step, ctx } = this;
+    this.headEl = h('div', { class: 'step-head' });
+    this.figureEl = h('div', { class: 'step-figure' });
+    this.answerEl = h('div', { class: 'step-answer' });
+    this.bodyEl = h('div', { class: 'step-body prose', html: renderMd(val(step.body, ctx)) });
+    this.widgetEl = h('div', { class: 'step-widget' });
+    this.liveEl = h('div', { class: 'step-live prose' });
+    this.inputEl = h('div', { class: 'step-input' });
+    this.hintEl = h('div', { class: 'step-hints' });
+    this.fbEl = h('div', { class: 'step-feedback', 'aria-live': 'polite' });
+    if (this.frame) this.headEl.append(h('p', { class: 'riddle-frame', text: this.frame }));
+    if (this.showPhase && step.phase) this.headEl.append(h('p', { class: 'eyebrow', text: PHASE_LABEL[step.phase] || step.phase }));
+    if (step.title) this.headEl.append(h('h2', { class: 'step-title', html: renderInline(val(step.title, ctx)) }));
+    this.headEl.append(this.bodyEl);
+    this.figureEl.append(this.widgetEl, this.liveEl);
+    this.answerEl.append(this.inputEl, this.hintEl, this.fbEl);
+    this.el.append(this.headEl);
+    if (step.widget) this.el.append(this.figureEl);
+    this.el.append(this.answerEl);
+
+    if (step.widget) {
+      const spec = widgetSpec(step, ctx);
+      this.spec = spec;
+      this.widget = spec.def.create(this.widgetEl, spec.params, { emit: st => this.onWidget(st) });
+      if (this.wstate === null) this.wstate = this.widget.getState();
+      this.updateLive();
+    }
+    if (step.plan || (step.phase === 'transfer' && step.kind === 'choice')) {
+      this.buildPlan();
+    } else if (step.kind === 'example') this.buildExample();
+    else if (this.picks) this.buildChoice();
+    else if (this.types) this.buildNumeric();
+    else if (step.kind === 'order') this.buildOrder();
+    else if (step.kind === 'table') this.buildTable();
+    else if (step.kind === 'recall') this.buildRecall();
+    if (!this.planning && this.graded && (this.picks || this.types)) this.buildConfidence();
+    if (step.kind === 'explore') {
+      if (step.goal) this.inputEl.append(h('div', { class: 'goal' }, h('span', { class: 'goal-tag', text: 'Goal' }), h('span', { class: 'goal-text', html: renderInline(val(step.goal, ctx)) })));
+      if (!step.done) this.pass(true);
+      else this.checkExplore();
+    }
+    if (step.kind === 'read' || step.kind === 'recap') this.pass(true);
+  }
+
+  updateLive() {
+    if (this.step.live) this.liveEl.innerHTML = renderMd(val(this.step.live, this.ctx, this.wstate) || '');
+  }
+
+  onWidget(st) {
+    this.wstate = st;
+    this.updateLive();
+    if (this.step.kind === 'explore' && !this.passed) this.checkExplore();
+    this.onChange();
+  }
+
+  checkExplore() {
+    if (!this.step.done || this.passed || !this.wstate) return;
+    const g = grade(this.step, this.ctx, this.wstate);
+    if (g.ok) { this.showFeedback(true, g.feedback || 'Goal reached.', 'Goal reached'); this.pass(!this.revealed); }
+  }
+
+  // ---- inputs ---------------------------------------------------------------
+  // Compose before seeing the alternatives. The draft stays in this view.
+  buildPlan() {
+    this.planning = true;
+    const prompt = this.step.plan || 'What would you conclude, and why? Sketch your reasoning or think it through before comparing the options.';
+    this.draft = h('textarea', { class: 'recall', rows: 3, placeholder: 'Private notes', 'aria-label': prompt });
+    this.draft.addEventListener('input', () => this.onChange());
+    this.inputEl.append(h('label', { class: 'plan' }, prompt, this.draft));
+  }
+
+  commitPlan() {
+    this.planning = false;
+    this.draft.readOnly = true;
+    if (!this.draft.value.trim()) this.draft.parentElement.hidden = true;
+    if (this.ctx.caseNotes) this.ctx.caseNotes.plan = this.draft.value;
+    if (this.picks) this.buildChoice();
+    else this.buildNumeric();
+    this.buildConfidence();
+    this.onChange();
+    (this.numEl || this.optDisplay[0]).focus();
+  }
+
+  buildChoice() {
+    const opts = optionsOf(this.step, this.ctx);
+    // Options are shown in a fixed pseudo-random order per step (so the right answer is not always first);
+    // indices everywhere else still refer to the order written in the lesson. `keepOrder: true` opts out.
+    const perm = this.step.keepOrder ? opts.map((_, i) => i) : new RNG(`${this.lesson.id}#${this.index}#options`).permutation(opts.length);
+    const place = new Map(perm.map((optIndex, pos) => [optIndex, pos]));
+    this.optEls = opts.map((o, i) => {
+      const b = h('button', { class: 'option', type: 'button', 'data-index': i },
+        h('span', { class: 'option-key', 'aria-hidden': 'true' }, String(place.get(i) + 1)),
+        h('span', { class: 'option-text', html: renderInline(val(o.text, this.ctx)) }),
+        h('span', { class: 'option-mark', 'aria-hidden': 'true' }));
+      b.addEventListener('click', () => { if (!this.passed && !b.disabled) { this.response = i; this.optEls.forEach(e => { e.classList.toggle('selected', e === b); e.setAttribute('aria-pressed', e === b); }); this.onChange(); } });
+      return b;
+    });
+    this.optDisplay = perm.map(i => this.optEls[i]);
+    this.inputEl.append(h('div', { class: 'options', role: 'group', 'aria-label': 'Answer options' }, this.optDisplay));
+  }
+
+  // A worked example: the solution appears one line at a time, then the learner
+  // says why a step is valid (self-explanation), choosing among justifications.
+  buildExample() {
+    this.lines = val(this.step.lines, this.ctx) || [];
+    this.linesShown = 0;
+    this.linesEl = h('ol', { class: 'example-lines' });
+    this.headEl.append(this.linesEl);
+    this.context = h('details', { class: 'case-plan' }, h('summary', {}, 'Reopen the problem'), this.bodyEl.cloneNode(true));
+  }
+
+  showLine() {
+    if (this.linesShown >= this.lines.length) return;
+    const li = h('li', { class: 'example-line prose', html: renderMd(val(this.lines[this.linesShown], this.ctx)) });
+    this.linesEl.append(li);
+    this.linesShown++;
+    if (this.linesShown === this.lines.length) {
+      this.inputEl.append(this.context, h('div', { class: 'example-ask prose', html: renderMd(val(this.step.ask, this.ctx) || 'Why is this valid?') }));
+      this.buildChoice();
+    }
+    requestAnimationFrame(() => (this.linesShown === this.lines.length ? this.inputEl : li).scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+  }
+
+  buildNumeric() {
+    const step = this.step;
+    this.numEl = h('input', { class: 'numeric', type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: step.placeholder || 'your answer', 'aria-label': 'answer' });
+    this.numEl.addEventListener('input', () => { this.response = this.numEl.value; this.onChange(); });
+    this.inputEl.append(h('div', { class: 'numeric-row' }, step.prefix ? h('span', { class: 'unit', html: renderInline(step.prefix) }) : null, this.numEl, step.unit ? h('span', { class: 'unit', html: renderInline(step.unit) }) : null));
+  }
+
+  buildOrder() {
+    const items = val(this.step.items, this.ctx);
+    this.order = shuffledOrder(this.step, this.ctx, this.lesson.id, this.index);
+    this.orderEl = h('ol', { class: 'order' });
+    this.inputEl.append(this.orderEl);
+    const draw = () => {
+      clear(this.orderEl);
+      this.order.forEach((itemIdx, pos) => {
+        const move = d => { if (this.passed) return; const j = pos + d; if (j < 0 || j >= this.order.length) return; [this.order[pos], this.order[j]] = [this.order[j], this.order[pos]]; draw(); this.orderEl.children[j]?.querySelector(d < 0 ? '.up' : '.down')?.focus(); this.onChange(); };
+        this.orderEl.append(h('li', { class: `order-item${itemIdx === this.placed ? ' placed' : ''}` },
+          h('span', { class: 'order-text', html: renderInline(items[itemIdx]) }),
+          h('span', { class: 'order-btns' },
+            h('button', { class: 'btn small ghost up', type: 'button', 'aria-label': 'move up', disabled: pos === 0, onClick: () => move(-1) }, '↑'),
+            h('button', { class: 'btn small ghost down', type: 'button', 'aria-label': 'move down', disabled: pos === this.order.length - 1, onClick: () => move(1) }, '↓'))));
+      });
+      this.response = this.order.slice();
+    };
+    this.drawOrder = draw;
+    draw();
+  }
+
+  buildTable() {
+    const step = this.step, cells = val(step.cells, this.ctx);
+    const rows = val(step.rows, this.ctx) || [], cols = val(step.cols, this.ctx) || [];
+    this.cellEls = cells.map(row => row.map(c => {
+      if (!c) return null;
+      if (c.given) return h('span', { class: 'given', text: c.text ?? num(c.value, c.digits ?? 3) });
+      const inp = h('input', { class: 'numeric cell', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'table cell' });
+      inp.addEventListener('input', () => { this.response = this.readTable(); this.onChange(); });
+      return inp;
+    }));
+    this.inputEl.append(h('table', { class: 'grid2 fill' },
+      cols.length ? h('thead', {}, h('tr', {}, rows.length ? h('th', {}) : null, cols.map(c => h('th', { html: renderInline(c) })))) : null,
+      h('tbody', {}, cells.map((row, i) => h('tr', {}, rows.length ? h('th', { html: renderInline(rows[i] ?? '') }) : null, row.map((c, j) => h('td', {}, this.cellEls[i][j])))))));
+  }
+
+  readTable() { return this.cellEls.map(row => row.map(e => (e && e.tagName === 'INPUT' ? e.value : null))); }
+
+  // Free recall: write from memory, then compare with a model answer and rate yourself.
+  buildRecall() {
+    if (this.ctx.caseNotes?.plan) this.inputEl.append(h('details', { class: 'case-plan' },
+      h('summary', {}, 'Revisit your original plan'), h('p', {}, this.ctx.caseNotes.plan)));
+    this.compared = false;
+    this.textEl = h('textarea', { class: 'recall', rows: 4, placeholder: 'Write it from memory, in your own words. Nobody marks this.', 'aria-label': 'your answer from memory' });
+    this.textEl.addEventListener('input', () => { this.response = this.textEl.value; this.onChange(); });
+    this.inputEl.append(this.textEl);
+  }
+
+  compare() {
+    this.compared = true;
+    this.textEl.readOnly = true;
+    this.showFeedback('neutral', val(this.step.model, this.ctx) || '', 'Model answer');
+    this.optEls = RATINGS.map((r, i) => {
+      const b = h('button', { class: 'btn rating', type: 'button', 'data-rating': r.value }, h('span', { class: 'option-key', 'aria-hidden': 'true' }, String(i + 1)), r.label);
+      b.addEventListener('click', () => { if (!this.passed) this.rate(r.value); });
+      return b;
+    });
+    this.optDisplay = this.optEls;
+    this.fbEl.append(h('div', { class: 'ratings', role: 'group', 'aria-label': 'How did your answer compare?' }, h('span', { class: 'confidence-label', text: 'Against the model answer, yours:' }), this.optEls));
+  }
+
+  rate(value) {
+    this.rating = value;
+    this.optEls.forEach(b => b.classList.toggle('selected', b.dataset.rating === value));
+    this.pass(value === 'got');
+  }
+
+  // Optional: how sure the learner is before checking. Certain-and-wrong answers return soonest in review.
+  buildConfidence() {
+    this.confBtns = CONFIDENCE.map(c => {
+      const b = h('button', { class: 'chip', type: 'button', 'aria-pressed': 'false', 'data-confidence': c.value }, c.label);
+      b.addEventListener('click', () => {
+        if (this.tries || this.passed) return;
+        this.confidence = this.confidence === c.value ? null : c.value;
+        this.confBtns.forEach(e => e.setAttribute('aria-pressed', String(e.dataset.confidence === this.confidence)));
+      });
+      return b;
+    });
+    this.confEl = h('div', { class: 'confidence', role: 'group', 'aria-label': 'How sure are you? Optional.' }, h('span', { class: 'confidence-label', text: 'How sure?' }), this.confBtns);
+    this.inputEl.append(this.confEl);
+  }
+
+  // ---- actions --------------------------------------------------------------
+  get canCheck() {
+    const k = this.step.kind;
+    if (this.passed) return false;
+    if (this.planning) return !this.step.plan || Boolean(this.draft.value.trim());
+    if (k === 'example' && this.linesShown < this.lines.length) return true;
+    if (k === 'recall') return !this.compared && Boolean(this.textEl.value.trim());
+    if (this.picks) return this.response !== null;
+    if (this.types) return Boolean(this.numEl?.value.trim());
+    if (k === 'table') return this.cellEls.flat().every(e => !e || e.tagName !== 'INPUT' || e.value.trim());
+    return k === 'order' || k === 'interact';
+  }
+
+  get primaryLabel() {
+    if (this.passed) return 'Continue';
+    if (this.planning) return this.picks ? 'Compare options' : 'Commit plan';
+    const k = this.step.kind;
+    if (k === 'example' && this.linesShown < this.lines.length) return this.linesShown ? 'Next line' : 'Show the first line';
+    return { predict: 'Lock in', explore: 'Continue', recall: 'Compare' }[k] || 'Check';
+  }
+
+  check() {
+    if (this.passed) return null;
+    const step = this.step;
+    if (step.kind === 'explore') return null;
+    if (!this.canCheck) return null;
+    if (this.planning) { this.commitPlan(); return null; }
+    if (step.kind === 'example' && this.linesShown < this.lines.length) { this.showLine(); this.onChange(); return null; }
+    if (step.kind === 'recall') { this.compare(); this.onChange(); return { ok: true }; }
+    const response = step.kind === 'interact' ? this.widget.getState() : step.kind === 'table' ? this.readTable() : step.kind === 'order' ? this.order.slice() : this.types ? this.numEl.value : this.response;
+    const g = grade(step, this.ctx, response);
+    if (g.invalid) { this.showFeedback(false, 'Enter a number, for example `0.25`, `25%` or `1/4`.', 'Not a number'); return g; }
+    this.tries++;
+    this.confBtns?.forEach(b => { b.disabled = true; });
+    if (step.kind === 'predict') {
+      const truth = step.input === 'numeric' ? `The answer is **${num(g.target.value, step.digits ?? 3)}**. ` : '';
+      this.markChoice(response, true);
+      this.showFeedback(g.close ? true : 'neutral', `${truth}${g.why ? `${g.why} ` : ''}${g.feedback}`, g.close ? 'Good call' : 'What happens');
+      this.pass(true);
+      return g;
+    }
+    if (g.ok) {
+      this.markChoice(response, true);
+      this.showFeedback(true, [g.why, g.feedback].filter(Boolean).join(' ') || 'Correct.');
+      this.pass(this.tries === 1 && !this.revealed);
+    } else {
+      this.firstTry = false;
+      this.assist = null;
+      if (g.misconception) this.missed.push(g.misconception);
+      this.markChoice(response, false);
+      if (step.kind === 'table') this.cellEls.forEach((row, i) => row.forEach((e, j) => e?.classList?.toggle('wrong', g.wrong.some(([a, b]) => a === i && b === j))));
+      this.showFeedback(false, [g.why, g.feedback].filter(Boolean).join(' ') || 'Not yet. Try again.');
+      if (this.tries >= MAX_TRIES_BEFORE_REVEAL && !this.picks) this.offerReveal();
+    }
+    return g;
+  }
+
+  markChoice(i, ok) {
+    if (!this.optEls || typeof i !== 'number') return;
+    const b = this.optEls[i];
+    if (!b) return;
+    b.classList.remove('selected');
+    b.classList.add(ok ? 'right' : 'wrong');
+    b.querySelector('.option-mark').textContent = ok ? ICON.right : ICON.wrong;
+    if (!ok) { b.disabled = true; this.response = null; }
+    if (this.step.kind === 'predict') {
+      const opts = optionsOf(this.step, this.ctx);
+      opts.forEach((o, j) => { if (o.correct) { this.optEls[j].classList.add('right'); this.optEls[j].querySelector('.option-mark').textContent = ICON.right; } });
+      if (!opts[i]?.correct) { b.classList.remove('right'); b.classList.add('picked'); b.querySelector('.option-mark').textContent = 'your pick'; }
+    }
+  }
+
+  offerReveal() {
+    if (this.revealBtn) return;
+    this.revealBtn = button('Show the answer', () => this.reveal(), 'small ghost');
+    this.fbEl.append(this.revealBtn);
+  }
+
+  reveal() {
+    this.revealed = true; this.firstTry = false; this.assist = null;
+    const step = this.step, ctx = this.ctx;
+    if (step.kind === 'numeric') { const t = numericTarget(step, ctx); this.numEl.value = num(t.min !== undefined ? (t.min + t.max) / 2 : t.value, step.digits ?? 4); }
+    else if (step.kind === 'order') { this.order = this.order.map((_, i) => i); this.drawOrder(); }
+    else if (step.kind === 'table') { const sol = solve(step, ctx); this.cellEls.forEach((row, i) => row.forEach((e, j) => { if (e && e.tagName === 'INPUT') { e.value = num(sol[i][j], 4); e.classList.remove('wrong'); } })); }
+    else if (step.widget) { const patch = solutionPatch(step, ctx); if (patch) this.widget.setState(patch); }
+    const g = step.kind === 'explore' ? null : grade(step, ctx, solve(step, ctx));
+    if (step.kind !== 'explore') { this.showFeedback('neutral', g?.feedback || val(step.feedback?.right, ctx) || '', 'The answer'); this.pass(false); }
+  }
+
+  showHint() {
+    if (this.planning) return;
+    const hints = this.step.hints || [];
+    if (this.hintsShown < hints.length) {
+      this.hintEl.append(h('div', { class: 'hint prose' }, h('span', { class: 'hint-tag', text: `Hint ${this.hintsShown + 1}` }), h('div', { html: renderMd(val(hints[this.hintsShown], this.ctx)) })));
+      this.hintsShown++;
+      this.firstTry = false;
+    } else if (!this.passed && !this.picks && this.step.kind !== 'recall' && (this.step.kind !== 'explore' || this.step.solution)) this.reveal();
+    this.onChange();
+  }
+
+  get hintLabel() {
+    if (this.planning) return null;
+    const n = (this.step.hints || []).length;
+    if (this.passed) return null;
+    if (this.step.kind === 'example' && this.linesShown < this.lines.length) return null;
+    if (this.hintsShown < n) return this.hintsShown ? 'Another hint' : 'Hint';
+    if (this.step.kind === 'explore' && this.step.solution) return 'Show me';
+    return null;
+  }
+
+  // ---- companions ---------------------------------------------------------------
+  // A companion can be asked about a graded question that is still open.
+  get canAsk() {
+    return this.graded && !this.passed && !this.planning;
+  }
+
+  // c: { id, short, rarityLabel, portrait }; hint: from game/lib/hints.js. A
+  // companion's hint is free: it leaves first-try status alone. A useful one is
+  // remembered, so that a right answer straight after it counts as an assist.
+  companionHint(c, hint) {
+    this.asked.add(c.id);
+    const tag = hint.tier === 'joke' ? `${c.short} · not their subject` : `${c.short} · ${c.rarityLabel}`;
+    this.hintEl.append(h('div', { class: `hint companion-hint tier-${hint.tier}` },
+      h('span', { class: 'hint-tag companion-tag' }, c.portrait || null, h('span', { text: tag })),
+      h('div', { class: 'prose', html: renderMd(hint.text) })));
+    const e = hint.effect || {};
+    if (e.eliminate && this.optEls) for (const i of e.eliminate) {
+      const b = this.optEls[i];
+      if (!b) continue;
+      b.disabled = true;
+      b.classList.remove('selected');
+      b.classList.add('struck');
+      b.querySelector('.option-mark').textContent = 'crossed out';
+      if (this.response === i) this.response = null;
+    }
+    if (e.bracket && this.numEl) this.numEl.placeholder = `${e.bracket[0]} to ${e.bracket[1]}`;
+    if (e.first !== undefined && this.order) {
+      this.placed = e.first;
+      this.order = [e.first, ...this.order.filter(x => x !== e.first)];
+      this.drawOrder();
+    }
+    if (e.fill && this.cellEls) {
+      const [i, j, v] = e.fill, inp = this.cellEls[i]?.[j];
+      if (inp && inp.tagName === 'INPUT') { inp.value = num(v, 4); inp.readOnly = true; inp.classList.add('filled'); this.response = this.readTable(); }
+    }
+    if (hint.useful) this.assist = { companion: c.id, tier: hint.tier };
+    this.onChange();
+  }
+
+  // State is carried by an icon and a word as well as colour.
+  showFeedback(kind, mdText, label) {
+    const cls = kind === true ? 'right' : kind === false ? 'wrong' : 'neutral';
+    const word = label || (kind === true ? 'Correct' : kind === false ? 'Not quite' : 'Explanation');
+    this.fbEl.replaceChildren(h('div', { class: `feedback ${cls}` },
+      h('div', { class: 'feedback-tag' }, h('span', { class: 'feedback-icon', 'aria-hidden': 'true', text: ICON[cls] }), word),
+      h('div', { class: 'feedback-body prose', html: renderMd(mdText) })));
+    this.revealBtn = null;
+    requestAnimationFrame(() => this.fbEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+  }
+
+  pass(firstTry) {
+    if (this.passed) return;
+    this.passed = true;
+    this.el.classList.add('passed');
+    if (this.optEls) this.optEls.forEach(b => { b.disabled = true; });
+    if (this.numEl) this.numEl.disabled = true;
+    this.onPassed({
+      index: this.index, id: stepKey(this.step, this.index), kind: this.step.kind, graded: this.graded, reviewable: REVIEWABLE.has(this.step.kind),
+      firstTry: Boolean(firstTry) && this.firstTry, confidence: this.confidence, misconceptions: this.missed.slice(), rating: this.rating || null,
+      assist: Boolean(firstTry) && this.firstTry ? this.assist : null,
+    });
+    this.onChange();
+  }
+
+  // ---- automation hooks (walk-through tests) --------------------------------
+  autoWrong() {
+    const step = this.step;
+    if (!GRADED.has(step.kind) || this.passed) return null;
+    const r = wrongResponse(step, this.ctx);
+    if (r === null || r === -1) return null;
+    this.apply(r, step.wrongExample ? val(step.wrongExample, this.ctx) : null);
+    const g = this.check();
+    return g ? { ok: g.ok, feedback: this.fbEl.textContent } : null;
+  }
+
+  autoSolve() {
+    const step = this.step;
+    if (this.passed) return { ok: true };
+    if (step.kind === 'explore') {
+      const patch = solutionPatch(step, this.ctx);
+      if (patch) this.widget.setState(patch);
+      return { ok: this.passed };
+    }
+    if (step.kind === 'recall') {
+      this.textEl.value = 'From memory.'; this.response = this.textEl.value;
+      this.check();
+      this.rate('got');
+      return { ok: this.passed, feedback: this.fbEl.textContent };
+    }
+    if (step.kind === 'example') while (this.linesShown < this.lines.length) this.showLine();
+    this.apply(solve(step, this.ctx), solutionPatch(step, this.ctx));
+    const g = this.check();
+    return { ok: Boolean(g && g.ok) && this.passed, feedback: this.fbEl.textContent };
+  }
+
+  apply(response, patch) {
+    if (this.planning) { this.draft.value = 'Test plan'; this.commitPlan(); }
+    const step = this.step;
+    if (this.picks) { this.optEls.forEach((e, i) => e.classList.toggle('selected', i === response)); this.response = response; }
+    else if (this.types) { this.numEl.value = String(response); this.response = this.numEl.value; }
+    else if (step.kind === 'order') { this.order = response.slice(); this.drawOrder(); }
+    else if (step.kind === 'table') this.cellEls.forEach((row, i) => row.forEach((e, j) => { if (e && e.tagName === 'INPUT') e.value = String(response[i][j]); }));
+    else if (step.kind === 'interact' && this.widget && patch) this.widget.setState(patch);
+  }
+
+  destroy() { try { this.widget?.destroy?.(); } catch {} this.el.remove(); }
+}
+
+// Runs a sequence of steps. `items` is a list of `{ lesson, ctx, index }`, or of
+// `{ load: async () => ({ lesson, ctx, index }) }` for steps drawn from several
+// lessons. In a mixed session the source lesson is named only after the answer,
+// so the learner has to recognise which idea applies.
+export class Player {
+  constructor(container, { title, items, lesson = null, startAt = 0, mixed = false, finishLabel = 'Finish', onExit, onComplete, onStep, onFlag, onAnswer, game = null }) {
+    Object.assign(this, { container, title, items, lesson, mixed, finishLabel, onExit, onComplete, onStep, onFlag, onAnswer, game });
+    this.results = new Map();
+    this.pos = Math.min(Math.max(0, startAt), items.length - 1);
+    this.bar = h('div', { class: 'progress-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': items.length, 'aria-label': 'Progress through this lesson' });
+    this.stage = h('main', { class: 'lesson-stage' });
+    this.hintBtn = button('Hint', () => this.view.showHint(), 'ghost');
+    this.askBtn = button('Ask a companion', () => this.toggleAsk(), 'ghost ask');
+    this.askBtn.setAttribute('aria-expanded', 'false');
+    this.askBtn.hidden = true;
+    this.mainBtn = button('Check', () => this.primary(), 'primary');
+    this.backBtn = button('Back', () => this.go(this.pos - 1), 'ghost');
+    this.counter = h('span', { class: 'step-counter' });
+    this.nameEl = h('span', { class: 'lesson-name', text: title });
+    const flag = h('button', { class: 'btn ghost small', type: 'button', title: 'Something on this step looks wrong? Leave a note.', onClick: () => this.flag() }, 'Flag');
+    this.root = h('div', { class: `lesson${mixed ? ' mixed' : ''}` },
+      h('header', { class: 'lesson-head' },
+        h('button', { class: 'btn ghost small', type: 'button', 'aria-label': 'Back to the course', onClick: () => this.onExit?.() }, '← Course'),
+        h('div', { class: 'lesson-title' }, this.nameEl, this.bar),
+        this.counter, game?.aside || null, flag),
+      this.stage,
+      h('footer', { class: 'lesson-foot' }, this.backBtn, h('span', { class: 'spacer' }), this.askBtn, this.hintBtn, this.mainBtn));
+    clear(container).append(this.root);
+    this.keys = e => this.onKey(e);
+    document.addEventListener('keydown', this.keys);
+    this.buildBar();
+    this.ready = this.show();
+  }
+
+  // One segment per step. In a lesson the segments are grouped under their phase.
+  buildBar() {
+    clear(this.bar);
+    this.segs = [];
+    this.groups = [];
+    const phases = this.lesson && !this.mixed && this.items.every(it => it.lesson?.steps[it.index]?.phase);
+    if (!phases) {
+      const row = h('span', { class: 'segs' });
+      this.items.forEach(() => { const sg = h('span', { class: 'seg' }); this.segs.push(sg); row.append(sg); });
+      this.bar.append(h('span', { class: 'phase' }, row));
+      return;
+    }
+    let cur = null;
+    this.items.forEach((it, i) => {
+      const ph = it.lesson.steps[it.index].phase;
+      if (!cur || cur.phase !== ph) {
+        cur = { phase: ph, from: i, to: i, row: h('span', { class: 'segs' }) };
+        cur.el = h('span', { class: 'phase', style: { flexGrow: 0 } }, h('span', { class: 'phase-label', text: PHASE_LABEL[ph] || ph }), cur.row);
+        this.groups.push(cur);
+        this.bar.append(cur.el);
+      }
+      cur.to = i;
+      const sg = h('span', { class: 'seg' });
+      this.segs.push(sg);
+      cur.row.append(sg);
+    });
+    for (const g of this.groups) g.el.style.flexGrow = String(g.to - g.from + 1);
+  }
+
+  async show() {
+    this.view?.destroy();
+    this.view = null;
+    clear(this.stage);
+    let it = this.items[this.pos];
+    if (it.load && !it.lesson) {
+      try { Object.assign(it, await it.load()); } catch { it.failed = true; }
+    }
+    if (it.failed || !it.lesson?.steps[it.index]) { this.items.splice(this.pos, 1); this.buildBar(); if (this.pos < this.items.length) return this.show(); return this.finish(); }
+    this.picker = null;
+    let frame = '';
+    try { frame = this.game?.frame?.(it) || ''; } catch {}
+    this.view = new StepView(this.stage, {
+      lesson: it.lesson, ctx: it.ctx, index: it.index, showPhase: !this.mixed, frame,
+      onPassed: r => {
+        if (this.results.has(it)) return;
+        const res = { ...r, lessonId: it.lesson.id, key: it.key };
+        this.results.set(it, res);
+        this.onAnswer?.(res, it);
+      },
+      onChange: () => this.sync(),
+    });
+    this.stage.scrollTop = 0;
+    window.scrollTo(0, 0);
+    this.sync();
+    this.onStep?.(it.index, this.pos);
+  }
+
+  get index() { return this.items[this.pos]?.index; }
+
+  sync() {
+    const v = this.view, n = this.items.length;
+    if (!v) return;
+    this.segs.forEach((sg, i) => { sg.className = `seg${i < this.pos || (i === this.pos && v.passed) ? ' done' : ''}${i === this.pos ? ' current' : ''}`; });
+    this.groups.forEach(g => g.el.classList.toggle('current', this.pos >= g.from && this.pos <= g.to));
+    this.bar.setAttribute('aria-valuenow', this.pos + 1);
+    this.counter.textContent = `${this.pos + 1} / ${n}`;
+    if (this.mixed) this.nameEl.textContent = v.passed ? `${this.title} · from “${v.lesson.title}”` : this.title;
+    const last = this.pos === n - 1;
+    this.mainBtn.textContent = v.passed ? (last ? this.finishLabel : 'Continue') : v.primaryLabel;
+    this.mainBtn.disabled = v.passed ? false : v.step.kind === 'explore' ? true : !v.canCheck;
+    const hl = v.hintLabel;
+    this.hintBtn.hidden = !hl;
+    if (hl) this.hintBtn.textContent = hl;
+    this.backBtn.hidden = this.mixed || this.pos === 0;
+    const party = this.game?.party ? this.game.party() : [];
+    this.askBtn.hidden = !(party.length && v.canAsk);
+    if (this.askBtn.hidden) this.closeAsk();
+  }
+
+  // The companion picker opens above the hints of the current step.
+  toggleAsk() {
+    if (this.picker) { this.closeAsk(); return; }
+    const v = this.view, it = this.items[this.pos];
+    if (!v?.canAsk || !this.game) return;
+    const party = this.game.party();
+    const pick = c => {
+      const hint = this.game.ask(c.id, it);
+      this.closeAsk();
+      if (hint) v.companionHint({ ...c, portrait: this.game.portrait?.(c) || null }, hint);
+      this.sync();
+    };
+    this.picker = h('div', { class: 'companion-picker', role: 'group', 'aria-label': 'Ask a companion' },
+      party.map(c => {
+        const used = v.asked.has(c.id);
+        const b = h('button', { class: 'btn small ghost companion-pick', type: 'button', disabled: used || c.left <= 0, onClick: () => pick(c) },
+          this.game.portrait?.(c) || null,
+          h('span', { class: 'companion-pick-name' }, c.short),
+          h('span', { class: 'companion-pick-meta' }, used ? 'already asked' : `${c.typeLabel} · ${c.left} of ${c.max} left today`));
+        return b;
+      }));
+    v.hintEl.prepend(this.picker);
+    this.askBtn.setAttribute('aria-expanded', 'true');
+    this.picker.querySelector('button:not(:disabled)')?.focus();
+  }
+
+  closeAsk() {
+    this.picker?.remove();
+    this.picker = null;
+    this.askBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  // Show something under the current step's feedback (a companion's attack).
+  attach(node) {
+    if (this.view && node) this.view.fbEl.append(node);
+  }
+
+  primary() {
+    const v = this.view;
+    if (!v) return;
+    if (!v.passed) { v.check(); this.sync(); if (v.passed) this.mainBtn.focus(); return; }
+    if (this.pos < this.items.length - 1) this.go(this.pos + 1);
+    else this.finish();
+  }
+
+  go(i) {
+    if (i < 0 || i >= this.items.length) return;
+    this.pos = i;
+    this.ready = this.show();
+  }
+
+  finish() {
+    document.removeEventListener('keydown', this.keys);
+    this.view?.destroy();
+    this.view = null;
+    this.onComplete?.(this.items.map(it => this.results.get(it)).filter(Boolean));
+  }
+
+  flag() {
+    const it = this.items[this.pos];
+    const note = window.prompt('What looks wrong or unclear on this step? Your note is saved locally for the next revision.');
+    if (note && note.trim()) this.onFlag?.(it.lesson.id, it.index, note.trim());
+  }
+
+  onKey(e) {
+    if (e.defaultPrevented || e.metaKey || e.altKey || !this.view) return;
+    const tag = e.target.tagName, typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+    if (e.key === 'Enter') {
+      if (tag === 'TEXTAREA' && !e.ctrlKey) return;   // Enter is a new line there; Ctrl+Enter submits
+      if (tag === 'BUTTON' && e.target !== this.mainBtn && !e.target.classList.contains('option')) return;
+      if (!this.mainBtn.disabled) { e.preventDefault(); this.primary(); }
+      return;
+    }
+    if (e.ctrlKey) return;
+    if (typing && !(tag === 'INPUT' && e.target.type === 'range')) return;
+    if (e.key === 'Escape') this.onExit?.();
+    else if (/^[1-9]$/.test(e.key) && this.view.optEls) { const b = (this.view.optDisplay || this.view.optEls)[Number(e.key) - 1]; if (b && !b.disabled) b.click(); }
+    else if ((e.key === 'h' || e.key === 'H') && !this.hintBtn.hidden) this.view.showHint();
+    else if ((e.key === 'a' || e.key === 'A') && !this.askBtn.hidden) this.toggleAsk();
+  }
+
+  destroy() { document.removeEventListener('keydown', this.keys); this.view?.destroy(); }
+}

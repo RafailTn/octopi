@@ -1,0 +1,155 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as P from '../runtime/progress.js';
+import { TUNING } from '../lib/battle.js';
+
+const TODAY = '2026-12-26';
+const at = iso => new Date(`${iso}T12:00:00`).getTime();
+
+// Load `file` as the saved progress on `date`; returns the list of saved bodies.
+async function load(t, file, date = TODAY) {
+  t.mock.timers.enable({ apis: ['Date'], now: at(date) });
+  const puts = [];
+  t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    if (opts?.method === 'PUT') { puts.push(JSON.parse(opts.body)); return {}; }
+    if (file instanceof Error) throw file;
+    return { json: async () => structuredClone(file) };
+  });
+  await P.initProgress();
+  return puts;
+}
+const flush = () => new Promise(r => setTimeout(r, 200));
+const answer = (id, firstTry = true, extra = {}) => ({ id, kind: 'choice', graded: true, reviewable: true, firstTry, ...extra });
+
+test('a saved file from before the game gets a fresh battle, with no xp key', async t => {
+  await load(t, { version: 2, lessons: { a: { done: true, best: 1 } }, days: { '2026-12-20': 1 } });
+  const s = P.progress();
+  assert.ok(s.game?.battle);
+  assert.equal(s.game.battle.since, TODAY);
+  assert.equal(s.game.battle.hearts, 3);
+  assert.equal(s.game.battle.curse, null);
+  assert.equal('xp' in s, false);
+  assert.equal(P.gameView().ink, 0);
+});
+
+test('lesson answers pay once per step; the first completion pays a bonus and ink for a pull', async t => {
+  await load(t, { version: 2 });
+  const events = [];
+  P.onGame(ev => events.push(ev));
+  assert.equal(P.lessonAnswer('f01', answer('s1')).dealt, TUNING.lessonAnswer);
+  assert.equal(P.lessonAnswer('f01', answer('s1')), null);           // stepped back and answered again
+  assert.equal(P.lessonAnswer('f01', answer('s2', false)), null);    // missed first time
+  assert.equal(P.lessonAnswer('f01', { id: 'r', kind: 'read', graded: false }), null);
+  assert.ok(P.progress().days[TODAY]);
+  const sum = P.completeLesson('f01', [answer('s1'), answer('s2', false)]);
+  assert.equal(sum.game.repeat, false);
+  assert.equal(sum.game.bonus.dealt, TUNING.lessonFirstDone);
+  assert.ok(sum.game.starterInk > 0);
+  assert.equal(P.gameView().ink, 10);
+  assert.equal(P.gameView().dealtToday, TUNING.lessonAnswer + TUNING.lessonFirstDone);
+  assert.deepEqual(events.map(e => e.type), ['strike', 'strike']);
+  P.onGame(null);
+});
+
+test('a repeat run of a finished lesson pays nothing', async t => {
+  await load(t, { version: 2, lessons: { f01: { done: true, best: 1, runs: 1 } } });
+  assert.equal(P.lessonAnswer('f01', answer('s1')), null);
+  const sum = P.completeLesson('f01', [answer('s1')]);
+  assert.equal(sum.game.repeat, true);
+  assert.equal(sum.game.bonus, null);
+  assert.equal(P.gameView().dealtToday, 0);
+});
+
+test('review damage uses the box the item was in before the answer; recall pays flat', async t => {
+  await load(t, { version: 2, review: { 'a#q': { box: 2, due: TODAY, n: 3 }, 'a#r': { box: 4, due: TODAY, n: 3 }, 'a#m': { box: 3, due: TODAY, n: 1 } } });
+  P.recordReview('a#q', answer('q'));
+  assert.equal(P.gameView().dealtToday, TUNING.reviewBase * 3);
+  assert.equal(P.gameView().ink, 3);
+  P.recordReview('a#r', { id: 'r', kind: 'recall', reviewable: true, firstTry: false, rating: 'missed' });
+  assert.equal(P.gameView().dealtToday, TUNING.reviewBase * 3 + TUNING.recallFlat);
+  P.recordReview('a#m', answer('m', false));
+  assert.equal(P.gameView().dealtToday, TUNING.reviewBase * 3 + TUNING.recallFlat);
+  // The schedule itself is unchanged by the game.
+  assert.equal(P.progress().review['a#q'].box, 3);
+});
+
+test('checkpoint and investigation rewards pay once a day', async t => {
+  await load(t, { version: 2 });
+  assert.ok(P.checkpointAnswer('a#q', answer('q')));
+  assert.equal(P.checkpointAnswer('a#q', answer('q')), null);
+  P.recordCase('case-x', [{ graded: true, firstTry: true }]);
+  P.recordCase('case-x', [{ graded: true, firstTry: true }]);
+  assert.equal(P.gameView().dealtToday, TUNING.checkpointAnswer + TUNING.caseSolved);
+});
+
+test('a companion assist adds its bonus only for an owned companion and a useful hint', async t => {
+  await load(t, { version: 2, game: { gacha: { owned: { laplace: { n: 1 } }, party: ['laplace'] } } });
+  const ev = P.lessonAnswer('f01', answer('s1', true, { assist: { companion: 'laplace', tier: 'legendary' } }));
+  assert.equal(ev.dealt, TUNING.lessonAnswer + TUNING.assist.legendary);
+  assert.equal(ev.assist.name, 'Laplace');
+  assert.equal(P.lessonAnswer('f01', answer('s2', true, { assist: { companion: 'laplace', tier: 'joke' } })).assist, null);
+  assert.equal(P.lessonAnswer('f01', answer('s3', true, { assist: { companion: 'euler', tier: 'legendary' } })).assist, null);
+});
+
+test('an absence brings one hit and a curse; redoing an offered lesson lifts it for no damage', async t => {
+  const file = {
+    version: 2,
+    lessons: { a: { done: true, best: 0.4 }, b: { done: true, best: 0.9 }, c: { done: true, best: 0.6 }, d: { done: true, best: 1 } },
+    days: { '2026-12-21': 1 },
+    game: { battle: { since: '2026-12-20', settled: '2026-12-20', engaged: false } },
+  };
+  const puts = await load(t, file);
+  const v = P.gameView();
+  assert.equal(v.hearts, 2);
+  assert.equal(v.combo, 0);
+  assert.deepEqual(v.curse.options, ['a', 'c', 'b']);
+  assert.equal(v.report.hit, true);
+  await flush();
+  assert.equal(puts.length, 1);
+  // Cursed: damage halved.
+  assert.equal(P.checkpointAnswer('z#1', answer('1')).dealt, TUNING.checkpointAnswer * TUNING.curseFactor);
+  // A lesson that cannot be opened is not offered.
+  assert.deepEqual(P.curseChoices(id => id !== 'a'), ['c', 'b']);
+  const sum = P.completeLesson('c', [answer('s1')]);
+  assert.equal(sum.game.lifted, true);
+  assert.equal(sum.game.bonus, null);
+  assert.equal(P.gameView().curse, null);
+  P.dismissReport();
+  assert.equal(P.gameView().report, null);
+});
+
+test('when the saved file cannot be read, nothing is saved on its own', async t => {
+  await flush();   // let saves still pending from earlier tests go first
+  const puts = await load(t, new Error('server down'));
+  P.settle();
+  P.curseChoices();
+  await flush();
+  assert.equal(puts.length, 0);
+});
+
+test('pulling spends ink and the companion joins the party', async t => {
+  await load(t, { version: 2, game: { gacha: { ink: 25 } } });
+  const r = P.pullCompanion({ uniform: () => 0.5, int: n => 0 });
+  assert.equal(r.companion.id, 'bernoulli');
+  assert.equal(P.gameView().ink, 15);
+  assert.deepEqual(P.gameView().party, ['bernoulli']);
+  assert.equal(P.chargesLeft('bernoulli'), 2);
+  assert.equal(P.spendHint('bernoulli'), true);
+  assert.equal(P.chargesLeft('bernoulli'), 1);
+  assert.equal(P.pullCompanion().companion !== undefined, true);
+  assert.equal(P.pullCompanion(), null);
+});
+
+test('an answer hits the monster of its own island; a passed checkpoint opens the next district', async t => {
+  const { tracks } = await import('../../content/course.js');
+  const maths = tracks.find(x => x.id === 'maths');
+  const first = maths.units[0].lessons.find(l => l.id).id, second = maths.units[1].lessons.find(l => l.id).id;
+  await load(t, { version: 2, checkpoints: { 'maths/0': { best: 0.75, runs: 1 } } });
+  const ev = P.lessonAnswer(first, answer('q1'));
+  assert.equal(ev.island, 'maths');
+  assert.ok(P.gameView('maths').hp < P.gameView('maths').maxHp);
+  assert.equal(P.gameView('foundations').hp, P.gameView('foundations').maxHp);
+  assert.ok(P.lessonGate(second), 'locked below 80%');
+  P.recordCheckpoint('maths/0', 9, 10);
+  assert.equal(P.lessonGate(second), null);
+});

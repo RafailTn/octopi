@@ -1,0 +1,148 @@
+# Octopi: the game
+
+A standalone version of Octopi that sets the course out as a small
+adventure. It runs on its own server, port and progress file, and does not
+change the app: everything for it is in this folder. It uses the app's
+lessons (`content/`), engine (`engine/`), widgets and grading
+(`app/runtime/`, `app/widgets/`) and styles, importing them unchanged.
+
+```
+game/bin/octopi-game                   # open the game in its own window
+node game/server.mjs                   # or just start the server (http://127.0.0.1:47412/octopi-game)
+```
+
+The app (`bin/octopi-launch`) and the game can run side by side. Game
+progress is kept in `~/.local/state/octopi-game/progress.json` (or
+`$XDG_STATE_HOME/octopi-game`, or `$OCTOPI_GAME_STATE_DIR`), separate from the
+app's `~/.local/state/octopi`. It starts empty. To carry the app's lessons
+and reviews across once, with both servers stopped:
+
+```
+mkdir -p ~/.local/state/octopi-game
+cp ~/.local/state/octopi/progress.json ~/.local/state/octopi-game/
+```
+
+## How it plays
+
+Octopi the octopus walks four islands, one per track: each unit is a
+district, each lesson has a keeper, each checkpoint a gate guardian. The
+lessons themselves are unchanged; a line above a question frames it as a
+riddle.
+
+- **Gate guardians.** Each district after the first is barred until you score
+  80% or more on the checkpoint of the district before it, within the same
+  track. Lessons behind an unpassed guardian cannot be opened, from the island
+  or the Atlas, even ones finished before; their questions still come back in
+  review. Tracks do not lock each other.
+- **The monsters.** Each island has its own monsters. Every question right on
+  the first try strikes the monster of the island its lesson belongs to;
+  review questions strike harder the longer they have survived. Studying on
+  consecutive days builds a combo (up to double damage), and every four days
+  of study earn a shield against a missed day.
+- **Missed days.** A missed day with no shield costs a heart and brings a
+  curse: damage is halved until you redo one of three lessons you were weakest
+  on. The redo deals no damage. At zero hearts every monster heals.
+- **Companions.** Right answers earn ink; ten ink uncorks a bottle at the Tide
+  Pool, releasing the echo of a historical scientist. Companions give a few
+  hints a day on riddles of their own type (the rarer, the stronger) and jokes
+  on any other. If the answer after a useful hint is right, the companion joins
+  the attack.
+- **Trials.** Finished lessons with a problem bank offer extra problems, with
+  fresh numbers each time, outside spaced review. A lesson's trial is passed
+  when each problem has been right first time on two different days.
+
+The game never changes lesson progress, mastery or the review schedule.
+Arrow keys or WASD walk, Enter talks, and every place is also listed under the
+map. The **Atlas** (`#/atlas`) is the plain course list.
+
+## What is here
+
+| Path | What |
+|---|---|
+| `index.html`, `main.js`, `game.css` | the page and its shell (the game's copy of `app/main.js`) |
+| `runtime/progress.js`, `runtime/player.js` | the game's copies of the app's progress store and lesson player, with the game hooks |
+| `lib/` | the game rules (pure modules: battle, gacha, companions, hints, gates, problems, story, types) and the world (`worldgen.js`, `world.js`, `ui.js`) |
+| `img/` | companion portraits and monster pictures (three masks each, tinted with the theme) |
+| `problems/` | the problem bank for trials, and its generated `index.json` |
+| `server.mjs`, `bin/octopi-game` | server and launcher, adapted from the app's |
+| `test/`, `tools/` | unit tests, the bank validator and the browser checks |
+
+## Checks
+
+```
+node --test game/test/                                 # game rules, world, progress
+node game/tools/validate.mjs                           # every lesson, then the problem bank; writes game/problems/index.json
+.pixi/envs/default/bin/python game/tools/check-game.py           # end to end: review, guardians, lesson, checkpoint, world
+.pixi/envs/default/bin/python game/tools/check-investigations.py # the investigations in the game
+```
+
+With `?test` in the URL, progress is not saved and the guardians are off
+(add `&locks` to keep them), so the tools can play any lesson.
+
+## Problem banks (trials)
+
+A finished lesson can offer a **trial**: extra problems in the style of its
+book, practised outside spaced review. They live in
+`game/problems/<track>/<lesson id>.js`, never in the lesson file, and add
+practice only: no new concepts. Follow every rule in
+[docs/AUTHORING.md](../docs/AUTHORING.md) (correctness, style, sources,
+original wording and numbers). The pilot banks for `f01-randomness` to
+`f05-summaries` are the exemplars.
+
+```js
+import { md, fmt, pct } from '../../../app/runtime/md.js';
+import { binomial } from '../../../engine/dist.js';
+
+export default {
+  lesson: 'f03-discrete',                       // the lesson id, matching the file name
+  sources: [{ text: '...' }],                   // or { book, chapter, section }; per problem or for the bank
+  misconceptions: { 'my-tag': '...' },          // optional, added to the lesson's own tags
+  problems: [
+    { id: 'which-count', step: { kind: 'choice', ... } },      // fixed: a conceptual problem
+    { id: 'guess-exactly', make: (rng, E) => {                  // template: fresh numbers each attempt
+        const n = 8 + rng.int(5), p = binomial(n, 0.25).pdf(2);
+        return { kind: 'numeric', body: md`...${n}...`, answer: { value: p, tol: 0.003 }, hints: [...], feedback: { ... } };
+    } },
+  ],
+};
+```
+
+- A problem is an ordinary graded step (`choice`, `numeric`, `order`, `table`,
+  `interact`) with no lesson context: compute every value inside `make` (or at
+  module load for a fixed problem). `answer`, `cells` and the rest are plain
+  values here, not functions of `ctx`.
+- Use the `rng` you are given (`rng.int(n)`, `rng.uniform()`); never
+  `Math.random()`. The same seed must give the same problem, and different
+  seeds must give different numbers, or use a fixed `step`.
+- Every problem needs **at least two hints**: companions hand them out, so
+  they are what makes a hint worth having. Every wrong option needs its `why`;
+  numeric feedback should name the likely wrong method when it can
+  (`wrong: (_, x) => ...`).
+- Do not copy a question from the lesson word for word. Four to six problems a
+  lesson; mix templates for calculations with fixed problems for choosing a
+  method or spotting a flaw.
+- `node game/tools/validate.mjs` checks each problem with twelve seeds (the
+  right answer passes, a wrong one fails, the step is deterministic) and
+  writes `game/problems/index.json`, which tells the game which lessons have a
+  bank. Run it after adding or removing a bank.
+
+## A departure from the research notes
+
+The game frames study as a monster fight with a daily combo, hearts, ink and a
+gacha of historical companions. This goes against the advice in
+[docs/research/teaching-practice.md](../docs/research/teaching-practice.md),
+by the owner's choice. What it keeps from that report: no leaderboards and no
+competition; no reward for speed or for confidence; self-rated recall pays a
+flat amount whatever the rating; missed days are softened by shields earned
+through study, and a broken run is repaired by redoing one weak lesson rather
+than starting over; ink is earned only by studying, never bought; the game
+never changes mastery, lesson status or the review schedule, which stay the
+record of learning. Companion hints are free and still count as right first
+time, a known cost to the accuracy of that record, limited by a few hints a
+day per companion. Copy stays plain, without exclamation marks, and every
+state is said in words as well as shown.
+
+Also by the owner's choice, districts within a track are gated: a checkpoint
+passed at 80% (the same bar as "learned") opens the next district, and
+lessons beyond are locked even if finished before, while their review items
+keep coming back. This is a mastery-learning rule, not a reward.

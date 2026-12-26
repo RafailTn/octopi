@@ -1,0 +1,24 @@
+{
+ "lessons": {
+  "f01-randomness": {
+   "track": "foundations",
+   "count": 5
+  },
+  "f02-conditional": {
+   "track": "foundations",
+   "count": 5
+  },
+  "f03-discrete": {
+   "track": "foundations",
+   "count": 5
+  },
+  "f04-continuous": {
+   "track": "foundations",
+   "count": 5
+  },
+  "f05-summaries": {
+   "track": "foundations",
+   "count": 5
+  }
+ }
+}

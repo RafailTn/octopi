@@ -1,0 +1,205 @@
+/* The game layer: battle panel, session badge, companions, the Tide Pool.
+   Theme tokens only, so it follows the desktop palette. Every animation here
+   starts from a hidden or moved state and ends on the resting one, or is purely
+   decorative; with reduced motion (style.css) they are all switched off, and
+   the decorative attack stage is hidden entirely. */
+
+/* ---- pictures ---- */
+.monster-art { display: block; width: 100%; height: 100%; overflow: visible; }
+.portrait { position: relative; display: inline-grid; place-items: center; flex: none; width: 2.6rem; height: 2.6rem; border-radius: 10px; background: var(--well); border: 2px solid var(--line-strong); color: var(--text-strong); font-weight: 700; letter-spacing: .02em; }
+.portrait.rarity-rare { border-color: var(--s2); }
+.portrait.rarity-legendary { border-color: var(--note); box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--note); }
+.portrait-initials { font-size: .95em; }
+.portrait-type { position: absolute; right: -.35rem; bottom: -.35rem; min-width: 1.15rem; height: 1.15rem; padding: 0 .15rem; border-radius: 999px; display: grid; place-items: center; font-size: .7rem; background: var(--surface); border: 1px solid var(--line-strong); color: var(--text); }
+.portrait-small { width: 1.8rem; height: 1.8rem; border-radius: 7px; font-size: .78rem; }
+.portrait-small .portrait-type { display: none; }
+.portrait-large { width: 4.6rem; height: 4.6rem; border-radius: 14px; font-size: 1.5rem; }
+.portrait-large .portrait-type { font-size: .85rem; min-width: 1.5rem; height: 1.5rem; }
+.portrait.unknown { border-style: dashed; color: var(--text-soft); }
+
+/* ---- health ---- */
+.hp { height: 10px; border-radius: 5px; background: var(--well); border: 1px solid var(--line-strong); overflow: hidden; }
+.hp-fill { display: block; height: 100%; background: var(--bad); transition: width .45s ease-out; }
+
+/* ---- home: the battle panel ---- */
+.battle { display: grid; grid-template-columns: 132px minmax(0, 1fr) auto; gap: 1.2rem 2rem; align-items: center; margin-bottom: 1.2rem; padding: 1.4rem 1.7rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.battle.cursed { border-color: var(--bad); }
+.battle-art { width: 132px; height: 132px; }
+.battle-main { display: flex; flex-direction: column; gap: .35rem; min-width: 0; }
+.battle-main .eyebrow { margin: 0; }
+.battle-name { font-size: 1.55rem; }
+.battle-epithet { margin: 0 0 .3rem; }
+.battle-hp { margin: .1rem 0 .3rem; font-size: .92rem; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.battle-hp b { color: var(--text-strong); font-size: 1.05rem; }
+.battle-facts { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); gap: .45rem 2rem; margin: 0; }
+.battle-facts div { display: flex; gap: .6rem; align-items: baseline; }
+.battle-facts dt { font-size: .74rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-soft); min-width: 4.4rem; }
+.battle-facts dd { margin: 0; color: var(--text); font-variant-numeric: tabular-nums; }
+.marks { letter-spacing: .12em; font-size: 1.05rem; }
+.marks.hearts { color: var(--bad); }
+.marks.shields { color: var(--s2-text); }
+.battle-side { display: flex; flex-direction: column; gap: .6rem; align-items: stretch; min-width: 12rem; }
+.battle-ink, .pool-ink { margin: 0; font-size: 1rem; color: var(--text-soft); display: flex; align-items: baseline; gap: .4rem; }
+.battle-ink b, .pool-ink b { font-size: 1.5rem; color: var(--text-strong); font-variant-numeric: tabular-nums; }
+.ink-mark { color: var(--s4-text); }
+.battle-report { display: flex; gap: 1rem; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+.battle-report p { margin: 0; }
+.note.curse { border-left-color: var(--bad); margin: -.4rem 0 1.4rem; }
+.curse-choices { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.battle-hint { margin: -.3rem 0 1.4rem; max-width: var(--measure); font-size: .95rem; }
+
+/* ---- a session: badge, story line, companions ---- */
+.foe-badge { display: flex; align-items: center; gap: .5rem; flex: none; }
+.foe-art { width: 30px; height: 30px; }
+.foe-text { display: flex; flex-direction: column; gap: 3px; width: 7.5rem; }
+.foe-name { font-size: .72rem; color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.foe-meter .hp { height: 7px; }
+.foe-hit { min-width: 4.6rem; font-size: .8rem; font-weight: 700; color: var(--ok); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.foe-hit.fresh { animation: hit .5s ease-out; }
+@keyframes hit { 0% { transform: translateY(5px) scale(1.25); opacity: 0; } 40% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+
+.riddle-frame { margin: 0 0 .7rem; padding-left: .75rem; border-left: 2px solid var(--line-strong); color: var(--text-soft); font-style: italic; max-width: var(--measure); }
+
+.btn.ask { white-space: nowrap; }
+.companion-picker { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .9rem; animation: pop .18s ease-out; }
+.companion-pick { display: inline-flex; align-items: center; gap: .55rem; text-align: left; padding: .35rem .8rem .35rem .45rem; min-height: 2.6rem; }
+.companion-pick-name { font-weight: 650; }
+.companion-pick-meta { font-weight: 400; font-size: .82rem; color: var(--text-soft); }
+.companion-hint { border-left-color: var(--s2); }
+.companion-hint.tier-legendary { border-left-color: var(--note); }
+.companion-hint.tier-joke { border-left-style: dashed; border-left-color: var(--line-strong); }
+.companion-hint.tier-joke .prose { color: var(--text-soft); font-style: italic; }
+.companion-tag { display: inline-flex; align-items: center; gap: .45rem; }
+.option.struck { opacity: .55; }
+.option.struck .option-text { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.option.struck .option-mark { font-size: .78rem; color: var(--text-soft); }
+.order-item.placed { box-shadow: inset 3px 0 0 var(--ok); }
+.numeric.cell.filled { border-style: dashed; color: var(--text-soft); }
+
+/* A companion's attack: the hero lunges, the monster shakes, then the stage
+   folds away and the line of text stays. */
+.attack { margin-top: .8rem; }
+.attack-stage { position: relative; display: flex; align-items: center; justify-content: space-between; max-height: 0; opacity: 0; overflow: hidden; padding: 0 .4rem; animation: attack-stage .95s ease forwards; }
+.attack-hero { display: inline-flex; animation: lunge .95s ease-out both; }
+.attack-foe { width: 56px; height: 56px; animation: shake .95s ease-out both; }
+.attack-sweep { position: absolute; left: 3.4rem; right: 4.2rem; top: 50%; height: 4px; border-radius: 2px; background: var(--note); transform: scaleX(0); transform-origin: left; opacity: 0; }
+.attack-rare .attack-hero { animation-name: lunge-twice; }
+.attack-rare .attack-foe { animation-name: shake-twice; }
+.attack-legendary .attack-sweep { animation: sweep .95s ease-out both; }
+.attack-line { margin: .2rem 0 0; display: flex; gap: .5rem; align-items: baseline; color: var(--text-strong); font-weight: 600; animation: pop .25s ease-out .35s both; }
+.attack-icon { color: var(--note); }
+@keyframes attack-stage { 0% { max-height: 72px; opacity: 1; } 82% { max-height: 72px; opacity: 1; } 100% { max-height: 0; opacity: 0; } }
+@keyframes lunge { 0% { transform: translateX(-30px); opacity: 0; } 25% { transform: none; opacity: 1; } 45% { transform: translateX(110px); } 65%, 100% { transform: none; opacity: 1; } }
+@keyframes lunge-twice { 0% { transform: translateX(-30px); opacity: 0; } 18% { transform: none; opacity: 1; } 32% { transform: translateX(110px); } 46% { transform: none; } 60% { transform: translateX(110px); } 74%, 100% { transform: none; opacity: 1; } }
+@keyframes shake { 0%, 40% { transform: none; } 47% { transform: translateX(6px) rotate(4deg); } 54% { transform: translateX(-5px) rotate(-3deg); } 62%, 100% { transform: none; } }
+@keyframes shake-twice { 0%, 28% { transform: none; } 34% { transform: translateX(6px) rotate(4deg); } 40% { transform: none; } 62% { transform: translateX(-6px) rotate(-4deg); } 68%, 100% { transform: none; } }
+@keyframes sweep { 0%, 30% { transform: scaleX(0); opacity: 1; } 55% { transform: scaleX(1); opacity: 1; } 80%, 100% { transform: scaleX(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .attack-stage { display: none; } }
+
+/* ---- finish screens ---- */
+.battle-line { display: flex; gap: 1rem; align-items: flex-start; text-align: left; margin: 1.2rem 0; padding: .95rem 1.15rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.battle-line-art { flex: none; width: 56px; height: 56px; }
+.battle-line p { margin: 0 0 .25rem; }
+.battle-line .btn { margin-top: .5rem; }
+
+/* ---- the Tide Pool and camp ---- */
+.game-screen { max-width: 52rem; }
+.pool-result { margin: 1.6rem 0; }
+.pull { display: grid; gap: .8rem; animation: pop .3s ease-out; }
+.pull-note { margin: 0; font-weight: 600; color: var(--text-strong); }
+.companion-greet { font-style: italic; color: var(--text); margin: .4rem 0 0; }
+.note.how ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+.note.how li { margin-bottom: .35rem; }
+.companion-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1rem; margin-top: 1.6rem; }
+.companion-card { display: flex; gap: 1rem; align-items: flex-start; padding: 1rem 1.1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.companion-card.rarity-rare { border-color: color-mix(in srgb, var(--s2) 55%, var(--line)); }
+.companion-card.rarity-legendary { border-color: color-mix(in srgb, var(--note) 60%, var(--line)); }
+.companion-card.unknown { border-style: dashed; background: transparent; }
+.companion-card h3 { font-size: 1.08rem; margin: .1rem 0 .3rem; }
+.companion-card p { margin: 0 0 .3rem; }
+.companion-body { min-width: 0; }
+.companion-rarity { font-size: .76rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--text-soft); }
+.companion-actions { display: flex; flex-wrap: wrap; gap: .5rem .8rem; align-items: center; margin-top: .5rem; }
+.small { font-size: .88rem; }
+
+/* On a phone the badge takes its own row under the header, so the progress bar keeps its room. */
+@media (max-width: 600px) {
+  .lesson-head { flex-wrap: wrap; row-gap: .35rem; }
+  .lesson-head .foe-badge { order: 10; flex-basis: 100%; }
+  .lesson-head .foe-badge .foe-text { display: flex; flex-direction: row; align-items: center; gap: .6rem; width: auto; flex: 1; }
+  .lesson-head .foe-badge .foe-meter { flex: 1; }
+  .foe-art { width: 24px; height: 24px; }
+}
+@media (max-width: 720px) {
+  .battle { grid-template-columns: 84px minmax(0, 1fr); padding: 1.1rem 1.1rem; gap: 1rem; }
+  .battle-art { width: 84px; height: 84px; align-self: start; }
+  .battle-side { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: center; min-width: 0; }
+  .battle-facts { grid-template-columns: 1fr; }
+  .foe-text { display: none; }
+  .foe-hit { min-width: 0; }
+}
+@media (max-width: 600px) {
+  .lesson-head .foe-badge .foe-text { display: flex; }
+  .battle-report { flex-direction: column; align-items: flex-start; }
+}
+
+/* trial mark beside a finished lesson's status */
+.trial-mark { color: var(--muted); white-space: nowrap; }
+.trial-mark.done { color: var(--good); }
+
+/* ---- the world ---------------------------------------------------------- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.world { max-width: 1180px; margin: 0 auto; padding: 1rem 1.2rem 2rem; display: flex; flex-direction: column; gap: .8rem; }
+.world-top { display: flex; flex-direction: column; gap: .6rem; }
+.world-top .note { margin: 0; }
+.world-hud { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.1rem; padding: .55rem .9rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.world-hud.cursed { border-color: var(--bad); }
+.hud-art { width: 40px; height: 40px; flex: none; }
+.hud-foe { display: grid; grid-template-columns: auto auto; align-items: center; gap: .1rem .6rem; min-width: 11rem; }
+.hud-foe b { grid-column: 1 / -1; color: var(--text-strong); font-size: .95rem; }
+.hud-foe .hp { width: 8rem; }
+.hud-hp, .hud-fact { font-size: .9rem; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.hud-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-left: auto; }
+.world-stage { position: relative; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--well); }
+.world-canvas { display: block; width: 100%; height: clamp(340px, 66vh, 720px); touch-action: manipulation; cursor: pointer; }
+.world-canvas:focus-visible { outline: 3px solid var(--accent-mark); outline-offset: -3px; }
+.world-where, .world-prompt { position: absolute; left: .7rem; margin: 0; padding: .3rem .7rem; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-s); font-size: .88rem; pointer-events: none; max-width: calc(100% - 1.4rem); }
+.world-where { top: .7rem; font-weight: 600; color: var(--text-strong); }
+.world-prompt { bottom: .7rem; }
+.world-prompt[hidden] { display: none; }
+.world-dialog { position: absolute; left: 50%; bottom: .9rem; transform: translateX(-50%); width: min(34rem, calc(100% - 1.6rem)); max-height: calc(100% - 1.8rem); overflow: auto; padding: 1rem 1.2rem; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: 0 8px 30px rgb(0 0 0 / .3); }
+.world-dialog[hidden] { display: none; }
+.world-dialog h2 { font-size: 1.2rem; margin: 0 0 .5rem; }
+.world-dialog p { margin: 0 0 .5rem; }
+.world-dialog-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
+.world-places summary { cursor: pointer; color: var(--text-soft); font-weight: 600; }
+.world-place-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .4rem 1.6rem; margin-top: .6rem; }
+.world-place-group h3 { font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--text-soft); margin: .6rem 0 .2rem; }
+.world-place-group ul { list-style: none; margin: 0; padding: 0; }
+.btn.link { background: none; border: 0; padding: .15rem 0; min-height: 0; color: var(--accent-text); text-align: left; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
+.home-back { margin-bottom: .8rem; }
+@media (max-width: 600px) {
+  .world { padding: .6rem .6rem 1.4rem; }
+  .hud-actions { margin-left: 0; }
+  .world-canvas { height: 58vh; }
+}
+
+/* painted portraits: three masks (outline, body, highlights) tinted by riddle type */
+.portrait { --pc: var(--s1); overflow: visible; }
+.portrait.type-chance { --pc: var(--s1); } .portrait.type-inference { --pc: var(--s2); } .portrait.type-algebra { --pc: var(--s3); }
+.portrait.type-calculus { --pc: var(--s4); } .portrait.type-models { --pc: var(--s5); } .portrait.type-causes { --pc: var(--s6); }
+.portrait-art { position: absolute; inset: 6%; border-radius: inherit; }
+.portrait-art i { position: absolute; inset: 0; -webkit-mask: var(--img) 0 0 / 300% 100% no-repeat; mask: var(--img) 0 0 / 300% 100% no-repeat; }
+.portrait-art i:nth-child(1) { background: color-mix(in srgb, var(--pc) 22%, #15120f); }
+.portrait-art i:nth-child(2) { background: var(--pc); -webkit-mask-position: 50% 0; mask-position: 50% 0; }
+.portrait-art i:nth-child(3) { background: color-mix(in srgb, var(--pc) 6%, #fff); -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+
+/* painted monsters: the same three masks as the portraits, tinted with the monster's colour */
+.monster-art.painted { position: relative; }
+.monster-art.painted i { position: absolute; inset: 0; -webkit-mask: var(--img) 0 0 / 300% 100% no-repeat; mask: var(--img) 0 0 / 300% 100% no-repeat; }
+.monster-art.painted i:nth-child(1) { background: color-mix(in srgb, var(--pc) 22%, #15120f); }
+.monster-art.painted i:nth-child(2) { background: var(--pc); -webkit-mask-position: 50% 0; mask-position: 50% 0; }
+.monster-art.painted i:nth-child(3) { background: color-mix(in srgb, var(--pc) 6%, #fff); -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+.battle-islands { list-style: none; margin: .6rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .85rem; color: var(--text-soft); }
+.battle-islands li { display: flex; align-items: center; gap: .4rem; }
+.battle-islands-art { width: 22px; height: 22px; flex: none; }
