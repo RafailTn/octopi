@@ -1,0 +1,215 @@
+{
+ "Howell1": {
+  "source": "https://github.com/rmcelreath/rethinking/blob/master/data/Howell1.csv",
+  "sha256": "768d2fb53d44490b35260903f58955548b26f587e7afaf4e00b2603715279bbd",
+  "rows": 544,
+  "columns": [
+   "height",
+   "weight",
+   "age",
+   "male"
+  ]
+ },
+ "Kline": {
+  "source": "https://github.com/rmcelreath/rethinking/blob/master/data/Kline.csv",
+  "sha256": "bfbba21ea69a52b3de57ca2d714891239f10142b3518c55581776e8013830642",
+  "rows": 10,
+  "columns": [
+   "culture",
+   "population",
+   "contact",
+   "total_tools",
+   "mean_TU"
+  ]
+ },
+ "Kline2": {
+  "source": "https://github.com/rmcelreath/rethinking/blob/master/data/Kline2.csv",
+  "sha256": "95b70263ec70921703e39f84c46aab7c1a00adbf73efc6a7c7c2ab30bc6d1967",
+  "rows": 10,
+  "columns": [
+   "culture",
+   "population",
+   "contact",
+   "total_tools",
+   "mean_TU",
+   "lat",
+   "lon",
+   "lon2",
+   "logpop"
+  ]
+ },
+ "Lynx_Hare": {
+  "source": "https://github.com/rmcelreath/rethinking/blob/master/data/Lynx_Hare.csv",
+  "sha256": "0f32859b50f5535544798d0fa51297ccadc5be5be5ce1be71074ed38d45efed8",
+  "rows": 21,
+  "columns": [
+   "Year",
+   "Lynx",
+   "Hare"
+  ]
+ },
+ "Panda_nuts": {
+  "source": "https://github.com/rmcelreath/rethinking/blob/master/data/Panda_nuts.csv",
+  "sha256": "c14ee3109148bf7eb43810852397bd173f8f33ceafb8181916c8a5819d033473",
+  "rows": 84,
+  "columns": [
+   "chimpanzee",
+   "age",
+   "sex",
+   "hammer",
+   "nuts_opened",
+   "seconds",
+   "help"
+  ]
+ },
+ "Trolley": {
+  "source": "https://github.com/rmcelreath/rethinking/blob/master/data/Trolley.csv",
+  "sha256": "4255f05e188831a03cd43a7de78ebf65f3ff9c14cf3302a8abd69530e826a13a",
+  "rows": 9930,
+  "columns": [
+   "response",
+   "action",
+   "intention",
+   "contact",
+   "edu",
+   "age",
+   "male",
+   "id",
+   "story"
+  ]
+ },
+ "UCBadmit": {
+  "source": "https://github.com/rmcelreath/rethinking/blob/master/data/UCBadmit.csv",
+  "sha256": "30cb7c86a51df34fc43fb5201a334059548176b56e1f70b8d9989f0dea173646",
+  "rows": 12,
+  "columns": [
+   "dept",
+   "applicant.gender",
+   "admit",
+   "reject",
+   "applications"
+  ]
+ },
+ "WaffleDivorce": {
+  "source": "https://github.com/rmcelreath/rethinking/blob/master/data/WaffleDivorce.csv",
+  "sha256": "c3f4cc6ce6447566120b09649b34ad8ad7ae581b12d833608465157f3a2379fb",
+  "rows": 50,
+  "columns": [
+   "Location",
+   "Loc",
+   "Population",
+   "MedianAgeMarriage",
+   "Marriage",
+   "Marriage SE",
+   "Divorce",
+   "Divorce SE",
+   "WaffleHouses",
+   "South",
+   "Slaves1860",
+   "Population1860",
+   "PropSlaves1860"
+  ]
+ },
+ "bangladesh": {
+  "source": "https://github.com/rmcelreath/rethinking/blob/master/data/bangladesh.csv",
+  "sha256": "80ecc341cd2b3a0a21b3d27433b6a91663bf2c3f3a3d02aa8d062d57f84a10e4",
+  "rows": 1934,
+  "columns": [
+   "woman",
+   "district",
+   "use.contraception",
+   "living.children",
+   "age.centered",
+   "urban"
+  ]
+ },
+ "cherry_blossoms": {
+  "source": "https://github.com/rmcelreath/rethinking/blob/master/data/cherry_blossoms.csv",
+  "sha256": "a5a5c811249a8fdf816c4a8e22ab947a5bc905ae53739549b75600ba95606496",
+  "rows": 1215,
+  "columns": [
+   "year",
+   "doy",
+   "temp",
+   "temp_upper",
+   "temp_lower"
+  ]
+ },
+ "chimpanzees": {
+  "source": "https://github.com/rmcelreath/rethinking/blob/master/data/chimpanzees.csv",
+  "sha256": "9a54ea2219fb013d45dfe38ca6dace254066e8985287548209967e0556612b5b",
+  "rows": 504,
+  "columns": [
+   "actor",
+   "recipient",
+   "condition",
+   "block",
+   "trial",
+   "prosoc_left",
+   "chose_prosoc",
+   "pulled_left"
+  ]
+ },
+ "foxes": {
+  "source": "https://github.com/rmcelreath/rethinking/blob/master/data/foxes.csv",
+  "sha256": "a178dfd155b86f85656ad1a472bfc160169ff98b217aaa490a3be1ddfc1bf343",
+  "rows": 116,
+  "columns": [
+   "group",
+   "avgfood",
+   "groupsize",
+   "area",
+   "weight"
+  ]
+ },
+ "milk": {
+  "source": "https://github.com/rmcelreath/rethinking/blob/master/data/milk.csv",
+  "sha256": "094959aa6fd242394c2d0348d8ee29a09bf4964e2b63f447add830922c402e19",
+  "rows": 29,
+  "columns": [
+   "clade",
+   "species",
+   "kcal.per.g",
+   "perc.fat",
+   "perc.protein",
+   "perc.lactose",
+   "mass",
+   "neocortex.perc"
+  ]
+ },
+ "reedfrogs": {
+  "source": "https://github.com/rmcelreath/rethinking/blob/master/data/reedfrogs.csv",
+  "sha256": "e5902985dc69b32ff34a010a7fcdb7db7e380649d4d83d495d825c01cebb868d",
+  "rows": 48,
+  "columns": [
+   "density",
+   "pred",
+   "size",
+   "surv",
+   "propsurv"
+  ]
+ },
+ "rugged": {
+  "source": "https://github.com/rmcelreath/rethinking/blob/master/data/rugged.csv",
+  "sha256": "8c5cfbaf782abffc522b362eb430acf54d73cab6f2a1360c41ef21bc7def89dc",
+  "rows": 234,
+  "columns": [
+   "isocode",
+   "country",
+   "rugged",
+   "rgdppc_2000",
+   "cont_africa"
+  ]
+ },
+ "tulips": {
+  "source": "https://github.com/rmcelreath/rethinking/blob/master/data/tulips.csv",
+  "sha256": "58f04860987af0a8d8b17d2d01269f664e27eba6bbab80ac100f35b33a237ab3",
+  "rows": 27,
+  "columns": [
+   "bed",
+   "water",
+   "shade",
+   "blooms"
+  ]
+ }
+}

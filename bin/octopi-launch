@@ -1,0 +1,71 @@
+#!/bin/bash
+
+# Open Octopi in its own window. Starts the local server if it is not already
+# running; otherwise focuses the existing window (or reopens one on the running
+# server). Pattern follows omarchy-games-vibes-launch.
+
+set -euo pipefail
+
+root=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+node=/usr/bin/node
+[[ -x $node ]] || node=$(command -v node)
+
+runtime_dir="${XDG_RUNTIME_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/octopi/run}"
+mkdir -p -m 700 "$runtime_dir"
+runtime_file="$runtime_dir/octopi.json"
+
+open_window() {
+  local url=$1
+  local class
+  # Chromium calls the window chrome-<host>_<path>-Default and Brave brave-...; match either.
+  class="127.0.0.1__octopi-Default"
+  if command -v omarchy-launch-or-focus-webapp >/dev/null; then
+    exec omarchy-launch-or-focus-webapp "$class" "$url"
+  fi
+  # Not on Omarchy: open the default browser instead.
+  if command -v xdg-open >/dev/null; then
+    exec xdg-open "$url"
+  fi
+  echo "Octopi is running at $url (no xdg-open found; open it in a browser)" >&2
+  exit 0
+}
+
+for tool in jq setsid mkfifo; do
+  command -v "$tool" >/dev/null || { echo "octopi-launch needs '$tool' (on Arch: pacman -S jq util-linux coreutils)" >&2; exit 1; }
+done
+[[ -x $node ]] || { echo "octopi-launch needs Node.js (on Arch: pacman -S nodejs)" >&2; exit 1; }
+
+if [[ ${1:-} == "--url" ]]; then
+  print_url=1
+else
+  print_url=""
+fi
+
+if [[ -f $runtime_file && ! -L $runtime_file && -O $runtime_file ]]; then
+  IFS=$'\t' read -r pid port < <(jq -r '[.pid // "", .port // ""] | @tsv' "$runtime_file" 2>/dev/null) || true
+  if [[ ${pid:-} =~ ^[0-9]+$ && ${port:-} =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then
+    url="http://127.0.0.1:$port/octopi"
+    if [[ -n $print_url ]]; then printf '%s\n' "$url"; exit 0; fi
+    open_window "$url"
+  fi
+fi
+
+ready_dir=$(mktemp -d "$runtime_dir/octopi-ready.XXXXXX")
+chmod 700 "$ready_dir"
+ready_fifo="$ready_dir/ready"
+mkfifo -m 600 "$ready_fifo"
+trap 'rm -rf "$ready_dir"' EXIT
+
+setsid "$node" "$root/server/server.mjs" --ready-file "$ready_fifo" </dev/null >/dev/null 2>&1 &
+ready_json=$(timeout 5 cat "$ready_fifo" || true)
+rm -rf "$ready_dir"
+trap - EXIT
+
+url=$(jq -r '.url // empty' <<<"$ready_json" 2>/dev/null || true)
+if [[ -z $url ]]; then
+  echo "Failed to start the Octopi server" >&2
+  exit 1
+fi
+
+if [[ -n $print_url ]]; then printf '%s\n' "$url"; exit 0; fi
+open_window "$url"

@@ -1,0 +1,28 @@
+/* Styles for the linmap, contour and icons widgets (to be merged into style.css).
+   Colours come only from the palette variables. */
+
+/* linmap / contour */
+.w-buttons { display: inline-flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
+.w-buttons .btn[aria-pressed="true"] { border-color: var(--accent); }
+.linmap-plot, .contour-plot { touch-action: pan-y; }
+.linmap-plot .lm-area { font-weight: 600; }
+.plot .handle-xy .hit { pointer-events: all; }
+.plot .handle-xy:focus-visible circle:not(.hit) { stroke: var(--foreground); stroke-width: 3; }
+.contour-plot .ct-level-label { font-size: 10.5px; fill: var(--muted); }
+.contourw .w-plot svg.plot + svg.plot { margin-top: .2rem; }
+
+/* icons */
+.icons-host { display: flex; justify-content: center; }
+svg.icons .icon-group { transition: opacity .12s; }
+svg.icons .icon-group.dim { opacity: .22; }
+svg.icons .icon-group.rest .icon-glyphs { opacity: .7; }
+svg.icons .icon-group.lit.rest .icon-glyphs { opacity: 1; }
+.icons-legend { justify-content: center; gap: .3rem 1.2rem; margin-top: .55rem; }
+.icons-legend .icons-key { min-height: 24px; padding: 0 .3rem; border-radius: 6px; cursor: default; transition: opacity .12s; }
+.icons-legend .icons-key.dim { opacity: .45; }
+.icons-legend .icons-key.lit { background: var(--line); }
+.icons-legend .icon-swatch { flex: none; overflow: visible; }
+.icons-legend .icons-warn { color: var(--muted); font-style: italic; }
+@media (prefers-reduced-motion: reduce) {
+  svg.icons .icon-group, .icons-legend .icons-key { transition: none; }
+}
