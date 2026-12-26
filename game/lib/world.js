@@ -11,6 +11,8 @@ import { ticker, reducedMotion } from '../../app/widgets/draw2d.js';
 import { generate, findPath, blockedFn, walkable, around, districtAt, TILE } from './worldgen.js';
 import { islandInput, ISLAND_ORDER } from './world-data.js';
 import { ISLANDS, keeperOf, creatureFor } from './story.js';
+import { guardianOf, mobFor } from './bestiary.js';
+import { engraveGround, glints } from './engrave.js';
 import * as Bank from './problems.js';
 import * as UI from './ui.js';
 import { tracks, unitEntries, unitKey, findLesson, findTrack } from '../../content/course.js';
@@ -55,6 +57,8 @@ function colours() {
     soft: cs.getPropertyValue('--text-soft').trim() || rgb(fg), line: cs.getPropertyValue('--line-strong').trim() || rgb(fg),
     mascot: cs.getPropertyValue('--mascot').trim() || '#1e66f5', s3: cs.getPropertyValue('--s3').trim() || '#cba6f7',
     s5: cs.getPropertyValue('--s5').trim() || '#94e2d5', strong: cs.getPropertyValue('--text-strong').trim() || rgb(fg),
+    // engraving lines: ink on paper in light themes, light scratches in dark ones
+    ink: mix(bg, fg, 0.5), waveHi: mix(bg, fg, 0.75),
   };
 }
 const ringColour = (c, status) => ({ new: c.line, started: c.soft, practised: c.noteMark, learned: c.okMark, mastered: c.accent, soon: c.line })[status];
@@ -66,9 +70,14 @@ const noise = (x, y, k = 0) => { let n = (x * 374761393 + y * 668265263 + k * 21
 const sprites = new Map();
 function monsterSprite(id, onReady) {
   if (!UI.PAINTED_MONSTERS.has(id)) return null;
+  return sprite(`/octopi/game/img/monsters/${id}.png`, UI.monsterFill(id), onReady);
+}
+// Any three-mask picture, tinted with a palette variable; null until loaded
+// (or if it fails to load, in which case the caller draws its plain shape).
+function sprite(src, fillVar, onReady) {
   const cs = getComputedStyle(document.documentElement);
-  const fill = hex(cs.getPropertyValue(UI.monsterFill(id))) || [200, 80, 80];
-  const k = `${id}|${fill}`;
+  const fill = hex(cs.getPropertyValue(fillVar)) || [200, 80, 80];
+  const k = `${src}|${fill}`;
   if (sprites.has(k)) return sprites.get(k);
   sprites.set(k, null);
   const img = new Image();
@@ -90,7 +99,7 @@ function monsterSprite(id, onReady) {
     sprites.set(k, out);
     onReady?.();
   };
-  img.src = `/octopi/game/img/monsters/${id}.png`;
+  img.src = src;
   return null;
 }
 
@@ -112,6 +121,20 @@ export function mountWorld(host, opts) {
   const gates = map.districts.filter(d => d.unit > 0 && lockedUnit(d.unit))
     .flatMap(d => d.gate.map(g => ({ kind: 'gate', unit: d.unit, guard: barrier(d.unit), x: g.x, y: g.y })));
   const canOpen = id => available.has(id) && !P.lessonGate(id);
+  const unitInfo = i => {
+    const entries = unitEntries(track, track.units[i]).filter(Boolean);
+    return { entries, done: entries.filter(l => P.isDone(l.id)).length, learned: entries.filter(l => ['learned', 'mastered'].includes(P.lessonStatus(l.id).status)).length };
+  };
+  // A guardian's state in words: passed, ready to face, or waiting.
+  const guardState = i => {
+    const cp = P.checkpointState(unitKey(track, i));
+    return cp && cp.best >= P.PASS ? 'passed' : unitInfo(i).done >= 2 ? 'ready' : 'waiting';
+  };
+  const GUARD_FILL = { passed: '--s5', ready: '--s1', waiting: '--s2' };
+  const mobName = id => mobFor(id)?.name || creatureFor(id);
+  // The three-mask picture beside a dialog's title.
+  const art = (src, fillVar) => h('span', { class: 'world-dialog-art', 'aria-hidden': 'true', style: { '--img': `url(${src})`, '--pc': `var(${fillVar})` } }, h('i', {}), h('i', {}), h('i', {}));
+
 
   // This island's monster stands by the next lesson of this island that can be
   // opened, or else at the first closed gate; creatures by keepers whose questions are due.
@@ -158,7 +181,7 @@ export function mountWorld(host, opts) {
   function label(o) {
     switch (o.kind) {
       case 'keeper': return `${cap(keeperOf(o.id))} · ${findLesson(o.id)?.title || o.id}`;
-      case 'guardian': return `Gate guardian of ${track.units[o.unit].title}`;
+      case 'guardian': return `Gate guardian of ${track.units[o.unit].title} · ${guardState(o.unit)}`;
       case 'sign': return `Signpost · ${track.units[o.unit].title}`;
       case 'case': return `Investigation · ${cases[o.id]}`;
       case 'dock': return 'The dock · sail to another island';
@@ -166,19 +189,16 @@ export function mountWorld(host, opts) {
       case 'camp': return 'Camp · choose your party';
       case 'monster': return `${P.gameView(island).monster} · the monster of ${ISLANDS[island].name}`;
       case 'gate': return `A barred gate · ${track.units[o.unit].title}`;
-      case 'creature': return `${creatureFor(o.id)} with ${plural(o.due, 'riddle')} due`;
+      case 'creature': return `${mobName(o.id)} with ${plural(o.due, 'riddle')} due`;
       default: return o.kind;
     }
   }
-  const unitInfo = i => {
-    const entries = unitEntries(track, track.units[i]).filter(Boolean);
-    return { entries, done: entries.filter(l => P.isDone(l.id)).length, learned: entries.filter(l => ['learned', 'mastered'].includes(P.lessonStatus(l.id).status)).length };
-  };
 
-  function show(title, paras, actions) {
+  function show(title, paras, actions, picture = null) {
     open = true;
     held = null; queue = []; pending = null;
     clear(dialog).append(
+      picture,
       h('h2', {}, title),
       ...paras.filter(Boolean).map(t => h('p', {}, t)),
       h('div', { class: 'world-dialog-actions' }, ...actions.filter(Boolean), button('Close', close, 'ghost')));
@@ -226,11 +246,13 @@ export function mountWorld(host, opts) {
       case 'guardian': {
         const u = track.units[o.unit], { done } = unitInfo(o.unit), cp = P.checkpointState(unitKey(track, o.unit));
         const nextU = track.units[o.unit + 1], passed = cp && cp.best >= P.PASS;
+        const gd = guardianOf(track.id, o.unit);
         return show(`Gate guardian of ${u.title}`, [
+          gd.look,
           done < 2 ? `The guardian waits until you have finished two lessons of this district (${done} so far).` : `Mixed riddles from across ${u.title}, chosen from the lessons you have finished.`,
           nextU ? (passed ? `You have passed: the way to ${nextU.title} is open.` : `Score ${pass}% or more and the guardian opens the way to ${nextU.title}.`) : null,
           cp ? `Best so far: ${Math.round(100 * cp.best)}%.` : null,
-        ], [done >= 2 ? button('Face the guardian', () => go(`/checkpoint/${island}/${o.unit}`), 'primary') : null]);
+        ], [done >= 2 ? button('Face the guardian', () => go(`/checkpoint/${island}/${o.unit}`), 'primary') : null], gd.painted ? art(gd.img, GUARD_FILL[guardState(o.unit)]) : null);
       }
       case 'sign': {
         const u = track.units[o.unit], info = unitInfo(o.unit);
@@ -257,10 +279,11 @@ export function mountWorld(host, opts) {
           P.dueCount() ? button(`Review · ${P.dueCount()}`, () => go('/review'), 'ghost') : null,
         ]);
       case 'creature':
-        return show(cap(creatureFor(o.id)), [
+        const mob = mobFor(o.id);
+        return show(mob ? `A ${mob.name}` : cap(creatureFor(o.id)), [
           `It carries ${plural(o.due, 'riddle')} from “${findLesson(o.id)?.title}” that ${o.due === 1 ? 'is' : 'are'} due for review.`,
           `A review session brings back every due riddle, ${P.dueCount()} in all, mixed together.`,
-        ], [button('Answer the riddles', () => go('/review'), 'primary')]);
+        ], [button('Answer the riddles', () => go('/review'), 'primary')], mob?.painted ? art(mob.img, '--s3') : null);
     }
   }
 
@@ -353,6 +376,7 @@ export function mountWorld(host, opts) {
 
   // ---- drawing
   const view = { T: 32, cx: 0, cy: 0 };
+  let ground = null;
   function draw() {
     const w = stage.clientWidth, hh = canvas.clientHeight;
     if (!w || !hh) return;
@@ -372,7 +396,13 @@ export function mountWorld(host, opts) {
     const y0 = Math.max(0, Math.floor(view.cy / T) - 1), y1 = Math.min(map.height - 1, Math.ceil((view.cy + hh) / T));
     // the sea beyond the map edge
     for (let y = y0; y <= y1; y++) for (let x = Math.floor(view.cx / T) - 1; x <= Math.ceil((view.cx + w) / T); x++) if (x < 0 || x >= map.width) waves(g, x, y, T);
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) tile(g, map.tiles[y][x], x, y, T);
+    // the ground is engraved once per tile size and palette, then copied
+    if (!ground || ground.T !== T || ground.col !== col) {
+      const layer = engraveGround(map, T, col, (cw, ch) => { const c = document.createElement('canvas'); c.width = Math.ceil(cw * dpr); c.height = Math.ceil(ch * dpr); c.getContext('2d').scale(dpr, dpr); return c; });
+      ground = { T, col, layer };
+    }
+    g.drawImage(ground.layer, 0, 0, mw, mh);
+    if (!reduced) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (map.tiles[y][x] === TILE.WATER) glints(g, x, y, T, clock, col);
     for (const o of all) if (o.x >= x0 && o.x <= x1 && o.y >= y0 && o.y <= y1) thing(g, o, T);
     octopus(g, (me.vx + 0.5) * T, (me.vy + 0.5) * T, T);
     g.restore();
@@ -427,6 +457,17 @@ export function mountWorld(host, opts) {
       g.beginPath(); g.moveTo(cx, cy + r * 0.45); g.lineTo(cx + r * 0.62, cy + r * 0.25); g.lineTo(cx + r * 0.62, cy - r * 0.4); g.lineTo(cx, cy - r * 0.2); g.closePath(); g.fill();
       if (status === 'learned' || status === 'mastered') { g.fillStyle = ringColour(col, status); g.beginPath(); g.arc(cx + r, cy - r, r * 0.38, 0, Math.PI * 2); g.fill(); }
       g.globalAlpha = 1;
+    } else if (o.kind === 'guardian' && guardianOf(track.id, o.unit).painted && sprite(guardianOf(track.id, o.unit).img, GUARD_FILL[guardState(o.unit)], () => { dirty = true; })) {
+      const sp = sprite(guardianOf(track.id, o.unit).img, GUARD_FILL[guardState(o.unit)]), size = T * 1.3, st = guardState(o.unit);
+      g.drawImage(sp, cx - size / 2, cy - size * 0.62, size, size);
+      // state as a shape, not only a colour: a tick when passed, a dot when ready
+      if (st !== 'waiting') {
+        g.fillStyle = col.raised; g.strokeStyle = st === 'passed' ? col.okMark : col.accent; g.lineWidth = 2;
+        g.beginPath(); g.arc(cx + r, cy - r, r * 0.38, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.beginPath();
+        if (st === 'passed') { g.moveTo(cx + r * 0.82, cy - r); g.lineTo(cx + r * 0.95, cy - r * 0.85); g.lineTo(cx + r * 1.2, cy - r * 1.15); g.stroke(); }
+        else { g.fillStyle = col.accent; g.arc(cx + r, cy - r, r * 0.14, 0, Math.PI * 2); g.fill(); }
+      }
     } else if (o.kind === 'guardian') {
       const ready = unitInfo(o.unit).done >= 2, cp = P.checkpointState(unitKey(track, o.unit)), passed = cp && cp.best >= P.PASS;
       g.fillStyle = passed ? col.okMark : ready ? col.accent : col.raised; g.strokeStyle = passed ? col.okMark : col.line;
@@ -468,6 +509,9 @@ export function mountWorld(host, opts) {
       const v = P.gameView(island);
       g.fillStyle = col.well; g.fillRect(cx - r, cy - r * 1.55, 2 * r, 4);
       g.fillStyle = col.bad; g.fillRect(cx - r, cy - r * 1.55, (2 * r * v.hp) / v.maxHp, 4);
+    } else if (o.kind === 'creature' && mobFor(o.id)?.painted && sprite(mobFor(o.id).img, '--s3', () => { dirty = true; })) {
+      const size = T * 0.95;
+      g.drawImage(sprite(mobFor(o.id).img, '--s3'), cx - size / 2, cy - size * 0.55, size, size);
     } else if (o.kind === 'creature') {
       g.fillStyle = col.s3; g.globalAlpha = 0.85; g.beginPath();
       g.moveTo(cx - r * 0.7, cy + r * 0.8); g.quadraticCurveTo(cx - r * 0.9, cy - r, cx, cy - r); g.quadraticCurveTo(cx + r * 0.9, cy - r, cx + r * 0.7, cy + r * 0.8);

@@ -203,3 +203,12 @@
 .battle-islands { list-style: none; margin: .6rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .85rem; color: var(--text-soft); }
 .battle-islands li { display: flex; align-items: center; gap: .4rem; }
 .battle-islands-art { width: 22px; height: 22px; flex: none; }
+
+/* guardians and mobs beside a world dialog's title: the same three masks */
+.world-dialog-art { float: right; position: relative; width: 6.5rem; height: 6.5rem; margin: -.2rem -.2rem .4rem .8rem; }
+.world-dialog-art i { position: absolute; inset: 0; -webkit-mask: var(--img) 0 0 / 300% 100% no-repeat; mask: var(--img) 0 0 / 300% 100% no-repeat; }
+.world-dialog-art i:nth-child(1) { background: color-mix(in srgb, var(--pc) 22%, #15120f); }
+.world-dialog-art i:nth-child(2) { background: var(--pc); -webkit-mask-position: 50% 0; mask-position: 50% 0; }
+.world-dialog-art i:nth-child(3) { background: color-mix(in srgb, var(--pc) 6%, #fff); -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+.world-dialog-actions { clear: both; }
+@media (max-width: 30rem) { .world-dialog-art { width: 4.5rem; height: 4.5rem; } }
