@@ -32,7 +32,6 @@ export default {
   prereqs: ['m31-logistic'],
   sources: [
     { book: 'sr', chapter: 12, section: '12.3' },
-    { book: 'sr', chapter: 12, section: '12.4' },
     { note: '12 - Monsters and Mixtures' },
   ],
   misconceptions: {

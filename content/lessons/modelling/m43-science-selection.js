@@ -102,7 +102,7 @@ export default {
       kind: 'read', phase: 'hook',
       title: 'A funding panel',
       body: c => md`
-The last chapter of the book steps back from single models. Its claim: science works less like a chain of proofs and more like **selection**. Many studies are proposed, some are funded, fewer are published, fewer still are repeated. What a reader sees is what survived each filter.
+This panel is the book's funding-panel example from the chapter on confounding and colliders (chapter 6); the last chapter steps back from single models. Its claim: science works less like a chain of proofs and more like **selection**. Many studies are proposed, some are funded, fewer are published, fewer still are repeated. What a reader sees is what survived each filter.
 
 Start with one filter. A panel receives **${c.nProp} grant proposals** and scores each on two things: **newsworthiness** and **trustworthiness**. The scores here are **simulated**, and built to be unrelated: across all ${c.nProp} proposals their correlation is ${fmt(c.all.corAll, 2)}.
 
@@ -193,7 +193,7 @@ The chapter's point is that science is full of such filters: funding, peer revie
       kind: 'example', phase: 'example',
       title: 'Worked example: the publication filter',
       body: c => md`
-The same reasoning applies to a filter on results. Many labs study one treatment whose true effect is **${c.ref.d} standard deviations**. Each compares two groups of ${c.ref.n} and tests at $\alpha = ${c.alpha}$ (two-sided). Only labs with $p < ${c.alpha}$ publish. What does the published literature say the effect is? (Simplification: the outcome's standard deviation is treated as known.)`,
+The same reasoning applies to a filter on results. (The exaggeration simulation below is this lesson's own illustration, not a result from the book.) Many labs study one treatment whose true effect is **${c.ref.d} standard deviations**. Each compares two groups of ${c.ref.n} and tests at $\alpha = ${c.alpha}$ (two-sided). Only labs with $p < ${c.alpha}$ publish. What does the published literature say the effect is? (Simplification: the outcome's standard deviation is treated as known.)`,
       lines: [
         c => md`Standard error of the difference between two groups of ${c.ref.n}: $\sqrt{2/${c.ref.n}} = ${fmt(c.ref.se, 2)}$.`,
         c => md`To be significant an estimate must be at least $${fmt(c.zc, 2)} \times ${fmt(c.ref.se, 2)} = ${fmt(c.ref.minSig, 2)}$ in size. The truth, ${c.ref.d}, is **not large enough to be published**.`,

@@ -245,7 +245,7 @@ $$\begin{gathered} \pi_k = \frac{n_k}{n}, \qquad \mu_k = \frac{1}{n_k}\sum_i r_{
 
 These are the usual share, mean and variance of a group, with every point belonging to the group by the fraction $r_{ik}$.
 
-In the figure, one press of ▶ is one M-step followed by one E-step. The curves move because $\mu_k$, $\sigma_k$ and $\pi_k$ change, and [[e:the log-likelihood]] $\sum_i \log p(x_i)$ is computed from [[c:the mixture]] $p$ at the data points.`,
+In the figure, one press of ▶ is one E-step followed by one M-step. The curves move because $\mu_k$, $\sigma_k$ and $\pi_k$ change, and [[e:the log-likelihood]] $\sum_i \log p(x_i)$ is computed from [[c:the mixture]] $p$ at the data points.`,
     },
     {
       kind: 'read', phase: 'name',
@@ -253,7 +253,7 @@ In the figure, one press of ▶ is one M-step followed by one E-step. The curves
       body: c => md`
 For a single Gaussian, maximum likelihood has a formula: setting the derivative of the log-likelihood to zero gives the sample mean and variance directly.
 
-For a mixture, each term of the log-likelihood is the logarithm of a **sum** over components. Setting its derivative to zero gives exactly the M-step equations, but the $r_{ik}$ in them depend on all the parameters being solved for. The equations are circular, so there is no closed form. EM breaks the circle: hold the responsibilities fixed, solve, recompute them, repeat.
+For a mixture, each term of the log-likelihood is the logarithm of a **sum** over components. Setting its derivative to zero gives exactly the M-step equations, but the $r_{ik}$ in them depend on all the parameters being solved for. The equations are circular, so there is no closed form. EM breaks the circle: compute the responsibilities from the current parameters, hold them fixed and solve for new parameters, repeat.
 
 Two facts about the result:
 

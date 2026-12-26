@@ -330,7 +330,7 @@ Dots: the observed admission rate in each row. Bars: the range in which the fitt
       body: c => md`
 The Oceanic tools data: 10 island societies, the number of tool types in each, modelled from population size and contact rate. Under a Poisson model the Trobriand islands are expected to have about ${fmt(c.klP[c.iT].m, 0)} tool types, with an 89% predictive range of ${c.klP[c.iT].lo} to ${c.klP[c.iT].hi}. They have ${c.kl[c.iT].tools}.
 
-You refit the same model for the mean with a gamma-Poisson likelihood. What changes most?`,
+The mean model is the power-law form $\lambda = e^{\alpha}P^{\beta}/\gamma$ from the Poisson lesson, with $P$ the raw population. You keep that mean and swap the Poisson likelihood for a gamma-Poisson. What changes most?`,
       options: [
         { text: 'The uncertainty: wider predictive ranges and a less precisely estimated effect of population', correct: true, why: c => md`
 The fit gives $\phi \approx ${fmt(c.phiK, 1)}$ (posterior mode, quadratic approximation), far from the large values that would mean the Poisson is adequate. The 89% range for the Trobriand islands becomes ${c.klG[c.iT].lo} to ${c.klG[c.iT].hi}, and societies outside their range drop from ${c.outP.length} of 10 to ${c.outG.length}.

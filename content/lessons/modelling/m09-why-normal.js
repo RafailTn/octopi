@@ -92,7 +92,7 @@ A thousand people stand on the halfway line of a football pitch. Each takes 16 s
 
 In a simulation of 10,000 walkers, ${pct(c.ref[0].within1, 1)} ended within one standard deviation (${fmt(c.sdWalk, 2)} m) of the line. A normal distribution puts ${pct(c.normWithin1, 1)} there.
 
-That is the central limit theorem at work: **sums** of many independent fluctuations are close to normal. But many quantities are not sums.`,
+That is the central limit theorem (see the lesson on it) at work: **sums** of many independent fluctuations are close to normal. But many quantities are not sums.`,
     },
     {
       kind: 'predict', phase: 'hook',

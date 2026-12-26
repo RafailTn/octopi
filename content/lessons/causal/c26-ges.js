@@ -263,7 +263,7 @@ $$\text{BIC}(G) = \qa{-2 \log L(G)} + \qb{k \ln n}$$
 - The [[a:fit term]] uses $\log L(G)$, the log-likelihood of the best fit: each variable regressed on its parents in $G$. A better fit makes the term smaller.
 - The [[b:penalty]] counts the fitted parameters, $k$. Each edge adds one, and each costs $\ln n$, here ${fmt(c.penalty, 2)}.
 
-**Lower is better.** The book writes the same thing with the sign flipped, as a score to maximise: $\log L - \frac{\ln n}{2} k$.
+**Lower is better.** Some texts write the same thing with the sign flipped, as a score to maximise: $\log L - \frac{\ln n}{2} k$.
 
 Without the [[b:penalty]], a fully connected graph would always fit at least as well as any other. The penalty makes the score prefer the graph that explains the data with the fewest edges.`,
     },

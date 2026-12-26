@@ -102,6 +102,7 @@ export default {
     c => c.seRawMax > 5 * c.seRawMin,
     c => Math.abs(c.me.bA - c.naive.bA) < 0.1,                        // in these data the slope for age barely moves
     c => c.me.bA < -0.4 && c.naive.bA < -0.4,
+    c => Math.abs(c.me.bA + 0.61) < 0.03 && Math.abs(c.naive.bA + 0.61) < 0.03,   // book tables: -0.61 in both fits
     c => c.me.sigma < c.naive.sigma,                                  // part of the scatter is now attributed to measurement
     c => c.corShiftSe > 0.4,
     c => c.meanShiftTop > 3 * c.meanShiftBottom,
@@ -189,7 +190,7 @@ Look at which states move, then switch the view to plot the size of each move ag
         right: c => md`
 Precise states stay put. Noisy states are pulled toward what the regression expects, and the pull grows with the standard error.
 
-Information also flows the other way: the line is now fitted to the true rates, so noisy states have less say in where it goes. Here the slope for age at marriage is ${fmt(c.me.bA, 2)} with the error model and ${fmt(c.naive.bA, 2)} without, almost unchanged, while the residual spread $\sigma$ falls from ${fmt(c.naive.sigma, 2)} to ${fmt(c.me.sigma, 2)} because part of the scatter is now explained as measurement noise. In other data sets the coefficients can move a lot, and not always toward zero.`,
+Information also flows the other way: the line is now fitted to the true rates, so noisy states have less say in where it goes. Here the slope for age at marriage is ${fmt(c.me.bA, 2)} with the error model and ${fmt(c.naive.bA, 2)} without, almost unchanged (the book's tables show the same, about ${fmt(c.me.bA, 2)} in both fits, although its prose suggests the slope moves), while the residual spread $\sigma$ falls from ${fmt(c.naive.sigma, 2)} to ${fmt(c.me.sigma, 2)} because part of the scatter is now explained as measurement noise. In other data sets the coefficients can move a lot, and not always toward zero.`,
       },
     },
     {
@@ -305,6 +306,8 @@ The remedy is the same as before: model the true $x$ as an unknown with the read
       body: c => md`
 Let a standard error grow without bound and the measurement says nothing at all. That is a **missing value**: measurement error taken to its extreme.
 
+Why a value is missing matters. Values can be missing completely at random (**MCAR**), at random given other recorded variables (**MAR**), or not at random because they depend on the missing value itself (**MNAR**).
+
 A table of primate milk has ${c.nMilk} species. Milk energy and body mass are recorded for all of them, but neocortex size is missing for **${c.nMiss}**. You want to regress milk energy on neocortex size and body mass.
 
 What does the measurement-error view suggest doing with the ${c.nMiss} incomplete species?`,
@@ -399,7 +402,7 @@ Independent error in a single predictor attenuates its slope toward zero, and mo
 - A missing value is the extreme case. **Impute it within the model** as a parameter instead of dropping the row or filling in a constant.
 - Whether that is safe depends on the cause of missingness: nothing (safe), an observed variable you adjust for (safe), or the value itself (not fixable without modelling the mechanism). Draw the diagram. The standard labels for these cases are less informative than the arrows.
 
-Next: models written from the process that generates the data.`,
+Next: imputing missing predictors, treating each missing value as a parameter.`,
     },
   ],
 };

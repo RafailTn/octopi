@@ -18,7 +18,7 @@ export default {
   minutes: 15,
   question: 'A function with several inputs and several outputs has many partial derivatives. How do they fit together, and what happens to them when one function feeds into another?',
   summary: 'Arrange the partial derivatives of a vector-valued function into its Jacobian, read it as the best local linear map, get its shape right, and differentiate a composition by multiplying Jacobians.',
-  prereqs: ['mm17-gradients', 'mm02-matrices', 'mm06-linear-maps'],
+  prereqs: ['mm17-gradients', 'mm02-matrices', 'mm06-linear-maps', 'mm11-determinant-trace'],
   sources: [
     { book: 'mml', chapter: 5, section: '5.3' },
     { book: 'mml', chapter: 5, section: '5.2' },
@@ -85,7 +85,21 @@ export default {
     const qNum = [(quad(w[0] + 1e-5, w[1]) - quad(w[0] - 1e-5, w[1])) / 2e-5, (quad(w[0], w[1] + 1e-5) - quad(w[0], w[1] - 1e-5)) / 2e-5];
     const Qw = L.matvec(Q, w);
 
+    // Jacobian determinant: polar coordinates and a small map.
+    const polarR = 2, polarTh = Math.PI / 6, polarA = 0.01;
+    const polarJ = [[Math.cos(polarTh), -polarR * Math.sin(polarTh)], [Math.sin(polarTh), polarR * Math.cos(polarTh)]];
+    const polarDet = polarJ[0][0] * polarJ[1][1] - polarJ[0][1] * polarJ[1][0];
+    const polarNum = jacNum((r, th) => [r * Math.cos(th), r * Math.sin(th)], [polarR, polarTh]);
+    const polarNumDet = polarNum[0][0] * polarNum[1][1] - polarNum[0][1] * polarNum[1][0];
+    const polarImage = polarA * polarDet;
+    const areaP = [3, 1], areaA = 0.05;
+    const areaJ = [[2 * areaP[0], 0], [1, 1]];
+    const areaDet = areaJ[0][0] * areaJ[1][1] - areaJ[0][1] * areaJ[1][0];
+    const areaImage = areaA * areaDet;
+    const areaClose = close(areaJ, jacNum((x, y) => [x * x, x + y], areaP));
+
     return {
+      polarR, polarA, polarDet, polarImage, polarNumDet, areaP, areaA, areaDet, areaImage, areaClose,
       p, d, Fp, dX, dY, dBoth, dSum, J, Jd, Jclose: close(J, jacNum(F, p)), gapOf, h0, hFar, gapGoal, gap0: gapOf(h0).gap, gapFar: gapOf(hFar).gap,
       exT, exMid, exJf, exJg, exProd, exDirect, exWrongJg,
       a1P, a1J, a1close: close(a1J, jacNum(A1, a1P)),
@@ -107,6 +121,8 @@ export default {
     c => c.b1close && same(c.b1J, [[2, 1], [3, -2]]) && !same(c.b1J, c.b1T),
     c => same(c.chain, [[5, 4], [1, 2]]) && !same(c.chain, c.chainWrong),
     c => c.linClose,
+    c => Math.abs(c.polarDet - c.polarR) < 1e-9 && Math.abs(c.polarNumDet - c.polarR) < 1e-5 && Math.abs(c.polarImage - 0.02) < 1e-9,
+    c => c.areaClose && c.areaDet === 6 && Math.abs(c.areaImage - 0.3) < 1e-9,
     c => c.qGrad[0] === 2 && c.qGrad[1] === -4 && c.qGradGeneral[0] === 2 && c.qGradGeneral[1] === -4,
     c => Math.abs(c.qNum[0] - 2) < 1e-5 && Math.abs(c.qNum[1] + 4) < 1e-5,
   ],
@@ -183,12 +199,14 @@ $$J = \begin{pmatrix} \qa{\frac{\partial f_1}{\partial x}} & \qe{\frac{\partial 
 At $p = ${vec(c.p)}$ this is $\begin{pmatrix} \qa{${c.J[0][0]}} & \qe{${c.J[0][1]}} \\ \qa{${c.J[1][0]}} & \qe{${c.J[1][1]}} \end{pmatrix}$.
 
 - [[a:Column 1]] is how the output moves per unit change of $x$; [[e:column 2]] does the same for $y$. They are the two column arrows.
-- Row $i$ is the gradient of output $f_i$, written as a row.
+- Row $i$ is the gradient of output $f_i$. Convention: as in the book this lesson follows, a gradient is a **row** vector ($1 \times n$), so that stacking gradients gives $J$. Many other texts write the gradient as a column, which is the transpose; the numbers are the same.
 - For $f$ from $n$ inputs to $m$ outputs, $J$ has **$m$ rows and $n$ columns**. With a single output it is a $1 \times n$ row: the gradient.
 
 The Jacobian is the best linear approximation of $f$ near $p$:
 
-$$f(p + h) \approx f(p) + J\,h$$`,
+$$f(p + h) \approx f(p) + J\,h$$
+
+For a function that is already linear, $f(x) = Ax$, output $f_i$ is row $i$ of $A$ dotted with $x$, so $\partial f_i/\partial x_j = A_{ij}$: the Jacobian of $Ax$ is $A$ itself, at every point.`,
     },
     {
       kind: 'read', phase: 'name',
@@ -205,6 +223,18 @@ Three things to read off:
 - The shapes must fit. If $f$ maps $n$ numbers to $k$ and $g$ maps $k$ to $m$, the product is $(m \times k)(k \times n) = m \times n$.
 
 For functions of one variable every Jacobian is $1 \times 1$ and this is the familiar rule $g'(f(x))\,f'(x)$.`,
+    },
+    {
+      kind: 'read', phase: 'name',
+      title: 'The Jacobian determinant: how areas scale',
+      body: c => md`
+When $f$ has as many outputs as inputs, $J$ is square, and near $p$ the map acts like $J$. A linear map scales areas by $|\det J|$ (see the determinant lesson), so a tiny patch of area $A$ around $p$ is sent to a patch of area about $|\det J|\,A$. This **Jacobian determinant** is the factor that rescales a density when variables change.
+
+Example: polar coordinates, $f(r, \theta) = (r\cos\theta,\ r\sin\theta)$. Then
+
+$$J = \begin{pmatrix} \cos\theta & -r\sin\theta \\ \sin\theta & r\cos\theta \end{pmatrix}, \qquad \det J = r\cos^2\theta + r\sin^2\theta = r = ${t(c.polarDet)}\ \text{at}\ r = ${c.polarR}.$$
+
+So a small patch of the $(r, \theta)$ plane with area ${c.polarA} lands on a patch of area about ${t(c.polarImage)}: the further from the origin, the more a step in $\theta$ stretches.`,
     },
     {
       kind: 'example', phase: 'example',
@@ -300,21 +330,15 @@ Fill in the Jacobian of the composition $g(f(x, y))$.`,
       },
     },
     {
-      kind: 'table', phase: 'practice', id: 'jacobian-of-linear-map',
-      title: 'A function that is already linear',
+      kind: 'numeric', phase: 'practice', id: 'jacobian-area-factor',
+      title: 'Area scale factor',
       body: c => md`
-Let $f(x) = Ax$ with
-
-$$A = ${mat(c.Alin)}$$
-
-so $f$ takes 3 inputs $x_1, x_2, x_3$ and returns 2 outputs. Fill in the Jacobian of $f$ at the point $x = ${vec(c.xLin)}$.`,
-      rows: ['output 1', 'output 2'],
-      cols: [md`$\partial / \partial x_1$`, md`$\partial / \partial x_2$`, md`$\partial / \partial x_3$`],
-      cells: c => c.Alin.map(r => r.map(v => ({ value: v }))),
-      hints: [c => md`Write out the first output: $${c.Alin[0][0]}x_1 + ${c.Alin[0][1]}x_2 + ${c.Alin[0][2]}x_3$. Its partial derivatives are the coefficients.`],
+Take the map $g(x, y) = (x^2,\ x + y)$. Find its Jacobian at $${vec(c.areaP)}$ and use its determinant. A tiny patch around that point has area ${c.areaA}. What is the area of its image, approximately?`,
+      answer: c => ({ value: c.areaImage, tol: 0.001 }),
+      hints: [c => md`$J = \begin{pmatrix} 2x & 0 \\ 1 & 1 \end{pmatrix}$, which at $x = ${c.areaP[0]}$ has determinant $2x \cdot 1 - 0 \cdot 1$.`],
       feedback: {
-        right: c => md`The Jacobian is $A$ itself, at $${vec(c.xLin)}$ and at every other point. Output $i$ is row $i$ of $A$ dotted with $x$, so $\partial f_i / \partial x_j = A_{ij}$. The best linear approximation of a linear map is the map.`,
-        wrong: c => md`The point $${vec(c.xLin)}$ does not enter. Each output is a row of $A$ dotted with $x$, and the partial derivative of $a_1 x_1 + a_2 x_2 + a_3 x_3$ with respect to $x_j$ is the coefficient $a_j$.`,
+        right: c => md`$\det J = ${c.areaDet}$, so the area becomes $${c.areaA} \cdot ${c.areaDet} = ${t(c.areaImage)}$. It is only approximate: the factor changes from point to point, and the patch must be small.`,
+        wrong: c => md`Area scales by $|\det J|$, not by the entries. $\det J = ${c.areaDet}$ here; multiply it by ${c.areaA}.`,
       },
     },
     {
@@ -327,7 +351,7 @@ $$A = ${mat(c.Q)}$$
 
 this is $L(w) = 2w_1^2 + 2w_1 w_2 + 3w_2^2$.
 
-There is an identity for its gradient: $\nabla L = 2Aw$ when $A$ is symmetric (in general, $(A + A^\top)w$). It is the matrix version of "the derivative of $a w^2$ is $2aw$".
+There is an identity for its gradient: $\nabla L = 2Aw$ when $A$ is symmetric (in general, $(A + A^\top)w$). With the row convention the gradient is the transpose of this column, $2w^\top A$; the entries are the same. It is the matrix version of "the derivative of $a w^2$ is $2aw$".
 
 Use it to find the gradient at $w = ${vec(c.w)}$.`,
       rows: [md`$\partial L / \partial w_1$`, md`$\partial L / \partial w_2$`],
@@ -353,12 +377,13 @@ For a composition, the Jacobians multiply: $J_{g \circ f}(x) = J_g(f(x))\,J_f(x)
       title: 'Summary',
       body: md`
 - The **Jacobian** of $f$ collects all partial derivatives: row $i$, column $j$ holds $\partial f_i / \partial x_j$.
-- Its shape is **outputs × inputs**: $m \times n$ for a function from $n$ inputs to $m$ outputs. A single output gives a row, the gradient.
+- Its shape is **outputs × inputs**: $m \times n$ for a function from $n$ inputs to $m$ outputs. A single output gives a row, the gradient (a row vector, the convention used here).
+- For a square Jacobian, $|\det J|$ is the factor by which a small patch of area (or volume) is scaled.
 - It is the best local linear map: $f(p + h) \approx f(p) + Jh$ for small $h$.
 - **Chain rule**: $J_{g \circ f}(x) = J_g(f(x))\,J_f(x)$. Jacobians along a chain multiply, each evaluated where its function operates.
 - Two identities: the Jacobian of $Ax$ is $A$, and the gradient of $x^\top A x$ is $(A + A^\top)x$, which is $2Ax$ for symmetric $A$.
 
-Next: applying the chain rule through a long computation efficiently, which is what backpropagation does.`,
+Next: gradients of whole matrices, then applying the chain rule through a long computation efficiently, which is what backpropagation does.`,
     },
   ],
 };

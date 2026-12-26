@@ -351,7 +351,7 @@ Columns can be any fixed functions of the input, such as powers, because the mod
 - With one column, $\theta = \phi^\top y / \phi^\top\phi$. Residuals sum to zero only if there is a column of ones.
 - Polynomial or other fixed features add columns. The model stays linear in the parameters and the fit stays a projection.
 
-Next: principal component analysis, which projects the data points themselves onto a well-chosen direction.`,
+Next: linear regression in the modelling track, then Bayesian linear regression.`,
     },
   ],
 };

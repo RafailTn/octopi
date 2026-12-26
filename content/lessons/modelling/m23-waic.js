@@ -284,7 +284,7 @@ Which draws get the largest weights?`,
         { text: 'All draws get nearly the same weight, whatever the observation', why: md`That is true only for an observation every draw predicts about equally well. A surprising observation separates the draws strongly.` },
       ],
       reveal: c => md`
-For an outlier a few draws can get enormous weights, which makes the estimate unstable. **PSIS** (Pareto-smoothed importance sampling) fits a Pareto distribution to the largest weights of each observation and replaces them with smoothed values. It reports the fitted shape $k$ per observation: values above about 0.7 mean the weights are too heavy-tailed to trust, which usually marks an influential outlier.
+For an outlier a few draws can get enormous weights, which makes the estimate unstable. **PSIS** (Pareto-smoothed importance sampling) fits a Pareto distribution to the largest weights of each observation and replaces them with smoothed values. It reports the fitted shape $k$ per observation: points with $k$ above 0.5 are flagged as influential (the fitted tail has infinite variance), and importance-sampling estimates are unreliable once $k$ is above about 0.7. A high $k$ usually marks an influential outlier.
 
 For m5.1, exact LOO with 50 refits gives **${fmt(c.looExact, 1)}**. Importance sampling from the one fit gives **${fmt(c.m51.loo.looic, 1)}**. (This app caps the largest weights instead of smoothing them, so it shows no $k$ values.)`,
     },

@@ -208,9 +208,11 @@ $$Y = bX + N, \qquad N \text{ independent of } X$$
       body: md`
 **LiNGAM** assumes linear mechanisms, independent **non-Gaussian** noise terms, an acyclic graph and no hidden confounders. In return it orients every edge, does not need the faithfulness assumption, and estimates the edge weights too.
 
+The original LiNGAM is based on **independent component analysis** (ICA), which unmixes the data into independent non-Gaussian sources; it is not scale-invariant, which can cause estimation errors. **DirectLiNGAM** is the ICA-free variant: it uses a series of regressions to find the causal order, and it is the version that gCastle runs in the book. The fit-both-directions-and-test-the-residuals check below is the DirectLiNGAM idea in its simplest, two-variable form, not how ICA-based LiNGAM works.
+
 The **additive noise model** (ANM) keeps the form $Y = f(X) + N$ but lets $f$ be a curve. There the asymmetry comes from the nonlinearity, and Gaussian noise is fine.
 
-Both use the same test: fit each direction, keep the one whose residuals are independent of the predictor. The one case neither can orient is a **straight line with Gaussian noise**.
+Both asymmetries show up in the same check: fit each direction, keep the one whose residuals are independent of the predictor. The one case neither can orient is a **straight line with Gaussian noise**.
 
 The check you did by eye, in code:`,
       widget: { type: 'code', params: { file: 'c27-lingam-residuals.py', start: 1, highlight: [20, 21], caption: 'Residuals in both directions (in the style of the chapter notes)' } },
@@ -276,7 +278,7 @@ Which direction does the method choose?`,
       kind: 'numeric', phase: 'practice', id: 'gaussian-coin-flip',
       title: 'An answer every time',
       body: c => md`
-A pairwise LiNGAM routine fits a straight line in each direction, scores how strongly each residual depends on its predictor, and returns the direction with the smaller score. It always returns one.
+A pairwise residual-test routine (the DirectLiNGAM idea) fits a straight line in each direction, scores how strongly each residual depends on its predictor, and returns the direction with the smaller score. It always returns one.
 
 You simulate **${c.nSets}** separate data sets from a **linear-Gaussian** world, each with ${c.big} pairs and each truly $X \rightarrow Y$, and run the routine on every one.
 

@@ -170,6 +170,8 @@ The king's rule is the **Metropolis algorithm**. Replace the pieces:
 
 $$P(\text{accept}) = \min\!\left(1,\ \frac{\qb{\text{posterior at proposal}}}{\qb{\text{posterior at current value}}}\right)$$
 
+This simple rule requires a **symmetric proposal**: jumping from A to B must be as likely as jumping from B to A. (Metropolis-Hastings corrects the ratio for asymmetric proposals.)
+
 A rejected proposal still produces a sample: the current value, recorded again. The sequence of samples is a **Markov chain**, because each one depends only on the one before.
 
 The rule uses only a *ratio* of two posterior values. The normalising constant, the part of a posterior that is hard to compute, is the same on top and bottom and cancels. Prior times likelihood is all you need.`,

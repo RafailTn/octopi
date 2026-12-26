@@ -1,14 +1,14 @@
 # Octopi
 
 A local lesson app for statistics, causal inference and the mathematics under
-them: 120 short interactive lessons in four tracks, with spaced review.
+them: 138 short interactive lessons in four tracks, with spaced review.
 
 | Track | Lessons | Follows |
 |---|---|---|
 | Foundations | 12 | probability, sampling and testing; nothing assumed |
-| Mathematics for machine learning | 33 | Deisenroth, Faisal and Ong, chapters 2–12 |
-| Statistical modelling | 44 | McElreath, *Statistical Rethinking* |
-| Causal inference and discovery | 31 | Molak, *Causal Inference and Discovery in Python* |
+| Mathematics for machine learning | 41 | Deisenroth, Faisal and Ong, chapters 2–12 |
+| Statistical modelling | 52 | McElreath, *Statistical Rethinking* |
+| Causal inference and discovery | 33 | Molak, *Causal Inference and Discovery in Python* |
 
 The lessons are written in their own words with their own examples and cite
 the book chapter they follow. They do not reproduce the books.

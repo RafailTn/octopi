@@ -11,8 +11,6 @@ export default {
   summary: 'Write the negative log-likelihood of a model, minimise it for a Gaussian mean, a variance and a line, and add a prior to turn it into a MAP estimate.',
   prereqs: ['mm21-multivariate-gaussian', 'mm23-gradient-descent', 'mm25-convexity'],
   sources: [
-    { book: 'mml', chapter: 8, section: '8.1' },
-    { book: 'mml', chapter: 8, section: '8.2' },
     { book: 'mml', chapter: 8, section: '8.3' },
   ],
   misconceptions: {
@@ -129,7 +127,7 @@ The readings are ${list(c.xs)} mg, modelled as draws from a Gaussian with centre
 Which value of $\mu$ gives these five readings the **highest** joint probability density?`,
       options: c => [
         { text: `${c.mean}, the mean of the readings`, correct: true, why: md`For a Gaussian the best centre is the mean. You will find it by hand next, and then see why.` },
-        { text: `${c.median}, the median of the readings`, why: md`The median is the best centre for a different noise model (one with heavier tails), not for a Gaussian.` },
+        { text: `${c.median}, the median of the readings`, why: md`The median is the best centre for a different noise model, not for a Gaussian: it is exactly the maximum-likelihood centre for Laplace noise.` },
         { text: `${c.mode}, the reading that occurred twice`, why: md`Sitting on the repeated reading makes the low readings very improbable, and for a Gaussian that costs more than it gains.` },
         { text: `${c.midrange}, halfway between the lowest and highest reading`, why: md`The midpoint uses only the two extreme readings. The Gaussian density of the data depends on all five.` },
       ],
@@ -372,7 +370,7 @@ A MAP estimate minimises the same loss plus the negative log of a prior, which a
 - **MAP** adds the negative log prior as a penalty. A Gaussian prior gives a squared penalty; a wide prior returns the maximum likelihood estimate.
 - Both give one best value and no uncertainty. The full posterior for a regression is in the modelling track (linear regression as a Bayesian model).
 
-Next: the least-squares minimiser in closed form, as a projection.`,
+Next: probabilistic models and directed graphical models, which say how a model's pieces depend on one another.`,
     },
   ],
 };

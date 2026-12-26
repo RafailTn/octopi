@@ -2,7 +2,6 @@ import { md, fmt, pct } from '../../../app/runtime/md.js';
 
 const PRIORS = ['Normal(0, 10)', 'Normal(0, 1)', 'Log-Normal(0, 1)'];
 const NS = [10, 50, 150, 352];
-const WINDOW = [0.8, 1.0];      // slope window used in the closed-form step, cm per kg
 
 export default {
   id: 'm11-linear-regression',
@@ -14,7 +13,6 @@ export default {
   prereqs: ['m10-gaussian-model', 'f11-correlation'],
   sources: [
     { book: 'sr', chapter: 4, section: '4.4' },
-    { book: 'mml', chapter: 9, section: '9.3' },
     { note: '04b - Geocentric Models - Linear and Polynomial Regression' },
   ],
   misconceptions: {
@@ -49,7 +47,6 @@ export default {
       const t = ((x - grid[0]) / (grid[grid.length - 1] - grid[0])) * (grid.length - 1), i = Math.max(0, Math.min(grid.length - 2, Math.floor(t)));
       return ys[i] + (ys[i + 1] - ys[i]) * (t - i);
     };
-    const nDots = 20;
     const fitN = n => {
       const h = H.slice(0, n), w = W.slice(0, n), xb = S.mean(w);
       const q = E.fit.quap(([a, lb, ls]) => {
@@ -70,18 +67,12 @@ export default {
       }
       const inside = (lo, hi) => H.filter((y, i) => y >= interp(xs, lo, W[i]) && y <= interp(xs, hi, W[i])).length / H.length;
       const at = x => ({ mu: a + b * (x - xb), muLo: interp(xs, muLo, x), muHi: interp(xs, muHi, x), prLo: interp(xs, prLo, x), prHi: interp(xs, prHi, x) });
-      // The same data with the closed form: noise SD treated as known (set to this fit's sigma) and a Gaussian prior.
-      // Outcome shifted by 178 so that the prior mean is zero: intercept and slope ~ Normal(0, 20).
-      const cfit = E.ml.bayesLinReg(w.map(x => [1, x - xb]), h.map(v => v - 178), { alpha: 1 / 400, beta: 1 / sigma ** 2 });
-      const cb = cfit.mean[1], cbSd = Math.sqrt(cfit.cov[1][1]);
-      const dots = Array.from({ length: nDots }, (_, i) => cb + cbSd * nrm.quantile((i + 0.5) / nDots));
       return {
         n, xb, a, b, sigma, aSd: q.se[0], bSd: b * q.se[1], sigmaSd: sigma * q.se[2],
         bLo: b * Math.exp(-z89 * q.se[1]), bHi: b * Math.exp(z89 * q.se[1]),
         line: xs.map(x => a + b * (x - xb)), muLo, muHi, prLo, prHi,
         lines: draws.slice(0, 20).map(d => ({ b: d.b, y: [d.a + d.b * (xs[0] - xb), d.a + d.b * (xs[xs.length - 1] - xb)] })),
         inMu: inside(muLo, muHi), inPr: inside(prLo, prHi), at,
-        closed: { a: 178 + cfit.mean[0], aSd: Math.sqrt(cfit.cov[0][0]), b: cb, bSd: cbSd, dots, lo: cb - z89 * cbSd, hi: cb + z89 * cbSd, inside: dots.filter(v => v > WINDOW[0] && v < WINDOW[1]).length },
       };
     };
     const fits = Object.fromEntries(NS.map(n => [n, fitN(n)]));
@@ -92,11 +83,10 @@ export default {
     // Transfer: a different regression, stated as given.
     const rent = { n: 500, area: 60, muLo: 1180, muHi: 1220, prLo: 900, prHi: 1500 };
     return {
-      n: adults.length, H, W, xbar, wMin, wMax, WADLOW, xs, priorLines, fits, full, at50, at60, at10, nDots, rent,
+      n: adults.length, H, W, xbar, wMin, wMax, WADLOW, xs, priorLines, fits, full, at50, at60, at10, rent,
       corRaw: corAB(W), corCentred: corAB(W.map(x => x - xbar)),
       mu50: full.a + full.b * (50 - xbar), mu60: full.a + full.b * (60 - xbar),
       muWidth50: at50.muHi - at50.muLo, prWidth50: at50.prHi - at50.prLo, muWidth50n10: at10.muHi - at10.muLo,
-      insideByN: NS.map(n => fits[n].closed.inside),
     };
   },
 
@@ -114,11 +104,6 @@ export default {
     c => c.prWidth50 > 8 * c.muWidth50 && c.muWidth50n10 > 3 * c.muWidth50,
     c => c.fits[10].bSd > 3 * c.full.bSd,
     c => c.at60.muLo < c.mu60 && c.mu60 < c.at60.muHi && c.at60.prLo < c.at60.muLo && c.at60.prHi > c.at60.muHi,
-    // the closed form (known noise, Gaussian prior) agrees with the quadratic approximation at every sample size
-    c => NS.every(n => Math.abs(c.fits[n].closed.a - c.fits[n].a) < 0.02 && Math.abs(c.fits[n].closed.b - c.fits[n].b) < 0.025),
-    c => NS.every(n => Math.abs(c.fits[n].closed.bSd / c.fits[n].bSd - 1) < 0.05 && Math.abs(c.fits[n].closed.aSd / c.fits[n].aSd - 1) < 0.05),
-    c => NS.every((n, i) => i === 0 || c.fits[n].closed.bSd < c.fits[NS[i - 1]].closed.bSd),   // more data, narrower posterior
-    c => c.insideByN[3] === c.nDots && c.insideByN.slice(0, 3).every(k => k < c.nDots),
     c => c.rent.prLo < c.rent.muLo && c.rent.muHi < c.rent.prHi,
   ],
 
@@ -371,56 +356,6 @@ From 10 to ${c.n} adults the interval for the mean at 50 kg shrinks from ${fmt(c
       },
     },
     {
-      kind: 'interact', phase: 'transfer', id: 'closed-form-posterior',
-      title: 'The same posterior without an optimiser',
-      body: c => md`
-If the noise SD $\sigma$ is treated as **known** and the prior on $(\alpha, \beta)$ is Gaussian with covariance $S_0$, the posterior is exactly Gaussian and can be written down. With the rows of $\Phi$ equal to $(1,\; x_i - \bar{x})$:
-
-$$\qb{S_N^{-1}} = S_0^{-1} + \frac{1}{\sigma^2}\,\Phi^\top \Phi$$
-
-$S_N$ is the posterior covariance, and its inverse is the [[b:precision]]. Every adult adds a row to $\Phi$, so the precision only grows.
-
-The dots show the closed-form posterior for the slope as ${c.nDots} equally likely values (each $\sigma$ set to the estimate from the same adults, prior SD 20 on both coefficients). The two bars above them are 89% intervals: closed form, and quadratic approximation.
-
-**Find the number of adults at which all ${c.nDots} dots lie between ${WINDOW[0].toFixed(1)} and ${WINDOW[1].toFixed(1)} cm per kg.**`,
-      widget: c => ({
-        type: 'fnplot',
-        params: {
-          controls: [{ id: 'size', label: 'adults used', options: NS, value: 10 }],
-          height: 310, yTicks: [], grid: false,
-          view: s => {
-            const f = c.fits[s.size], cf = f.closed;
-            return {
-              x: [0.5, 1.4], y: [0, 1], xLabel: 'slope β (cm per kg)',
-              bands: [{ x1: WINDOW[0], x2: WINDOW[1], color: 1, opacity: 0.12 }],
-              dotplots: [{ values: cf.dots, bins: 45, color: 1, mark: v => v > WINDOW[0] && v < WINDOW[1] }],
-              intervals: [
-                { y: 0.8, lo: f.bLo, hi: f.bHi, mid: f.b, color: 0, label: 'quadratic approximation' },
-                { y: 0.56, lo: cf.lo, hi: cf.hi, mid: cf.b, color: 1, label: 'closed form' },
-              ],
-              texts: [
-                { x: 0.52, y: 0.9, text: 'quadratic approximation: mean and 89% interval' },
-                { x: 0.52, y: 0.66, text: 'closed form: mean and 89% interval' },
-                { x: 0.52, y: 0.4, text: 'closed form: 20 equally likely slopes' },
-              ],
-              readout: md`**${s.size} adults.** Closed form: slope ${fmt(cf.b, 3)}, SD ${fmt(cf.bSd, 3)}. Quadratic approximation: slope ${fmt(f.b, 3)}, SD ${fmt(f.bSd, 3)}. Dots inside the shaded window: **${cf.inside}** of ${c.nDots}.`,
-              out: { inside: cf.inside },
-            };
-          },
-        },
-      }),
-      check: (c, w) => (w.inside === c.nDots ? true : { ok: false, msg: md`With ${w.size} adults, ${w.inside} of the ${c.nDots} dots are inside the window. Add data.` }),
-      solution: c => ({ size: c.n }),
-      hints: [md`More adults add more rows to $\Phi$, which raises the precision and pulls the dots together.`, md`Try the largest sample.`],
-      feedback: {
-        right: c => md`
-With all ${c.n} adults the closed form gives a slope of ${fmt(c.full.closed.b, 3)} with SD ${fmt(c.full.closed.bSd, 3)}, and the quadratic approximation ${fmt(c.full.b, 3)} with SD ${fmt(c.full.bSd, 3)}. They agree at every sample size: the optimiser was finding numerically what the formula states exactly. (The small differences come from the different prior on the slope and from treating $\sigma$ as known.)
-
-From 10 to ${c.n} adults the SD of the slope fell from ${fmt(c.fits[10].closed.bSd, 3)} to ${fmt(c.full.closed.bSd, 3)}: more data, more precision, a narrower posterior.`,
-        wrong: md`Step through the sample sizes and watch the dots.`,
-      },
-    },
-    {
       kind: 'choice', phase: 'transfer', id: 'rent-one-flat',
       title: 'A different regression',
       body: c => md`
@@ -456,7 +391,6 @@ The interval for the mean describes uncertainty about the line, and shrinks with
 - Check priors by drawing lines from them. A Log-Normal prior keeps a slope positive when you know its sign.
 - The posterior is a distribution over lines. The slope compares people who differ in weight. It does not say the relationship is truly linear, nor what happens if a weight is changed.
 - The **interval for the mean** shrinks with more data. The **prediction interval** also contains $\sigma$ and does not. Both are conditional on the model.
-- With known noise and a Gaussian prior the posterior has a closed form, $S_N^{-1} = S_0^{-1} + \Phi^\top\Phi/\sigma^2$, and it agrees with the quadratic approximation (slope ${fmt(c.full.closed.b, 2)} against ${fmt(c.full.b, 2)} here).
 
 Next: what to do when a straight line is the wrong shape.`,
     },

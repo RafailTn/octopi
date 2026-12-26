@@ -304,7 +304,9 @@ When both are linear regressions, $\qa{\hat\theta}$ **equals** the coefficient o
 **Double machine learning** (DML) is partialling out with two changes:
 
 1. The two nuisance functions come from **any flexible learner** ("double": one for the outcome, one for the treatment). This handles confounders with unknown functional forms.
-2. The residuals are **cross-fitted**: each row's residuals come from models fitted on other rows. This removes overfitting bias.
+2. The residuals are **cross-fitted**: each row's residuals come from models fitted on other rows. This removes **overfitting bias**.
+
+The residual-on-residual step (**orthogonalisation**) is the part that removes the second bias, **regularisation bias**. Flexible learners are usually regularised, so their nuisance predictions are slightly off on purpose; orthogonalisation makes the estimate of $\theta$ insensitive, to first order, to those small nuisance errors instead of inheriting them. Cross-fitting handles the first bias and orthogonalisation the second.
 
 The model behind it is the **partially linear model**:
 
@@ -312,7 +314,7 @@ $$\begin{gathered} Y = \theta\, T + f_Y(X) + \varepsilon_Y \\ T = f_T(X) + \vare
 
 The curves $f_Y$ and $f_T$ may be anything. The effect $\theta$ is one number per unit of dose, so the treatment can be continuous and no propensity score is needed.
 
-Keep the two repairs apart. Flexible learners repair a wrong functional form. Cross-fitting repairs overfitting. **Neither repairs a wrong adjustment set**: DML is still backdoor adjustment, and $X$ must hold every confounder and no bad control.`,
+Keep the repairs apart. Flexible learners repair a wrong functional form. Cross-fitting repairs overfitting bias, and orthogonalisation repairs regularisation bias. **Neither repairs a wrong adjustment set**: DML is still backdoor adjustment, and $X$ must hold every confounder and no bad control.`,
     },
     {
       kind: 'example', phase: 'example',
@@ -422,7 +424,7 @@ You collect ten times as much data: 5,000 people. What do you expect?`,
       model: md`
 Predict the outcome from the confounders and the treatment from the confounders with flexible learners, subtract the predictions, and regress the outcome residual on the treatment residual: the slope is the effect. With linear models this is ordinary regression adjustment (Frisch-Waugh-Lovell).
 
-Cross-fitting means each row's residuals come from models fitted on other rows. It protects against **overfitting bias**, where a model that has memorised a row swallows part of the treatment's contribution.
+Cross-fitting means each row's residuals come from models fitted on other rows. It protects against **overfitting bias**, where a model that has memorised a row swallows part of the treatment's contribution. The second bias, **regularisation bias** (the deliberate shrinkage of flexible learners leaking into the estimate), is removed by orthogonalisation, the residual-on-residual step.
 
 It does nothing about confounding. The method still needs every confounder measured and in the adjustment set, and no bad controls: a hidden confounder biases it at any sample size.`,
     },
@@ -436,7 +438,7 @@ It does nothing about confounding. The method still needs every confounder measu
 - It works for doses as well as yes/no treatments, and gives a standard error.
 - It is still adjustment. A missing confounder or a bad control biases it at any sample size (${fmt(c.hidLarge, 2)} with 5,000 people and one hidden confounder).
 
-Next: estimating how the effect *differs* between units, with trees.`,
+Next: targeted maximum likelihood, another way to combine an outcome model with a propensity model.`,
     },
   ],
 };

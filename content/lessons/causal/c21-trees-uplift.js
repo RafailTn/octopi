@@ -482,7 +482,7 @@ In a randomised test set, sort units by predicted effect and compare treated wit
 - Individual effects are never observed, so models of uplift are judged on groups in randomised data: **uplift by decile** and the **uplift curve**.
 - A good outcome predictor can be a useless effect ranker, and treating everyone can gain less than treating some.
 
-Next: targeted maximum likelihood, another way to combine an outcome model with a propensity model.`,
+Next: what a targeting rule is actually worth, and how to put an interval on it.`,
     },
   ],
 };

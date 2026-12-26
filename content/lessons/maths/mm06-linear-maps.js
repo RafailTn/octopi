@@ -331,7 +331,7 @@ If $B$ has the new basis vectors as columns, new coordinates $c$ and standard co
 - **Dimension of kernel + rank = number of columns.**
 - $W\,x + b$ with $b \neq 0$ is **affine**, not linear.
 
-Next: measuring lengths and angles of vectors, which none of this has needed so far.`,
+Next: affine spaces, where the solutions of a system need not pass through the origin.`,
     },
   ],
 };

@@ -440,7 +440,7 @@ The least-squares score depends on the variances of the variables, so rescaling 
 - The least-squares score depends on the **units**. On the same simulated rows the optimiser returned the true graph in raw units and every arrow reversed after standardising.
 - Good benchmark results can come from variance patterns (**varsortability**), not causal information. Treat the output as a hypothesis to check.
 
-Next: what changes when some common causes were never measured.`,
+Next: learning a distribution over graphs, with prior knowledge, in DECI.`,
     },
   ],
 };

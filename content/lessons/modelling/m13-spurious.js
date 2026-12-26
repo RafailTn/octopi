@@ -333,7 +333,7 @@ The slope only describes how variables move together in the data. Reading it as 
 - A causal diagram makes checkable claims about which associations vanish. The regression checks them. It cannot tell you the diagram.
 - A slope is not an effect by itself: in the simulated world the slope was ${fmt(c.sim.alone.b, 2)} and the effect of setting $X$ was ${c.sim.truth}.
 
-Next: the opposite problem, where two real associations hide each other.`,
+Next: counterfactual plots, which show what the model says happens when one predictor is changed.`,
     },
   ],
 };

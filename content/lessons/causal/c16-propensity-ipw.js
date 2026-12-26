@@ -278,7 +278,7 @@ With many confounders nobody hands you $e(X)$. You **estimate** it, usually by a
     },
     {
       kind: 'read', phase: 'name',
-      title: 'What the score can and cannot do',
+      title: 'What the score can and cannot do, and why not match on it',
       body: md`
 The result behind the method (Rosenbaum and Rubin, 1983): if adjusting for the measured confounders $X$ removes confounding, then adjusting for the single number $e(X)$ removes it too, provided every unit has some chance of either treatment (positivity).
 
@@ -287,7 +287,21 @@ Two limits follow directly.
 - The score is built from **measured** variables and balances only those. A confounder you did not measure stays unbalanced.
 - A unit with $e(X)$ near 0 or 1 almost never appears in one of the groups, so its rare counterpart gets an enormous weight.
 
-The book's verdict on *matching* on the score is negative (two very different units can share a score). Weighting by it is the use that works. In DoWhy only the method name changes from the matching call. Note the defaults: scores are clipped to [0.05, 0.95], and \`ips_normalized_weight\` divides each group's weighted sum by the sum of its weights, the form used in this lesson.`,
+The book's verdict on **matching on the score** (the PSM approach) is negative, for three reasons.
+
+- The score squeezes many covariates into one number, so information is thrown away.
+- Two units that look very different can have the same score, and then they get matched.
+- The **PSM paradox**: matching works by pairing the most similar units, but the closer the scores are to 0.5 (the ideal, close to a randomised design), the more every unit is an equally good match for every other, so the matching stops being about similarity.
+
+It also cannot rescue you from hidden confounding: like any score-based method it needs every confounder measured, and otherwise the bias can be arbitrary. Weighting by the score is the use that works.`,
+    },
+    {
+      kind: 'read', phase: 'name',
+      title: 'IPW in practice: formula and DoWhy',
+      body: md`
+One formula note. The book writes IPW as the treated sum of $y/e$ divided by the number of treated, minus the analogous control term. This lesson divides each group's weighted sum by the sum of its weights instead (the normalised form), which is steadier when some weights are large; with weights summing to the group size the two coincide.
+
+In DoWhy only the method name changes from the matching call. The book says that estimator is weighted least squares, which is a linear model, and that scores near 0 or 1 are often filtered at 0.01 and 0.99 or at 0.05 and 0.95. The snippet's \`weighting_scheme\` and clipping arguments are DoWhy options set here to match this lesson, not something the book specifies.`,
       widget: { type: 'code', params: { file: 'c16-propensity-ipw-dowhy.py', start: 1, highlight: [4, 7, 8, 9], caption: 'Inverse probability weighting with DoWhy (after chapter 9 of the book)' } },
     },
     {

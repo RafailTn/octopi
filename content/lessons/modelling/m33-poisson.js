@@ -67,6 +67,16 @@ export default {
     const lam = [0, 1, 2].map(p => Math.exp(aLow + bLow * p));
     const lam1R = S.round(lam[1], 1), next = lam1R * S.round(multLowR, 2);
 
+    // Scientific (power-law) mean: lambda = exp(a[contact]) * population^b[contact] / g, as SR 11.2.1. a ~ N(1, 1); b, g ~ Exp(1) on the log scale.
+    const lp = E.fit.lp, kl = d.map((r, i) => ({ culture: r.culture, pop: r.population, tools: r.total_tools, c: high[i] }));
+    const plam = (t, r) => (Math.exp(t[r.c]) * r.pop ** Math.exp(t[2 + r.c])) / Math.exp(t[4]);
+    const fitPow = rows => E.fit.quap(t => rows.reduce((s, r) => s + lp.poisson(r.tools, plam(t, r)), lp.normal(t[0], 1, 1) + lp.normal(t[1], 1, 1) + [2, 3, 4].reduce((s2, j) => s2 + lp.exponential(Math.exp(t[j]), 1) + t[j], 0)), [1, 1, -1.5, -1.5, 0], ['a0', 'a1', 'lb0', 'lb1', 'lg']);
+    const iH = d.findIndex(r => r.culture === 'Hawaii'), keep = d.map((_, i) => i !== iH);
+    const fitNoH = E.fit.glm(X.filter((_, i) => keep[i]), T.filter((_, i) => keep[i]), { family: 'poisson', prior: { mean: [3, 3, 0, 0], sd: [0.5, 0.5, 0.2, 0.2] } });
+    const bLowNoH = fitNoH.beta[2];
+    const qPow = fitPow(kl), qNoH = fitPow(kl.filter(r => r.culture !== 'Hawaii'));
+    const powLow = Math.exp(qPow.coef.lb0), powLowNoH = Math.exp(qNoH.coef.lb0);
+
     // Two monasteries (simulated): one logs manuscripts per day, the other per week.
     const rm = new E.RNG('m33-monastery'), trueOld = 1.5, trueNew = 0.5, nDays = 30, nWeeks = 4;
     const yOld = Array.from({ length: nDays }, () => rm.poisson(trueOld)), yNew = Array.from({ length: nWeeks }, () => rm.poisson(trueNew * 7));
@@ -86,7 +96,7 @@ export default {
       priors, priorCurves, saneGrid, pMax, yMax, fit, aLow, aHigh, bLow, bHigh, grid, bands, crossP, crossPop, maxHighPop, hawaii, hawaiiLow, hawaiiHigh,
       multLow: Math.exp(bLow), bLowR, multLowR, bHighR, multHighR, lam, lam1R, next, nSoc: d.length, nHigh: S.sum(high),
       trueOld, trueNew, nDays, nWeeks, yNew, meanOld: S.mean(yOld), meanNew: S.mean(yNew), lamOld, lamNew, noOld, noNew, weekExpected: trueNew * 7,
-      prRate, prDays, prCount,
+      prRate, prDays, prCount, powLow, powLowNoH, bLowNoH,
     };
   },
 
@@ -108,6 +118,7 @@ export default {
     c => c.lamNew.hi < c.lamOld.lo,                                                // with it, clearly less
     c => c.lamOld.lo < c.trueOld && c.trueOld < c.lamOld.hi && c.lamNew.lo < c.trueNew && c.trueNew < c.lamNew.hi,
     c => c.weekExpected === 3.5,
+    c => c.powLow > 0 && c.powLow < 1 && c.powLowNoH > 0 && Math.abs(c.bLow - c.bLowNoH) > Math.abs(c.powLow - c.powLowNoH),   // Hawaii pulls the log-linear slope more than the power-law exponent
   ],
 
   steps: [
@@ -193,7 +204,7 @@ The model for the ${c.nSoc} island societies gives each contact level its own in
 
 $$\log \lambda_i = \alpha_{\text{contact}[i]} + \beta_{\text{contact}[i]} P_i$$
 
-with priors $\alpha \sim \text{Normal}(3, 0.5)$ and $\beta \sim \text{Normal}(0, 0.2)$. Lines are posterior means of $\lambda$, bands are 89% intervals, points are the societies.
+with priors $\alpha \sim \text{Normal}(3, 0.5)$ and $\beta \sim \text{Normal}(0, 0.2)$. Lines are posterior means of $\lambda$, bands are 89% intervals, points are the societies. (All fits in this lesson use quadratic approximation, not the book's MCMC, so numbers differ slightly from the book's tables.)
 
 The fit is a straight line on the log scale. Switch the horizontal axis to see what that means in people.`,
       widget: c => ({
@@ -243,6 +254,18 @@ $$\log \lambda_i = \alpha + \beta x_i \quad\Longleftrightarrow\quad \lambda_i = 
 In the fitted tool model, the slope for [[a:low-contact societies]] is ${c.bLow.toFixed(2)} and for [[b:high-contact societies]] ${c.bHigh.toFixed(2)}, per standard deviation of log population. The [[a:solid]] and [[b:dashed]] curves are these two exponentials.
 
 Because exponentials run away, two things need care: priors (judge them on the count scale, as you did) and predictions far outside the data.`,
+    },
+    {
+      kind: 'read', phase: 'name',
+      title: 'A mean with a reason: diminishing returns',
+      body: c => md`
+The log-linear model has no reason behind its shape. A model built from a story gives each society $\lambda_i = e^{\alpha_{\text{contact}[i]}}\, P_i^{\,\beta_{\text{contact}[i]}} / \gamma$, where here $P_i$ is the raw **population**, $\beta$ is the exponent that controls how fast tools grow with population, and $\gamma$ is a rate at which tools are lost.
+
+With $0 < \beta < 1$ each extra person adds fewer tools than the one before (diminishing returns), and the curves cannot cross at huge populations the way the straight-line-on-the-log-scale curves did. It is still a Poisson model: only the formula for $\lambda$ changed.
+
+Fitted by quadratic approximation with $\alpha \sim \text{Normal}(1, 1)$ and $\beta, \gamma \sim \text{Exponential}(1)$, the exponent for low-contact societies is **${fmt(c.powLow, 2)}**.
+
+Hawaii is far larger than any other society, so it has high **leverage** on the low-contact curve. In the log-linear model dropping Hawaii moves the low-contact slope from ${fmt(c.bLow, 2)} to ${fmt(c.bLowNoH, 2)} per standard deviation. In the power-law model the exponent moves only from ${fmt(c.powLow, 2)} to ${fmt(c.powLowNoH, 2)}: a model with a sensible shape is less at the mercy of one extreme point.`,
     },
     {
       kind: 'predict', phase: 'name',

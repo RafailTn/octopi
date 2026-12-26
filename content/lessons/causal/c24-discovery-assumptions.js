@@ -183,7 +183,7 @@ So **${c.classSize} graphs** share the truth's independencies, and no method tha
       body: c => md`
 From observational data, the best a method that reads independencies can return is the **Markov equivalence class** of the truth, drawn as a **CPDAG**. Here it has [[a:${c.cp.directed.length} directed edges]], which every graph in the class shares, and [[b:${c.cp.undirected.length} undirected edges]] ($A - B$ and $A - C$), which the data cannot orient. The PC algorithm given perfect test answers returns exactly this.
 
-Even that ceiling holds only under the assumptions that link graphs to data: Markov, **faithfulness** and **causal sufficiency**. When one fails, the output is wrong, not just incomplete. Two simulated cases, ${big(c.faith.n)} rows each:
+Even that ceiling holds only under the assumptions that link graphs to data: Markov, **faithfulness**, **causal sufficiency** and **minimality**. Minimality (taught for graphs in the assumptions lesson) says the graph has no arrow that could be removed while still fitting the distribution, and it is what lets a method prefer the sparsest graph that explains the data. When one of these fails, the output is wrong, not just incomplete. Two simulated cases, ${big(c.faith.n)} rows each:
 
 - $X$ causes $Y$ by two paths that cancel. Their correlation is ${fmt(c.faith.r, 2)}, and PC **drops the true edge**.
 - A hidden $U$ drives $X$ and $Y$, and $X$ has no effect on $Y$. Their correlation is ${fmt(c.suff.r, 2)}, and PC **draws a false edge**.`,
@@ -202,7 +202,7 @@ $$\text{SHD} = \text{missing} + \text{extra} + \text{reversed}$$
 
 $$\text{precision} = \frac{\qa{\text{correct arrows}}}{\qb{\text{arrows drawn}}} \qquad \text{recall} = \frac{\qa{\text{correct arrows}}}{\qc{\text{true arrows}}}$$
 
-Low precision means invented or misdirected arrows among the [[b:arrows drawn]]. Low recall means many of the [[c:true arrows]] were not found. Conventions differ between libraries (some charge 2 for a reversal), so check which one a benchmark uses.`,
+Low precision means invented or misdirected arrows among the [[b:arrows drawn]]. Low recall means many of the [[c:true arrows]] were not found. Conventions differ between libraries (some charge 2 for a reversal), so check which one a benchmark uses. Note also what the truth is: this lesson scores a method against the true CPDAG, while the book's gCastle numbers score against the true DAG, so a method that stops at the class pays for edges no method could orient.`,
     },
     {
       kind: 'example', phase: 'example',
@@ -312,7 +312,7 @@ Discovery methods fall into four families, and each adds a requirement of its ow
 - **functional** (ANM, LiNGAM): direction read from the shape of relationships and noise;
 - **gradient-based** (NOTEARS): a chosen functional form, optimised smoothly.
 
-Your variables are related linearly and all noise is Gaussian. You believe Markov, faithfulness and sufficiency hold.
+Your variables are related linearly and all noise is Gaussian. You believe Markov, faithfulness, sufficiency and minimality hold.
 
 Which family loses the specific property it depends on?`,
       options: [
@@ -344,7 +344,7 @@ What is the sound reading?`,
       title: 'From memory',
       body: md`Without looking back: what is the most that discovery from observational data can return, and under which assumptions? How are SHD, precision and recall computed, and what do all three need?`,
       model: md`
-From independencies in observational data, the best possible output is the **Markov equivalence class** of the true graph (a CPDAG), not one graph, and only if Markov, faithfulness and causal sufficiency hold. Cancelling paths or small samples lose true edges. Hidden common causes create false ones.
+From independencies in observational data, the best possible output is the **Markov equivalence class** of the true graph (a CPDAG), not one graph, and only if Markov, faithfulness, causal sufficiency and minimality hold. Cancelling paths or small samples lose true edges. Hidden common causes create false ones.
 
 **SHD** is the number of missing, extra and reversed edges. **Precision** is correct arrows over arrows drawn, **recall** is correct arrows over true arrows. All three need the true graph, so they belong to simulations and benchmarks, and a class should be scored against the true class.`,
     },
@@ -353,7 +353,7 @@ From independencies in observational data, the best possible output is the **Mar
       title: 'Summary',
       body: c => md`
 - Discovery reads regularities in data as statements about a graph. From independencies alone, the best possible output is a **Markov equivalence class**, drawn as a CPDAG: here ${c.cp.directed.length} directed and ${c.cp.undirected.length} undirected edges, standing for ${c.classSize} graphs.
-- That holds only under **Markov**, **faithfulness** and **causal sufficiency**. Cancelling paths or small samples lose true edges. Unmeasured common causes create false ones.
+- That holds only under **Markov**, **faithfulness**, **causal sufficiency** and **minimality**. Cancelling paths or small samples lose true edges. Unmeasured common causes create false ones.
 - The four families (constraint-based, score-based, functional, gradient-based) each add a requirement of their own.
 - **SHD** counts missing, extra and reversed edges. **Precision** and **recall** say which kind of error dominates. The worked graph had SHD ${c.sLearned.shd}, precision ${fmt(c.sLearned.precision, 2)} and recall ${fmt(c.sLearned.recall, 2)}.
 - All three need a known truth, so they belong to simulations and benchmarks. Score a CPDAG against the true CPDAG.

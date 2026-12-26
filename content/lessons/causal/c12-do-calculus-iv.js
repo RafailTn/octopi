@@ -33,6 +33,8 @@ export default {
     const gCut = cutOut(gConf, 'X');
     const rule2 = { plain: E.dag.dSeparated(gCut, 'X', 'Y', []), givenZ: E.dag.dSeparated(gCut, 'X', 'Y', ['Z']) };
 
+    // ---- rules 1 and 3 on the instrument graph (below) ----
+    // (placeholder, filled after gIv is defined)
     // ---- the instrument graph ----
     const ivGraph = 'Z -> X; X -> Y; U -> X; U -> Y';
     const gIv = E.dag.parse(ivGraph);
@@ -45,6 +47,14 @@ export default {
       direct: E.dag.isInstrument(E.dag.parse(ivGraph + '; Z -> Y'), 'Z', 'X', 'Y'),
       shared: E.dag.isInstrument(E.dag.parse(ivGraph + '; A -> Z; A -> Y'), 'Z', 'X', 'Y'),
       irrelevant: E.dag.isInstrument(E.dag.parse('X -> Y; U -> X; U -> Y; Z'), 'Z', 'X', 'Y'),
+    };
+
+    const intoCut = (g, x) => ({ nodes: g.nodes.slice(), edges: g.edges.filter(e => e[1] !== x) });   // arrows into x removed
+    const rules13 = {
+      rule1: E.dag.dSeparated(intoCut(gIv, 'X'), 'Y', 'Z', ['X']),           // P(y | do(x), z) = P(y | do(x))
+      rule1Plain: E.dag.dSeparated(gIv, 'Y', 'Z', ['X']),                     // fails in the intact graph: Z - X <- U -> Y is open given X
+      rule3: E.dag.dSeparated(intoCut(gIv, 'Z'), 'U', 'Z', []),               // P(u | do(z)) = P(u)
+      rule3Y: E.dag.dSeparated(intoCut(gIv, 'Z'), 'Y', 'Z', []),              // but Z does reach Y: no rewrite
     };
 
     // ---- one simulated world: Z = quarter of birth (0..3), X = s*Z + U + noise, Y = beta*X + cU*U + direct*Z + noise ----
@@ -64,6 +74,10 @@ export default {
     const iv = E.causal.iv(d.z, d.x, d.y);
     const naive = E.causal.regressionAdjust(d.x, d.y);
     const adjZ = E.causal.regressionAdjust(d.x, d.y, [d.z]);       // "controlling for" the instrument does not help
+    // Two-stage least squares by hand: fitted X from stage 1, then Y on the fitted X.
+    const st1 = E.fit.simpleRegression(d.z, d.x);
+    const xHat = d.z.map(v => st1.intercept + st1.slope * v);
+    const tsls = E.fit.simpleRegression(xHat, d.y).slope;
     // Fitted mean education and wages per quarter, for the rise-over-run figure.
     const fx = E.fit.simpleRegression(d.z, d.x), fy = E.fit.simpleRegression(d.z, d.y);
     const quarters = [0, 1, 2, 3].map(q => {
@@ -138,7 +152,7 @@ export default {
 
     return {
       chk, beta, n, sMain, iv, naive: naive.effect, naiveSe: naive.se, adjZ: adjZ.effect, quarters, grid, prac, rule2, ivGraph, ivPos, ivLabels, checks,
-      strengths, byStrength, reps, nRep, nDots, far, axis, needFar, dir, bad, toy, lastStrength, trial,
+      tsls, rules13, strengths, byStrength, reps, nRep, nDots, far, axis, needFar, dir, bad, toy, lastStrength, trial,
     };
   },
 
@@ -153,6 +167,9 @@ export default {
     c => c.adjZ > c.beta + 0.3,                                                                    // adjusting for Z does not fix it
     c => c.iv.fStat > 100,
     c => Math.abs(c.toy.ratio - 0.4) < 1e-12,
+    c => Math.abs(c.tsls - c.iv.effect) < 1e-9,                                                    // two stages = Wald ratio (one instrument)
+    c => c.adjZ > c.naive,                                                                         // adding Z to the outcome regression amplifies the bias
+    c => c.rules13.rule1 === true && c.rules13.rule1Plain === false && c.rules13.rule3 === true && c.rules13.rule3Y === false,
     // the first figure: naive drifts with the confounder, the instrument estimate does not
     c => Math.abs(c.grid[0].naive - c.beta) < 0.05 && c.grid.every(r => Math.abs(r.iv - c.beta) < 0.15),
     c => c.grid.every((r, i) => i === 0 || r.naive > c.grid[i - 1].naive) && c.grid[10].naive > c.beta + 0.4 && c.grid[0].naive < c.beta + 0.4,
@@ -282,19 +299,45 @@ Only relevance can be checked in the data. Exclusion and no shared cause are ass
     },
     {
       kind: 'read', phase: 'name',
+      title: 'Two stages, and why Z is not a control',
+      body: c => md`
+The Wald ratio is one way to run **two-stage least squares** (2SLS), a procedure with two regressions:
+
+1. **Stage 1:** regress $X$ on $Z$ and keep the fitted values $\hat X$, the part of education that quarter of birth explains.
+2. **Stage 2:** regress $Y$ on $\hat X$. Its slope is the estimate: ${fmt(c.tsls, 2)} here, equal to the ratio ${fmt(c.iv.effect, 2)} when there is one instrument. Doing stage 2 by hand gives wrong standard errors, so use software for those.
+
+Do **not** put $Z$ in the outcome regression of $Y$ on $X$. $X$ is a collider on $Z \rightarrow X \leftarrow U$: holding $X$ fixed ties $Z$ to $U$, so the extra $Z$ makes the leftover variation in $X$ more due to ability. The estimate moved from ${fmt(c.naive, 2)} to **${fmt(c.adjZ, 2)}** (truth ${c.beta}): a bias amplifier.`,
+    },
+    {
+      kind: 'read', phase: 'name',
       title: 'What do-calculus is for',
       body: md`
-Backdoor, frontdoor, instrument: three recipes. Each turns a causal quantity, $P(y \mid do(x))$, into something computed from observed data. That rewriting is called **identification**.
+Backdoor, frontdoor, instrument: three recipes for turning $P(y \mid do(x))$ into something computed from observed data, called **identification**. **do-calculus** is the toolkit behind them: three rules, each allowed only if a d-separation check passes in a modified copy of the diagram. $G_{\overline{X}}$ is the diagram with arrows **into** $X$ removed, $G_{\underline{X}}$ the one with arrows **out of** $X$ removed.
 
-**do-calculus** is the general toolkit behind the recipes: three rules, each allowed only when a d-separation check passes in a modified copy of the diagram.
+1. **Drop an observation:** $P(y \mid do(x), z, w) = P(y \mid do(x), w)$ if $Y \perp Z \mid X, W$ in $G_{\overline{X}}$.
+2. **Swap doing for seeing:** $do(z)$ becomes $z$ if $Y \perp Z \mid X, W$ in $G_{\overline{X}\underline{Z}}$.
+3. **Drop an intervention:** $P(y \mid do(x), do(z), w) = P(y \mid do(x), w)$ if $Y \perp Z \mid X, W$ in $G_{\overline{X}\,\overline{Z(W)}}$, where $Z(W)$ is the part of $Z$ that is not an ancestor of $W$.
 
-1. **Drop an observation** that no longer tells you anything about $Y$.
-2. **Swap doing for seeing:** replace $do(z)$ by plain conditioning on $z$.
-3. **Drop an intervention** that cannot reach $Y$.
-
-The rules are **complete**: if any chain of rewrites removes every $do$ from the expression, they find it. Software applies them for you.
-
-For the instrument diagram they find nothing. The Wald ratio works only because of an extra assumption, here linearity with the same effect for everyone. Without an assumption of that kind an instrument gives bounds on the effect, not a number.`,
+The rules are **complete**: if any chain of rewrites removes every $do$, they find it. If they fail, no sample size helps. For the instrument diagram they find nothing; the Wald ratio needs an extra assumption such as linearity.`,
+    },
+    {
+      kind: 'example', phase: 'example',
+      title: 'Rules 1 and 3, one rewrite each',
+      body: c => md`
+Use the instrument diagram: $Z \rightarrow X \rightarrow Y$ with $U \rightarrow X$ and $U \rightarrow Y$. Rewrite two expressions.`,
+      widget: c => ({ type: 'dag', params: { graph: c.ivGraph, pos: c.ivPos, labels: c.ivLabels, exposure: 'X', outcome: 'Y', unobserved: ['U'], mode: 'view', showVerdict: false, showPaths: false, height: 220 } }),
+      lines: [
+        c => md`**Rule 1 on $P(y \mid do(x), z)$.** In $G_{\overline{X}}$ the arrows $Z \rightarrow X$ and $U \rightarrow X$ are gone, so $Z$ is cut off from everything. $Y \perp Z \mid X$ holds: ${c.rules13.rule1 ? 'yes' : 'no'}. So $P(y \mid do(x), z) = P(y \mid do(x))$: once education is set, quarter of birth adds nothing.`,
+        c => md`**Why the plain diagram would not allow it.** Without the surgery, $X$ is a collider on $Z \rightarrow X \leftarrow U$, and given $X$ the path $Z - X \leftarrow U \rightarrow Y$ is open (d-separated: ${c.rules13.rule1Plain ? 'yes' : 'no'}). Seeing $X$ and doing $X$ differ.`,
+        c => md`**Rule 3 on $P(u \mid do(z))$.** Nothing points into $Z$, so $G_{\overline{Z}}$ is the original diagram. $U$ and $Z$ meet only at the collider $X$, which is not conditioned on, so they are d-separated: ${c.rules13.rule3 ? 'yes' : 'no'}. Hence $P(u \mid do(z)) = P(u)$.`,
+        c => md`**The same rule on $Y$ fails.** $Z \rightarrow X \rightarrow Y$ is a causal path, so $Y$ and $Z$ are d-separated: ${c.rules13.rule3Y ? 'yes' : 'no'}. $do(z)$ cannot be dropped from $P(y \mid do(z))$, which is why the instrument has an effect to exploit.`,
+      ],
+      ask: md`In the first line, why must the arrows into $X$ be removed before checking whether $Z$ and $Y$ are separated?`,
+      options: [
+        { text: 'Setting $X$ by intervention overrides what normally causes it, so those arrows no longer carry information once $do(x)$ holds', correct: true, why: md`The intervention replaces the mechanism of $X$. Evaluating the independence in the surgically altered diagram is what lets the check describe the world where $X$ was set.` },
+        { text: 'Removing arrows into X makes the diagram easier to draw', misconception: 'slip', why: md`The removal is not cosmetic: it encodes what $do(x)$ does, and the rule is only valid for that diagram.` },
+        { text: 'Arrows into X are removed because X is a collider', misconception: 'slip', why: md`$X$ being a collider is a separate fact. The arrows are removed for every intervened variable, collider or not.` },
+      ],
     },
     {
       kind: 'example', phase: 'example',
@@ -314,27 +357,6 @@ A simulated cohort of ${c.n.toLocaleString('en-GB')} people follows the instrume
         { text: 'Z is a confounder, and the ratio is another way of adjusting for it', misconception: 'instrument-as-control', why: md`$Z$ causes $X$ only. It is not a common cause of $X$ and $Y$, and adjusting for it (the last line) changes almost nothing.` },
         { text: 'Ability biases the numerator and the denominator equally, so it cancels', misconception: 'slip', why: md`Ability biases neither. It is unrelated to $Z$, so it adds noise to both slopes and no bias to either.` },
       ],
-    },
-    {
-      kind: 'numeric', phase: 'practice', id: 'wald-ratio', support: true,
-      title: 'Your turn',
-      body: c => md`
-A second simulated cohort of ${c.prac.n.toLocaleString('en-GB')} people follows the same diagram: $Z \rightarrow X \rightarrow Y$, with unmeasured $U$ affecting $X$ and $Y$. $Z$ is a valid instrument.
-
-- first stage, $X$ on $Z$: slope **${fmt(c.prac.first, 3)}**
-- reduced form, $Y$ on $Z$: slope **${fmt(c.prac.reduced, 3)}**
-- naive, $Y$ on $X$: slope **${fmt(c.prac.naive, 3)}**
-
-$$\text{effect} = \frac{\text{reduced form}}{\text{first stage}}$$
-
-What is the instrumental-variable estimate of the effect of $X$ on $Y$?`,
-      answer: c => ({ value: c.prac.effect, tol: 0.012 }),
-      digits: 2,
-      hints: [md`Divide the reduced form by the first stage. The naive slope is not used.`],
-      feedback: {
-        right: c => md`$${fmt(c.prac.reduced, 3)} / ${fmt(c.prac.first, 3)} \approx ${fmt(c.prac.effect, 2)}$. The true effect in this world is ${c.beta}, and the naive slope, ${fmt(c.prac.naive, 2)}, is far above it.`,
-        wrong: c => md`Reduced form over first stage: $${fmt(c.prac.reduced, 3)} / ${fmt(c.prac.first, 3)}$. Dividing by the naive slope of $Y$ on $X$ would bring the confounding back in.`,
-      },
     },
     {
       kind: 'interact', phase: 'practice', id: 'rule-2-backdoor',
@@ -359,20 +381,6 @@ $$P(y \mid do(x)) = \sum_z P(y \mid x, z)\,P(z)$$
 which is the backdoor adjustment. The backdoor criterion is rule 2 packaged for convenience. The frontdoor formula comes from chaining all three rules.`,
         wrong: md`With nothing adjusted for, the path through $Z$ is open, so seeing $x$ is not the same as setting it.`,
       },
-    },
-    {
-      kind: 'choice', phase: 'practice', id: 'do-calculus-complete',
-      title: 'When the rules fail',
-      body: md`
-do-calculus has been proved **complete**: if any sequence of rewrites can turn $P(y \mid do(x))$ into an expression without $do$ for a given diagram, its three rules will find it.
-
-Suppose the rules fail for your diagram. What follows?`,
-      options: [
-        { text: 'The effect cannot be computed from observational data under this diagram alone, however large the sample', correct: true, why: md`Identification is a property of the diagram and of which variables are measured. It comes before any data. To proceed you need something extra: another measured variable, an experiment, or a further assumption such as linearity.` },
-        { text: 'A larger sample will eventually pin the effect down', misconception: 'more-data-fixes-bias', why: md`More data shrinks noise around whatever your formula converges to. If no valid formula exists, you converge more precisely on the wrong quantity.` },
-        { text: 'A more flexible model, such as a neural network, could still recover it', misconception: 'flexible-model-identifies', why: md`A flexible model fits the observed distribution better. The problem here is that the observed distribution does not determine the answer: different causal worlds produce the same data.` },
-      ],
-      hints: [md`Completeness means the rules miss nothing that is there to be found.`],
     },
     {
       kind: 'choice', phase: 'practice', id: 'valid-instrument',
@@ -477,9 +485,9 @@ do-calculus is a complete set of three rules for rewriting $P(y \mid do(x))$ int
       body: c => md`
 - An **instrument** moves $X$, affects $Y$ only through $X$, and shares no cause with $Y$. Only the first condition can be checked in the data.
 - With linear effects the estimate is the **Wald ratio**: reduced form (slope of $Y$ on $Z$) over first stage (slope of $X$ on $Z$). In the simulated cohort it gave ${fmt(c.iv.effect, 2)} for a truth of ${c.beta}, where the naive slope was ${fmt(c.naive, 2)}.
-- An instrument is used as a ratio. Adding it to the regression as a control does not help.
+- **2SLS** runs it in two stages (X on Z, then Y on the fitted X). Do not add the instrument to the outcome regression: it amplifies bias.
 - A **weak** instrument gives wildly variable estimates that lean toward the confounded answer. Check the first-stage F. A small violation of exclusion is divided by the first stage, so weak instruments magnify it.
-- **do-calculus** is three rules for rewriting $P(y \mid do(x))$ into something observable. Backdoor and frontdoor are special cases. It is complete: if it fails, the diagram alone does not identify the effect.
+- **do-calculus** is three rules (drop an observation, swap doing for seeing, drop an intervention) for rewriting $P(y \mid do(x))$ into something observable. Backdoor and frontdoor are special cases. It is complete: if it fails, the diagram alone does not identify the effect.
 
 Next: the four-step workflow that organises all of this.`,
     },

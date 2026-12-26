@@ -177,6 +177,8 @@ The [[a:gradient]] collects the partial derivatives into one vector:
 
 $$\qa{\nabla f} = \left( \frac{\partial f}{\partial x},\ \frac{\partial f}{\partial y} \right)$$
 
+Convention: following the book, the gradient is a **row** vector ($1 \times n$), which is what lets the next lesson stack gradients into a Jacobian. Many other texts write it as a column, which is its transpose; the numbers are identical, and below we write it as a plain list of components.
+
 It is the dashed arrow in the figure. For the hill at $${vec(c.p0)}$ it is $${vec(c.g0)}$.
 
 The slope of $f$ in any direction, given by a unit vector $\qb{u}$, is the **directional derivative**, a dot product:

@@ -277,7 +277,7 @@ A region of feature space with volume ${c.vol0} is sent through $T$. What is the
         right: c => md`
 $\det(T) = ${c.diagT.join(' \\cdot ')} = ${c.detT}$, so the volume becomes $${c.vol0} \cdot ${c.detT} = ${c.vol1}$. The entries above the diagonal slant the region without changing its volume, as the sideways push did for the parallelogram.
 
-Because $\det(T) \neq 0$, the transformation loses no information and can be undone. This volume factor is also what rescales a probability density when its variables are transformed, which a later lesson uses.`,
+Because $\det(T) \neq 0$, the transformation loses no information and can be undone. This volume factor is also what rescales a probability density when its variables are transformed, which the Jacobian lesson (area scaling of a nonlinear map) and the change-of-variables lesson use.`,
         wrong: c => md`For a triangular matrix the determinant is the product of the diagonal entries, $${c.diagT.join(' \\cdot ')} = ${c.detT}$. The off-diagonal entries do not enter. Then multiply the volume ${c.vol0} by that factor.`,
       },
     },

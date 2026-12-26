@@ -129,6 +129,8 @@ export default {
       body: c => md`
 Six graduate departments at UC Berkeley, labelled A to F, each report two rows: applications and admissions for men, and for women. That is ${c.nRows} rows covering ${big(c.nApps)} applications.
 
+Models here are fitted by quadratic approximation, not the book's MCMC (ulam), so numbers differ slightly from the book's tables.
+
 Nobody recorded one row per applicant. Each row is a count of successes out of a known number of trials, which differs from row to row.
 
 Summed over departments:

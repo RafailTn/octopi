@@ -17,7 +17,6 @@ export default {
     { book: 'mml', chapter: 10, section: '10.4' },
     { book: 'mml', chapter: 10, section: '10.5' },
     { book: 'mml', chapter: 10, section: '10.6' },
-    { book: 'mml', chapter: 10, section: '10.7' },
   ],
   misconceptions: {
     'small-variance-is-noise': 'Assuming the components with small variance contain only noise',

@@ -162,6 +162,16 @@ Using all ${c.nFire} moments at once, the partial correlation of fire and alarm 
     },
     {
       kind: 'read', phase: 'name',
+      title: 'Independence and conditional independence',
+      body: md`
+Two variables are **independent**, written $X \perp Y$, when knowing one tells you nothing about the other: $P(X, Y) = P(X)\,P(Y)$, or equivalently $P(Y \mid X) = P(Y)$.
+
+They are **conditionally independent given $Z$**, written $X \perp Y \mid Z$, when that holds within each value of $Z$: $P(X, Y \mid Z) = P(X \mid Z)\,P(Y \mid Z)$. Fire and alarm are connected over all moments but independent once smoke is fixed.
+
+The symbol has two readings. $\perp_P$ is a statement about the data-generating distribution. $\perp_G$ is a statement about the graph (separation, defined later). The Markov condition and faithfulness link the two.`,
+    },
+    {
+      kind: 'read', phase: 'name',
       title: 'The causal Markov condition',
       body: c => md`
 $$\qb{r(\text{fire}, \text{alarm})} = ${f2(c.fireRaw.r)}$$

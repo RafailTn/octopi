@@ -19,7 +19,7 @@ export default {
   minutes: 15,
   question: 'Two quantities vary together. How do you describe the pair with one distribution, and what does learning one of them tell you about the other?',
   summary: 'Read a mean vector and a covariance matrix off a cloud of points, connect them to the elliptical contours of a Gaussian, and compute its marginals, conditionals and linear transformations.',
-  prereqs: ['f04-continuous', 'f05-summaries', 'f11-correlation', 'f02-conditional', 'mm12-eigenvectors', 'mm13-cholesky-diagonalisation'],
+  prereqs: ['f04-continuous', 'f05-summaries', 'f11-correlation', 'f02-conditional', 'mm40-expectation-independence', 'mm12-eigenvectors', 'mm13-cholesky-diagonalisation'],
   sources: [{ book: 'mml', chapter: 6, section: '6.4' }, { book: 'mml', chapter: 6, section: '6.5' }],
   misconceptions: {
     'zero-cov-independent': 'Taking zero covariance for independence',
@@ -125,7 +125,7 @@ export default {
       body: c => md`
 In a simulated population, the adult heights of fathers and of their sons both have mean ${c.mu[0]} cm and standard deviation ${c.sd0} cm, and the two are correlated: $r = ${c.rho0}$.
 
-A father and son pair is a point in a plane, and the population is a cloud of points. The two means say where the cloud is centred. Its shape needs three more numbers: the two variances, ${c.Sigma[0][0]} and ${c.Sigma[1][1]}, and the **covariance**, which measures how the two heights vary together:
+A father and son pair is a point in a plane, and the population is a cloud of points. The two means say where the cloud is centred. Its shape needs three more numbers: the two variances, ${c.Sigma[0][0]} and ${c.Sigma[1][1]}, and the **covariance**, which measures how the two heights vary together (as an expectation, $E[(X-\mu_X)(Y-\mu_Y)]$, from the expectation lesson):
 
 $$\text{covariance} = r \times \text{SD}_1 \times \text{SD}_2 = ${c.rho0} \times ${c.sd0} \times ${c.sd0} = ${c.Sigma[0][1]}$$
 

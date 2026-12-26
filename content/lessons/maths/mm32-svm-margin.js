@@ -162,7 +162,6 @@ export default {
   misconceptions: {
     'large-c-more-tolerant': 'Thinking a larger C makes the soft margin more tolerant of violations',
     'score-is-distance': 'Reading wᵀx + b as a distance without dividing by the length of w',
-    'correct-side-no-loss': 'Thinking a point on the correct side of the separating line always has zero hinge loss',
   },
 
   setup({ E }) {
@@ -373,7 +372,7 @@ The constant $C > 0$ is chosen by you. What does a **large** $C$ do?`,
         { text: 'It makes the classifier more tolerant: a wider margin with more points inside it', misconception: 'large-c-more-tolerant', why: md`That is what a small $C$ does. $C$ is not an allowance of violations but their price.` },
         { text: 'Nothing, once some slack is allowed: the best line is the best line', why: md`The solution balances two terms, margin width and total slack. $C$ sets the exchange rate between them, and different rates give different lines.` },
       ],
-      reveal: md`$C$ is the **price of slack**. Large $C$: violations are expensive, the margin is narrow. Small $C$: violations are cheap, the margin is wide and many points lie inside it. The support vectors are now all the points on or past their margin line.`,
+      reveal: md`$C$ is the **price of slack**. Large $C$: violations are expensive, the margin is narrow. Small $C$: violations are cheap, the margin is wide and many points lie inside it. The support vectors are now all the points on the margin line, inside the margin, or misclassified.`,
     },
     {
       kind: 'example', phase: 'example',
@@ -510,7 +509,7 @@ The other four samples play no part. The midpoint of the two group means would b
       model: md`
 A linear classifier computes $f(x) = w^\top x + b$ and answers with its sign; $f(x) / \|w\|$ is the signed distance of $x$ from the hyperplane $f(x) = 0$. The margin is the distance from the hyperplane to the nearest training point, and the maximum-margin separator makes it as large as possible. In the scale where the nearest points have $y f(x) = 1$, the margin is $1 / \|w\|$, so one minimises $\tfrac12\|w\|^2$ subject to $y_i f(x_i) \ge 1$.
 
-Only the support vectors, the points on the margin lines, determine the solution. When the classes overlap, the soft margin allows slack at a price $C$ per unit: a large $C$ tolerates few violations and gives a narrow margin, a small $C$ tolerates many and gives a wide one. The slack equals the hinge loss $\max(0, 1 - y f(x))$.`,
+Only the support vectors (points on the margin line, inside the margin, or misclassified) determine the solution. When the classes overlap, the soft margin allows slack at a price $C$ per unit: a large $C$ tolerates few violations and gives a narrow margin, a small $C$ tolerates many and gives a wide one. The slack equals the hinge loss $\max(0, 1 - y f(x))$.`,
     },
     {
       kind: 'recap', phase: 'recap',

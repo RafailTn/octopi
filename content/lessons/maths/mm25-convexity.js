@@ -365,7 +365,7 @@ Every local minimum of a convex function is a global minimum, so a converged des
 - Without convexity gradient descent still converges, but to a valley that depends on the start: here $f = ${fmt(c.minRight.value, 2)}$ from one side and $${fmt(c.minLeft.value, 2)}$ from the other.
 - A **dual problem** turns constraint multipliers into a lower bound on the minimum, tight for well-behaved convex problems.
 
-Next: maximum likelihood and MAP estimation, written as optimisation problems.`,
+Next: inequality constraints and Lagrangian duality.`,
     },
   ],
 };

@@ -202,6 +202,19 @@ Action and prediction alone are an ordinary intervention, and with the noise at 
       widget: c => ({ type: 'fnplot', params: { height: 320, view: () => c.cupsFig(0) } }),
     },
     {
+      kind: 'read', phase: 'name',
+      title: 'Potential outcomes: Y(0), Y(1) and the individual effect',
+      body: c => md`
+The same idea has a shorter notation. For unit $i$ and a treatment that is 0 or 1, the **potential outcomes** are
+
+- $Y_i(1)$ (also written $Y_{i}^{X=1}$ or $Y_{X=1}$): the outcome unit $i$ would have if treated,
+- $Y_i(0)$: the outcome unit $i$ would have if not treated.
+
+Each is what the three steps compute: the subscript or bracket names the action, the unit's recovered noise stays. Here, $Y_i(${c.obs.X}) = ${c.obs.Y}$ is the fact and $Y_i(0) = ${c.cfY}$ is the counterfactual.
+
+The **individual effect** is $\tau_i = Y_i(1) - Y_i(0)$. Only one of the two outcomes is ever observed, so $\tau_i$ is never observed directly. Averaging over units gives the **average treatment effect**, $E[Y(1) - Y(0)]$, which is the quantity $do()$ describes. Later lessons use $Y(0)$ and $Y(1)$ freely.`,
+    },
+    {
       kind: 'example', phase: 'example',
       title: 'Worked example: the three steps with numbers',
       body: c => md`

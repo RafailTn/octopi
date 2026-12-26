@@ -382,7 +382,7 @@ TMLE is doubly robust, so one of the two models may be wrong. It still needs no 
 
 What you did here was a single step with a continuous outcome and a linear fluctuation. A full TMLE uses the logistic version, flexible learners and influence-function intervals.
 
-Next: what changes when the outcome models are neural networks.`,
+Next: estimating how the effect *differs* between units, with trees.`,
     },
   ],
 };

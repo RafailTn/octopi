@@ -329,7 +329,7 @@ At a stationary point the gradient term is zero, so the Hessian term decides. If
 - At a stationary point: all eigenvalues of $H$ positive means a local minimum, all negative a local maximum, mixed signs a saddle.
 - The diagonal of $H$ covers only the axis directions. The eigenvalues cover all of them.
 
-Next: the multivariate Gaussian. Later, the optimisation unit uses the gradient to search for minima and the Hessian to recognise them.`,
+Next: expectation, variance and independence, the probability tools the rest of the course uses.`,
     },
   ],
 };

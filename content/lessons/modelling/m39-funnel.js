@@ -91,7 +91,7 @@ A multilevel model gives each cluster its own parameter and learns the spread of
 
 $$v \sim \text{Normal}(0, ${c.vSd}), \qquad x \sim \text{Normal}(0, e^{v/2})$$
 
-Read $x$ as one cluster's deviation from the average and $v$ as the log of the variance among clusters. $v$ sets the spread of $x$: the standard deviation of $x$ is $e^{v/2}$.
+Read $x$ as one cluster's deviation from the average and $v$ as the log of the variance among clusters. $v$ sets the spread of $x$: the standard deviation of $x$ is $e^{v/2}$. (The book writes the scale as $e^{v}$, so its $v$ is the log of the standard deviation; this lesson uses $e^{v/2}$, so $v$ is the log of the variance. The funnel is the same.)
 
 - At $v = ${c.vMouth}$ the standard deviation of $x$ is $e^{${c.vMouth / 2}} \approx ${fmt(c.sdMouth, 1)}$.
 - At $v = ${c.vNeck}$ it is $e^{${c.vNeck / 2}} \approx ${fmt(c.sdNeck, 2)}$.

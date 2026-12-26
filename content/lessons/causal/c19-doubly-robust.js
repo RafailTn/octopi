@@ -202,7 +202,9 @@ This is **augmented inverse probability weighting** (AIPW). The figure shows why
 
 - Outcome model right: its residuals are noise, which averages to about zero under any weights, right or wrong. The correction vanishes.
 - Outcome model wrong, propensity right: the correctly weighted residuals measure the model's error over the whole population, and the correction removes it.
-- Both wrong: wrong weights on systematic residuals. Here the correction is exactly zero and the error (${fmt(c.table.WW.dr.mean - c.TAU, 1)}) stays.`,
+- Both wrong: wrong weights on systematic residuals. Here the correction is exactly zero and the error (${fmt(c.table.WW.dr.mean - c.TAU, 1)}) stays.
+
+The general result behind all three cases: the bias of a doubly robust estimate scales as the **product** of the outcome model's error and the propensity model's error. One error at zero makes the product zero, and two small errors give a much smaller one.`,
       widget: c => ({
         type: 'fnplot',
         params: {

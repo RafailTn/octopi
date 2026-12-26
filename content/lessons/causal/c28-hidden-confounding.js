@@ -33,7 +33,7 @@ const edgeText = e => `${e.a} ${MARK[e.ma][0]}-${MARK[e.mb][1]} ${e.b}`;
 
 export default {
   id: 'c28-hidden-confounding',
-  title: 'Hidden confounding and interventions: FCI, DECI, ENCO',
+  title: 'Hidden confounding and interventions: FCI and ENCO',
   track: 'causal',
   minutes: 14,
   question: 'A discovery algorithm draws an arrow from X to Y. What if the two only share a cause that nobody measured, and how would you ever find out?',

@@ -6,7 +6,7 @@ estimate = model.estimate_effect(
     method_params={
         'weighting_scheme': 'ips_normalized_weight',
         'min_ps_score': 0.05,     # propensity scores are clipped
-        'max_ps_score': 0.95,     # to this range (the defaults)
+        'max_ps_score': 0.95,     # to this range (a common convention)
     },
 )
 print(estimate.value)

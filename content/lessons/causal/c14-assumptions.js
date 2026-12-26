@@ -7,7 +7,7 @@ export default {
   minutes: 12,
   question: 'You adjusted for the right variable and the software returned a number. What else has to be true before that number is the causal effect, and which of those things can the data confirm?',
   summary: 'Name the assumptions behind an adjusted estimate, see what happens when each fails, and tell which of them the data can check.',
-  prereqs: ['c10-backdoor', 'c13-four-steps'],
+  prereqs: ['c04-counterfactuals', 'c10-backdoor', 'c13-four-steps'],
   sources: [{ book: 'molak', chapter: 8 }, { note: '08 - Causal Models - Assumptions and Challenges' }],
   misconceptions: {
     'adjustment-needs-no-overlap': 'Believing that adjusting for a confounder works even where one treatment group has no units to compare',
@@ -214,11 +214,19 @@ Positivity can be checked for the variables you measured, by looking at the scor
       body: md`
 Good overlap is one of four conditions behind an adjusted estimate.
 
-- **Exchangeability** (ignorability): among units with the same $Z$, the treated would have fared like the untreated had they not been treated, and the reverse. Written with the potential outcomes $Y_0$ and $Y_1$: $\{Y_0, Y_1\} \perp T \mid Z$. This course treats it as *no unmeasured confounding*: $Z$ blocks every backdoor path. (That reading is a working simplification.)
+- **Exchangeability** (ignorability): among units with the same $Z$, the treated would have fared like the untreated had they not been treated, and the reverse. Written with the potential outcomes: $\{Y(0), Y(1)\} \perp T \mid Z$. This course treats it as *no unmeasured confounding*: $Z$ blocks every backdoor path. (That reading is a working simplification.)
 - **SUTVA**: one unit's treatment does not change another unit's outcome (no **interference**), and "treated" means one thing (**consistency**, no hidden versions of the treatment).
 - **No selection bias**: the way units entered the sample did not condition on a collider, a common effect of the variables you study.
 
 Each can fail without any error message.`,
+    },
+    {
+      kind: 'read', phase: 'name',
+      title: 'Identifiability and modularity',
+      body: md`
+A causal effect is **identifiable** when it can be computed from the observed distribution $P(V)$ together with the causal graph: the estimand can be written with no $do()$ left in it. The back-door and front-door formulas are identifications. The conditions above are what you rely on when you estimate that formula from a sample. A quantity can be identifiable and still be poorly estimated from a small sample.
+
+Reading $P(Y \mid do(T))$ off a graph also assumes **modularity**: an intervention on $T$ replaces only the mechanism of $T$, and every other mechanism stays as it was. Setting $T$ by hand should not, say, change how $Y$ responds to its other causes. Where an intervention shifts several mechanisms at once, the graph-surgery rule no longer describes it.`,
     },
     {
       kind: 'example', phase: 'example',
@@ -317,7 +325,9 @@ Where should the armour go?`,
         { text: 'On the engines', correct: true, why: c => md`
 This was the statistician Abraham Wald's answer: ask where the missing holes are. In the simulation the planes that were lost had on average **${fmt(c.wald.hitsLost, 0)}** engine hits. Few engine hits among the returned planes means that planes hit there mostly did not return.
 
-Engine hits and overall damage both decide whether a plane comes back, so "came back" is a collider, and a sample of returned planes is conditioned on it (colliders are the subject of the lesson on chains, forks and colliders). **Selection bias** is conditioning on a collider through who gets into the sample. Here it has a name of its own, survivorship bias.` },
+Engine hits and overall damage both decide whether a plane comes back, so "came back" is a collider, and a sample of returned planes is conditioned on it (colliders are the subject of the lesson on chains, forks and colliders). **Selection bias** is conditioning on a collider through who gets into the sample. Here it has a name of its own, survivorship bias.
+
+The collider need not sit between the variables you study. If treatment and outcome have **no** edge between them but both cause $C$, keeping only units with $C = 1$ makes them dependent anyway, so selection can create an association from nothing. Selecting on a descendant of $C$ does the same, more weakly.` },
         { text: 'Where the returning planes show the most holes', misconception: 'survivors-are-everyone', why: md`Those holes are in places a plane can be hit and still fly home. The planes hit elsewhere are not in the sample.` },
         { text: 'Evenly: the data show engines are rarely hit', misconception: 'survivors-are-everyone', why: md`The data show that engines are rarely hit *among planes that came back*. That is a different population from all planes that flew.` },
       ],

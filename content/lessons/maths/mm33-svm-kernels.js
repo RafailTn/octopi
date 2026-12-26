@@ -440,7 +440,7 @@ The RBF kernel measures similarity that decays with distance at a rate set by it
 - The kernel SVM classifies by the sign of $\sum_i \alpha_i y_i k(x_i, x) + b$.
 - The **RBF kernel** is a similarity with a width. Too narrow memorises the training points; too wide cannot bend. Choose the width on held-out data.
 
-This closes the track: linear algebra, calculus, probability and optimisation, put to work in regression, PCA, mixtures and classification.`,
+Next: fitting an SVM numerically, with the hinge loss and stochastic gradient descent.`,
     },
   ],
 };

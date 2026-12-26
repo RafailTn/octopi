@@ -142,7 +142,7 @@ The diagram follows a real debate in population genetics. At the top, two hypoth
 - $P_{0A}$: neutral, population at equilibrium. $P_{0B}$: neutral, not at equilibrium.
 - $P_{1A}$: constant selection. $P_{1B}$: selection that fluctuates over time.
 
-Read the arrows as "can be made precise as" and then "predicts". One hypothesis leads to several process models, and two process models can lead to the same statistical model. So one statistical model can belong to several hypotheses.`,
+Read the arrows as "can be made precise as" and then "predicts". One hypothesis leads to several process models, and two process models can lead to the same statistical model. So one statistical model can belong to several hypotheses. The exact arrows here are this lesson's simplified version of the book's figure, which makes the same general point: relations are many-to-many in both directions.`,
       widget: c => ({ type: 'dag', params: { graph: c.graph, pos: c.pos, mode: 'view', showPaths: false, showVerdict: false } }),
     },
     {

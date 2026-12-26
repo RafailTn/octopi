@@ -417,7 +417,7 @@ Conditioning on data pins the function down near the readings. Far from every re
 - A narrow band is not a correct band. $\eta^2$ and $\rho^2$ are parameters with priors, not dials.
 - The closed-form posterior used here needs normally distributed noise and fixed kernel parameters. The book's island model has Poisson counts and unknown $\eta^2$, $\rho^2$, so it is sampled with MCMC.
 
-Next: data that are themselves uncertain, measured with error or missing altogether.`,
+Next: a Gaussian process on a family tree, where the distance between species is evolutionary.`,
     },
   ],
 };
