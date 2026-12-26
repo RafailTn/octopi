@@ -13,7 +13,7 @@ export default {
   question: 'Two facts about two unknown numbers: do they always pin the numbers down, and how can you tell without solving anything?',
   summary: 'Read a system of linear equations as lines that cross, and say from the picture whether it has one solution, none or infinitely many.',
   prereqs: [],
-  sources: [{ book: 'mml', chapter: 2, section: '2.1' }],
+  sources: [{ book: 'mml', chapter: 1, section: '1.2' }, { book: 'mml', chapter: 2, section: '2.1' }],
   misconceptions: {
     'square-system-unique': 'Assuming that as many equations as unknowns always gives exactly one solution',
     'solutions-finite-count': 'Thinking a linear system can have exactly two (or some other finite number above one) solutions',
@@ -304,6 +304,22 @@ Subtracting gives $${c.pts[1][0] - c.pts[0][0]}b = ${c.pts[1][1] - c.pts[0][1]}$
 Fitting a model to data is often a linear system in the model's parameters. A third measurement, say $y = ${c.third.y}$ at $t = ${c.third.t}$, adds a third equation. This line gives ${c.linePredicted} there, so the three equations have no common solution: more equations than unknowns usually means no exact fit, which is where least squares comes in later.`,
         wrong: c => md`Put each measurement into $y = a + b\,t$: $a + ${c.pts[0][0]}b = ${c.pts[0][1]}$ and $a + ${c.pts[1][0]}b = ${c.pts[1][1]}$. Solve these two equations for $a$ and $b$.`,
       },
+    },
+    {
+      kind: 'choice', phase: 'transfer', id: 'check-new-receipts',
+      title: 'Two routes from the till to prediction',
+      body: md`Suppose a café has many receipts and rounded totals. One pair of prices may no longer fit every receipt. How would you predict the next bill?
+
+- **Build the tools first.** Learn to write receipts as matrix rows, measure errors with distances and minimise those errors with calculus.
+- **Start with the model.** Preview the least-squares projection lesson, then return to systems, projections and gradients as you need them.
+
+Which check best tests prediction on new receipts?`,
+      options: [
+        { text: 'Set aside some receipts before fitting and score the predictions on those', correct: true, why: md`These totals played no part in choosing the prices, so they test prediction on unseen purchases from the same setting.` },
+        { text: 'Choose prices using all receipts and report the smallest training error', why: md`The prices were chosen to do well on those very totals. That can give an optimistic score.` },
+        { text: 'Check only whether there are more receipts than prices', why: md`Counting equations cannot tell you how large the errors are.` },
+      ],
+      hints: [md`Which totals were unavailable when the prices were chosen?`],
     },
     {
       kind: 'recall', phase: 'recap', id: 'recall-systems',

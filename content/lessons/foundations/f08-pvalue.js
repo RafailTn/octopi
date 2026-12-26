@@ -182,10 +182,18 @@ Here a null distribution is drawn as **${c.dots} equally likely outcomes**, one 
       },
     },
     {
+      kind: 'recall', phase: 'transfer', id: 'design-a-shuffle',
+      title: 'What could you legitimately shuffle?',
+      body: md`A school randomly assigns **whole classrooms** to a new reading programme or usual teaching. It records individual scores. Each class has the same size.
+
+Plan a two-sided test of no effect. Specify the statistic, what to shuffle, and what to count.`,
+      model: md`Compare the absolute difference in mean scores. Reassign treatment labels to **whole classes**, preserving the original number treated. Keep classmates together because they shared an assignment. Count differences at least as large as observed. Shuffling individual children would simulate a different experiment.`,
+    },
+    {
       kind: 'choice', phase: 'transfer', id: 'nonsig-small-study',
-      title: 'A different study',
+      title: 'Does the pilot rule out a useful effect?',
       body: c => md`
-A pilot compares a new fertiliser with none on **${c.small.n} plots each**. The fertilised plots yield more on average, and a shuffle test gives $p = ${fmt(c.small.p, 2)}$.
+A pilot randomly assigns a new fertiliser or none on **${c.small.n} plots each**. The fertilised plots yield more on average, and a shuffle test gives $p = ${fmt(c.small.p, 2)}$.
 
 The report concludes: "the fertiliser has no effect". What is the sound reading?`,
       options: c => [

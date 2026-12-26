@@ -100,6 +100,7 @@ export const tracks = [
       { title: 'Principal component analysis (ch. 10)', lessons: [
         L('mm28-pca', 'PCA: maximum variance and projection'),
         L('mm29-pca-practice', 'PCA in practice'),
+        L('mm42-latent-pca', 'PCA as a model of noisy measurements', 12),
       ] },
       { title: 'Gaussian mixtures (ch. 11)', lessons: [
         L('mm30-mixtures', 'Gaussian mixtures and responsibilities'),
@@ -161,7 +162,8 @@ export const tracks = [
         L('m31-logistic', 'Logistic regression: relative and absolute effects'),
         L('m32-aggregated-binomial', 'Aggregated binomial and the admissions paradox'),
         L('m33-poisson', 'Poisson regression and offsets'),
-        L('m34-multinomial-survival', 'Multinomial models and censored survival'),
+        L('m34-multinomial-survival', 'Multinomial models and pivot categories', 12),
+        L('m54-censored-survival', 'Survival models and right censoring', 12),
         L('m35-overdispersion', 'Over-dispersion: beta-binomial and gamma-Poisson'),
         L('m36-zero-inflation', 'Zero inflation'),
         L('m37-ordered', 'Ordered categories'),

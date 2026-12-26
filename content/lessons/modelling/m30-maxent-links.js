@@ -13,6 +13,7 @@ export default {
   sources: [
     { book: 'sr', chapter: 10, section: '10.1' },
     { book: 'sr', chapter: 10, section: '10.2' },
+    { book: 'sr', chapter: 10, section: '10.3' },
     { note: '10 - Big Entropy and the Generalized Linear Model' },
   ],
   misconceptions: {
@@ -251,7 +252,7 @@ In how many ways can you get the counts 0, 1, 8, 1, 0?`,
       kind: 'interact', phase: 'practice', id: 'maxent-fixed-variance',
       title: 'Constraint: a fixed variance',
       body: md`
-Suppose all you know about a continuous quantity is that it has a certain, finite variance. A flat distribution over the whole real line would have infinite variance, so probability has to be gathered near the mean somehow.
+Suppose all you know about a continuous quantity is that it has a certain, finite variance. A flat density over the whole real line cannot integrate to one, so probability has to be gathered near the mean somehow.
 
 Every curve this slider produces has **the same variance (1)**. The shape goes from sharply peaked with heavy tails to flat-topped with thin tails. The dashed curve is the normal distribution.
 
@@ -418,6 +419,17 @@ By how much does the probability of survival change when a seedling gets one mor
         { text: 'By a factor of e, wherever you start', misconception: 'log-link-reading-for-logit', why: md`That describes the log link. With the logit link it is the *odds* that are multiplied by $e$, and a constant factor on the odds is not a constant factor on the probability.` },
       ],
       hints: [md`Think of a step of 1 along the logistic curve: is its height the same in the middle of the curve and near the top?`],
+    },
+    {
+      kind: 'choice', phase: 'transfer', id: 'maxent-slope-prior',
+      title: 'Before collecting data',
+      body: md`A slope can take any real value. You specify prior mean zero and variance four. Which continuous prior maximises entropy on this scale?`,
+      options: [
+        { text: 'A Gaussian with mean zero and variance four', correct: true, why: md`The fixed-variance argument applies to a parameter too. The mean fixes the centre. Check what slopes drawn from this prior imply for observable predictions.` },
+        { text: 'A uniform density over the entire real line', why: md`No constant density on this domain integrates to one.` },
+        { text: 'A Gaussian with standard deviation four', why: md`The constraint specifies variance. The standard deviation must be its square root.` },
+      ],
+      hints: [md`Which family maximises entropy on the real line for a given mean and variance?`],
     },
     {
       kind: 'recall', phase: 'recap', id: 'recall-maxent-links',

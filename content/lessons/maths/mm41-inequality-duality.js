@@ -226,17 +226,17 @@ A note on signs. For an equality constraint ($g = 0$) the sign of the multiplier
       title: 'Primal, dual and weak duality',
       widget: c => lagFigure(c, 2),
       body: md`
-The original problem is the **primal** problem, with minimum $p^*$. For each $\lambda \ge 0$ the **dual function** is the lowest value of $L$ over **all** $x$:
+The original problem is the **primal** problem, with minimum $p^*$. For each $\lambda \ge 0$ the **dual function** is the greatest lower bound (**infimum**) of $L$ over **all** $x$:
 
-$$\qc{D(\lambda)} = \min_x L(x, \lambda)$$
+$$\qc{D(\lambda)} = \inf_x L(x, \lambda)$$
 
-the dot in the figure. It is an unconstrained minimum: the constraints now enter only as priced terms. For any $\lambda \ge 0$ and any allowed $x$,
+Here the dot marks an attained minimum. A bound need not be attained. For example, $e^x$ approaches zero as $x \to -\infty$ but stays positive. For any $\lambda \ge 0$ and any allowed $x$,
 
 $$\qc{D(\lambda)} \le L(x, \lambda) = f(x) + \textstyle\sum_i \lambda_i g_i(x) \le f(x)$$
 
 so $\qc{D(\lambda)} \le p^*$. This is **weak duality**. The **dual problem** asks for the best such bound: maximise $D(\lambda)$ subject to $\lambda \ge 0$.
 
-An equivalent view: $\max_{\lambda \ge 0} L(x, \lambda)$ is $f(x)$ at allowed points and $+\infty$ elsewhere, so the primal is $\min_x \max_\lambda L$ and the dual is $\max_\lambda \min_x L$. Swapping min and max never raises the value (the **minimax inequality**).
+The **minimax inequality** is $\sup_{\lambda\ge0}\inf_x L \le \inf_x\sup_{\lambda\ge0} L$. Here $\sup$ means least upper bound. The right side enforces feasibility because any violated constraint can be priced arbitrarily high.
 
 When the best bound equals $p^*$, as in the figure, that is **strong duality**. It holds for convex problems under mild conditions and can fail otherwise.`,
     },
@@ -282,7 +282,7 @@ $$D(\lambda) = -\tfrac12 (c + A^\top\lambda)^\top Q^{-1} (c + A^\top\lambda) - b
       ],
       ask: md`In the first line the derivative was set to zero with no regard to the rule $x \le 1$. Why is that legitimate?`,
       options: [
-        { text: 'D(λ) is by definition a minimum over all x. The constraint now lives only in the priced term, so this is an ordinary unconstrained minimum of a parabola', correct: true, why: md`That is what makes the dual useful: each $D(\lambda)$ is an easy, unconstrained problem, and weak duality holds whether or not its minimiser is allowed.` },
+        { text: 'Here D(λ) is the lowest value of the parabola over all x. The constraint now lives only in the priced term, so this is an ordinary unconstrained minimum of a parabola', correct: true, why: md`That is what makes the dual useful: each $D(\lambda)$ is an easy, unconstrained problem, and weak duality holds whether or not its minimiser is allowed.` },
         { text: 'Because the minimiser 3 − λ/2 is always an allowed point', misconception: 'dual-inner-feasible', why: md`For $\lambda = 2$ it is $x = 2$, which breaks $x \le 1$. It becomes allowed only for $\lambda \ge 4$, and the argument never needed it to be.` },
         { text: 'Because at a constrained minimum the derivative of f is zero', misconception: 'constraint-ignored', why: md`At the constrained minimum $x = 1$ the derivative of $f$ is $2(1 - 3) = -4$, not zero. The derivative set to zero is that of $L$, not of $f$.` },
       ],
@@ -371,7 +371,7 @@ The dual of a quadratic programme (minimise $\tfrac12 x^\top Q x + c^\top x$ sub
 
 Why the difference?`,
       options: [
-        { text: 'In the LP, L is linear in x, so its minimum over x is −∞ unless the coefficient c + Aᵀλ is zero. In the QP, L is a bowl in x with a finite minimum for every λ', correct: true, why: md`The equality is not a rule anyone imposes: it marks the only multipliers for which $D(\lambda)$ is finite. A $-\infty$ bound says nothing, so the dual keeps just those $\lambda$.` },
+        { text: 'In the LP, L is linear in x, so its infimum over x is −∞ unless the coefficient c + Aᵀλ is zero. In the QP, L is a bowl in x with a finite minimum for every λ', correct: true, why: md`The equality is not a rule anyone imposes: it marks the only multipliers for which $D(\lambda)$ is finite. A $-\infty$ bound says nothing, so the dual keeps just those $\lambda$.` },
         { text: 'The equations are the primal constraints Ax ≤ b, held tight at the optimum', misconception: 'dual-equality-copied', why: md`$c + A^\top\lambda = 0$ has one equation per primal **variable**, not per constraint, and it involves $\lambda$, not $x$. It is the condition $\partial L / \partial x = 0$.` },
         { text: 'The QP dual has no constraints at all, because Q can be inverted', misconception: 'slip', why: md`Inverting $Q$ removes the need for an equation, but $\lambda \ge 0$ stays: it is what makes each $D(\lambda)$ a lower bound.` },
       ],
@@ -384,14 +384,14 @@ Why the difference?`,
       model: md`
 For constraints $g_i(x) \le 0$ the Lagrangian is $L(x, \lambda) = f(x) + \sum_i \lambda_i g_i(x)$ with every $\lambda_i \ge 0$. On allowed points each $g_i \le 0$, so with non-negative multipliers $L \le f$ there.
 
-The dual function $D(\lambda) = \min_x L(x, \lambda)$ is an unconstrained minimum over all $x$. For any allowed $x$, $D(\lambda) \le L(x, \lambda) \le f(x)$, so $D(\lambda) \le p^*$: weak duality. The dual problem maximises $D$ over $\lambda \ge 0$; when the best bound equals $p^*$ (strong duality, typical for convex problems) the dual certifies the optimum. For an LP the dual is again an LP, with the extra condition $c + A^\top\lambda = 0$ that keeps $D$ finite.`,
+The dual function $D(\lambda) = \inf_x L(x, \lambda)$ is the greatest lower bound over all $x$. For any allowed $x$, $D(\lambda) \le L(x, \lambda) \le f(x)$, so $D(\lambda) \le p^*$: weak duality. The dual problem maximises $D$ over $\lambda \ge 0$; when the best bound equals $p^*$ (strong duality, typical for convex problems) the dual certifies the optimum. For an LP the dual is again an LP, with the extra condition $c + A^\top\lambda = 0$ that keeps $D$ finite.`,
     },
     {
       kind: 'recap', phase: 'recap',
       title: 'Summary',
       body: c => md`
 - Inequality constraints are written $g_i(x) \le 0$, and the **Lagrangian** is $f + \sum_i \lambda_i g_i$ with $\lambda_i \ge 0$, so that $L \le f$ on allowed points.
-- The **dual function** $D(\lambda) = \min_x L(x, \lambda)$ is an unconstrained minimum. **Weak duality**: $D(\lambda) \le p^*$ for every $\lambda \ge 0$. For $(x - 3)^2$ with $x \le 1$, the best bound was $${r(c.dStar)} = p^*$ at $\lambda = ${r(c.lamStar)}$.
+- The **dual function** $D(\lambda) = \inf_x L(x, \lambda)$ is the greatest lower bound over all $x$. **Weak duality**: $D(\lambda) \le p^*$ for every $\lambda \ge 0$. For $(x - 3)^2$ with $x \le 1$, the best bound was $${r(c.dStar)} = p^*$ at $\lambda = ${r(c.lamStar)}$.
 - The **dual problem** maximises $D$ over $\lambda \ge 0$. Equal to $p^*$ is **strong duality**, usual for convex problems; a non-binding constraint gets $\lambda = 0$.
 - **LP**: $\min c^\top x$, $Ax \le b$; dual $\max -b^\top\lambda$ with $c + A^\top\lambda = 0$, $\lambda \ge 0$. **QP**: $\min \tfrac12 x^\top Q x + c^\top x$, $Ax \le b$; dual constraint $\lambda \ge 0$ only.
 

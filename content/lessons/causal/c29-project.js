@@ -431,6 +431,17 @@ What is the sound assessment?`,
       hints: [md`When was "hours watched in the month after the offer" determined, relative to the treatment?`, md`Which of the four steps (model, identify, estimate, refute) went wrong?`],
     },
     {
+      kind: 'choice', phase: 'transfer', id: 'transport-or-imitate',
+      title: 'Take the tutoring project to another city',
+      body: md`One city randomised tutoring. A second city has only pupil records and teachers’ past decisions. Which plan estimates the effect in the second city if all relevant effect modifiers are measured, their values overlap and conditional effects carry across cities?`,
+      options: [
+        { text: 'Average trial effects within pupil groups using the second city’s group shares', correct: true, why: md`This is **data fusion**. The trial supplies conditional effects and the records supply the target population mix. The assumptions justify putting them together.` },
+        { text: 'Learn to copy the second city’s teachers', why: md`**Imitation learning** predicts the action a teacher would take. That alone cannot reveal outcomes under alternative decisions.` },
+        { text: 'Report the first city’s overall trial effect unchanged', why: md`Different mixes of pupils can give different averages even if effects within groups transfer perfectly.` },
+      ],
+      hints: [md`Which source tells you how common each pupil group is in the target city?`],
+    },
+    {
       kind: 'recall', phase: 'recap', id: 'recall-project',
       title: 'From memory',
       body: md`Without looking back: what are the steps of a causal project from question to report, what does agreement between two estimators show, and what can a passed refutation test not tell you?`,

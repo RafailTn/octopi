@@ -26,7 +26,7 @@ export default {
   question: 'If a table or a picture has to be described with far fewer numbers than it contains, which description loses the least?',
   summary: 'Write a matrix as a sum of rank-1 pieces weighted by its singular values, keep the largest ones, and say how large the error is and why no other matrix of that rank does better.',
   prereqs: ['mm05-basis-rank', 'mm14-svd'],
-  sources: [{ book: 'mml', chapter: 4, section: '4.6' }],
+  sources: [{ book: 'mml', chapter: 4, section: '4.6' }, { book: 'mml', chapter: 4, section: '4.7' }],
   misconceptions: {
     'low-rank-is-cropping': 'Thinking a low-rank approximation keeps some rows or columns of the matrix and deletes the rest',
     'error-is-sum-dropped': 'Adding up all dropped singular values to get the spectral-norm error',
@@ -340,6 +340,17 @@ One piece. The first weight, ${fmt(c.sSold[0], 1)}, stands far above the rest ($
 In this simulation the noise-free table is known. A typical cell of the recorded table is off from it by ${fmt(c.rmseSold, 2)} units, and a typical cell of the rank-1 table by ${fmt(c.rmseK[1], 2)}. Dropping the small pieces removed more noise than signal. The same idea underlies filling in and smoothing large tables of ratings or measurements, and principal component analysis later in this course.`,
         wrong: md`Compare the weights. Keep the pieces that stand out, and drop the ones that are small and all about the same size.`,
       },
+    },
+    {
+      kind: 'choice', phase: 'transfer', id: 'decomposition-family',
+      title: 'Which decomposition survives?',
+      body: md`A rectangular ratings table $X$ has more columns than rows. You want directions in column space coordinates. Which route gives the right singular vectors?`,
+      options: [
+        { text: 'Diagonalise the symmetric matrix XᵀX', correct: true, why: md`Insert $X=U\Sigma V^\top$. Then $X^\top X=V\Sigma^\top\Sigma V^\top$. Its orthonormal eigenvectors can serve as the columns of $V$. Direct SVD avoids squaring the condition number.` },
+        { text: 'Diagonalise X directly', misconception: 'slip', why: md`The eigenvector equation needs a square matrix. An SVD also works for rectangular tables.` },
+        { text: 'Take an ordinary positive-definite Cholesky factor of XᵀX', why: md`With more columns than rows the columns are dependent. The Gram matrix has a zero eigenvalue, so it is only positive semidefinite.` },
+      ],
+      hints: [md`Which product has one row and column per variable?`],
     },
     {
       kind: 'recall', phase: 'recap', id: 'recall-low-rank',

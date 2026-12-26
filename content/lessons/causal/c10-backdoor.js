@@ -297,7 +297,7 @@ Find $P(Y = 1 \mid do(X = 1))$: the recovery rate if everyone were given the dru
     },
     {
       kind: 'numeric', phase: 'practice', id: 'adjustment-formula-control', support: true,
-      title: 'Your turn: the other arm',
+      title: 'Estimate recovery without treatment',
       body: c => md`
 A drug $X$, recovery $Y$ and age group $Z$, with $Z \rightarrow X$, $Z \rightarrow Y$ and $X \rightarrow Y$. ${pct(c.drug.pZ[0], 0)} of patients are younger and ${pct(c.drug.pZ[1], 0)} older.
 
@@ -315,7 +315,13 @@ What is the recovery rate if **nobody** were given the drug?`,
 $${c.drug.pY[0][0]} \times ${fmt(c.drug.pZ[0], 1)} + ${c.drug.pY[1][0]} \times ${fmt(c.drug.pZ[1], 1)} = ${fmt(c.drug.do0, 2)}$. With $P(Y = 1 \mid do(X = 1)) = ${fmt(c.drug.do1, 2)}$, the effect of the drug is $${fmt(c.drug.do1, 2)} - ${fmt(c.drug.do0, 2)} = +${fmt(c.drug.effect, 2)}$.
 
 The raw comparison of treated and untreated patients gives $${fmt(c.drug.see1.p, 2)} - ${fmt(c.drug.see0.p, 2)} = ${fmt(c.drug.naive, 2)}$: the drug looks harmful, because the treated are mostly older.`,
-        wrong: c => md`Weight each age group's recovery rate *without* the drug by that group's share of all patients: $${c.drug.pY[0][0]} \times ${fmt(c.drug.pZ[0], 1)} + ${c.drug.pY[1][0]} \times ${fmt(c.drug.pZ[1], 1)}$.`,
+        wrong: (c, x) => {
+          if (Math.abs(x - 0.6) < 1e-6) return md`An equal average would work for equally common groups. What fraction of patients is younger?`;
+          if (Math.abs(x - c.drug.do1) < 1e-6) return md`That matches the treated arm. Which rates describe patients without the drug?`;
+          if (Math.abs(x - 64) < 1e-6) return md`Enter a proportion between 0 and 1, or include the percent sign.`;
+          if (Math.abs(x - 1.2) < 1e-6) return md`A recovery probability cannot exceed one. Weight each rate by the share of patients it describes.`;
+          return md`Weight each age group's recovery rate *without* the drug by that group's share of all patients: $${c.drug.pY[0][0]} \times ${fmt(c.drug.pZ[0], 1)} + ${c.drug.pY[1][0]} \times ${fmt(c.drug.pZ[1], 1)}$.`;
+        },
       },
     },
     {

@@ -309,16 +309,26 @@ The Wald ratio is one way to run **two-stage least squares** (2SLS), a procedure
 Do **not** put $Z$ in the outcome regression of $Y$ on $X$. $X$ is a collider on $Z \rightarrow X \leftarrow U$: holding $X$ fixed ties $Z$ to $U$, so the extra $Z$ makes the leftover variation in $X$ more due to ability. The estimate moved from ${fmt(c.naive, 2)} to **${fmt(c.adjZ, 2)}** (truth ${c.beta}): a bias amplifier.`,
     },
     {
+      kind: 'predict', phase: 'name', title: 'Which paths survive an intervention?',
+      body: md`In $Z\to X\to W$, set $X$ externally. Is $Z$ still an ancestor of $W$ in the modified graph?`,
+      options: [
+        { text: 'No, the arrow into X is cut', correct: true, why: md`The only directed path from $Z$ to $W$ used that arrow.` },
+        { text: 'Yes, the original chain still counts', why: md`An intervention replaces the mechanism that generated $X$. Its old inputs no longer determine it.` },
+      ],
+      reveal: md`This order matters when deciding whether you may drop an intervention.`,
+    },
+    {
       kind: 'read', phase: 'name',
       title: 'What do-calculus is for',
-      body: md`
-Backdoor, frontdoor, instrument: three recipes for turning $P(y \mid do(x))$ into something computed from observed data, called **identification**. **do-calculus** is the toolkit behind them: three rules, each allowed only if a d-separation check passes in a modified copy of the diagram. $G_{\overline{X}}$ is the diagram with arrows **into** $X$ removed, $G_{\underline{X}}$ the one with arrows **out of** $X$ removed.
+      body: md`Backdoor and frontdoor can identify $P(y\mid do(x))$. An instrument alone generally cannot. The Wald ratio here identifies a slope under extra linear assumptions.
+
+**Do-calculus** checks separation after graph edits. A bar above a variable cuts incoming arrows and a bar below cuts outgoing arrows.
 
 1. **Drop an observation:** $P(y \mid do(x), z, w) = P(y \mid do(x), w)$ if $Y \perp Z \mid X, W$ in $G_{\overline{X}}$.
 2. **Swap doing for seeing:** $do(z)$ becomes $z$ if $Y \perp Z \mid X, W$ in $G_{\overline{X}\underline{Z}}$.
-3. **Drop an intervention:** $P(y \mid do(x), do(z), w) = P(y \mid do(x), w)$ if $Y \perp Z \mid X, W$ in $G_{\overline{X}\,\overline{Z(W)}}$, where $Z(W)$ is the part of $Z$ that is not an ancestor of $W$.
+3. **Drop an intervention:** $P(y \mid do(x), do(z), w) = P(y \mid do(x), w)$ if $Y \perp Z \mid X, W$ in $G_{\overline{X}\,\overline{Z(W)}}$, where $Z(W)$ is the part of $Z$ that is not an ancestor of any member of $W$ in $G_{\overline{X}}$. Check ancestry **after** cutting arrows into $X$.
 
-The rules are **complete**: if any chain of rewrites removes every $do$, they find it. If they fail, no sample size helps. For the instrument diagram they find nothing; the Wald ratio needs an extra assumption such as linearity.`,
+The rules are **complete** for identifying intervention distributions in the standard causal DAG model with hidden causes. A failed attempt by hand does not prove impossibility.`,
     },
     {
       kind: 'example', phase: 'example',
@@ -483,13 +493,12 @@ do-calculus is a complete set of three rules for rewriting $P(y \mid do(x))$ int
       kind: 'recap', phase: 'recap',
       title: 'Summary',
       body: c => md`
-- An **instrument** moves $X$, affects $Y$ only through $X$, and shares no cause with $Y$. Only the first condition can be checked in the data.
-- With linear effects the estimate is the **Wald ratio**: reduced form (slope of $Y$ on $Z$) over first stage (slope of $X$ on $Z$). In the simulated cohort it gave ${fmt(c.iv.effect, 2)} for a truth of ${c.beta}, where the naive slope was ${fmt(c.naive, 2)}.
-- **2SLS** runs it in two stages (X on Z, then Y on the fitted X). Do not add the instrument to the outcome regression: it amplifies bias.
-- A **weak** instrument gives wildly variable estimates that lean toward the confounded answer. Check the first-stage F. A small violation of exclusion is divided by the first stage, so weak instruments magnify it.
-- **do-calculus** is three rules (drop an observation, swap doing for seeing, drop an intervention) for rewriting $P(y \mid do(x))$ into something observable. Backdoor and frontdoor are special cases. It is complete: if it fails, the diagram alone does not identify the effect.
+- An **instrument** shifts $X$, has no shared cause with $Y$ and reaches $Y$ only through $X$.
+- Under the linear model the **Wald ratio** divides the outcome slope on $Z$ by the treatment slope on $Z$. Here it gave $${fmt(c.iv.effect, 2)}$ for a truth of $${c.beta}$.
+- **2SLS** predicts $X$ from $Z$, then regresses $Y$ on fitted $X$. A weak first stage magnifies uncertainty and exclusion errors.
+- **Do-calculus** uses graph separation to drop observations, exchange actions for observations or drop actions.
 
-Next: the four-step workflow that organises all of this.`,
+**Optional lab** in \`content/labs/c12-instrument.R\`. Fit both equations jointly. Weaken the first stage and compare posterior uncertainty in the effect.`,
     },
   ],
 };

@@ -54,7 +54,7 @@ Wrong statistics or wrong mathematics stated confidently is the worst failure th
    - The central limit theorem is about the distribution of **means/sums**, not about the data becoming normal.
    - Likelihood is not the probability of the hypothesis. Posterior ∝ likelihood × prior.
    - An HPDI/PI is a summary of a posterior, not a test. The 89% used in Statistical Rethinking is a convention, as is 95%.
-   - $AB \ne BA$ in general; a matrix with determinant 0 has no inverse; eigenvectors are defined only up to scale; the gradient points **uphill**; a stationary point need not be a minimum; PCA depends on the units of the variables; EM finds a local, not a global, optimum.
+   - $AB \ne BA$ in general; a matrix with determinant 0 has no inverse; eigenvectors are defined only up to scale; the gradient points **uphill**; a stationary point need not be a minimum; PCA depends on the units of the variables; exact EM is monotone but need not reach a local maximum.
 5. When a statement is a simplification, say so in a few words rather than stating it as exact.
 6. If you are not sure a statement is right, leave it out or compute it.
 
@@ -475,7 +475,7 @@ ad.value(x, name?), ad.add/sub/mul/div(a, b), ad.pow(a, p), ad.neg/exp/log/sin/c
 ad.backward(out);  ad.trace(out) -> [{ id, op, value, grad, inputs: [ids], name? }, ...] (inputs first, output last);  ad.grad(fn, x) -> gradient array
 ```
 
-SVMs and EM are meant for a few hundred points at most. EM finds a local optimum from its start: fix `init` or `seed`.
+SVMs and EM are meant for a few hundred points at most. EM depends on its start: fix `init` or `seed`.
 
 ## Data
 

@@ -127,6 +127,7 @@ export default {
 
     // A component collapsing onto one data point: the log-likelihood has no ceiling.
     const all = E.ml.mle.gaussian(hx);
+    const tied = ml.gmmEStep(hx, { weights: [0.5, 0.5], means: [all.mu, all.mu], covs: [all.sigma ** 2, all.sigma ** 2] });
     const collapseVars = [1, 0.01, 0.0001, 0.000001];
     const collapse = collapseVars.map(v => ml.gmmEStep(hx, { weights: [0.8, 0.2], means: [all.mu, hx[4]], covs: [all.sigma ** 2, v] }).logLik);
 
@@ -142,10 +143,11 @@ export default {
     km.soft = softAt(km.sd);
     km.limit = softAt(0.1).mean;
 
-    return { xs, K, runA, runB, longB, minGain, fig, hx, h0, hPieces, hR, hRr, hM, hN, hLL0, hLL1, e, m, collapseVars, collapse, km };
+    return { tied, xs, K, runA, runB, longB, minGain, fig, hx, h0, hPieces, hR, hRr, hM, hN, hLL0, hLL1, e, m, collapseVars, collapse, km };
   },
 
   claims: [
+    c => c.tied.resp.every(([a, b]) => Math.abs(a - 0.5) < 1e-12 && a === b),
     c => c.xs.length === 36 && c.xs.every(x => x > c.fig.x[0] && x < c.fig.x[1]),
     c => c.minGain > -1e-9,                                                   // the log-likelihood never decreases
     c => c.runA.stop >= 6 && c.runA.stop <= c.runA.T && c.runB.stop >= 6 && c.runB.stop <= c.runB.T,
@@ -258,9 +260,9 @@ For a mixture, each term of the log-likelihood is the logarithm of a **sum** ove
 Two facts about the result:
 
 - **The log-likelihood never decreases** from one round to the next.
-- EM stops at a **local optimum** that depends on the start. The two runs you watched ended at $${fmt(c.runA.final, 1)}$ and $${fmt(c.runB.final, 1)}$.
+- Different starts can reach different local maxima or even a saddle point. The two runs you watched ended at $${fmt(c.runA.final, 1)}$ and $${fmt(c.runB.final, 1)}$.
 
-In practice EM is run from several starts and the run with the highest log-likelihood is kept.`,
+Compare several starts after excluding collapsed components. If both components start at the same Gaussian with equal weights, every observation splits evenly. Both updates then fit the same data and the components stay identical.`,
     },
     {
       kind: 'example', phase: 'example',
@@ -348,11 +350,22 @@ ${c.collapseVars.map((v, i) => `- variance $${fmt(v, 1)}$: log-likelihood $${fmt
 
 What does this show?`,
       options: [
-        { text: 'The likelihood of a mixture has no upper limit: a component that collapses onto one point drives it up without end, and that is not a good fit', correct: true, why: md`A bell curve of vanishing width centred on a data point has a density there that grows without bound, while the other component keeps the remaining points from costing anything extra. The "global maximum" of a mixture likelihood is this useless spike. What is wanted is a good local optimum, so implementations put a floor under the variances or restart when a component collapses.` },
+        { text: 'The likelihood of a mixture has no upper limit: a component that collapses onto one point drives it up without end, and that is not a good fit', correct: true, why: md`A bell curve of vanishing width centred on a data point has a density there that grows without bound, while the other component keeps the remaining points from costing anything extra. There is no finite global maximum in this unrestricted model. What is wanted is a good local optimum, so implementations put a floor under the variances or restart when a component collapses.` },
         { text: 'The narrow component is the best description of these data, since it has the highest likelihood', misconception: 'higher-likelihood-is-better-fit', why: md`A spike on one of five points says nothing about where the next point will fall. Here a higher likelihood is a symptom of the model's freedom, not a better description.` },
         { text: 'The rise has to stop soon: a log-likelihood cannot go above 0', misconception: 'density-is-probability', why: md`A log-probability cannot go above 0. A density can exceed 1, so its logarithm can be positive, and for a narrow enough bell curve it is. Nothing stops the rise.` },
       ],
       hints: [md`How high is a bell curve at its own mean when its standard deviation is tiny?`],
+    },
+    {
+      kind: 'choice', phase: 'practice', id: 'symmetric-start',
+      title: 'Two identical starting bells',
+      body: md`Fit two Gaussian components to data with two visible groups. Initialise both with the same mean, positive variance and equal weights. What will exact EM do?`,
+      options: [
+        { text: 'Keep both components identical', correct: true, why: md`Each point splits its weight equally. Both M-steps use identical weighted data, so neither breaks the tie. Try distinct starting means.` },
+        { text: 'Automatically send one component to each group', misconception: 'em-finds-global', why: md`The update depends on responsibilities. Neither component has an advantage at any point.` },
+        { text: 'Discard a component after the first update', why: md`Both components receive positive and equal total responsibility.` },
+      ],
+      hints: [md`Compare the two weighted densities at any one observation.`],
     },
     {
       kind: 'numeric', phase: 'transfer', id: 'kmeans-step',
@@ -381,7 +394,7 @@ An EM round from the same start (equal weights, both standard deviations ${c.km.
       model: md`
 The E-step computes, with the current parameters, the responsibility of every component for every point: weight times bell height, divided by the sum over components. The M-step re-estimates each component's weight, mean and variance as the share, mean and variance of all the points, each counted by its responsibility. The two steps alternate because the maximum-likelihood equations of a mixture have no closed form: the parameters depend on the responsibilities and the responsibilities on the parameters.
 
-Each round is guaranteed not to lower the log-likelihood. EM is not guaranteed to find the best fit: it stops at a local optimum that depends on the start, so it is run from several starts. The likelihood itself is unbounded when a component collapses onto a single point.`,
+Each round is guaranteed not to lower the log-likelihood. EM is not guaranteed to find the best fit: it can approach a local maximum or stall at a saddle point. The likelihood itself is unbounded when a component collapses onto a single point.`,
     },
     {
       kind: 'recap', phase: 'recap',
@@ -389,8 +402,8 @@ Each round is guaranteed not to lower the log-likelihood. EM is not guaranteed t
       body: md`
 - A mixture has no closed-form maximum-likelihood fit: parameters and responsibilities each depend on the other.
 - **E-step**: responsibilities $r_{ik}$ from the current parameters. **M-step**: weight, mean and variance of each component as responsibility-weighted share, mean and variance.
-- The log-likelihood **never decreases** from round to round. A drop means a bug.
-- EM ends at a **local optimum** that depends on the start. Run several starts and keep the best.
+- Exact EM updates **never decrease** the log-likelihood. Check a drop larger than rounding error.
+- Try several starts. Exclude collapsed fits before comparing likelihoods. A stationary point can be a saddle.
 - The mixture likelihood is unbounded if a component collapses onto one point, and k-means is the hard-assignment limit of EM.
 
 Next: a different kind of model, a classifier that separates two labelled groups with the widest possible margin.`,

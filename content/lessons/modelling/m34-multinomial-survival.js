@@ -1,24 +1,20 @@
 import { md, fmt, pct } from '../../../app/runtime/md.js';
 
-const NDOTS = 20;
-
 export default {
   id: 'm34-multinomial-survival',
-  title: 'Multinomial models and censored survival',
+  title: 'Multinomial models and pivot categories',
   track: 'modelling',
-  minutes: 15,
-  question: 'How do you model a choice among three unordered options, and what do you do with a waiting time that has not ended yet?',
-  summary: 'Model an outcome with more than two unordered categories through softmax scores relative to a pivot, read such a model from its predicted probabilities, and keep censored waiting times in a survival model instead of dropping them.',
+  minutes: 12,
+  question: 'Can changing the reference career reverse a slope without changing a single prediction?',
+  summary: 'Interpret multinomial predictions and convert coefficients between pivot categories.',
   prereqs: ['m31-logistic', 'm33-poisson'],
   sources: [
     { book: 'sr', chapter: 11, section: '11.3' },
-    { book: 'sr', chapter: 11, section: '11.4' },
     { note: '11b - God Spiked the Integers - Multinomial, Categorical, and Survival Models' },
   ],
   misconceptions: {
+    'zero-score-impossible': 'Confusing a zero log score with zero probability',
     'coef-sign-is-direction': 'Reading the sign of a multinomial coefficient as the direction in which that category\'s probability moves',
-    'censored-is-missing': 'Treating a censored waiting time as a missing value that carries no information',
-    'censored-as-event': 'Treating the time observed so far as the time of the event',
   },
   data: { ucb: 'rethinking/UCBadmit' },
 
@@ -64,44 +60,14 @@ export default {
     const lamAdmit = admit / data.ucb.length, lamReject = reject / data.ucb.length;
     const pPois = lamAdmit / (lamAdmit + lamReject);
 
-    // Censoring. Simulated shelter: waiting time to adoption is exponential with mean 50 days. Cats arrive
-    // at a uniform random time during a study of `window` days, so each cat has been watched for U(0, window) days.
-    const trueMean = 50, nCats = 200, nShelters = 200;
-    const shelter = (window, rng) => {
-      let sumEv = 0, nEv = 0, sumAll = 0;
-      for (let i = 0; i < nCats; i++) {
-        const t = rng.exponential(1 / trueMean), c = rng.unif(0, window), d = Math.min(t, c);
-        sumAll += d; if (t <= c) { sumEv += d; nEv++; }
-      }
-      return { drop: nEv ? sumEv / nEv : NaN, asEvent: sumAll / nCats, cens: nEv ? sumAll / nEv : NaN, fracCens: 1 - nEv / nCats };
-    };
-    const cache = new Map();
-    const study = window => {
-      if (!cache.has(window)) {
-        const rng = new E.RNG(`m34-shelter-${window}`), reps = Array.from({ length: nShelters }, () => shelter(window, rng));
-        const sum = key => {
-          const v = reps.map(o => o[key]).filter(Number.isFinite);
-          return { mean: S.mean(v), lo: S.quantile(v, 0.055), hi: S.quantile(v, 0.945), dots: Array.from({ length: NDOTS }, (_, i) => S.quantile(v, (i + 0.5) / NDOTS)) };
-        };
-        cache.set(window, { drop: sum('drop'), asEvent: sum('asEvent'), cens: sum('cens'), fracCens: S.mean(reps.map(o => o.fracCens)) });
-      }
-      return cache.get(window);
-    };
-    const s100 = study(100), s1000 = study(1000);
-
-    // Worked example and the practice item: followed units, events, summed times.
-    const mk = o => ({ ...o, cens: (o.sumEv + o.sumCens) / o.nEv, drop: o.sumEv / o.nEv, asEvent: (o.sumEv + o.sumCens) / o.n });
-    const ex = mk({ n: 40, nEv: 25, sumEv: 700, sumCens: 800 });
-    const pr = mk({ n: 60, nEv: 20, sumEv: 400, sumCens: 1400 });
-    // Transfer: a relapse study.
-    const trial = { n: 120, months: 24, relapsed: 36, meanRelapsed: 9 };
-
-    return { income, score, pCareer, shiftGap, N, counts, q, pivots, probs, pivotGap, p2at0: probs(0)[1], p2at1: probs(1)[1],
+    const centred = score.map(v => v - score[1]);
+    return { centred, income, score, pCareer, shiftGap, N, counts, q, pivots, probs, pivotGap, p2at0: probs(0)[1], p2at1: probs(1)[1],
       tb, tbNew, commute, busAt0, busAt1,
-      nRows: data.ucb.length, admit, reject, pBinom, lamAdmit, lamReject, pPois, trueMean, nCats, nShelters, study, s100, s1000, ex, pr, trial };
+      nRows: data.ucb.length, admit, reject, pBinom, lamAdmit, lamReject, pPois };
   },
 
   claims: [
+    c => c.centred[1] === 0 && c.centred.every((x, i) => Math.abs(Math.exp(x) * c.pCareer[1] - c.pCareer[i]) < 1e-12),
     c => Math.abs(c.pCareer.reduce((a, b) => a + b) - 1) < 1e-12 && c.pCareer[2] > 0.7,
     c => c.shiftGap < 1e-12,                                             // adding a constant to every score changes nothing
     c => c.pivotGap < 1e-12,                                             // every pivot implies the same probabilities
@@ -112,16 +78,6 @@ export default {
     c => Math.abs(c.busAt0 - 1 / 3) < 1e-12 && c.busAt1 > c.busAt0 + 0.02 && c.commute.bus < 0,   // negative slope, rising probability
     c => c.nRows === 12 && c.admit === 1755 && c.admit + c.reject === 4526,
     c => Math.abs(c.pBinom - c.pPois) < 1e-12 && Math.abs(c.pBinom - 0.388) < 0.001,
-    c => c.s100.fracCens > 0.3 && c.s100.fracCens < 0.6,
-    c => c.s100.drop.hi < c.trueMean && c.s100.asEvent.hi < c.trueMean,  // both shortcuts are too low
-    c => c.s100.cens.lo < c.trueMean && c.trueMean < c.s100.cens.hi && Math.abs(c.s100.cens.mean - c.trueMean) < 2,
-    c => Math.abs(c.s100.drop.mean - c.trueMean) > 5 && Math.abs(c.s1000.drop.mean - c.trueMean) < 5,
-    c => [20, 60, 200, 500, 1000].every(w => Math.abs(c.study(w).cens.mean - c.trueMean) < 2.5),   // censored likelihood is close at every length
-    c => [20, 100, 1000].every(w => { const st = c.study(w); return [st.drop, st.asEvent, st.cens].every(e => e.dots[0] > 0 && e.dots[NDOTS - 1] < 90); }),   // the dots fit the axis
-    c => c.study(20).cens.hi - c.study(20).cens.lo > 2 * (c.s1000.cens.hi - c.s1000.cens.lo),      // a short study is less certain
-    c => c.ex.cens === 60 && c.ex.drop === 28 && c.ex.asEvent === 37.5,
-    c => c.pr.cens === 90 && c.pr.drop === 20 && c.pr.asEvent === 30,
-    c => c.trial.relapsed / c.trial.n === 0.3,
   ],
 
   steps: [
@@ -192,61 +148,6 @@ And the dashed curve *falls*: the probability of career 2 goes from ${pct(c.p2at
       },
     },
     {
-      kind: 'predict', phase: 'explore',
-      title: 'Waiting for something that has not happened yet',
-      body: c => md`
-A second kind of outcome that a count model does not fit: **how long until an event**. An animal shelter records the days each cat waits before adoption. Suppose the waiting time follows an exponential distribution with a true mean of ${c.trueMean} days.
-
-The study runs for 100 days, and cats arrive throughout. When it closes, some cats are still waiting. Their waiting times are **censored**: you know only that the wait is longer than what you have seen so far.
-
-A colleague drops the cats that are still waiting and averages the waits of the adopted ones. That average will be:`,
-      options: c => [
-        { text: `Well below ${c.trueMean} days`, correct: true, why: md`A cat with a long wait is more likely to still be waiting when the study closes, so dropping the censored cats removes mostly long waits.` },
-        { text: `About ${c.trueMean} days`, misconception: 'censored-is-missing', why: md`It would be if censoring removed cats at random. It does not: the longer a cat's wait, the more likely the study closes first.` },
-        { text: `Well above ${c.trueMean} days`, why: md`The cats removed are the slow ones, so what remains is too fast, not too slow.` },
-      ],
-      reveal: c => md`
-In ${c.nShelters} simulated shelters of ${c.nCats} cats each, about ${pct(c.s100.fracCens, 0)} of the cats were still waiting at the close, and dropping them gave an average estimate of **${fmt(c.s100.drop.mean, 1)} days** against a true mean of ${c.trueMean}.
-
-A second shortcut, counting each censored cat's wait so far as if it were an adoption time, gave ${fmt(c.s100.asEvent.mean, 1)} days. Next: whether a longer study rescues either shortcut.`,
-    },
-    {
-      kind: 'explore', phase: 'explore',
-      title: 'How long must the study run?',
-      body: c => md`
-Each lane shows one way of estimating the mean wait, applied to ${c.nShelters} **simulated** shelters (${c.nCats} cats each, true mean wait ${c.trueMean} days). The ${c.nShelters} estimates are drawn as ${NDOTS} equally likely values, one dot each.
-
-The top lane uses the **censored likelihood**, which keeps the cats still waiting and uses what is known about them: their wait is longer than the days seen so far. A longer study censors fewer cats.`,
-      widget: c => ({
-        type: 'fnplot',
-        params: {
-          controls: [{ id: 'window', label: 'study length (days)', min: 20, max: 1000, step: 20, value: 100 }],
-          height: 300,
-          view: s => {
-            const st = c.study(s.window);
-            return {
-              x: [0, 90], y: [-0.12, 3], xLabel: 'estimated mean days to adoption',
-              yCats: ['censored dropped', 'censored counted as adopted', 'censored likelihood'],
-              dotplots: [
-                { values: st.cens.dots, base: 2, height: 0.85, bins: 45, color: 0 },
-                { values: st.asEvent.dots, base: 1, height: 0.85, bins: 45, color: 1 },
-                { values: st.drop.dots, base: 0, height: 0.85, bins: 45, color: 2 },
-              ],
-              vlines: [{ x: c.trueMean, label: 'true mean', dash: true }],
-              readout: md`Study of **${s.window}** days: ${pct(st.fracCens, 0)} of cats still waiting at the close. Average estimate with the censored cats dropped: **${fmt(st.drop.mean, 1)}**. Counted as adopted: **${fmt(st.asEvent.mean, 1)}**. Censored likelihood: **${fmt(st.cens.mean, 1)}**.`,
-              out: { dropErr: Math.abs(st.drop.mean - c.trueMean), fracCens: st.fracCens },
-            };
-          },
-        },
-      }),
-      goal: 'Find a study length at which dropping the censored cats gives an average estimate within 5 days of the truth.',
-      done: (c, w) => w.dropErr < 5,
-      solution: () => ({ window: 1000 }),
-      feedback: {
-        right: (c, w) => md`It takes a study many times longer than the typical wait, with only ${pct(w.fracCens, 0)} of cats censored, before the shortcut is close. The censored likelihood is centred near the truth at every study length on the slider. With a short study its dots spread widely, which is honest: few adoptions were seen, so there is little information.`,
-      },
-    },
-    {
       kind: 'read', phase: 'name',
       title: 'Softmax, pivot, multinomial',
       body: c => md`
@@ -289,58 +190,17 @@ It is the binomial model's probability again: the share of the total rate that b
 With $K$ categories it works the same way: $p_k = \lambda_k / \sum_j \lambda_j$.`,
     },
     {
-      kind: 'read', phase: 'name',
-      title: 'What a censored case tells you',
-      body: c => md`
-A model of waiting times is a **survival model**. A cat still waiting after $t$ days is not a missing value: it tells you that $T > t$. For an exponential with rate $\lambda$ (mean $1/\lambda$), the likelihood has two kinds of term:
-
-- an adopted cat contributes the density $\lambda e^{-\lambda t}$;
-- a censored cat contributes $P(T > t) = e^{-\lambda t}$.
-
-The figure shows three estimators of the mean wait for a 100-day study. For the exponential each is a simple ratio:
-
-- [[a:censored likelihood]]: $\qa{\text{days of all cats} \,/\, \text{adoptions}}$
-- [[b:censored counted as adopted]]: $\qb{\text{days of all cats} \,/\, \text{all cats}}$
-- [[c:censored dropped]]: $\qc{\text{days of adopted cats} \,/\, \text{adoptions}}$
-
-Only the first is centred on the true mean. The other two make waits look too short.`,
-      widget: c => ({
-        type: 'fnplot',
-        params: {
-          height: 280,
-          view: () => {
-            const st = c.s100;
-            return {
-              x: [0, 90], y: [-0.12, 3], xLabel: 'estimated mean days to adoption (100-day study)',
-              yCats: ['censored dropped', 'censored counted as adopted', 'censored likelihood'],
-              dotplots: [
-                { values: st.cens.dots, base: 2, height: 0.85, bins: 45, color: 0 },
-                { values: st.asEvent.dots, base: 1, height: 0.85, bins: 45, color: 1 },
-                { values: st.drop.dots, base: 0, height: 0.85, bins: 45, color: 2 },
-              ],
-              vlines: [{ x: c.trueMean, label: 'true mean', dash: true }],
-            };
-          },
-        },
-      }),
-    },
-    {
-      kind: 'example', phase: 'example',
-      title: 'Worked example: the censored estimate',
-      body: c => md`
-A shelter followed ${c.ex.n} cats. ${c.ex.nEv} were adopted, after waits that add up to ${c.ex.sumEv} days. The other ${c.ex.n - c.ex.nEv} are still waiting, and their waits so far add up to ${c.ex.sumCens} days. Assume exponential waiting times with rate $\lambda$ and find the value of the mean wait $1/\lambda$ at which the likelihood peaks.`,
+      kind: 'example', phase: 'example', title: 'Make the second career the pivot',
+      body: c => md`Three careers have scores $${c.score.join(', ')}$. Rewrite them with career 2 as the reference.`,
       lines: [
-        md`Each adopted cat contributes $\lambda e^{-\lambda t}$, with logarithm $\log\lambda - \lambda t$. Each censored cat contributes $e^{-\lambda t}$, with logarithm $-\lambda t$.`,
-        c => md`Add the logarithms over all ${c.ex.n} cats. $\log\lambda$ appears once per adoption, and $-\lambda t$ once per cat: $${c.ex.nEv}\log\lambda - \lambda\,(${c.ex.sumEv} + ${c.ex.sumCens})$.`,
-        c => md`Set the derivative with respect to $\lambda$ to zero: $${c.ex.nEv}/\lambda - ${c.ex.sumEv + c.ex.sumCens} = 0$, so $\lambda = ${c.ex.nEv}/${c.ex.sumEv + c.ex.sumCens}$ per day.`,
-        c => md`The estimated mean wait is $1/\lambda = ${c.ex.sumEv + c.ex.sumCens}/${c.ex.nEv} = ${fmt(c.ex.cens, 0)}$ days: all days waited, divided by the number of adoptions.`,
-        c => md`The shortcuts: dropping the censored cats gives $${c.ex.sumEv}/${c.ex.nEv} = ${fmt(c.ex.drop, 0)}$ days, and counting them as adopted gives $${c.ex.sumEv + c.ex.sumCens}/${c.ex.n} = ${fmt(c.ex.asEvent, 1)}$ days.`,
+        c => md`The reference score is $${c.score[1]}$.`,
+        c => md`Subtract it from every score to get $${c.centred.join(', ')}$.`,
+        c => md`Apply softmax again. The probabilities are still $${c.pCareer.map(p => fmt(p)).join(', ')}$.`,
       ],
-      ask: md`Why do the censored cats add to the days in the numerator but not to the count in the denominator?`,
+      ask: md`Why does the common shift cancel?`,
       options: [
-        { text: 'Their term is the probability of waiting longer than t, which records days survived without an adoption and has no factor for an adoption happening', correct: true, why: md`The denominator counts the $\log\lambda$ terms, and only an observed adoption brings one. A censored cat shows time passing with no event, which is evidence for a lower rate.` },
-        { text: 'Their wait so far is the best guess of their adoption day, so only their days are usable', misconception: 'censored-as-event', why: md`If the wait so far were treated as an adoption day, the cat would count in the denominator too, giving the shortcut that is too short. The true adoption day is later by an unknown amount.` },
-        { text: 'They are missing values, and the numerator is only a convenient correction for the sample size', misconception: 'censored-is-missing', why: md`Nothing is corrected by hand. The ratio falls out of the likelihood once each censored cat contributes the probability of what was observed about it: no adoption in $t$ days.` },
+        { text: 'Every exponential gets the same multiplier', correct: true, why: md`The numerator and denominator both acquire that factor.` },
+        { text: 'A zero score rules out the reference career', misconception: 'zero-score-impossible', why: md`Its exponential is positive. Zero means the reference level on the score scale.` },
       ],
     },
     {
@@ -364,17 +224,14 @@ Fill in the slopes with **career 1 as pivot**.`,
       },
     },
     {
-      kind: 'numeric', phase: 'practice', id: 'censored-mean-wait',
-      body: c => md`
-A shelter followed ${c.pr.n} cats and assumes exponential waiting times. ${c.pr.nEv} cats were adopted, after waits that add up to ${c.pr.sumEv} days. The other ${c.pr.n - c.pr.nEv} are still waiting, and their waits so far add up to ${c.pr.sumCens.toLocaleString('en-US')} days.
-
-Using the censored likelihood, what is the estimated mean number of days to adoption?`,
-      answer: c => ({ value: c.pr.cens, tol: 0.5 }),
-      unit: 'days',
-      hints: [md`Censored cats add to the days waited (the numerator) but not to the number of adoptions (the denominator).`, c => md`$(${c.pr.sumEv} + ${c.pr.sumCens})$ divided by ${c.pr.nEv}.`],
+      kind: 'numeric', phase: 'practice', id: 'softmax-third',
+      title: 'From scores to a probability',
+      body: c => md`Three possible destinations have softmax scores $${c.centred.join(', ')}$. What is the probability of the third destination? Give three decimal places.`,
+      answer: c => ({ value: c.pCareer[2], tol: 0.00051 }), digits: 3,
+      hints: [md`Exponentiate all three scores before normalising.`],
       feedback: {
-        right: c => md`$(${c.pr.sumEv} + ${c.pr.sumCens}) / ${c.pr.nEv} = ${fmt(c.pr.cens, 0)}$ days. Dropping the censored cats would have given $${c.pr.sumEv}/${c.pr.nEv} = ${fmt(c.pr.drop, 0)}$ days, and counting them as adopted $${c.pr.sumEv + c.pr.sumCens}/${c.pr.n} = ${fmt(c.pr.asEvent, 0)}$ days. Both are too short, because both ignore that the censored waits are still growing.`,
-        wrong: c => md`Every cat's days go in the numerator: ${c.pr.sumEv} + ${c.pr.sumCens}. Only the ${c.pr.nEv} adoptions go in the denominator. (${fmt(c.pr.drop, 0)} is the answer with the censored cats dropped, ${fmt(c.pr.asEvent, 0)} with them counted as adopted.)`,
+        right: c => md`The last exponential divided by their sum gives $${fmt(c.pCareer[2], 3)}$.`,
+        wrong: md`The pivot contributes $e^0$ to the denominator. Include it even when its score is zero.`,
       },
     },
     {
@@ -393,28 +250,11 @@ At distance 0 all three scores are 0, so the bus has probability 1/3. What is th
       },
     },
     {
-      kind: 'choice', phase: 'transfer', id: 'relapse-censoring',
-      title: 'A different waiting time',
-      body: c => md`
-A study follows ${c.trial.n} patients for ${c.trial.months} months after treatment and records the time to relapse. At the end, ${c.trial.relapsed} patients have relapsed, after ${c.trial.meanRelapsed} months on average. The other ${c.trial.n - c.trial.relapsed} have not relapsed.
-
-The report states: "mean time to relapse: ${c.trial.meanRelapsed} months". What is the sound reading?`,
-      options: c => [
-        { text: `The mean time to relapse is longer than ${c.trial.meanRelapsed} months, probably much longer: the ${c.trial.n - c.trial.relapsed} patients without relapse each have a time above ${c.trial.months} months and belong in the likelihood`, correct: true, why: md`${pct(1 - c.trial.relapsed / c.trial.n, 0)} of the patients are censored, and they are the ones with the longest times. Each contributes the probability of no relapse in ${c.trial.months} months.` },
-        { text: 'It is right as stated: patients who did not relapse have no relapse time, so they cannot inform the mean', misconception: 'censored-is-missing', why: c => md`They do inform it. Each one says the time to relapse exceeds ${c.trial.months} months, which is strong evidence against a short mean.` },
-        { text: `Set the patients without relapse to ${c.trial.months} months and average over all ${c.trial.n}: that gives the mean without bias`, misconception: 'censored-as-event', why: c => md`That treats the end of the study as the day of relapse. Their true times are longer than ${c.trial.months} months, so this average is still too short.` },
-        { text: `The mean is shorter than ${c.trial.meanRelapsed} months, because the patients most at risk relapsed before the study could record them`, misconception: 'slip', why: md`Every patient was followed from treatment, so early relapses were recorded. What is cut off is the long times, not the short ones.` },
-      ],
-      hints: [md`Which patients are left out of the average: those with short times or those with long ones?`],
-    },
-    {
       kind: 'recall', phase: 'recap', id: 'recall-pivot-censoring',
       title: 'From memory',
-      body: md`Without looking back: (1) in a multinomial model, what is the pivot, and why can the sign of a coefficient not be read as the direction of a probability? (2) What does a censored waiting time contribute to the likelihood, and what goes wrong if censored cases are dropped?`,
+      body: md`Without looking back: in a multinomial model, what is the pivot, and why can the sign of a coefficient not be read as the direction of a probability?`,
       model: md`
-(1) The softmax depends only on differences between scores, so one category, the pivot, has its score fixed at 0 and $K$ categories need $K - 1$ linear models. Every coefficient is the change in log-odds of a category against the pivot. Another pivot gives other coefficients, even other signs, with the same predictions, and a category's probability depends on all the scores. Read predicted probabilities.
-
-(2) A censored case contributes $P(T > t)$, the probability that the event has not happened by the time seen so far ($e^{-\lambda t}$ for an exponential). Dropping censored cases removes mostly long waits, and counting them as events cuts those waits short, so both make waiting times look too short.`,
+The softmax depends only on differences between scores, so one category, the pivot, has its score fixed at 0 and $K$ categories need $K - 1$ linear models. Every coefficient is the change in log-odds of a category against the pivot. Another pivot gives other coefficients, even other signs, with the same predictions, and a category's probability depends on all the scores. Read predicted probabilities.`,
     },
     {
       kind: 'recap', phase: 'recap',
@@ -423,10 +263,7 @@ The report states: "mean time to relapse: ${c.trial.meanRelapsed} months". What 
 - **Softmax** turns one score per category into probabilities. Only score differences matter, so one category, the **pivot**, is fixed at 0 and $K$ categories need $K - 1$ linear models.
 - Every multinomial coefficient is **relative to the pivot**. Changing the pivot changes the coefficients, even their signs, and leaves the predictions untouched. Interpret predicted probabilities.
 - A multinomial model can be fitted as independent Poisson counts, with $p_k = \lambda_k / \sum_j \lambda_j$.
-- A **censored** observation carries information: the event had not happened by time $t$, which has probability $P(T > t)$. Put that term in the likelihood.
-- Dropping censored cases, or counting them as events, makes waiting times look too short.
-
-Next: counts that vary more than a binomial or Poisson model allows.`,
+`,
     },
   ],
 };

@@ -361,7 +361,9 @@ A step size that is too large makes the energy error explode: a divergence. Too 
 - HMC needs a gradient, so every parameter it samples must be continuous. It is a sampler, not an optimiser: it does not settle at the mode.
 - A divergence is a warning to act on. Metropolis fails silently in the same places.
 
-Next: how to judge whether a set of chains can be trusted at all.`,
+Next: how to judge whether a set of chains can be trusted at all.
+
+**Optional lab** in \`content/labs/m28-hmc.R\`. Predict what happens to slope uncertainty when you halve the sample. Compare the chains before interpreting the fit.`,
     },
   ],
 };

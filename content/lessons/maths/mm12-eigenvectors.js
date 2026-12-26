@@ -143,13 +143,23 @@ There are two such lines for this matrix. Along $${vec(c.v1)}$ the factor is ${c
     },
     {
       kind: 'read', phase: 'name',
-      title: 'Eigenvector and eigenvalue',
+      title: 'When is the image a scaled copy?',
+      widget: c => ({ type: 'linmap', params: {
+        mode: 'transform', matrix: c.A, matrixName: 'A', editable: false, animate: false, showDet: false, range: 5, snap: 0.25,
+        vectors: [{ id: 'v', value: [0.5, 1], label: 'v', color: 1, draggable: true }],
+        readout: (s, info) => {
+          const v = s.v, image = info.images.v, i = v[0] ? 0 : 1;
+          if (!v[i]) return 'The zero vector cannot define a direction.';
+          return 'Av = (' + image.join(', ') + '). ' + (Math.abs(c.cross(v, image)) < 1e-9
+            ? '**Av = ' + (image[i] / v[i]) + 'v**' : 'No single scale factor works for both coordinates.');
+        },
+      } }),
       body: c => md`
 A non-zero arrow that a matrix only scales is an [[b:eigenvector]] of that matrix. The scaling factor is its [[a:eigenvalue]].
 
 $$A\,\qb{v} = \qa{\lambda}\,\qb{v}, \qquad \qb{v} \neq 0$$
 
-For the matrix you explored:
+Drag the dotted tip. Compare the live equation on these two lines:
 
 - $\qb{v} = ${vec(c.v1)}$ gives $A\qb{v} = ${vec(c.Av1)}$, so $\qa{\lambda} = ${c.eA.values[0]}$
 - $\qb{v} = ${vec(c.v2)}$ gives $A\qb{v} = ${vec(c.Av2)}$, so $\qa{\lambda} = ${c.eA.values[1]}$
@@ -174,7 +184,7 @@ So the two eigenvalues **add up to the trace** and **multiply to the determinant
     },
     {
       kind: 'example', phase: 'example',
-      title: 'Worked example',
+      title: 'Recover the two invariant directions',
       body: c => md`Find the eigenvalues and eigenvectors of $B = ${mat(c.B)}$.`,
       lines: [
         c => md`Trace: $${c.B[0][0]} + ${c.B[1][1]} = ${c.trB}$. Determinant: $${c.B[0][0]}\cdot${c.B[1][1]} - ${c.B[0][1]}\cdot${c.B[1][0]} = ${fmt(c.detB, 0)}$.`,
@@ -204,6 +214,14 @@ That result is a multiple of $v$, so $v$ is an eigenvector. What is its eigenval
         right: c => md`$${vec(c.Ccv)} = ${c.eC.values[0]} \times ${vec(c.cv)}$, so $\lambda = ${c.eC.values[0]}$. Both components must be scaled by the same number, or the arrow would have turned.`,
         wrong: c => md`Compare $Cv = ${vec(c.Ccv)}$ with $v = ${vec(c.cv)}$ component by component: each is multiplied by the same factor.`,
       },
+    },
+    {
+      kind: 'numeric', phase: 'practice', id: 'complete-polynomial', support: true,
+      title: 'Complete the characteristic polynomial',
+      body: md`For $M = \begin{pmatrix}3&1\\1&3\end{pmatrix}$ the trace gives the middle term. Fill in the constant $k$ in $\lambda^2 - 6\lambda + k = 0$.`,
+      answer: 8,
+      hints: [md`The constant is the determinant. Subtract the product of the off-diagonal entries.`],
+      feedback: { right: md`$k=3 \times 3 - 1 \times 1=8$. The roots 2 and 4 multiply to 8 and add to 6.`, wrong: md`Use both diagonals. The product of the main diagonal alone is 9.` },
     },
     {
       kind: 'numeric', phase: 'practice', id: 'larger-eigenvalue',
@@ -250,13 +268,13 @@ Drag the tips of the two column arrows to build a matrix that has **no** real ei
     },
     {
       kind: 'numeric', phase: 'transfer', id: 'repeated-multiplication',
-      title: 'Year after year',
+      title: 'Do both age groups grow at the same rate?',
       body: c => md`
 A model tracks two age groups of an animal population. Each year the pair of counts is multiplied by
 
 $$A = ${mat(c.A)}$$
 
-The population starts at $${vec(c.v1)}$ (in thousands), which is an eigenvector of $A$ with eigenvalue ${c.eA.values[0]}.
+The population starts at $${vec(c.v1)}$ (in thousands). Work out one update and decide whether the proportions change.
 
 After **${c.years} years**, by what factor has each group grown?`,
       answer: c => ({ value: c.growth, tol: 0.5 }),

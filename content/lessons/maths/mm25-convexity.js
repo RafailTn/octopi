@@ -17,7 +17,7 @@ export default {
   title: 'Convexity and duality',
   track: 'maths',
   minutes: 15,
-  question: 'Gradient descent stops at the bottom of whatever valley it is in. For which functions is that guaranteed to be the lowest point there is?',
+  question: 'If you reach the bottom of a valley, when can you be sure there is no deeper one?',
   summary: 'Test a function for convexity with a chord, explain why a convex function has no misleading valleys, tell a convex set from a convex function, and bound a minimum from below with a dual.',
   prereqs: ['mm20-hessians', 'mm23-gradient-descent', 'mm24-lagrange'],
   sources: [{ book: 'mml', chapter: 7, section: '7.3' }],
@@ -89,12 +89,14 @@ export default {
     lp.min = lpMin; lp.at = lpAt; lp.lamMax = lamMax; lp.bound = lamMax * lp.need; lp.bound1 = 1 * lp.need;
 
     return {
+      twice: eta => (1 - 2 * eta) ** 2,
       seg, starts, endsTwo, endsOne, valuesTwo, chord0, chordFail, fail, ex, cube, flex, convexRight, notConvexLeft,
       lr2, startRight, startLeft, minRight, minLeft, right, left, hessEig, fits, lp,
     };
   },
 
   claims: [
+    c => c.twice(1) === 1 && Math.abs(c.twice(1.1) - 1.44) < 1e-10,
     c => c.endsTwo[0] < -1 && c.endsTwo[1] > 1 && c.valuesTwo[0] < c.valuesTwo[1] - 0.5,
     c => Math.abs(c.endsOne[0]) < 1e-6 && Math.abs(c.endsOne[1]) < 1e-6,
     c => c.seg(x => (x * x) / 2, c.chord0.a, c.chord0.b).chord && c.seg(x => x ** 4 / 4 - x * x + 0.3 * x, c.chord0.a, c.chord0.b).chord,
@@ -307,10 +309,21 @@ Press **Run** from where the start is and note the value of $f$ it settles at. T
       },
     },
     {
+      kind: 'choice', phase: 'transfer', id: 'convex-step-size',
+      title: 'Can the step miss the bottom?',
+      body: md`Minimise $f(x)=x^2$ from $x=1$ by repeatedly subtracting $\eta$ times the gradient. What happens for fixed step sizes 1 and 1.1?`,
+      options: c => [
+        { text: 'At 1 the sign alternates at fixed magnitude. At 1.1 the magnitude grows.', correct: true, why: md`Each update multiplies $x$ by $1-2\eta$. After two steps the positions are $${c.twice(1)}$ and $${num(c.twice(1.1), 2)}$.` },
+        { text: 'Both converge because the function is strictly convex', why: md`Strict convexity rules out competing minima. It does not choose a safe step size.` },
+        { text: 'At 1 the first step reaches zero', why: md`The derivative is $2x$, so at this step size you subtract twice the current position.` },
+      ],
+      hints: [md`Write the new position as a multiple of the old one. Compare the absolute multiplier with one.`],
+    },
+    {
       kind: 'choice', phase: 'transfer', id: 'least-squares-vs-network',
       title: 'Two fitting problems',
       body: md`
-Two people fit a straight line to the same data by minimising the mean squared error with gradient descent. As a function of intercept and slope that loss is a convex bowl. They start from different guesses and both run to convergence.
+Two people fit a straight line to the same data with at least two distinct predictor values by minimising the mean squared error with gradient descent. As a function of intercept and slope that loss is a convex bowl. They start from different guesses and both run to convergence.
 
 Two other people train the same neural network on the same data from different random starts. That loss is not convex. Both runs converge.
 
@@ -318,8 +331,8 @@ What should you expect?`,
       options: [
         { text: 'The two line fits agree. The two networks may end at different losses, and neither run shows whether a better one exists', correct: true, why: md`A convex loss has no misleading valley, so every converged run reaches the same minimum value (and here the same line). A non-convex loss can have many valleys; which one a run reaches depends on its start.` },
         { text: 'Both pairs agree: converged gradient descent has found the minimum', misconception: 'local-is-global', why: md`Converged means the gradient is zero there. Only for a convex function does that make it the lowest point overall.` },
-        { text: 'The line fits agree, and the networks cannot be trained by gradient descent at all', misconception: 'nonconvex-means-failure', why: md`Descent converges on non-convex functions too. What is lost is the guarantee that the valley it finds is the deepest.` },
-        { text: 'Neither pair agrees: the result of gradient descent always depends on the start', misconception: 'slip', why: md`On a convex bowl with a single lowest point every start leads to that point.` },
+        { text: 'The line fits agree, and the networks cannot be trained by gradient descent at all', misconception: 'nonconvex-means-failure', why: md`Descent can converge on non-convex functions too. What is lost is the guarantee that the valley it finds is the deepest.` },
+        { text: 'Neither pair agrees: the result of gradient descent always depends on the start', misconception: 'slip', why: md`Both runs here converge to the unique minimum. Step size still matters. For $f(x)=x^2$, the update is $x \gets (1-2\eta)x$. From a nonzero start, $\eta=1$ flips the sign forever and $\eta>1$ makes the magnitude grow.` },
       ],
       hints: [md`What does convexity guarantee about a local minimum?`],
     },

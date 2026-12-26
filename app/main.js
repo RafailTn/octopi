@@ -7,7 +7,8 @@ import { initTheme } from './runtime/theme.js';
 import * as P from './runtime/progress.js';
 import { loadLesson } from './runtime/lessons.js';
 import { Player } from './runtime/player.js';
-import { REVIEWABLE, PHASES, PHASE_LABEL, stepKey, stepIndex } from './runtime/steps.js';
+import { val, REVIEWABLE, PHASES, PHASE_LABEL, stepKey, stepIndex } from './runtime/steps.js';
+import { cases, investigation } from '../content/investigations.js';
 import { RNG } from '../engine/rng.js';
 import { tracks, allLessons, findLesson, findTrack, unitEntries, unitKey, pathOrder, BOOKS } from '../content/course.js';
 
@@ -26,7 +27,7 @@ const route = () => (location.hash.replace(/^#/, '').split('&')[0] || '/').repla
 const go = path => { if (location.hash === `#${path}`) render(); else location.hash = path; };
 const trackOf = id => findLesson(id)?.track || '';
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-const STATUS_WORD = { new: '', started: 'started', practised: 'practised', learned: 'learned', mastered: 'mastered' };
+const STATUS_WORD = { new: '', started: 'started', practised: 'practised', learned: 'learned', mastered: 'retained' };
 
 function setCurrent(c) {
   current?.destroy?.();
@@ -82,7 +83,7 @@ function home() {
     h('div', { class: 'brand' }, h('h1', {}, 'Octopi'), h('p', { class: 'muted' }, 'Statistics, causal inference and the mathematics under them, one small step at a time.')),
     h('dl', { class: 'stats' },
       h('div', { class: 'stat' }, h('dt', {}, 'Learned'), h('dd', {}, h('b', {}, String(learned)), ` of ${all.length}`)),
-      h('div', { class: 'stat' }, h('dt', {}, 'Mastered'), h('dd', {}, h('b', {}, String(mastered)))),
+      h('div', { class: 'stat' }, h('dt', {}, 'Retained'), h('dd', {}, h('b', {}, String(mastered)))),
       h('div', { class: 'stat', title: 'Days with any study in the last seven. Four is plenty; a missed day costs nothing.' }, h('dt', {}, 'This week'),
         h('dd', {}, h('span', { class: 'week', 'aria-hidden': 'true' }, Array.from({ length: P.WEEK_GOAL }, (_, i) => h('span', { class: `pip${i < week ? ' on' : ''}` }))), ` ${Math.min(week, 7)} of ${P.WEEK_GOAL} days`))));
 
@@ -106,7 +107,7 @@ function home() {
     const nM = own.filter(l => P.lessonStatus(l.id).status === 'mastered').length;
     return { n: own.length, nL, nM };
   };
-  const meter = c => h('div', { class: 'meter', role: 'img', 'aria-label': `${c.nL} of ${c.n} learned, ${c.nM} mastered` },
+  const meter = c => h('div', { class: 'meter', role: 'img', 'aria-label': `${c.nL} of ${c.n} learned, ${c.nM} retained` },
     h('span', { class: 'meter-mastered', style: { width: `${(100 * c.nM) / c.n}%` } }),
     h('span', { class: 'meter-learned', style: { width: `${(100 * (c.nL - c.nM)) / c.n}%` } }));
 
@@ -142,11 +143,11 @@ function home() {
     const t = tracks.find(x => x.id === id), c = counts(t);
     for (const b of grid.children) b.setAttribute('aria-pressed', String(b.dataset.track === id));
     clear(detail).append(
-      h('div', { class: 'track-head' }, h('h2', {}, t.title), h('span', { class: 'track-count' }, `${c.nL} of ${c.n} learned${c.nM ? `, ${c.nM} mastered` : ''}`)),
+      h('div', { class: 'track-head' }, h('h2', {}, t.title), h('span', { class: 'track-count' }, `${c.nL} of ${c.n} learned${c.nM ? `, ${c.nM} retained` : ''}`)),
       h('p', { class: 'muted track-blurb' }, t.blurb),
       h('div', { class: 'units' }, t.units.map((u, i) => unitBlock(t, u, i))),
       h('p', { class: 'map-legend muted' },
-        ring('new'), 'new ', ring('started'), 'started ', ring('practised'), 'practised (under 80% first time) ', ring('learned'), 'learned ', ring('mastered'), 'mastered (survived a week of review)'));
+        ring('new'), 'new ', ring('started'), 'started ', ring('practised'), 'practised (under 80% first time) ', ring('learned'), 'learned ', ring('mastered'), 'retained through spaced review'));
     if (scroll) detail.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
   };
 
@@ -162,7 +163,23 @@ function home() {
   }
   showTrack(openId, false);
 
+  const completed = all.filter(l => P.isDone(l.id) && available.has(l.id));
+  const options = Object.keys(cases);
+  const unseen = options.filter(id => !P.caseState(id).runs);
+  const revisit = options.filter(id => P.caseState(id).due && P.caseState(id).due <= P.today());
+  const pool = revisit.length ? revisit : unseen.length ? unseen : options;
   screen('home', head, cards,
+    completed.length ? button('Search completed lesson summaries', () => go('/reference'), 'ghost') : null,
+    h('details', { class: 'unit case-list', open: revisit.length > 0 },
+      h('summary', {}, h('h3', {}, 'Independent investigations'), h('span', { class: 'unit-count' }, revisit.length ? revisit.length + ' to revisit' : options.length + ' cases')),
+      h('p', { class: 'muted' }, 'Choose a method, calculate and defend a conclusion. Each attempt uses simulated data. Only the calculation is graded.'),
+      button('Choose a case for me', () => go('/case/' + pool[Math.floor(Math.random() * pool.length)]), 'primary'),
+      Object.entries(cases).map(([id, title]) => {
+        const c = P.caseState(id);
+        const status = revisit.includes(id) ? 'revisit today' : c.delayed ? 'passed delayed check'
+          : c.independent ? 'calculated unaided' : 'try again';
+        return button(title + (c.runs ? ' · ' + status : ''), () => go('/case/' + id), 'ghost');
+      })),
     h('h2', { class: 'home-section' }, 'Tracks'), grid, detail,
     h('footer', { class: 'home-foot muted' }, 'Keys in a lesson: Enter to check or continue, 1 to 9 to pick an option, H for a hint, Esc to return here.'));
 }
@@ -262,12 +279,13 @@ function finished(meta, lesson, results) {
     sum.graded ? h('p', { class: 'finish-score' }, `${sum.right} of ${sum.graded} questions right on the first try.`) : null,
     h('p', { class: 'muted' }, st.status === 'practised'
       ? 'Under 80% first time, so this counts as practised, not yet learned. The questions come back tomorrow; a second run in a few days will settle it.'
-      : 'Learned. It becomes mastered once its questions have come back right over about a week.'),
+      : 'Spaced review tracks retention. Try an investigation to practise choosing a method independently.'),
     sum.queued ? h('p', { class: 'muted' }, `${plural(sum.queued, 'question')} queued for review, the first ${sum.right === sum.graded ? 'in three days' : 'tomorrow'}.`) : null,
     sure.length ? h('p', { class: 'muted' }, `When you said you were certain, you were right ${sureRight} of ${sure.length} times.`) : null,
     sources.length ? h('div', { class: 'finish-sources' }, h('h2', {}, 'Where this comes from'), h('ul', {}, sources.map(s => h('li', {}, s)))) : null,
     h('div', { class: 'finish-actions' },
       button('Back to the course', () => go('/'), 'ghost'),
+      cases[meta.id] ? button('Investigate · ' + cases[meta.id], () => go('/case/' + meta.id), 'primary') : null,
       next ? button(`Next: ${next.title}`, () => go(`/lesson/${next.id}`), 'primary') : null));
   app.querySelector('.btn.primary')?.focus();
 }
@@ -326,21 +344,83 @@ async function checkpoint(trackId, i) {
   for (const l of done) {
     try {
       const { lesson } = await loadLesson(l.track, l.id);
-      pools.push(lesson.steps.map((s, j) => (REVIEWABLE.has(s.kind) ? P.keyOf(l.id, stepKey(s, j)) : null)).filter(Boolean));
+      const transfer = [], practice = [];
+      lesson.steps.forEach((s, j) => {
+        if (s.phase === 'transfer' || (s.phase === 'practice' && !s.support)) {
+          if (REVIEWABLE.has(s.kind) && s.kind !== 'recall')
+            (s.phase === 'transfer' ? transfer : practice).push(P.keyOf(l.id, stepKey(s, j)));
+        }
+      });
+      pools.push({ transfer, practice });
     } catch {}
   }
   const key = unitKey(t, Number(i));
   const rng = new RNG(`${key}#${P.checkpointState(key)?.runs || 0}`);
-  const shuffled = pools.map(p => rng.shuffle(p));
+  const shuffled = rng.shuffle(pools).map(p => [...rng.shuffle(p.transfer), ...rng.shuffle(p.practice)]);
   const keys = [];
   while (keys.length < CHECKPOINT_SIZE && shuffled.some(p => p.length)) for (const p of shuffled) if (p.length && keys.length < CHECKPOINT_SIZE) keys.push(p.shift());
   if (!keys.length) return go('/');
   runMixed({
-    title: `Checkpoint · ${u.title}`, keys: rng.shuffle(keys),
+    title: 'Checkpoint · choose your approach', keys: rng.shuffle(keys),
     // A checkpoint only ever pulls a missed question forward; it never postpones one.
     record: (r, it) => { if (!r.firstTry) P.recordReview(it.key, r); },
     onDone: results => { P.recordCheckpoint(key, results.filter(r => r.firstTry).length, results.length); sessionDone('Checkpoint done', results, 'Anything missed here comes back in review tomorrow.'); },
   });
+}
+
+function reference() {
+  setCurrent(null);
+  const search = h('input', { type: 'search', class: 'recall', placeholder: 'Search by lesson or track', 'aria-label': 'Search lesson summaries' });
+  const list = h('div', { class: 'units' });
+  const completed = allLessons().filter(l => P.isDone(l.id) && available.has(l.id));
+  function filter() {
+    clear(list);
+    for (const meta of completed) {
+      const track = findTrack(meta.track).title;
+      if (!(track + ' ' + meta.title).toLowerCase().includes(search.value.trim().toLowerCase())) continue;
+      const body = h('div', { class: 'prose' });
+      const card = h('details', { class: 'unit' }, h('summary', {}, meta.title), body);
+      card.addEventListener('toggle', async () => {
+        if (!card.open || body.childNodes.length) return;
+        body.textContent = 'Loading…';
+        try {
+          const { lesson, ctx } = await loadLesson(meta.track, meta.id);
+          body.innerHTML = renderMd(val(lesson.steps.at(-1).body, ctx));
+          body.append(button('Open lesson', () => go('/lesson/' + meta.id), 'ghost'));
+        } catch { body.textContent = 'Unable to load this summary.'; }
+      });
+      list.append(card);
+    }
+    if (!list.childNodes.length) list.append(h('p', {}, 'No matching completed lessons.'));
+  }
+  search.addEventListener('input', filter);
+  screen('intro', button('← Course', () => go('/'), 'ghost'), h('h1', {}, 'Lesson summaries'), search, list);
+  filter();
+  search.focus();
+}
+
+function runCase(id) {
+  const lesson = investigation(id, P.caseState(id).runs);
+  const ctx = { caseNotes: {} };
+  setCurrent(new Player(app, {
+    title: 'Independent investigation', mixed: true,
+    onFlag: (_, index, note) => P.flagStep(id, index, note),
+    items: lesson.steps.map((_, index) => ({ lesson, ctx, index })),
+    onExit: () => go('/'),
+    onComplete: results => {
+      const c = P.recordCase(id, results);
+      setCurrent(null);
+      screen('finish', h('h1', {}, lesson.title),
+        h('p', { class: 'finish-score' }, c.independent ? 'Calculated unaided on the first try' : 'Completed with help or retries'),
+        h('p', {}, c.delayed ? 'You have also solved a later version unaided.' : 'A follow-up version will be highlighted on ' + c.due + '.'),
+        h('p', {}, 'Your report self-assessment · ' + ({got:'Got it', partly:'Partly', missed:'Missed it'})[c.rating]),
+        h('p', { class: 'muted' }, 'Only the calculation was graded. Your writing stays private and is discarded.'),
+        h('div', { class: 'finish-actions' },
+          button('Course', () => go('/'), 'ghost'),
+          id === 'tutoring' ? null : button('Review the lesson', () => go('/lesson/' + id), 'ghost'),
+          button('Try another version', () => runCase(id), 'primary')));
+    },
+  }));
 }
 
 async function render() {
@@ -349,9 +429,11 @@ async function render() {
   window.__octopi.ready = false;
   const m = r.match(/^\/lesson\/([a-z0-9-]+)$/), c = r.match(/^\/checkpoint\/([a-z]+)\/(\d+)$/);
   try {
-    if (m) await openLesson(m[1]);
+    if (r.startsWith('/case/') && Object.hasOwn(cases, r.slice(6))) runCase(r.slice(6));
+    else if (m) await openLesson(m[1]);
     else if (c) await checkpoint(c[1], c[2]);
     else if (r === '/review') review();
+    else if (r === '/reference') reference();
     else home();
     if (current instanceof Player) await current.ready;
   } catch (err) {

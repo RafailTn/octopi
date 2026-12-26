@@ -475,12 +475,11 @@ There are too many graphs to score them all, so the search is greedy: add edges 
       title: 'Summary',
       body: c => md`
 - A score rates a whole graph: **BIC** $= -2 \log L + k \ln n$, fit plus a price per parameter. Lower is better.
-- A false edge buys almost no fit and still pays $\ln n$. A true edge buys far more fit than it costs.
-- Markov equivalent graphs get **the same BIC** for linear models with normal noise, so a score identifies a class and returns a CPDAG.
-- There are too many graphs to score them all (${c.nDags} for 4 variables), so the search is **greedy**: a forward phase that adds edges, then a backward phase that removes them. Over single DAGs it can be trapped by an arbitrary direction.
-- Real **GES** searches over equivalence classes. Under faithfulness and no hidden common causes it reaches the true class as the sample grows without limit. On a finite sample it can be wrong, and a lower BIC never confirms a direction.
+- In linear Gaussian models, Markov equivalent DAGs have the same BIC. Report their class as a **CPDAG**.
+- **GES** searches classes greedily, adding then removing edges. It need not score all ${c.nDags} DAGs on four variables.
+- With suitable assumptions including faithfulness, causal sufficiency and a consistent score, GES recovers the true class in the large-sample limit. Finite samples can favour spurious edges.
 
-Next: using the shape of the noise to orient the edges that PC and GES must leave open.`,
+**Optional lab** in \`content/labs/c26-benchmark.py\`. Compare missing edges and directions on the same simulated data before and after adding time order.`,
     },
   ],
 };

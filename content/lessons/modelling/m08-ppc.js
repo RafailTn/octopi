@@ -287,8 +287,14 @@ What is a fair reading of this?`,
       hints: [md`Which assumption of the model does the number of switches probe?`],
     },
     {
+      kind: 'recall', phase: 'transfer', id: 'choose-a-discrepancy',
+      title: 'Design a check before seeing the result',
+      body: md`A shop pays for support coverage even on days without email. Its model reproduces the mean daily volume. What else would you measure in observed and simulated months to judge the staffing risk? Explain why.`,
+      model: md`Count days without email in each month, using months of equal length. Compare the observed count to the simulated distribution. The same average can hide many idle days and a few very busy ones. The longest idle stretch is also useful if contracts cover consecutive days.`,
+    },
+    {
       kind: 'choice', phase: 'transfer', id: 'ppc-empty-days',
-      title: 'A different model, the same check',
+      title: 'Can the shop trust its staffing model?',
       body: c => md`
 A small shop counts the support emails it receives each day for ${c.zi.days} days (simulated data for this exercise). The mean is ${fmt(c.zi.mean, 2)} emails per day, and **${c.zi.zeros} days had none**.
 

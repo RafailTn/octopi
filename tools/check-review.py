@@ -30,7 +30,7 @@ store.write_text(json.dumps({
 env = {**os.environ, "XDG_STATE_HOME": str(state)}
 server = subprocess.Popen(["/usr/bin/node", str(ROOT / "server/server.mjs"), "--ready-file", "-", "--no-idle-exit", "--port", "0", "--no-runtime-file"], stdout=subprocess.PIPE, text=True, env=env)
 base = json.loads(server.stdout.readline())["url"]
-shots = ROOT / "shots"
+shots = pathlib.Path(os.environ.get("OCTOPI_TEST_SHOTS", ROOT / "shots"))
 shots.mkdir(exist_ok=True)
 problems = []
 read = lambda: json.loads(store.read_text())

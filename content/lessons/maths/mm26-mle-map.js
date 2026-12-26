@@ -11,6 +11,8 @@ export default {
   summary: 'Write the negative log-likelihood of a model, minimise it for a Gaussian mean, a variance and a line, and add a prior to turn it into a MAP estimate.',
   prereqs: ['mm21-multivariate-gaussian', 'mm23-gradient-descent', 'mm25-convexity'],
   sources: [
+    { book: 'mml', chapter: 8, section: '8.1' },
+    { book: 'mml', chapter: 8, section: '8.2' },
     { book: 'mml', chapter: 8, section: '8.3' },
   ],
   misconceptions: {
@@ -78,7 +80,7 @@ export default {
     const pHat = pGrid[S.argmin(pGrid.map(bernNll))];
 
     return {
-      xs, n, sigma, nll, mle, mean, median, midrange, mode, constTerm, ss, gridMin, mu0, likArea, sumSq,
+      risk: sumSq(xs, mean) / n, xs, n, sigma, nll, mle, mean, median, midrange, mode, constTerm, ss, gridMin, mu0, likArea, sumSq,
       lx, ly, line, half, halfGrad, lineStart, lineLr, gdEnd: gd.x,
       m0, mapMean, dataTerm, penalty, mapTarget, mapGridMin, tau0,
       ex, exMle, exMean, exSs, p1, p1Mean, p1Ss, p1Var: p1Mle.sigma ** 2,
@@ -89,6 +91,7 @@ export default {
   },
 
   claims: [
+    c => c.risk === 5.2 && c.risk < c.sumSq(c.xs, c.median) / c.n,
     c => c.mean === 7 && c.median === 8 && c.midrange === 6,
     c => Math.abs(c.mle.mu - 7) < 1e-12 && Math.abs(c.gridMin - 7) < 0.006,
     c => c.ss === 26 && Math.abs(c.mle.sigma ** 2 - 5.2) < 1e-12,
@@ -331,6 +334,17 @@ What is the MAP estimate of $\mu$?`,
       feedback: {
         right: c => md`With equal standard deviations the prior acts as one more reading at ${c.p3M0}: $(${c.p3.join(' + ')} + ${c.p3M0})/${c.p3.length + 1} = ${fmt(c.p3Map, 2)}$. The maximum likelihood estimate is ${c.p3Mean}; the prior has pulled the estimate towards ${c.p3M0}.`,
         wrong: c => md`Set the derivative to zero: $\sum_n (x_n - \mu) + (${c.p3M0} - \mu) = 0$. That is the mean of the four readings and the prior mean together, five numbers in all. The plain mean of the readings, ${c.p3Mean}, is the maximum likelihood estimate, which ignores the prior.`,
+      },
+    },
+    {
+      kind: 'numeric', phase: 'practice', id: 'training-risk',
+      title: 'Score a constant prediction',
+      body: c => md`A balance gives readings $${c.xs.join(', ')}$ mg. Your model predicts $${c.mean}$ mg every time. The **empirical risk** is the average loss on the training data. What is it for squared error, in square milligrams?`,
+      answer: c => ({ value: c.risk, tol: 0.001 }),
+      hints: [md`Average the squared errors over all readings, including any exact predictions.`],
+      feedback: {
+        right: c => md`The errors cost $${c.ss}/${c.n}=${c.risk}$ on average. Dividing by a fixed sample size leaves the best prediction unchanged. Use held-out readings to assess future performance.`,
+        wrong: md`Square each error before averaging. Signed errors can cancel.`,
       },
     },
     {

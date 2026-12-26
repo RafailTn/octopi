@@ -416,7 +416,9 @@ A failed refuter is evidence of a problem. A passed one shows only that this att
 - A failed refuter is evidence of a problem. A passed one is not proof: all three analyses of the simulated world passed all three tests, and only one was right.
 - A hold-out score does not fill the gap either. It measures prediction, and a causally wrong model can predict well.
 
-What the refuters cannot check is the diagram itself. The next lesson looks at the assumptions every estimate rests on.`,
+What the refuters cannot check is the diagram itself. The next lesson looks at the assumptions every estimate rests on.
+
+**Optional lab** in \`content/labs/c13-dowhy.py\`. Remove the confounder-to-outcome arrow from the assumed graph. Does the placebo expose the error?`,
     },
   ],
 };

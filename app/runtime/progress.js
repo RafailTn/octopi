@@ -13,7 +13,7 @@ export const MASTERED_BOX = 3;                    // answered right at 1, 3 and 
 export const LEARNED_SCORE = 0.8;
 export const WEEK_GOAL = 4;                       // active days out of the last seven
 
-const EMPTY = () => ({ version: 2, lessons: {}, review: {}, days: {}, misconceptions: {}, calibration: {}, checkpoints: {} });
+const EMPTY = () => ({ version: 2, lessons: {}, review: {}, days: {}, misconceptions: {}, calibration: {}, checkpoints: {}, cases: {} });
 let state = EMPTY();
 let saveTimer = null;
 let readOnly = false;
@@ -27,7 +27,19 @@ export const splitKey = key => { const i = key.indexOf('#'); return [key.slice(0
 // Version 1 keyed review items by step position and counted points. The done
 // flags carry over; review items are rebuilt from the lessons (see `requeue`).
 function migrate(p) {
-  if (p.version === 2) return { ...EMPTY(), ...p };
+  if (p.version === 2) {
+    const out = { ...EMPTY(), ...p };
+    // Two review items moved when survival analysis became its own lesson.
+    for (const sid of ['censored-mean-wait', 'relapse-censoring']) {
+      const old = keyOf('m34-multinomial-survival', sid);
+      const current = keyOf('m54-censored-survival', sid);
+      if (out.review[old]) {
+        out.review[current] ??= out.review[old];
+        delete out.review[old];
+      }
+    }
+    return out;
+  }
   const out = EMPTY();
   for (const [id, l] of Object.entries(p.lessons || {})) out.lessons[id] = { ...l };
   for (const d of Object.keys(p.days || {})) out.days[d] = 1;
@@ -177,4 +189,23 @@ export function prereqStrength(ids = []) {
 
 export function flagStep(lesson, step, note) {
   return fetch('/api/flag', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lesson, step, note }) }).catch(() => {});
+}
+
+
+// Case attempts are separate from scheduled review. Never persist free text.
+export const caseState = id => state.cases[id] || { runs: 0 };
+export function recordCase(id, results) {
+  const prior = caseState(id);
+  const checks = results.filter(r => r.graded);
+  const independent = checks.length > 0 && checks.every(r => r.firstTry);
+  const rating = results.find(r => r.kind === 'recall')?.rating;
+  // An immediate retry is useful practice but cannot demonstrate delayed application.
+  const date = today();
+  const due = prior.due || addDays(date, 7);
+  const delayed = Boolean(prior.delayed || (independent && date >= due));
+  state.cases[id] = { runs: prior.runs + 1, date, independent, rating, delayed,
+    due: delayed ? null : date >= due ? addDays(date, 1) : due };
+  touch();
+  save();
+  return state.cases[id];
 }

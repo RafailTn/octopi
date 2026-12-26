@@ -58,13 +58,15 @@ export class StepView {
       if (this.wstate === null) this.wstate = this.widget.getState();
       this.updateLive();
     }
-    if (step.kind === 'example') this.buildExample();
+    if (step.plan || (step.phase === 'transfer' && step.kind === 'choice')) {
+      this.buildPlan();
+    } else if (step.kind === 'example') this.buildExample();
     else if (this.picks) this.buildChoice();
     else if (this.types) this.buildNumeric();
     else if (step.kind === 'order') this.buildOrder();
     else if (step.kind === 'table') this.buildTable();
     else if (step.kind === 'recall') this.buildRecall();
-    if (this.graded && (this.picks || this.types)) this.buildConfidence();
+    if (!this.planning && this.graded && (this.picks || this.types)) this.buildConfidence();
     if (step.kind === 'explore') {
       if (step.goal) this.inputEl.append(h('div', { class: 'goal' }, h('span', { class: 'goal-tag', text: 'Goal' }), h('span', { class: 'goal-text', html: renderInline(val(step.goal, ctx)) })));
       if (!step.done) this.pass(true);
@@ -91,6 +93,27 @@ export class StepView {
   }
 
   // ---- inputs ---------------------------------------------------------------
+  // Compose before seeing the alternatives. The draft stays in this view.
+  buildPlan() {
+    this.planning = true;
+    const prompt = this.step.plan || 'What would you conclude, and why? Sketch your reasoning or think it through before comparing the options.';
+    this.draft = h('textarea', { class: 'recall', rows: 3, placeholder: 'Private notes', 'aria-label': prompt });
+    this.draft.addEventListener('input', () => this.onChange());
+    this.inputEl.append(h('label', { class: 'plan' }, prompt, this.draft));
+  }
+
+  commitPlan() {
+    this.planning = false;
+    this.draft.readOnly = true;
+    if (!this.draft.value.trim()) this.draft.parentElement.hidden = true;
+    if (this.ctx.caseNotes) this.ctx.caseNotes.plan = this.draft.value;
+    if (this.picks) this.buildChoice();
+    else this.buildNumeric();
+    this.buildConfidence();
+    this.onChange();
+    (this.numEl || this.optDisplay[0]).focus();
+  }
+
   buildChoice() {
     const opts = optionsOf(this.step, this.ctx);
     // Options are shown in a fixed pseudo-random order per step (so the right answer is not always first);
@@ -116,6 +139,7 @@ export class StepView {
     this.linesShown = 0;
     this.linesEl = h('ol', { class: 'example-lines' });
     this.headEl.append(this.linesEl);
+    this.context = h('details', { class: 'case-plan' }, h('summary', {}, 'Reopen the problem'), this.bodyEl.cloneNode(true));
   }
 
   showLine() {
@@ -124,7 +148,7 @@ export class StepView {
     this.linesEl.append(li);
     this.linesShown++;
     if (this.linesShown === this.lines.length) {
-      this.inputEl.append(h('div', { class: 'example-ask prose', html: renderMd(val(this.step.ask, this.ctx) || 'Why is this valid?') }));
+      this.inputEl.append(this.context, h('div', { class: 'example-ask prose', html: renderMd(val(this.step.ask, this.ctx) || 'Why is this valid?') }));
       this.buildChoice();
     }
     requestAnimationFrame(() => (this.linesShown === this.lines.length ? this.inputEl : li).scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
@@ -177,6 +201,8 @@ export class StepView {
 
   // Free recall: write from memory, then compare with a model answer and rate yourself.
   buildRecall() {
+    if (this.ctx.caseNotes?.plan) this.inputEl.append(h('details', { class: 'case-plan' },
+      h('summary', {}, 'Revisit your original plan'), h('p', {}, this.ctx.caseNotes.plan)));
     this.compared = false;
     this.textEl = h('textarea', { class: 'recall', rows: 4, placeholder: 'Write it from memory, in your own words. Nobody marks this.', 'aria-label': 'your answer from memory' });
     this.textEl.addEventListener('input', () => { this.response = this.textEl.value; this.onChange(); });
@@ -221,6 +247,7 @@ export class StepView {
   get canCheck() {
     const k = this.step.kind;
     if (this.passed) return false;
+    if (this.planning) return !this.step.plan || Boolean(this.draft.value.trim());
     if (k === 'example' && this.linesShown < this.lines.length) return true;
     if (k === 'recall') return !this.compared && Boolean(this.textEl.value.trim());
     if (this.picks) return this.response !== null;
@@ -231,6 +258,7 @@ export class StepView {
 
   get primaryLabel() {
     if (this.passed) return 'Continue';
+    if (this.planning) return this.picks ? 'Compare options' : 'Commit plan';
     const k = this.step.kind;
     if (k === 'example' && this.linesShown < this.lines.length) return this.linesShown ? 'Next line' : 'Show the first line';
     return { predict: 'Lock in', explore: 'Continue', recall: 'Compare' }[k] || 'Check';
@@ -241,6 +269,7 @@ export class StepView {
     const step = this.step;
     if (step.kind === 'explore') return null;
     if (!this.canCheck) return null;
+    if (this.planning) { this.commitPlan(); return null; }
     if (step.kind === 'example' && this.linesShown < this.lines.length) { this.showLine(); this.onChange(); return null; }
     if (step.kind === 'recall') { this.compare(); this.onChange(); return { ok: true }; }
     const response = step.kind === 'interact' ? this.widget.getState() : step.kind === 'table' ? this.readTable() : step.kind === 'order' ? this.order.slice() : this.types ? this.numEl.value : this.response;
@@ -303,6 +332,7 @@ export class StepView {
   }
 
   showHint() {
+    if (this.planning) return;
     const hints = this.step.hints || [];
     if (this.hintsShown < hints.length) {
       this.hintEl.append(h('div', { class: 'hint prose' }, h('span', { class: 'hint-tag', text: `Hint ${this.hintsShown + 1}` }), h('div', { html: renderMd(val(hints[this.hintsShown], this.ctx)) })));
@@ -313,6 +343,7 @@ export class StepView {
   }
 
   get hintLabel() {
+    if (this.planning) return null;
     const n = (this.step.hints || []).length;
     if (this.passed) return null;
     if (this.step.kind === 'example' && this.linesShown < this.lines.length) return null;
@@ -377,6 +408,7 @@ export class StepView {
   }
 
   apply(response, patch) {
+    if (this.planning) { this.draft.value = 'Test plan'; this.commitPlan(); }
     const step = this.step;
     if (this.picks) { this.optEls.forEach((e, i) => e.classList.toggle('selected', i === response)); this.response = response; }
     else if (this.types) { this.numEl.value = String(response); this.response = this.numEl.value; }

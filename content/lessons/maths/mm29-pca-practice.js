@@ -353,6 +353,17 @@ What is the right reading?`,
       hints: [md`Compare the two variances. What would happen with income in thousands of euros?`],
     },
     {
+      kind: 'choice', phase: 'transfer', id: 'wide-gram',
+      title: 'More pixels than photographs',
+      body: md`A centred matrix $X$ has 30 photographs as rows and 10,000 pixels as columns. Solve the smaller **Gram matrix** problem $XX^\top u=\lambda u$ for a unit vector $u$ and $\lambda>0$. Which unit vector gives the corresponding direction in pixel space?`,
+      options: [
+        { text: 'Xᵀu divided by √λ', correct: true, why: md`Multiply the equation by $X^\top$. Then $X^\top X(X^\top u)=\lambda X^\top u$. Its squared length is $u^\top XX^\top u=\lambda$, so divide by $\sqrt\lambda$. This avoids forming the pixel-by-pixel matrix.` },
+        { text: 'Use u directly', why: md`Its entries describe photographs. A pixel direction needs one entry per column of $X$.` },
+        { text: 'Xᵀu divided by λ', why: md`The eigenvalue gives squared length. Dividing by length gives a unit vector.` },
+      ],
+      hints: [md`Map from rows to columns, then compute the squared length of the result.`],
+    },
+    {
       kind: 'choice', phase: 'transfer', id: 'variance-is-not-importance',
       title: 'Keeping the big component',
       body: c => md`
@@ -409,7 +420,7 @@ PCA does not use labels or outcomes, so a high-variance component need not be us
 - **Computation**: SVD of the centred data, $X = U\Sigma V^\top$. Components are the columns of $V$, variances are $\sigma_j^2/(n-1)$, and rebuilding from $k$ components is the best rank-$k$ approximation.
 - **Limits**: PCA sees no labels. Large variance does not mean importance for a task, small variance does not mean noise, and a component's sign is arbitrary. It finds straight directions only.
 
-Next: Gaussian mixture models, where the hidden structure is a set of groups instead of a set of directions.`,
+Next, see how one hidden quantity and two noisy measurements can produce a principal direction.`,
     },
   ],
 };

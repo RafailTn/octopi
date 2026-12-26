@@ -235,7 +235,7 @@ A circle is settled by information from outside the observational table:
 - an **intervention**: setting $X$ removes every arrow into $X$, so any association with $Y$ that remains is an effect of $X$;
 - **expert knowledge** that rules an orientation in or out.
 
-Two neural methods from the same chapter, in a sentence each. **ENCO** learns a graph from observational *and* interventional data. Its guarantee of finding the correct DAG needs interventions on every variable. **DECI** learns a distribution over graphs with a NOTEARS-style acyclicity penalty and estimates effects from the same fitted model. It assumes no hidden confounding.`,
+**ENCO** learns a graph from observational *and* interventional data. Its guarantee of finding the correct DAG needs interventions on every variable. **DECI** learns a distribution over graphs with a NOTEARS-style acyclicity penalty and estimates effects from the same fitted model. It assumes no hidden confounding.`,
     },
     {
       kind: 'example', phase: 'example',
@@ -353,6 +353,17 @@ A colleague summarises: "Screen time causes poor sleep, and sleep and mood cause
         { text: 'The first half is wrong but the second is right: a two-headed edge is a feedback loop', misconception: 'bidirected-is-feedback', why: md`A bidirected edge rules out both directions of causation between the two variables. It points to a common cause outside the table.` },
       ],
       hints: [md`Read each end of each edge by itself: arrowhead means "not a cause of the other end", circle means "not determined".`],
+    },
+    {
+      kind: 'choice', phase: 'transfer', id: 'active-intervention',
+      title: 'Choose the next experiment',
+      body: md`**Active Bayesian causal inference** (ABCI) can choose an experiment by its expected information gain. Two candidate graphs fit a factory log equally well. Your goal is to distinguish them. Which equally costly experiment should you prefer?`,
+      options: [
+        { text: 'One where the graphs predict clearly separated response distributions', correct: true, why: md`The response can change the relative posterior probabilities of the graphs. Average this gain over possible responses before choosing.` },
+        { text: 'One where both graphs predict the same large improvement', why: md`A large benefit may be useful for production, but identical predictions cannot distinguish the graphs.` },
+        { text: 'One where both graphs predict identical, very noisy outcomes', why: md`High uncertainty in the measurements does not guarantee information about the graph.` },
+      ],
+      hints: [md`Which observation could change the odds between the graphs?`],
     },
     {
       kind: 'recall', phase: 'recap', id: 'recall-hidden-confounding',

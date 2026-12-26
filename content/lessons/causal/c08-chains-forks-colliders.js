@@ -266,16 +266,14 @@ So a chain and a fork behave alike: the ends are associated, and conditioning on
     },
     {
       kind: 'read', phase: 'name',
-      title: 'Two fingerprints, and what data cannot tell',
+      title: 'Compare the paths before and after conditioning',
       body: c => md`
 Call what conditioning on the middle variable does the **fingerprint** of a structure. The figure shows it in the simulated car data (the collider there is llama → detector ← sun glare).
 
 - **Chain** $A \rightarrow B \rightarrow C$ and **fork** $A \leftarrow B \rightarrow C$: ends [[b:associated]], and [[a:independent given the middle]].
 - **Collider** $A \rightarrow B \leftarrow C$: ends [[b:independent]], and [[a:associated given the middle]].
 
-The chain, the reversed chain $A \leftarrow B \leftarrow C$ and the fork share one fingerprint, so no independence found in data can tell them apart. Graphs that imply exactly the same independencies are **Markov equivalent**.
-
-The test: two diagrams are Markov equivalent exactly when they have the same **skeleton** (the connections, ignoring arrowheads) and the same **v-structures**: colliders whose two parents are not joined to each other (also called **immoralities**). If the parents are joined, the collider leaves no fingerprint: a triangle of three joined variables implies ${c.triangleImplied} independencies, however its arrows point.`,
+`,
       widget: c => ({
         type: 'fnplot',
         params: {
@@ -293,6 +291,13 @@ The test: two diagrams are Markov equivalent exactly when they have the same **s
           },
         },
       }),
+    },
+    {
+      kind: 'read', phase: 'name',
+      title: 'Which arrows remain undecided?',
+      body: c => md`The chain, the reversed chain $A \leftarrow B \leftarrow C$ and the fork share one fingerprint, so no independence found in data can tell them apart. Graphs that imply exactly the same independencies are **Markov equivalent**.
+
+The test: two diagrams are Markov equivalent exactly when they have the same **skeleton** (the connections, ignoring arrowheads) and the same **v-structures**: colliders whose two parents are not joined to each other (also called **immoralities**). If the parents are joined, the collider leaves no fingerprint: a triangle of three joined variables implies ${c.triangleImplied} independencies, however its arrows point.`,
     },
     {
       kind: 'example', phase: 'example',
@@ -403,7 +408,7 @@ Exactly one of the three arrows can be turned around without changing any implie
     },
     {
       kind: 'choice', phase: 'transfer', id: 'age-happiness-marriage',
-      title: 'A collider inside a regression',
+      title: 'Should marital status enter the regression?',
       body: c => md`
 A **simulated** society of ${c.nAdults} adults aged 18 to 65, built with these rules:
 
@@ -411,7 +416,7 @@ A **simulated** society of ${c.nAdults} adults aged 18 to 65, built with these r
 - Each year an unmarried adult may marry, and happier people are more likely to.
 - Marriage is permanent.
 
-So happiness and age both influence marriage: $\text{happiness} \rightarrow \text{married} \leftarrow \text{age}$. ${pct(c.marriedShare, 0)} of the adults are married.
+${pct(c.marriedShare, 0)} of the adults are married.
 
 You regress happiness on age (rescaled so that 0 is age 18 and 1 is age 65) and, to be careful, you add marital status as a control. What slope do you get for age?`,
       options: [

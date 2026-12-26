@@ -427,3 +427,11 @@ details.unit.unit-current { border-color: var(--accent-mark); }
 .card-mascot { position: absolute; right: 1.2rem; top: 50%; translate: 0 -50%; width: 84px; height: 84px; }
 .card-review:has(.card-mascot) { padding-right: 7.4rem; }
 @media (max-width: 720px) { .intro-mascot { width: 104px; height: 104px; margin-left: 1rem; } }
+
+.plan:not([hidden]) { display: grid; gap: .6rem; line-height: 1.5; margin-bottom: 1rem; }
+.plan textarea:read-only { border-style: dashed; color: var(--muted); }
+.case-plan { margin: 1rem 0; }
+.case-plan p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.case-list { margin: 1.25rem 0; }
+.case-list .btn { margin: .25rem; white-space: normal; }
+.case-list p { max-width: var(--measure); }
