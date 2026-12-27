@@ -8,12 +8,12 @@ import { readFileSync } from 'node:fs';
 const KEEPER_POOLS = ['greetFirst', 'greetAgain', 'greetDone', 'intro', 'hook', 'explore', 'name', 'example', 'practice', 'transfer', 'recap', 'right', 'wrong', 'finishLearned', 'finishPractised', 'farewell', 'leave'];
 const KEEPERS = ['Heron Archivist', 'Hermit Crab', 'Old Turtle', 'Cuttlefish Copyist', 'Lantern Eel', 'Seahorse Cartographer', 'Barnacled Librarian', 'Index Ray'];
 
-test('every keeper has every line pool, a pace and a motion', () => {
+test('every keeper has every line pool, a pace and a pause', () => {
   for (const name of KEEPERS) {
     const v = keeperVoice(name);
     assert.equal(v.label, name);
     for (const pool of KEEPER_POOLS) assert.ok(v[pool]?.length >= 1, `${name} lacks ${pool}`);
-    assert.ok(v.pace > 0 && v.pause >= 0 && ['bob', 'sway', 'still'].includes(v.motion));
+    assert.ok(v.pace > 0 && v.pause >= 0);
   }
 });
 

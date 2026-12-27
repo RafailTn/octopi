@@ -47,7 +47,7 @@ for (const [island, lines] of Object.entries(scripts)) {
   lines.forEach(([greeting, hook, right], cell) => {
     const label = rosters[island][cell];
     islandVoices[label] = {
-      label, pace: 21 + cell, pause: 130 + cell*13, motion: ['still','sway','bob'][cell%3],
+      label, pace: 21 + cell, pause: 130 + cell*13,
       greetFirst: [greeting + ' You came for “{title}”.'],
       greetAgain: ['Welcome back to the ' + place + '. I kept your place in “{title}”.'],
       greetDone: ['“{title}” again. What do you remember without looking?'],

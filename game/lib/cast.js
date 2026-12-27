@@ -2,8 +2,8 @@ import { islandVoices } from './island-voices.js';
 // The cast: who speaks on the islands and how. Each character has a few
 // adjectives, a want, a way of treating the traveller and one verbal habit,
 // and their voice shows in the text itself: how fast it types (pace, ms per
-// character), how long it rests at punctuation (pause), and how the portrait
-// moves (motion). Lines are picked deterministically, so the same moment
+// character) and how long it rests at punctuation (pause).
+// Lines are picked deterministically, so the same moment
 // always gets the same line.
 //
 // Tone: personality comes from word choice and rhythm. No exclamation marks,
@@ -14,7 +14,7 @@ import { RNG } from '../../engine/rng.js';
 
 const KEEPERS = {
   heron: {
-    label: 'Heron Archivist', pace: 26, pause: 220, motion: 'still',
+    label: 'Heron Archivist', pace: 26, pause: 220,
     traits: 'precise, dry, impatient with vagueness; wants every claim filed with its evidence; respects a committed guess',
     greetFirst: ['Hm. A traveller. Stand there, where the light is. I keep “{title}”, and I keep it properly.', 'You will want this shelf, “{title}”. Everyone does, eventually. Few read it carefully.'],
     greetAgain: ['Back. Good. “{title}” has not moved, and neither have I.', 'You again. Your page in “{title}” is where you left it. I checked.'],
@@ -35,7 +35,7 @@ const KEEPERS = {
     leave: ['Stopping halfway. Your place is marked.', 'Very well. I will keep the page open.'],
   },
   crab: {
-    label: 'Hermit Crab', pace: 18, pause: 120, motion: 'bob',
+    label: 'Hermit Crab', pace: 18, pause: 120,
     traits: 'fussy, anxious, kind; wants the scrolls in order; apologises too much and clicks when nervous',
     greetFirst: ['Oh. Oh, a visitor. Sorry, the scrolls are, um, mostly in order. This one is “{title}”.', '*click click* Sorry. Hello. You want “{title}”? I shelved it myself. Twice.'],
     greetAgain: ['You came back. Sorry, I mean, good. Your scroll is right here, “{title}”.', 'Oh, it is you. I kept your place in “{title}”. I checked it every hour.'],
@@ -56,7 +56,7 @@ const KEEPERS = {
     leave: ['Oh. Okay. I’ll keep your place. Sorry.', 'That’s fine. I’ll mark the scroll. Twice.'],
   },
   turtle: {
-    label: 'Old Turtle', pace: 38, pause: 380, motion: 'sway',
+    label: 'Old Turtle', pace: 38, pause: 380,
     traits: 'slow, warm, patient; wants the traveller to understand rather than finish; speaks in proverbs and long pauses',
     greetFirst: ['Ah… sit, sit. The desk is old, but it holds. Today, if you like… “{title}”.', 'A new face… Good. The tide brings readers. This one is “{title}”.'],
     greetAgain: ['You came back… The page waited. Pages are good at waiting.', 'Ah, there you are… “{title}” is just as you left it.'],
@@ -77,7 +77,7 @@ const KEEPERS = {
     leave: ['Of course… The page will wait.', 'Rest, then… We will continue.'],
   },
   cuttlefish: {
-    label: 'Cuttlefish Copyist', pace: 16, pause: 90, motion: 'bob',
+    label: 'Cuttlefish Copyist', pace: 16, pause: 90,
     traits: 'chatty, changeable, curious; wants to copy every book twice; changes colour and its mind mid-sentence',
     greetFirst: ['Oh hello, you’re new, I’m copying “{title}”, well, I was, now I’m showing it to you.', 'A reader. Wonderful. Or worrying. No, wonderful. This is “{title}”.'],
     greetAgain: ['You’re back, I went pink, sorry, it happens. “{title}”, right where you left it.', 'Oh good, I kept your page, or I copied it, one of those. “{title}”.'],
@@ -98,7 +98,7 @@ const KEEPERS = {
     leave: ['Stopping? Fine. Good. I’ll bookmark it. Twice.', 'Later then. Your page is safe. I copied it.'],
   },
   eel: {
-    label: 'Lantern Eel', pace: 30, pause: 300, motion: 'sway',
+    label: 'Lantern Eel', pace: 30, pause: 300,
     traits: 'cryptic, gentle, a little eerie; wants the traveller to see in the dark; speaks in light and shadow',
     greetFirst: ['A light comes down the corridor. It is you. I hold “{title}” where the dark is deepest.', 'Few swim this far. My lamp is on “{title}”.'],
     greetAgain: ['The lamp remembered you. “{title}” is still lit.', 'You return to the light. Good. The page waited in it.'],
@@ -119,7 +119,7 @@ const KEEPERS = {
     leave: ['The light will wait.', 'Go, then. I will keep the lamp on your page.'],
   },
   seahorse: {
-    label: 'Seahorse Cartographer', pace: 20, pause: 150, motion: 'bob',
+    label: 'Seahorse Cartographer', pace: 20, pause: 150,
     traits: 'adventurous, upbeat in a quiet way; wants every reef mapped; talks in routes, bearings and landmarks',
     greetFirst: ['A traveller. Good. I map ideas. This chart is “{title}”, and it has a few unmarked bits.', 'Ahoy, quietly. You’ve found my chart table. “{title}” is on top.'],
     greetAgain: ['Back on course. Your pin is still in “{title}”.', 'You found your way back. That’s half of navigation. “{title}” awaits.'],
@@ -140,7 +140,7 @@ const KEEPERS = {
     leave: ['Dropping anchor here. Your pin stays in.', 'We’ll put in again later. The chart keeps.'],
   },
   barnacle: {
-    label: 'Barnacled Librarian', pace: 24, pause: 260, motion: 'still',
+    label: 'Barnacled Librarian', pace: 24, pause: 260,
     traits: 'gruff, terse, secretly proud; wants silence and proper returns; gives praise grudgingly and short',
     greetFirst: ['Quiet. This is a library. You want “{title}”. Fine.', 'Hmph. A new one. “{title}”. Don’t bend the pages.'],
     greetAgain: ['You. “{title}”. Pick up where you left off.', 'Back. Fine. Your page is marked. Don’t lose it again.'],
@@ -161,7 +161,7 @@ const KEEPERS = {
     leave: ['Fine. Marked.', 'Go. The page stays.'],
   },
   ray: {
-    label: 'Index Ray', pace: 18, pause: 140, motion: 'bob',
+    label: 'Index Ray', pace: 18, pause: 140,
     traits: 'cheerful, orderly, a cataloguer; wants everything numbered and findable; numbers its own sentences',
     greetFirst: ['Item one: hello. Item two: this is “{title}”. Item three: I keep the index.', 'A new entry. You. Welcome. Your card is filed under “{title}”.'],
     greetAgain: ['Entry found: you. Last page: marked. Shelf: “{title}”.', 'Welcome back. Item one: your place is kept.'],
@@ -184,7 +184,7 @@ const KEEPERS = {
 };
 
 const GUARDIAN = {
-  label: 'Guardian', pace: 34, pause: 320, motion: 'still',
+  label: 'Guardian', pace: 34, pause: 320,
   traits: 'archaic, formal, implacable but fair; wants proof of understanding, not luck',
   greet: ['Halt, traveller. None pass into the next district who cannot choose rightly.', 'I am the guardian of {district}. Show me what you carry from its shelves.'],
   waiting: ['Thou hast read but {n} of this district’s shelves. Read two, then return.', 'Not yet. Two shelves of {district} first; I will wait.'],
@@ -198,7 +198,7 @@ const GUARDIAN = {
 };
 
 const MOB = {
-  pace: 16, pause: 80, motion: 'bob',
+  pace: 16, pause: 80,
   traits: 'mischievous, small, cocky; feeds on forgotten ideas',
   spot: ['Oi. You. I’ve got something of yours.', 'Well well. Look who walked into my patch.', 'Stop right there. Riddle time.'],
   carry: ['I’ve been chewing on {n} of your riddles from “{title}”. Want them back?', 'Found {n} riddles from “{title}” lying about. Bet you’ve forgotten them.'],
@@ -210,7 +210,7 @@ const MOB = {
 };
 
 const CREATURE = {
-  pace: 22, pause: 160, motion: 'sway',
+  pace: 22, pause: 160,
   traits: 'nameless, foggy, half-formed',
   rise: ['The reeds rustle. Something made of fog rises with a riddle.', 'The Noise thickens into a shape. It holds a riddle out to you.'],
   frame: ['Something in the fog asks:', 'A riddle drifts out of the Noise:'],
@@ -220,7 +220,7 @@ const CREATURE = {
 };
 
 const MONSTER = {
-  pace: 30, pause: 260, motion: 'sway',
+  pace: 30, pause: 260,
   taunt: ['Every riddle you forget makes me stronger.', 'Read all you like. You will forget most of it. I am counting on that.'],
   hurt: ['That… stung.', 'You remembered. How irritating.'],
   low: ['Not… yet.', 'I am not finished.'],

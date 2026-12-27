@@ -12,7 +12,7 @@ import { h, clear, button } from '../../app/runtime/dom.js';
 import { fieldText } from '../lib/records.js';
 import { renderMd as markdown, renderInline, num } from '../../app/runtime/md.js';
 import { RNG } from '../../engine/rng.js';
-import { riddleFrame, typeInto, moodOn, portraitOf } from '../lib/vn.js';
+import { riddleFrame, typeInto, portraitOf } from '../lib/vn.js';
 import { val, grade, solve, wrongResponse, widgetSpec, optionsOf, numericTarget, shuffledOrder, solutionPatch, stepKey, GRADED, REVIEWABLE, PHASES, PHASE_LABEL, RATINGS } from '../../app/runtime/steps.js';
 
 const MAX_TRIES_BEFORE_REVEAL = 3;
@@ -550,13 +550,12 @@ export class Player {
 
   // Say something in the speech box: a line typed in the setter's voice, then
   // any rendered markdown (explanations, feedback) fading in below it.
-  say({ lead = '', html = '', narr = false, mood = null }) {
+  say({ lead = '', html = '', narr = false }) {
     this.typing?.finish();
     const leadEl = lead ? h('p', { class: `scene-lead${narr ? ' narr' : ''}`, 'aria-hidden': 'true' }) : null;
     const body = html ? h('div', { class: 'scene-said prose', html }) : null;
     if (body && lead) body.hidden = true;
     this.speechEl.replaceChildren(...[leadEl, body, h('p', { class: 'sr-only' }, lead)].filter(Boolean));
-    if (mood) moodOn(this.portraitEl, mood);
     if (lead) this.typing = typeInto(leadEl, lead, () => { if (body) { body.hidden = false; body.classList.add('fade-in'); } }, narr ? {} : this.speaker?.voice || {});
     this.speechEl.scrollTop = 0;
   }
@@ -607,7 +606,6 @@ export class Player {
       lesson: it.lesson, ctx: it.ctx, index: it.index, showPhase: !this.mixed, frame: this.isScene ? '' : frame,
       onFeedback: this.isScene ? (kind, md) => this.say({
         lead: this.game?.react?.(it, kind) || '', html: renderMd(md),
-        mood: kind === true ? 'right' : kind === false ? 'wrong' : null,
       }) : null,
       onPassed: r => {
         if (this.results.has(it)) return;

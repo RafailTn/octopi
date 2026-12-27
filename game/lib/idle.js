@@ -1,30 +1,16 @@
-// Joint centres and reach in percentages of the sprite cell. Residents use
-// their actual prop locations. A signed arc sets the direction of the gesture.
+import { layersFor } from './idle-parts.js';
+
+// The pose names select timing tracks. Individual cutouts and pivots are
+// specified separately so two people doing the same job can hold different tools.
 export const residentsIdle = {
-  fen:['swing',34,48,31,9], pip:['peek',55,44,28,-10],
-  orra:['scan',53,43,43,6], net:['stitch',64,47,26,10],
-  sella:['stitch',58,52,25,-9], bottle:['lift',51,58,39,5],
-  widow:['bow',49,45,38,7], post:['lift',54,49,26,-11],
-  passenger:['swing',33,46,34,-6], apprentice:['tick',57,52,22,10],
-  prism:['polish',61,57,23,-12], choir:['sing',51,44,36,-6],
-  brother1:['polish',62,56,22,11], brother2:['lift',53,52,29,-12],
-  brother3:['nod',51,46,36,9], miner:['swing',68,58,35,7],
-  neris:['lift',61,55,33,-7], pilgrim:['nod',48,45,34,-8],
-  hermit:['bow',49,46,39,5], pockets:['stitch',47,57,32,-7],
-  cartographer:['scan',54,47,37,8], astronomer:['peek',45,47,37,6],
-  snow:['polish',58,59,25,9], window:['lift',53,50,33,-5],
-  blank:['peek',52,48,39,-7], mould:['lift',46,53,28,8],
-  shepherd:['nod',44,40,36,7], counter:['stitch',58,57,30,7],
-  tired:['doze',43,53,37,10], tender:['scan',49,48,38,-8],
-  student:['bow',51,45,34,8], garden:['pour',48,58,33,12],
-  pearl:['tick',49,47,31,8], name:['peek',50,50,36,11],
-  fern:['swing',44,55,48,9], crier:['ring',38,54,30,14],
-  nurse:['sing',52,48,37,-7], frog:['lift',55,56,30,-6],
-  maro:['ring',52,52,28,-13], rain:['swing',69,55,29,6],
-  courier:['scan',49,45,34,10], scribe:['stitch',55,55,24,-10],
-  clerk:['lift',51,55,32,5], engineer:['tick',59,57,27,-10],
-  village:['nod',49,46,36,6], hospital:['bow',48,46,36,9],
-  operator:['ring',56,54,26,8], ferry:['swing',55,57,30,-8]
+  fen:'swing', pip:'peek', orra:'scan', net:'stitch', sella:'stitch', bottle:'lift',
+  widow:'bow', post:'lift', passenger:'swing', apprentice:'tick', prism:'polish', choir:'sing',
+  brother1:'polish', brother2:'lift', brother3:'nod', miner:'swing', neris:'lift', pilgrim:'nod',
+  hermit:'bow', pockets:'stitch', cartographer:'scan', astronomer:'peek', snow:'polish', window:'lift',
+  blank:'peek', mould:'lift', shepherd:'nod', counter:'stitch', tired:'doze', tender:'scan',
+  student:'bow', garden:'pour', pearl:'tick', name:'peek', fern:'swing', crier:'ring',
+  nurse:'sing', frog:'lift', maro:'ring', rain:'swing', courier:'scan', scribe:'stitch',
+  clerk:'lift', engineer:'tick', village:'nod', hospital:'bow', operator:'ring', ferry:'swing'
 };
 
 // Small secondary motions attached to props, in the resident sheet's 96px cells.
@@ -34,7 +20,7 @@ const accents = {
   astronomer:['glint',81,36], window:['glint',67,35], operator:['glint',66,41],
   bottle:['glint',65,48], apprentice:['glint',63,54], pearl:['glint',53,51],
   frog:['steam',70,48], counter:['spores',60,47], fern:['spores',33,44],
-  shepherd:['spores',47,17], garden:['drops',79,58]
+  shepherd:['spores',47,17], garden:['drops',77,70]
 };
 
 const keepers = {
@@ -67,73 +53,155 @@ export function rigFor(kind,island,cell,id) {
   const action = kind==='companion' ? scientists[cell] : role[kind]?.[island]?.[cell];
   let seed=2166136261;
   for (const c of [kind,island,cell,id].join('/')) seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
-  const [move,x,y,r,arc]=kind==='resident' ? residentsIdle[id] : [action,50,46,43,seed&1?7:-7];
-  return {move,x,y,r,arc,accent:kind==='resident'?accents[id]:null,phase:seed%8000,period:4400+(seed>>>8)%3500,breath:480+(seed>>>16)%320};
+  const move=kind==='resident'?residentsIdle[id]:action;
+  const turn=({peek:-11,doze:12,bow:11,scan:-10,sing:-12,nod:10})[move]??(seed&1?7:-7);
+  return {kind,id,move,turn,cell,island,phase:seed%3600,step:88+(seed>>>12)%24,
+    accent:kind==='resident'?accents[id]:null};
 }
 
-const bump=t=>Math.abs(t)<1 ? .5+.5*Math.cos(Math.PI*t) : 0;
+// Exposure sheet, 36 ticks. Pairs are frame and fraction of the full
+// gesture. Repeated values hold the pose. Negative keys anticipate the move.
+const tracks={
+  ring:[0,0,3,-.25,6,1,8,1,11,-.5,14,.9,16,.9,20,-.25,24,0],
+  nod:[0,0,4,-.23,7,1,9,1,13,0,16,.65,20,0],
+  scan:[0,0,5,-.65,10,-.65,15,1,22,1,27,0],
+  stitch:[0,0,4,-.18,7,1,10,0,13,.83,17,0,20,.75,24,0],
+  tick:[0,0,4,.85,7,.85,10,-.4,13,-.4,16,1,20,1,24,0],
+  polish:[0,0,4,1,7,-.32,10,.88,13,-.25,16,.75,20,0],
+  peek:[0,0,4,-.25,9,1,16,1,20,.48,23,.68,27,0],
+  lift:[0,0,4,-.2,9,1,16,1,21,.25,24,.35,28,0],
+  sing:[0,0,4,-.3,8,1,13,1,16,.35,19,.78,23,0],
+  pour:[0,0,5,-.15,11,1,19,1,24,.2,27,.32,30,0],
+  doze:[0,0,6,.24,15,1,21,1,24,-.35,27,.08,31,0],
+  bow:[0,0,4,-.12,12,1,17,1,24,-.12,27,0],
+  guard:[0,0,5,-.35,9,.9,13,.9,18,0,23,.38,26,0],
+  wings:[0,0,4,-.38,7,1,10,-.28,13,.88,17,-.18,22,0,29,.28,35,0],
+  claws:[0,0,4,-.3,7,1,11,1,14,.3,17,.8,21,0],
+  pulse:[0,0,5,1,8,.6,11,1,17,0,24,-.35,33,0],
+  wave:[0,0,5,.9,11,-.55,17,.72,24,-.35,31,0],
+  coil:[0,0,7,1,11,1,19,-.7,23,-.7,32,0],
+  swing:[0,0,4,-.32,10,1,12,1,18,-.5,23,.3,28,0]
+};
+
+function sample(keys,t) {
+  for(let i=2;i<keys.length;i+=2) {
+    if(t>keys[i]) continue;
+    const f=(t-keys[i-2])/(keys[i]-keys[i-2]);
+    return keys[i-1]+(keys[i+1]-keys[i-1])*f;
+  }
+  return 0;
+}
+const breathing=[0,0,2,0,6,1,9,1,14,0,18,0];
 export function pose(rig,ms) {
-  const t=ms+rig.phase, u=(t%rig.period)/rig.period;
-  const air=Math.sin(t/rig.breath);
-  const beat=bump((u-.35)/.16), echo=bump((u-.60)/.11);
-  const swing=Math.sin(u*Math.PI*2);
-  let angle;
-  switch (rig.move) {
-    case 'ring': angle=beat-echo+.42*bump((u-.8)/.09); break;
-    case 'nod': angle=beat+.6*echo; break;
-    case 'scan': angle=beat-bump((u-.74)/.22); break;
-    case 'stitch': angle=beat+.8*echo+.52*bump((u-.82)/.08); break;
-    case 'tick': angle=Math.tanh(5*Math.sin(6*Math.PI*u))*.7; break;
-    case 'polish': angle=Math.sin(8*Math.PI*u)*bump((u-.5)/.43); break;
-    case 'peek': angle=-bump((u-.48)/.25); break;
-    case 'lift': angle=bump((u-.53)/.32); break;
-    case 'sing': angle=-beat-.5*echo; break;
-    case 'pour': angle=bump((u-.5)/.42); break;
-    case 'doze': angle=bump((u-.62)/.37)-.25*bump((u-.1)/.08); break;
-    case 'bow': angle=bump((u-.45)/.33); break;
-    case 'guard': angle=.55*beat-.3*echo; break;
-    case 'wings': angle=.55*Math.sin(4*Math.PI*u)+.6*beat; break;
-    case 'claws': angle=beat-.7*echo; break;
-    case 'pulse': angle=.6*air+.4*beat; break;
-    case 'wave': angle=Math.sin(4*Math.PI*u); break;
-    case 'coil': angle=swing; break;
-    case 'swing': angle=.7*swing+.3*Math.sin(4*Math.PI*u); break;
-    default: throw new Error('Missing idle gesture');
-  }
-  return {air,angle:angle*rig.arc*Math.PI/180, sway:swing};
+  const frame=Math.floor((ms+rig.phase)/rig.step)%36;
+  const key=tracks[rig.move];
+  const gesture=sample(key,frame);
+  const air=sample(breathing,frame%18);
+  const lead=sample(key,(frame+2)%36);
+  const follow=sample(key,(frame+34)%36);
+  const blink=rig.move==='doze'?frame>=10&&frame<=22:frame===26+(rig.phase%7);
+  const nod=rig.move==='nod'||rig.move==='doze'||rig.move==='bow';
+  return {frame,air,gesture,lead,follow,blink,
+    angle:rig.turn*Math.PI/180*(nod?gesture:lead),
+    sway:lead, drop:Math.round(air*3+(nod?3:1)*Math.max(0,lead))};
 }
 
-// Cache joint weights once at native pixel resolution. Sample the untouched
-// source at each pose, so cutout edges never separate or accumulate blur.
-function joint(rig,x,y) {
-  let {x:cx,y:cy,r,move}=rig;
-  let side=1;
-  if (move==='wings'||move==='claws') {
-    side=x<50?-1:1;
-    cx=50+side*18;
-    cy=move==='wings'?46:57;
-    r=48;
-  }
-  const dx=x-cx, dy=y-cy;
-  const d=Math.min(1,Math.hypot(dx,dy)/r);
-  // Keep the gripped object rigid near its centre and blend at the wrist.
-  const blend=Math.max(0,(d-.36)/.64);
-  const weight=1-blend*blend*(3-2*blend);
-  const reach=move==='wings'||move==='claws'?Math.min(1,Math.abs(x-50)/20):1;
-  const w=weight*reach*side;
-  if (move==='pulse') return [dx*weight,dy*weight];
-  if (move==='coil') return [35*weight,0];
-  if (move==='wave') return [24*Math.sin(y*.085)*weight,0];
-  if (move==='lift'||move==='stitch'||move==='polish') return [-dy*w,(dx+14)*w];
-  if (move==='bow'||move==='doze'||move==='nod') return [-dy*w,(dx+11)*w];
-  return [-dy*w,dx*w];
+// Cut the original drawing into rigid cels once. A binary mask keeps
+// neighbouring layers from sharing translucent outlines along a seam.
+function surface(n) {
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=n;
+  const g=canvas.getContext('2d',{willReadFrequently:true});
+  g.imageSmoothingEnabled=false;
+  return g;
 }
 
-function propEffect(g,rig,ms,weights,pose) {
-  const [kind,x,y]=rig.accent, i=(96*y+x)*4;
-  const cx=Math.round(x+weights[i]*pose.angle+weights[i+2]*pose.sway);
-  const cy=Math.round(y+weights[i+1]*pose.angle-weights[i+3]*pose.air);
-  const time=ms+rig.phase, t=(time%rig.period)/rig.period;
+// Include detached tips of the original shape in the moving layer.
+// A single-pixel fringe at a slant otherwise hangs in mid-air.
+function collectTips(base,patch,n) {
+  const seen=new Uint8Array(base.length);
+  for(let i=0;i<base.length;i++) {
+    if(seen[i] || !(base[i]>>>24)) continue;
+    const queue=[i];
+    seen[i]=1;
+    let touches=false;
+    for(let j=0;j<queue.length;j++) {
+      const k=queue[j];
+      for(const d of [1,-1,n,-n]) {
+        const q=k+d;
+        if(Math.abs(q%n-k%n)>1) continue;
+        if(patch[q]>>>24) touches=true;
+        if(seen[q] || !(base[q]>>>24)) continue;
+        queue.push(q);
+        seen[q]=1;
+      }
+    }
+    if(touches && queue.length<n*.52) {
+      for(const k of queue) { patch[k]=base[k]; base[k]=0; }
+    }
+  }
+}
+
+function cut(body,outline,backfill) {
+  const n=body.canvas.width, g=surface(n);
+  g.scale(n/96,n/96);
+  g.beginPath();
+  for(let i=0;i<outline.length;i+=2) g.lineTo(outline[i],outline[i+1]);
+  g.closePath();
+  g.fill();
+  g.resetTransform();
+  const layer=g.getImageData(0,0,n,n), patch=new Uint32Array(layer.data.buffer);
+  const original=body.getImageData(0,0,n,n), base=new Uint32Array(original.data.buffer);
+  for(let i=0;i<base.length;i++) {
+    if(layer.data[4*i+3]<128) patch[i]=0;
+    else { patch[i]=base[i]; base[i]=0; }
+  }
+  if(backfill!==false) collectTips(base,patch,n);
+  // Paint only along a connected seam. Sampling through transparent
+  // space would leave a second outline behind when the limb swings out.
+  if(backfill) {
+    const neck=backfill==='neck', reach=Math.ceil(n*(neck ? .04 : .045));
+    const pixels=base.slice();
+    for(let i=0;i<patch.length;i++) {
+      if((pixels[i]>>>24)<175) continue;
+      for(const delta of neck?[-n]:[-1,1,-n,n]) {
+        // Keep the extension inside the sleeve, away from exposed edges.
+        const side=Math.abs(delta)===1?n:1;
+        if(!(pixels[i-side]>>>24) || !(pixels[i+side]>>>24)) continue;
+        if((patch[i+delta]>>>24)<155) continue;
+        for(let d=1;d<=reach;d++) {
+          const j=i+d*delta;
+          if((patch[j]>>>24)<120 || Math.abs(j%n-i%n)>reach) break;
+          if(!(patch[j-side]>>>24) || !(patch[j+side]>>>24)) break;
+          if(!base[j]) base[j]=pixels[i];
+        }
+      }
+    }
+  }
+  body.putImageData(original,0,0);
+  g.putImageData(layer,0,0);
+  return g.canvas;
+}
+
+function closedEyes(head,eyes) {
+  const g=surface(96);
+  g.drawImage(head,0,0);
+  for(let i=0;i<eyes.length;i+=2) {
+    const x=eyes[i],y=eyes[i+1];
+    // Use the cheek colour from the sprite for the eyelid.
+    const [red,green,blue,a]=g.getImageData(x,y+3,1,1).data;
+    if(a<200) continue;
+    g.fillStyle=`rgb(${red},${green},${blue})`;
+    g.fillRect(x-2,y-2,4,5);
+    g.fillStyle='#372536';
+    g.fillRect(x-2,y+1,4,1);
+  }
+  return g.canvas;
+}
+
+function propEffect(g,rig,pose) {
+  const [kind,cx,cy]=rig.accent;
+  const time=pose.frame*rig.step, t=pose.frame/36;
   g.save();
   if (kind==='lamp') {
     const glow=g.createRadialGradient(cx,cy,0,cx,cy,13);
@@ -143,65 +211,137 @@ function propEffect(g,rig,ms,weights,pose) {
     g.fillStyle=glow;
     g.fillRect(cx-13,cy-13,26,26);
   } else if (kind==='glint') {
-    const flash=bump((t-.52)/.09);
+    const flash=Math.max(0,1-Math.abs(t-.34)*9);
     g.globalAlpha=flash;
     g.fillStyle='#ffface';
     const r=Math.round(5*flash);
     g.fillRect(cx-r,cy-1,2*r,2);
     g.fillRect(cx-1,cy-r,2,2*r);
+  } else if (kind==='drops') {
+    // Follow the metal spout through the wrist and torso rotations. Water
+    // leaves the lip in the can's direction, then falls straight down.
+    if (pose.gesture>=.6) {
+      const lip=g.getTransform().transformPoint({x:cx,y:cy});
+      const x=Math.round(lip.x), y=Math.round(lip.y);
+      g.resetTransform();
+      g.fillStyle='#b9eeff';
+      g.fillRect(x,y,3,2);
+      g.fillStyle='#76ccff';
+      g.fillRect(x+2,y+1,2,3);
+      for(let j=0;j<2;j++) {
+        const age=(pose.frame%6)/6+j*.5;
+        const f=age%1;
+        g.fillRect(x+3+Math.round(2*f),y+4+Math.round(6*f*f),2,2);
+      }
+    }
   } else {
-    const drop=kind==='drops';
-    g.fillStyle=drop?'#91dcff':kind==='steam'?'#ffebda':'#ffdf89';
+    g.fillStyle=kind==='steam'?'#ffebda':'#ffdf89';
     for (let j=0;j<3;j++) {
       const age=(t*2+j/3)%1;
-      g.globalAlpha=Math.sin(age*Math.PI)*(kind==='steam'?.42:.86);
-      const drift=drop?age*5:Math.sin(age*5+j)*(kind==='steam'?3:10);
-      g.fillRect(cx+Math.round(drift),cy+Math.round(drop?16*age*age:-20*age),2,drop?3:2);
+      g.globalAlpha=Math.sin(age*Math.PI)*(kind==='steam' ? .42 : .86);
+      const drift=Math.sin(age*5+j)*(kind==='steam'?3:10);
+      g.fillRect(cx+Math.round(drift),cy-Math.round(20*age),2,2);
     }
   }
   g.restore();
 }
 
+// The same atlas cell always has the same layers, even where several
+// lessons use it. Only the exposure and output canvas belong to an actor.
+const sheets=new WeakMap();
+function separate(source,sx,sy,n,rig) {
+  if(!sheets.has(source)) sheets.set(source,new Map());
+  const cache=sheets.get(source), key=[sx,sy,n,rig.kind,rig.move].join('/');
+  if(cache.has(key)) return cache.get(key);
+  const body=surface(n);
+  body.drawImage(source,sx,sy,n,n,0,0,n,n);
+  const {head,eyes,parts,still}=layersFor(rig);
+  const fixed=still && cut(body,still,false);
+  const noFill=['fen','pearl','miner','crier','operator','brother1','brother2','neris','tender','maro'];
+  const props=parts.map(part=>cut(body,part.outline,noFill.includes(rig.id)?null:'arm'));
+  // The atlas omits the coat under Fen’s lantern and the lining behind
+  // the bell. Restore those hidden pixels before swinging the props out.
+  if(rig.kind==='resident' && (rig.id==='fen'||rig.id==='crier')) {
+    const fen=rig.id==='fen';
+    body.save();
+    body.globalCompositeOperation='destination-over';
+    body.fillStyle=fen?'#444451':'#46374b';
+    body.strokeStyle='#211c30';
+    body.lineWidth=2;
+    body.beginPath();
+    if(fen) {
+      body.moveTo(41,40); body.lineTo(34,48); body.lineTo(33,70);
+      body.lineTo(42,72); body.lineTo(46,45);
+    } else {
+      body.moveTo(24,44); body.lineTo(21,51); body.lineTo(36,61);
+      body.lineTo(40,52); body.lineTo(36,45);
+    }
+    body.closePath();
+    body.fill(); body.stroke(); body.restore();
+  }
+  const face=head && cut(body,head.outline,'neck');
+  const closed=eyes?.length && closedEyes(face,eyes);
+  const layers={body:body.canvas,fixed,props,face,closed};
+  cache.set(key,layers);
+  return layers;
+}
+
 export function idleFrame(source,sx,sy,n,rig) {
-  const canvas=document.createElement('canvas');
-  canvas.width=canvas.height=n;
+  const g=surface(n), canvas=g.canvas;
   canvas.box=source.box;
   canvas.idle=true;
-  const g=canvas.getContext('2d');
-  g.drawImage(source,sx,sy,n,n,0,0,n,n);
-  const pixels=new Uint32Array(g.getImageData(0,0,n,n).data.buffer);
-  const image=g.createImageData(n,n), out=new Uint32Array(image.data.buffer);
-  const weights=new Float32Array(n*n*4);
-  const base=(source.box?.y??0)+(source.box?.h??n);
-  const scale=(source.box?.h??n)/100;
-  for(let y=0;y<n;y++) {
-    // All joints taper to zero well above the feet.
-    const height=(base-y)/scale;
-    const planted=Math.min(1,Math.max(0,(height-19)/37));
-    for(let x=0;x<n;x++) {
-      const [dx,dy]=joint(rig,50+(x-n/2)/scale,100-height);
-      const k=(y*n+x)*4;
-      weights[k]=scale*planted*dx;
-      weights[k+1]=scale*planted*dy;
-      weights[k+2]=scale*planted*1.35;
-      weights[k+3]=scale*planted*(rig.move==='sing'?1.9:1.15);
-    }
-  }
+  const {body,fixed,props,face,closed}=separate(source,sx,sy,n,rig);
+  const {head,parts}=layersFor(rig);
+  const hip=Math.round(n*.72), unit=n/96;
+  const wide=rig.kind==='boss' || rig.kind==='creature' || rig.kind==='keeper' || rig.kind==='scout';
+  const paint=img=>g.drawImage(img,0,0,n,n);
+  const pivot=(part,angle,dx=0,dy=0)=>{
+    const x=Math.round(part.x*unit), y=Math.round(part.y*unit);
+    g.translate(x+Math.round(dx*unit),y+Math.round(dy*unit));
+    g.rotate(angle);
+    g.translate(-x,-y);
+  };
+  // Effects travel with the cel that owns the prop.
+  const owner=rig.accent && ([fixed,face,...props].find(layer=>layer &&
+    layer.getContext('2d').getImageData(rig.accent[1],rig.accent[2],1,1).data[3]>0) || body);
   let last=-1;
   return ms=>{
-    const frame=Math.floor(ms/60);
-    if(frame===last) return canvas;
-    last=frame;
-    const current=pose(rig,frame*60);
-    const {air,angle,sway}=current;
-    for(let y=0,i=0;y<n;y++) for(let x=0;x<n;x++,i++) {
-      const k=i*4;
-      const xx=Math.round(x-angle*weights[k]-sway*weights[k+2]);
-      const yy=Math.round(y-angle*weights[k+1]+air*weights[k+3]);
-      out[i]=xx<0||xx>=n||yy<0||yy>=n?0:pixels[yy*n+xx];
+    const p=pose(rig,ms);
+    if(last===p.frame) return canvas;
+    last=p.frame;
+    g.clearRect(0,0,n,n);
+    // Leave an overlap at the belt so a tilted waist cannot open a gap.
+    g.drawImage(body,0,hip-1,n,n-hip+1,0,hip-1,n,n-hip+1);
+    g.save();
+    // The torso settles over the hips. Hands trail the first weight shift.
+    const lean=(wide?0:rig.move==='doze'?-.065:.042)*p.lead;
+    pivot({x:48,y:69},lean,0,wide?Math.min(p.drop,2):p.drop);
+    g.drawImage(body,0,0,n,hip,0,0,n,hip);
+    if(rig.kind==='boss' && rig.id==='mediator-mimic') {
+      g.fillStyle='#280f23';
+      g.fillRect(22,39,84,21);
     }
-    g.putImageData(image,0,0);
-    if (rig.accent) propEffect(g,rig,frame*60,weights,current);
+    if(owner===body) propEffect(g,rig,p);
+    if(face) {
+      g.save();
+      pivot(head,p.angle*(wide ? .65 : 1),0,rig.move==='sing'?-2*p.lead:0);
+      paint(p.blink && closed?closed:face);
+      if(owner===face) propEffect(g,rig,p);
+      g.restore();
+    }
+    props.forEach((layer,i)=>{
+      const part=parts[i], a=i===0?p.gesture:i===1?p.follow:p.lead;
+      g.save();
+      pivot(part,part.angle*a*Math.PI/180,part.dx*a,part.dy*a);
+      paint(layer);
+      if(owner===layer) propEffect(g,rig,p);
+      g.restore();
+    });
+    g.restore();
+    if(fixed) {
+      paint(fixed);
+      if(owner===fixed) propEffect(g,rig,p);
+    }
     return canvas;
   };
 }

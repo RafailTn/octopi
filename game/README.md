@@ -178,7 +178,7 @@ The research behind this is in `docs/exploration-research.md`.
 | `lib/discoveries.js`, `lib/fieldwork/` | the finds with their sources, and the fieldwork models and views |
 | `lib/profile.js`, `lib/walker.js` | Side walk cycle, plus a fallback traveller while the sprite sheet loads |
 | `lib/keepers.js`, `img/keepers/` | Local keeper assignments and engravings shared between dialogue and the map. The original eight are in `img/scenery/`. |
-| `lib/cast.js` | the cast: each keeper, guardian, mob, creature and monster with a personality, a verbal habit, a typing pace and pauses, a portrait motion, and their lines |
+| `lib/cast.js` | the cast: each keeper, guardian, mob, creature and monster with a personality, a verbal habit, a typing pace and pauses, and their lines |
 | `lib/speakers.js` | who is speaking (name, picture, voice), shared by the world and the lesson flows |
 | `lib/vn.js` | visual-novel dialogs on the island and the speech box for the riddle line above a step |
 | `lib/scenery.js` | engraved sprites for the island: the eight keepers, the landmarks, trees, crags and reeds; each falls back to its code shape until its picture loads |
@@ -197,6 +197,7 @@ node game/tools/validate.mjs                           # every lesson, then the 
 .pixi/envs/default/bin/python game/tools/check-game.py           # end to end: review, guardians, lesson, checkpoint, world
 .pixi/envs/default/bin/python game/tools/check-investigations.py # the investigations in the game
 .pixi/envs/default/bin/python game/tools/check-doors.py          # solve locally with misses, then enter all 16 rooms
+.pixi/envs/default/bin/python game/tools/check-idles.py          # sprite motion, loops and foot placement
 .pixi/envs/default/bin/python game/tools/check-finals.py         # travellers, deferred riddles, overflow
 .pixi/envs/default/bin/python game/tools/check-scene.py         # in-world sessions
 .pixi/envs/default/bin/python game/tools/check-concordance.py   # all voices, council, dawn, four commissions

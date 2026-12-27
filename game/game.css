@@ -190,10 +190,8 @@
 .vn-choices { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; cursor: default; }
 .vn-choices[hidden] { display: none; }
 .vn-in .vn-box { animation: vn-rise .22s ease-out; }
-.vn-in .vn-portrait { animation: vn-enter .32s ease-out; }
 .vn-in .vn-scrim { animation: vn-fade .22s ease-out; }
 @keyframes vn-rise { from { opacity: 0; translate: 0 14px; } }
-@keyframes vn-enter { from { opacity: 0; translate: -28px 0; } }
 @keyframes vn-fade { from { opacity: 0; } }
 @keyframes vn-nudge { 50% { translate: 0 3px; } }
 @media (max-width: 40rem) {
@@ -202,14 +200,14 @@
 }
 
 /* the riddle line above a step: the setter, small, with a speech box */
-.riddle-vn { display: flex; align-items: flex-end; gap: .8rem; margin: .4rem 0 1rem; max-width: var(--measure); animation: vn-rise .22s ease-out; }
+.riddle-vn { display: flex; align-items: flex-start; gap: .8rem; margin: .4rem 0 1rem; max-width: var(--measure); }
 .riddle-vn-figure { flex: none; width: 5.5rem; height: 5.5rem; }
 .riddle-vn .vn-box { position: relative; left: auto; bottom: auto; transform: none; width: auto; flex: 1; max-height: none; padding: 1.1rem 1rem .75rem; box-shadow: 0 4px 14px rgb(0 0 0 / .25), inset 0 0 0 3px color-mix(in srgb, var(--surface) 80%, var(--line-strong)); }
 .riddle-vn .vn-name { font-size: .85rem; }
 .riddle-vn .vn-text { min-height: 0; font-size: 1rem; }
-.riddle-vn.has-speaker .vn-box::before { content: ""; position: absolute; left: -9px; bottom: 1.1rem; width: 14px; height: 14px; background: inherit; border-left: 2px solid var(--line-strong); border-bottom: 2px solid var(--line-strong); transform: rotate(45deg); }
+.riddle-vn.has-speaker .vn-box::before { content: ""; position: absolute; left: -9px; top: 1.6rem; width: 14px; height: 14px; background: inherit; border-left: 2px solid var(--line-strong); border-bottom: 2px solid var(--line-strong); transform: rotate(45deg); }
 @media (prefers-reduced-motion: reduce) {
-  .vn-in .vn-box, .vn-in .vn-portrait, .vn-in .vn-scrim, .riddle-vn, .vn-more { animation: none; }
+  .vn-in .vn-box, .vn-in .vn-scrim, .vn-more { animation: none; }
 }
 
 /* ---- the scene: lessons and riddles inside the world (player.js layout 'scene') ---- */
@@ -255,19 +253,8 @@
   .scene-choices { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; }
 }
 
-/* characters' idle motion and their starts of mood (vn.js) */
-.motion-bob { animation: idle-bob 2.6s ease-in-out infinite; }
-.motion-sway { animation: idle-sway 4.2s ease-in-out infinite; transform-origin: 50% 100%; }
-.mood-right { animation: mood-hop .5s ease-out; }
-.mood-wrong { animation: mood-shake .45s ease-in-out; }
-.mood-think { animation: mood-tilt .9s ease-in-out; transform-origin: 50% 100%; }
-@keyframes idle-bob { 50% { translate: 0 -3px; } }
-@keyframes idle-sway { 25% { rotate: -1.2deg; } 75% { rotate: 1.2deg; } }
-@keyframes mood-hop { 30% { translate: 0 -14px; } 60% { translate: 0 0; } 75% { translate: 0 -5px; } }
-@keyframes mood-shake { 20% { translate: -7px 0; } 40% { translate: 6px 0; } 60% { translate: -4px 0; } 80% { translate: 3px 0; } }
-@keyframes mood-tilt { 40% { rotate: -4deg; } 70% { rotate: 2deg; } }
 @media (prefers-reduced-motion: reduce) {
-  .motion-bob, .motion-sway, .mood-right, .mood-wrong, .mood-think, .scene-lesson, .scene-card, .fade-in { animation: none; }
+  .scene-lesson, .scene-card, .fade-in { animation: none; }
 }
 
 /* ---- the island: name banner, opening hints, tools, map ------------------------ */
@@ -526,8 +513,8 @@ body:has(.traveller-picker) { background:#0f1020; }
 }
 @media (max-width:40rem) {
   .vn-portrait:has(.remnant-portrait) { width:76%; }
-  .world-dialog:not([hidden]):has(.remnant-portrait) { display:flex; flex-direction:column; justify-content:flex-end; align-items:center; }
-  .world-dialog:has(.remnant-portrait) .vn-portrait { position:static; max-height:48%; }
+  .world-dialog:not([hidden]):has(.remnant-portrait) { display:flex; flex-direction:column; justify-content:space-between; align-items:center; }
+  .world-dialog:has(.remnant-portrait) .vn-portrait { position:static; flex:none; height:48%; }
   .world-dialog:has(.remnant-portrait) .vn-box { position:static; width:calc(100% - 1.6rem); margin-bottom:.9rem; max-height:45%; overflow:auto; }
   .world-dialog:has(.remnant-portrait) .vn-name { position:static; display:inline-block; transform:none; margin-bottom:.45rem; }
 }

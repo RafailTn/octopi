@@ -6,8 +6,8 @@
 //
 // A line is a string (spoken by the speaker) or { text, narr: true } (narration,
 // set in italics). A speaker is { name, art: { src, fill }, voice } or null;
-// the voice (cast.js) sets how fast the text types, how long it rests at
-// punctuation and how the portrait moves.
+// the voice (cast.js) sets how fast the text types and how long it rests at
+// punctuation.
 
 import { h, clear, button } from '../../app/runtime/dom.js';
 import { renderInline } from '../../app/runtime/md.js';
@@ -34,25 +34,14 @@ export function typeInto(el, text, onEnd, { pace = PACE, pause = PAUSE } = {}) {
   return { done: () => ended, finish: end };
 }
 
-// A short start of the portrait: 'right' hops, 'wrong' shakes, 'think' tilts.
-export function moodOn(el, mood) {
-  if (!el || reducedMotion()) return;
-  el.classList.remove('mood-right', 'mood-wrong', 'mood-think');
-  void el.offsetWidth;
-  if (mood) el.classList.add(`mood-${mood}`);
-}
-
-// The speaker's portrait, with their idle motion.
 export function portraitOf(sp, cls) {
   if (sp?.residentId) return h('img', { class: cls + ' remnant-portrait', alt: '',
     src: `/octopi/game/img/dialogue/${sp.residentId}.webp` });
   if (!sp?.art) return null;
   const { src, fill } = sp.art;
-  const el = h('span', { class: `mask-art ${cls}`, 'aria-hidden': 'true',
+  return h('span', { class: `mask-art ${cls}`, 'aria-hidden': 'true',
     style: { '--img': `url(${src})`, '--pc': `var(${fill})` },
   }, h('i', {}), h('i', {}), h('i', {}));
-  el.classList.add(`motion-${sp.voice?.motion || 'still'}`);
-  return el;
 }
 
 // The world's dialog: fills `host` (positioned over the map) and returns an
@@ -79,7 +68,6 @@ export function vnDialog(host, { onClose }) {
     // but a formula must stay intact, including its accessible MathML.
     if (l.inline) live.innerHTML = renderInline(l.text);
     else live.textContent = l.text;
-    if (l.mood) moodOn(portrait, l.mood);
     const complete = () => {
       if (at < lines.length - 1) { more.hidden = false; return; }
       choices.hidden = false;

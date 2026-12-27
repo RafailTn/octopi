@@ -34,3 +34,32 @@ test('every NPC has a distinct, repeatable idle cycle',()=>{
   }
   AVATARS.forEach((id,i)=>check('companion','',i,id));
 });
+
+test('all sprite layers have valid joints and return to the same pose after 36 ticks',async()=>{
+  const {layersFor}=await import('../lib/idle-parts.js');
+  function check(kind,island,cell,id) {
+    const rig=rigFor(kind,island,cell,id);
+    const {head,parts}=layersFor(rig);
+    const moving=head?[head,...parts]:parts;
+    assert.ok(moving.length>0);
+    for(const {x,y,angle,outline} of moving) {
+      assert.ok([x,y,angle].every(Number.isFinite));
+      assert.ok(outline.length>=6 && outline.length%2===0);
+      assert.ok(outline.every(n=>n>=0 && n<=96));
+    }
+    const at=i=>pose(rig,i*rig.step-rig.phase+1);
+    assert.deepEqual(at(0),at(36));
+    const poses=Array.from({length:36},(_,i)=>at(i));
+    assert.ok(poses.some(p=>p.gesture>=.8));
+    assert.ok(poses.some(p=>p.gesture!==p.follow));
+    assert.ok(poses.some(p=>p.drop>=3));
+    assert.ok(poses.some(p=>p.blink));
+  }
+  for(const r of residents) check(r.kind,r.island,r.cell,r.id);
+  for(const [island,list] of Object.entries(rosters)) {
+    list.forEach((name,i)=>check('keeper',island,i,name));
+    ROSTERS[island].forEach(({id},i)=>check('boss',island,i,id));
+    MOBS[island].forEach((name,i)=>check('creature',island,i,name));
+  }
+  AVATARS.forEach((id,i)=>check('companion','',i,id));
+});

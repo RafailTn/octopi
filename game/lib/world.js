@@ -1505,7 +1505,7 @@ export function mountWorld(host, opts) {
       } });
     }
     // scenery: a tree or crag that stands in front of the traveller and would
-    // hide them is drawn thin. Only reeds move in the wind.
+    // hide them is drawn thin.
     for (let y = y0; y <= Math.min(map.height - 1, y1 + 1); y++) for (let x = x0; x <= x1; x++) {
       const t = map.tiles[y][x];
       if (t !== TILE.TREE && t !== TILE.ROCK && t !== TILE.REED) continue;
@@ -1513,24 +1513,22 @@ export function mountWorld(host, opts) {
       const hides = t !== TILE.REED && y + 0.98 > me.b.y + MOVE.hh && y - me.b.y < 1.25 && Math.abs(x + 0.5 - me.b.x) < 0.85;
       order.push({ y: y + 0.98, draw: () => {
         const sp = sceneryArt(name, x, y);
-        const sway = !reduced && t === TILE.REED ? Math.sin(clock / 700 + x * 1.3 + y * 0.7) * 0.05 : 0;
         if (sp && (art.places?.includes(sp) || art.keepers?.includes(sp))) {
           const size = t === TILE.TREE ? 1.65 + noise(x,y)*.64 : t === TILE.ROCK ? 1.17 : .56 + noise(x,y,23)*.38;
           g.save();
           if (hides || (t===TILE.TREE && y>me.b.y && y-me.b.y<1.9 && Math.abs(x+.5-me.b.x)<1)) g.globalAlpha=.35;
           // Keep the trunk on its collision tile but break up repeated silhouettes.
           const spread = t === TILE.REED ? .35 : .19;
-          g.translate(Math.round((x+.5+sway+(noise(x,y,43)-.5)*spread)*T),
+          g.translate(Math.round((x+.5+(noise(x,y,43)-.5)*spread)*T),
             Math.round((y+.98-noise(x,y,84)*spread*.65)*T));
           if (noise(x,y,115) < .5) g.scale(-1,1);
           stand(g,sp,0,0,T,[size,size]);
           g.restore();
           return;
         }
-        if (!hides && !sway) return standing(g, t, x, y, T, col, sp, 'body');
+        if (!hides) return standing(g, t, x, y, T, col, sp, 'body');
         g.save();
-        if (hides) g.globalAlpha = 0.42;
-        if (sway) { const bx = (x + 0.5) * T, by = (y + 0.98) * T; g.translate(bx, by); g.transform(1, 0, -sway, 1, 0, 0); g.translate(-bx, -by); }
+        g.globalAlpha = 0.42;
         standing(g, t, x, y, T, col, sp, 'body');
         g.restore();
       } });
