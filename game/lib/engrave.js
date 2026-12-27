@@ -24,7 +24,9 @@ function vnoise(x, y, k = 0) {
   return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf;
 }
 
-export function engraveGround(map, T, col, makeCanvas) {
+// art(name, x, y): an optional tinted sprite canvas for 'tree', 'crag' or
+// 'reeds' at that tile, or null to engrave the shape in code
+export function engraveGround(map, T, col, makeCanvas, art = () => null) {
   const W = map.width * T, H = map.height * T;
   const canvas = makeCanvas(W, H);
   const g = canvas.getContext('2d');
@@ -196,9 +198,20 @@ export function engraveGround(map, T, col, makeCanvas) {
     hatchIn(() => { g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); }, -0.75, Math.max(2.5, T / 12));
     g.restore();
   };
+  // a sprite stands on the tile's lower edge, centred, larger than the tile
+  const stand = (sp, X, Y, size, sw) => {
+    shadow(X + T * 0.55, Y + T * 0.94, T * sw, T * 0.11);
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(sp, X + (T - size) / 2, Y + T * 0.98 - size * 0.97, size, size);
+  };
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
     const t = at(x, y), X = x * T, Y = y * T;
-    if (t === ROCK) {
+    const sp = t === ROCK ? art('crag', x, y) : t === TREE ? art('tree', x, y) : t === REED ? art('reeds', x, y) : null;
+    if (sp) {
+      if (t === TREE) stand(sp, X, Y, T * (1.3 + hash(x, y, 2) * 0.15), 0.36);
+      else if (t === ROCK) stand(sp, X, Y, T * 1.25, 0.55);
+      else stand(sp, X, Y, T * 0.95, 0.3);
+    } else if (t === ROCK) {
       // a crag, wider than its tile so a ridge reads as one range: two peaks lit
       // from the upper left, the shadowed faces hatched
       const h1 = 0.05 + hash(x, y, 3) * 0.2, h2 = 0.3 + hash(x, y, 4) * 0.2, sx = hash(x, y, 1) * 0.12;

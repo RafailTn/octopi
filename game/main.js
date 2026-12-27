@@ -110,7 +110,7 @@ const canRedo = id => canOpen(id) && P.isDone(id);
 
 // The mascot: three stacked masks (outline, body, eye whites) cut from one
 // sprite and filled with theme colours. See tools/mascot-split.sh.
-const mascot = (pose, cls = '') => h('span', { class: `mascot ${cls}`.trim(), 'aria-hidden': 'true', style: { '--img': `url(/octopi/app/img/mascot/${pose}.png)` } }, h('i', {}), h('i', {}), h('i', {}));
+const mascot = (pose, cls = '') => h('span', { class: `mascot ${cls}`.trim(), 'aria-hidden': 'true', style: { '--img': `url(/octopi/game/img/mascot/${pose}.png)` } }, h('i', {}), h('i', {}), h('i', {}));
 
 function screen(cls, ...children) {
   clear(app).append(h('div', { class: cls }, children));

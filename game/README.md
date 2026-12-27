@@ -63,8 +63,9 @@ map. The **Atlas** (`#/atlas`) is the plain course list.
 | `runtime/progress.js`, `runtime/player.js` | the game's copies of the app's progress store and lesson player, with the game hooks |
 | `lib/` | the game rules (pure modules: battle, gacha, companions, hints, gates, problems, story, types) and the world (`worldgen.js`, `world.js`, `ui.js`) |
 | `lib/engrave.js` | the island's ground, drawn like an engraved map (hatched sea, shore ripples, stippled sand, crags, trees), cached per tile size and palette |
+| `lib/scenery.js` | engraved sprites for the island: Octopi facing the way it walks, the eight keepers, the landmarks, trees, crags and reeds; each falls back to its code shape until its picture loads |
 | `lib/bestiary.js` | gate guardians (one per district) and wandering mobs (three per island) |
-| `img/` | pictures in an engraving style: portraits, monsters, guardians, mobs. Three masks each (silhouette, body, highlights), tinted with the theme, 384 px, alpha in eight levels to keep them small. Made with `codex exec` and `tools/mascot-split.sh`; `PAINTED` in `lib/bestiary.js` lists which guardians and mobs have one, the rest are drawn as shapes |
+| `img/` | pictures in an engraving style: portraits, monsters, guardians, mobs, scenery and the mascot's poses (the app keeps its own mascot). Three masks each (silhouette, body, highlights), tinted with the theme, 384 px, alpha in eight levels to keep them small. Made with `codex exec` and `tools/mascot-split.sh`; `PAINTED` in `lib/bestiary.js` and `lib/scenery.js` lists which pictures exist; anything not listed is drawn as a shape |
 | `problems/` | the problem bank for trials, and its generated `index.json` |
 | `server.mjs`, `bin/octopi-game` | server and launcher, adapted from the app's |
 | `test/`, `tools/` | unit tests, the bank validator and the browser checks |

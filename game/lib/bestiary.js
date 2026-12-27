@@ -46,7 +46,16 @@ export const MOBS = {
 };
 
 // Which pictures exist yet; the others are drawn as plain shapes.
-export const PAINTED = new Set(['guardian-causal-0', 'guardian-foundations-0', 'guardian-foundations-1', 'guardian-maths-0', 'guardian-maths-1', 'guardian-maths-2', 'guardian-maths-3', 'guardian-maths-4', 'guardian-maths-5', 'guardian-maths-6', 'guardian-maths-7', 'guardian-maths-8', 'guardian-maths-9', 'guardian-modelling-0', 'guardian-modelling-1', 'guardian-modelling-2', 'guardian-modelling-3', 'guardian-modelling-4', 'guardian-modelling-5', 'guardian-modelling-6', 'guardian-modelling-7', 'mob-foundations-1']);
+export const PAINTED = new Set([
+  'guardian-causal-0', 'guardian-causal-1', 'guardian-causal-2', 'guardian-causal-3', 'guardian-causal-4',
+  'guardian-foundations-0', 'guardian-foundations-1', 'guardian-maths-0', 'guardian-maths-1',
+  'guardian-maths-2', 'guardian-maths-3', 'guardian-maths-4', 'guardian-maths-5', 'guardian-maths-6',
+  'guardian-maths-7', 'guardian-maths-8', 'guardian-maths-9', 'guardian-modelling-0', 'guardian-modelling-1',
+  'guardian-modelling-2', 'guardian-modelling-3', 'guardian-modelling-4', 'guardian-modelling-5',
+  'guardian-modelling-6', 'guardian-modelling-7', 'mob-causal-0', 'mob-causal-1', 'mob-causal-2',
+  'mob-foundations-0', 'mob-foundations-1', 'mob-foundations-2', 'mob-maths-0', 'mob-maths-1', 'mob-maths-2',
+  'mob-modelling-0', 'mob-modelling-1', 'mob-modelling-2'
+]);
 
 export const guardianOf = (trackId, unit) => ({
   painted: PAINTED.has(`guardian-${trackId}-${unit}`),

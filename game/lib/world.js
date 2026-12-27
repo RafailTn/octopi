@@ -13,6 +13,7 @@ import { islandInput, ISLAND_ORDER } from './world-data.js';
 import { ISLANDS, keeperOf, creatureFor } from './story.js';
 import { guardianOf, mobFor } from './bestiary.js';
 import { engraveGround, glints } from './engrave.js';
+import { scenery, keeperArt, octopiArt } from './scenery.js';
 import * as Bank from './problems.js';
 import * as UI from './ui.js';
 import { tracks, unitEntries, unitKey, findLesson, findTrack } from '../../content/course.js';
@@ -398,7 +399,7 @@ export function mountWorld(host, opts) {
     for (let y = y0; y <= y1; y++) for (let x = Math.floor(view.cx / T) - 1; x <= Math.ceil((view.cx + w) / T); x++) if (x < 0 || x >= map.width) waves(g, x, y, T);
     // the ground is engraved once per tile size and palette, then copied
     if (!ground || ground.T !== T || ground.col !== col) {
-      const layer = engraveGround(map, T, col, (cw, ch) => { const c = document.createElement('canvas'); c.width = Math.ceil(cw * dpr); c.height = Math.ceil(ch * dpr); c.getContext('2d').scale(dpr, dpr); return c; });
+      const layer = engraveGround(map, T, col, (cw, ch) => { const c = document.createElement('canvas'); c.width = Math.ceil(cw * dpr); c.height = Math.ceil(ch * dpr); c.getContext('2d').scale(dpr, dpr); return c; }, groundArt);
       ground = { T, col, layer };
     }
     g.drawImage(ground.layer, 0, 0, mw, mh);
@@ -406,6 +407,20 @@ export function mountWorld(host, opts) {
     for (const o of all) if (o.x >= x0 && o.x <= x1 && o.y >= y0 && o.y <= y1) thing(g, o, T);
     octopus(g, (me.vx + 0.5) * T, (me.vy + 0.5) * T, T);
     g.restore();
+  }
+  // trees, crags and reeds as engraved sprites; the ground is engraved again
+  // as each picture arrives, with code shapes until then
+  function groundArt(name, x, y) {
+    const n = { tree: 3, crag: 2 }[name], a = scenery(n ? `${name}-${Math.floor(noise(x, y, 7) * n)}` : name);
+    return a ? sprite(a.src, a.fill, () => { ground = null; dirty = true; }) : null;
+  }
+  // a landmark's sprite, or null so the caller draws its shape
+  function standing(g, a, cx, cy, size, lift = 0.6) {
+    const sp = a && sprite(a.src, a.fill, () => { dirty = true; });
+    if (!sp) return false;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(sp, cx - size / 2, cy - size * lift, size, size);
+    return true;
   }
   function waves(g, x, y, T) {
     if (noise(x, y) < 0.25) { g.strokeStyle = col.wave; g.lineWidth = 1.5; g.beginPath(); const px = x * T + T * 0.25, py = y * T + T * 0.55; g.moveTo(px, py); g.quadraticCurveTo(px + T * 0.25, py - T * 0.15, px + T * 0.5, py); g.stroke(); }
@@ -445,7 +460,18 @@ export function mountWorld(host, opts) {
   function thing(g, o, T) {
     const cx = (o.x + 0.5) * T, cy = (o.y + 0.5) * T + bob(o), r = T * 0.36;
     g.lineWidth = 2.5;
-    if (o.kind === 'keeper') {
+    const ka = o.kind === 'keeper' ? keeperArt(keeperOf(o.id)) : null;
+    if (ka && sprite(ka.src, ka.fill, () => { dirty = true; })) {
+      const ok = available.has(o.id), status = ok ? P.lessonStatus(o.id).status : 'soon';
+      g.globalAlpha = ok ? 1 : 0.5;
+      // the status ring at its feet: dashed for a lesson linked to another island
+      g.strokeStyle = ringColour(col, status); g.lineWidth = 3;
+      if (o.linked) g.setLineDash([4, 3]);
+      g.beginPath(); g.ellipse(cx, cy + r * 0.85, r * 1.05, r * 0.38, 0, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+      standing(g, ka, cx, cy, T * 1.2, 0.68);
+      if (status === 'learned' || status === 'mastered') { g.fillStyle = ringColour(col, status); g.beginPath(); g.arc(cx + r, cy - r, r * 0.38, 0, Math.PI * 2); g.fill(); }
+      g.globalAlpha = 1;
+    } else if (o.kind === 'keeper') {
       const ok = available.has(o.id), status = ok ? P.lessonStatus(o.id).status : 'soon';
       g.globalAlpha = ok ? 1 : 0.5;
       g.fillStyle = col.raised; g.strokeStyle = ringColour(col, status);
@@ -472,6 +498,12 @@ export function mountWorld(host, opts) {
       const ready = unitInfo(o.unit).done >= 2, cp = P.checkpointState(unitKey(track, o.unit)), passed = cp && cp.best >= P.PASS;
       g.fillStyle = passed ? col.okMark : ready ? col.accent : col.raised; g.strokeStyle = passed ? col.okMark : col.line;
       g.beginPath(); g.moveTo(cx, cy - r * 1.1); g.lineTo(cx + r, cy); g.lineTo(cx, cy + r * 1.1); g.lineTo(cx - r, cy); g.closePath(); g.fill(); g.stroke();
+    } else if (o.kind === 'sign' && standing(g, scenery('sign'), cx, cy, T * 1.05)) {
+    } else if (o.kind === 'case' && standing(g, scenery('desk'), cx, cy, T * 1.15)) {
+    } else if (o.kind === 'dock' && standing(g, scenery('dock'), cx, cy, T * 1.5, 0.55)) {
+    } else if (o.kind === 'pool' && standing(g, scenery('pool'), cx, cy, T * 1.35, 0.55)) {
+    } else if (o.kind === 'camp' && standing(g, scenery('camp'), cx, cy, T * 1.4)) {
+    } else if (o.kind === 'gate' && standing(g, scenery('gate'), (o.x + 0.5) * T, (o.y + 0.5) * T, T * 1.15, 0.58)) {
     } else if (o.kind === 'sign') {
       g.fillStyle = col.trunk; g.fillRect(cx - 2, cy - r * 0.2, 4, r * 1.2);
       g.fillStyle = col.plank; g.strokeStyle = col.plankEdge; g.beginPath(); g.roundRect(cx - r, cy - r * 0.9, 2 * r, r * 0.9, 3); g.fill(); g.stroke();
@@ -521,6 +553,15 @@ export function mountWorld(host, opts) {
     }
   }
   function octopus(g, cx, cy, T) {
+    const a = octopiArt(me.face), sp = a.src && sprite(a.src, a.fill, () => { dirty = true; });
+    if (sp) {
+      const size = T * 1.15, lift = reduced ? 0 : Math.abs(Math.sin(clock / 180)) * T * 0.04;
+      g.save(); g.translate(cx, cy - lift); if (a.flip) g.scale(-1, 1);
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(sp, -size / 2, -size * 0.62, size, size);
+      g.restore();
+      return;
+    }
     const r = T * 0.3;
     g.strokeStyle = col.mascot; g.lineWidth = 3; g.lineCap = 'round';
     for (let i = 0; i < 4; i++) {
