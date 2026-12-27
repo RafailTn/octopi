@@ -2,8 +2,7 @@
 // no storage. `today` is always passed in as a local 'YYYY-MM-DD' string, and
 // every function changes the battle object it is given.
 //
-// Studying on a day deals damage to the current monster of the island the
-// lesson belongs to. A missed day uses up a
+// First-try solves unlock the boss room of the lesson’s island. A missed day uses up a
 // shield if there is one; an absence with no shield left lets the monster hit
 // once, which costs a heart and the combo and brings a curse (redo one weak
 // lesson). The game never touches lesson progress, mastery or review schedules.
@@ -12,10 +11,10 @@ export const TUNING = {
   hearts: 3,
   shieldEvery: 4,        // active days per shield
   shieldMax: 2,
-  comboStep: 0.1,        // damage multiplier gained per consecutive active day
+  comboStep: 0.1,        // score multiplier gained per consecutive active day
   comboMax: 2,
-  curseFactor: 0.5,      // damage while cursed
-  lapGrowth: 0.5,        // HP added per loop of the roster, as a share of the base
+  curseFactor: 0.5,      // score while cursed
+  lapGrowth: 0.5,        // extra riddles per loop of the roster, as a share of the base
   lessonAnswer: 10,      // graded lesson step right on the first try
   lessonFirstDone: 30,   // finishing a lesson for the first time
   reviewBase: 10,        // times (1 + Leitner box before the answer)
@@ -29,11 +28,16 @@ export const TUNING = {
 };
 
 // Each island (track) has its own monsters and its own fight. Hearts, shields,
-// the combo and the curse are shared; a right answer hits the monster of the
+// the combo and the curse are shared; a right answer counts towards the door on the
 // island its lesson belongs to. Each roster loops, a little tougher each round.
 export const ISLAND_IDS = ['foundations', 'maths', 'modelling', 'causal'];
-const HP = [400, 650, 950, 1300];
-const roster = list => list.map((m, i) => ({ ...m, hp: HP[i] }));
+const LEGACY_HP = [400, 650, 950, 1300];
+const RIDDLES = [10, 15, 20, 25];
+export const HALLS = {
+  foundations: 'The Wrecklight Keep', maths: 'The Frost Observatory',
+  modelling: 'The Sunken Forge', causal: 'The Sunspire',
+};
+const roster = list => list.map((m, i) => ({ ...m, riddles: RIDDLES[i] }));
 export const ROSTERS = {
   foundations: roster([
     { id: 'noise-gremlin', name: 'Noise Gremlin', epithet: 'Feeds on small samples and calls every wobble a pattern.' },
@@ -76,9 +80,9 @@ export function monsterAt(island, index) {
   const list = ROSTERS[islandOf(island)];
   const lap = Math.floor(index / list.length);
   const m = list[index % list.length];
-  return { ...m, island: islandOf(island), lap, maxHp: Math.round(m.hp * (1 + TUNING.lapGrowth * lap)) };
+  return { ...m, island: islandOf(island), lap, required: Math.round(m.riddles * (1 + TUNING.lapGrowth * lap)) };
 }
-const freshFoes = () => Object.fromEntries(ISLAND_IDS.map(i => [i, { monster: 0, hp: monsterAt(i, 0).maxHp, defeated: 0 }]));
+const freshFoes = () => Object.fromEntries(ISLAND_IDS.map(i => [i, { monster: 0, solved: 0, defeated: 0 }]));
 
 export function fresh(today) {
   return {
@@ -100,16 +104,37 @@ export function normalise(b, today) {
   out.day = b.day && typeof b.day === 'object' ? { ...f.day, ...b.day, paid: { ...(b.day.paid || {}) } } : f.day;
   out.paid = b.paid && typeof b.paid === 'object' ? b.paid : {};
   const foes = freshFoes();
-  if (b.foes && typeof b.foes === 'object') {
-    for (const i of ISLAND_IDS) if (b.foes[i]) foes[i] = { ...foes[i], ...b.foes[i] };
-  } else if (Number.isInteger(b.monster)) {
-    // An old single fight: its monster carries on in the island it now belongs to.
+  const stored = { ...b.foes };
+  if (!b.foes && Number.isInteger(b.monster)) {
     const lap = Math.floor(b.monster / OLD.length), id = OLD[b.monster % OLD.length];
     const m = ROSTER.find(x => x.id === id);
     const index = lap * ROSTERS[m.island].length + ROSTERS[m.island].findIndex(x => x.id === id);
-    foes[m.island] = { monster: index, hp: Math.min(b.hp > 0 ? b.hp : Infinity, monsterAt(m.island, index).maxHp), defeated: 0 };
+    stored[m.island] = { monster: index, hp: b.hp };
   }
-  for (const i of ISLAND_IDS) if (!(foes[i].hp > 0) && !foes[i].pending) foes[i].hp = monsterAt(i, foes[i].monster).maxHp;
+  for (const i of ISLAND_IDS) {
+    const old = stored[i];
+    if (!old) continue;
+    const f = foes[i];
+    f.monster = Number.isSafeInteger(old.monster) && old.monster >= 0 ? old.monster : 0;
+    f.defeated = old.defeated ?? 0;
+    if (Number.isSafeInteger(old.solved)) {
+      f.solved = Math.max(0, old.solved);
+      continue;
+    }
+    // Preserve the fraction completed on old saves, including banked duels.
+    let remaining = Number.isSafeInteger(old.overflow) ? Math.max(0, old.overflow) : 0;
+    for (let index = f.monster; ; index++) {
+      const m = monsterAt(i, index);
+      const full = Math.round(LEGACY_HP[index % LEGACY_HP.length] * (1 + TUNING.lapGrowth * m.lap));
+      if (index === f.monster) remaining += old.pending ? full : old.hp > 0 ? Math.max(0, full-old.hp) : 0;
+      if (remaining < full) {
+        f.solved += Math.min(m.required-1, Math.round(m.required * remaining / full));
+        break;
+      }
+      f.solved += m.required;
+      remaining -= full;
+    }
+  }
   out.foes = foes;
   delete out.monster;
   delete out.hp;
@@ -167,7 +192,6 @@ export function settle(b, days, today) {
     if (!b.curse) { b.curse = { since: today, options: null }; r.cursed = true; }
     if (b.hearts <= 0) {
       b.hearts = TUNING.hearts;
-      for (const i of ISLAND_IDS) if (!b.foes[i].pending) b.foes[i].hp = monsterAt(i, b.foes[i].monster).maxHp;
       r.healed = true;
     }
   }
@@ -181,11 +205,8 @@ function rollDay(b, today) {
   if (b.day?.date !== today) b.day = { date: today, dealt: 0, paid: {} };
 }
 
-// Deal `base` damage to the monster of `island`, scaled by combo and curse.
-// With a ledger key the strike pays at most once a day. Overflow carries into
-// that island's next monster; each defeat restores a heart. Returns null when
-// the ledger has already paid.
-export function strike(b, base, today, key = null, island = ISLAND_IDS[0]) {
+// Score bonuses and combos never change the number of riddles solved.
+export function strike(b, base, today, key = null, island = ISLAND_IDS[0], solved = true) {
   island = islandOf(island);
   const f = b.foes[island];
   rollDay(b, today);
@@ -194,34 +215,25 @@ export function strike(b, base, today, key = null, island = ISLAND_IDS[0]) {
     b.day.paid[key] = 1;
   }
   const dealt = Math.max(1, Math.round(base * multiplier(b)));
-  const before = monsterAt(island, f.monster);
-  const defeated = [];
-  absorb(f, dealt);
+  const m = monsterAt(island, f.monster);
+  if (solved) f.solved++;
   b.day.dealt += dealt;
   b.total += dealt;
-  const now = monsterAt(island, f.monster);
-  return { dealt, island, target: before.name, targetId: before.id, defeated, monster: now.name, monsterId: now.id, hp: f.hp, maxHp: now.maxHp };
+  return { dealt, island, target: m.name, targetId: m.id, defeated: [], monster: m.name, monsterId: m.id,
+    solved, opened: solved && f.solved === m.required };
 }
 
-// An unanswered foe holds overflow, including later study on this island.
-// Advancing exactly one position per answer prevents skipping a second duel.
-function absorb(f, damage) {
-  f.overflow = (f.overflow || 0) + Math.max(0, damage - f.hp);
-  f.hp = Math.max(0, f.hp - damage);
-  f.pending = f.hp === 0;
-}
-
+// Extra answers carry forward, but each boss still requires its own final.
 export function defeat(b, island, index) {
   const f = b.foes[island];
-  if (!f?.pending || f.monster !== index) return false;
-  const carry = f.overflow;
+  if (!f || f.monster !== index) return false;
+  const { required } = monsterAt(island, index);
+  if (f.solved < required) return false;
+  f.solved -= required;
   f.monster++;
   f.defeated++;
   b.defeated++;
   b.hearts = Math.min(TUNING.hearts, b.hearts + 1);
-  f.hp = monsterAt(island, f.monster).maxHp;
-  f.overflow = 0;
-  absorb(f, carry || 0);
   return true;
 }
 
@@ -281,7 +293,7 @@ export function view(b, today, island = ISLAND_IDS[0]) {
   return {
     island, monster: m.name, monsterId: m.id, epithet: m.epithet, lap: m.lap, index: f.monster % ROSTERS[island].length, round: m.lap,
     rosterSize: ROSTERS[island].length,
-    hp: f.hp, maxHp: m.maxHp, pending: Boolean(f.pending), position: f.monster,
+    hall: HALLS[island], solved: Math.min(f.solved, m.required), required: m.required, pending: f.solved >= m.required, position: f.monster,
     hearts: b.hearts, maxHearts: TUNING.hearts,
     shields: b.shields, maxShields: TUNING.shieldMax, shieldDays: b.shieldDays, shieldEvery: TUNING.shieldEvery,
     combo: b.combo, multiplier: multiplier(b),

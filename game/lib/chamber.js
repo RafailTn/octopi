@@ -1,0 +1,116 @@
+// The chamber is 18 × 12 tiles. The upper third is the back wall and dais.
+// Keep the island's coordinates and follower path intact while inside.
+import { h, button } from '../../app/runtime/dom.js';
+import { body, facing, step } from './motion.js';
+import { STEP_LENGTH } from './profile.js';
+import { makeFollower } from './follower.js';
+import { ISLAND_IDS } from './battle.js';
+import { bossDuel } from './duel.js';
+
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+const blocked = (x,y) => x < 2 || x >= 16 || y < 5 || y >= 12;
+const near = b => Math.hypot(b.x-9, b.y-4.2) < 2.2;
+
+export function enterChamber(stage, room, party, paint, stop, leave) {
+  const b = body(9,10.75);
+  const hero = { b, face: [0,-1], phase: 0, moving: false, idle: 0 };
+  const helper = party ? makeFollower(b, blocked) : null;
+  if (helper) helper.p.face = [0,-1];
+  let goal = null, challenge = null, scale = 1, offset = 0;
+  // The atlas follows island order down the rows and roster order across.
+  const boss = h('div', { class: 'chamber-boss', role: 'img', 'aria-label': room.monster,
+    style: { backgroundPosition: `${room.index * 100 / 3}% ${ISLAND_IDS.indexOf(room.island) * 100 / 3}%` } });
+  const scene = h('div', { class: 'chamber-art ' + room.island }, boss);
+  const canvas = h('canvas', { class: 'chamber-floor', tabindex: 0,
+    'aria-label': room.hall + '. Walk up to ' + room.monster + ' with arrows or WASD, then press Enter. Escape leaves.' });
+  const action = button('Face ' + room.monster, begin, 'primary chamber-action');
+  const exit = button('Leave room', leave, 'small ghost chamber-exit');
+  const label = h('div', { class: 'chamber-label' }, h('small', {}, room.hall), h('strong', {}, room.monster));
+  const root = h('section', { class: 'boss-room', 'aria-label': room.hall }, scene, canvas, label, exit, action);
+  stage.append(root);
+  action.hidden = true;
+  canvas.focus({preventScroll:true});
+  stage.scrollIntoView({block:'nearest'});
+
+  function pause() {
+    stop();
+    goal = null;
+    b.vx = b.vy = 0;
+    hero.moving = false;
+    hero.phase = 0;
+  }
+  function begin() {
+    if (challenge || !near(b)) return;
+    pause();
+    hero.face = [0,-1];
+    root.classList.add('answering');
+    challenge = bossDuel(room, root, won => {
+      challenge = null;
+      root.classList.remove('answering');
+      if (won) leave();
+      else canvas.focus({preventScroll:true});
+    });
+  }
+  function key(e, direction) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (challenge) challenge.close();
+      else leave();
+      return;
+    }
+    if (challenge || e.target !== canvas) return;
+    if (direction) {
+      goal = null;
+      return true;
+    }
+    if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      begin();
+    }
+  }
+  canvas.addEventListener('pointerdown', e => {
+    if (challenge) return;
+    canvas.focus({preventScroll:true});
+    stop();
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX-rect.left-offset)/scale, y = (e.clientY-rect.top)/scale;
+    const talk = y < 5 && Math.abs(x-9) < 2;
+    goal = talk ? {x:9,y:5.6,talk} : {x:clamp(x,2.4,15.6), y:clamp(y,5.3,11.7)};
+  });
+
+  function tick(dt, input) {
+    if (!challenge) {
+      if (goal) {
+        const x = goal.x-b.x, y = goal.y-b.y, d = Math.hypot(x,y);
+        if (d < .15) {
+          const talk = goal.talk;
+          pause();
+          if (talk) begin();
+        } else input = {x:x/d, y:y/d};
+      }
+      const distance = step(b,input || {x:0,y:0},dt/1000,blocked);
+      if (input) hero.face = facing(hero.face,input);
+      hero.moving = distance > .0001;
+      hero.phase = hero.moving ? hero.phase + distance*Math.PI/(hero.face[0] ? STEP_LENGTH : .8) : 0;
+      helper?.advance(b);
+      if (b.y > 11.55 && Math.abs(b.x-9)<1.1 && input?.y > 0) return leave();
+    }
+    action.hidden = !!challenge || !near(b);
+    const w = root.clientWidth, height = root.clientHeight;
+    if (!w || !height) return;
+    scale = height/12;
+    offset = clamp(w/2-b.x*scale, Math.min(0,w-18*scale), 0);
+    scene.style.transform = 'translateX(' + offset + 'px)';
+    const dpr = Math.min(2,window.devicePixelRatio || 1);
+    if (canvas.width !== Math.round(w*dpr) || canvas.height !== Math.round(height*dpr)) {
+      canvas.width = Math.round(w*dpr);
+      canvas.height = Math.round(height*dpr);
+    }
+    const g = canvas.getContext('2d');
+    g.setTransform(dpr,0,0,dpr,0,0);
+    g.clearRect(0,0,w,height);
+    g.translate(offset,0);
+    paint(g,scale,hero,helper);
+  }
+  return { tick, key, destroy: () => root.remove() };
+}

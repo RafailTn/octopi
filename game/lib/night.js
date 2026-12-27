@@ -80,14 +80,14 @@ export function terrain(map, col, cx, cy, size, noise, sheet) {
 
 export function nightArt(redraw) {
   const art = {};
-  const sheets = ['places','cast','keepers','horizon','ground','travellers','stride','gateposts','structures'];
+  const sheets = ['places','cast','keepers','horizon','ground','travellers','stride','gateposts','structures','strongholds','chambers'];
   for(const name of sheets){
     const img=new Image();
     img.onload=()=>{
       if(name==='horizon') art.sky=img;
-      else if(name==='ground' || name==='gateposts') art[name]=img;
+      else if(name==='ground' || name==='gateposts' || name==='chambers') art[name]=img;
       else {
-        const columns = name === 'structures' ? 3 : 4;
+        const columns = name === 'strongholds' ? 2 : name === 'structures' ? 3 : 4;
         const n = img.width / columns;
         art[name] = Array.from({ length: columns * img.height / n }, (_, i) => {
           const cv = document.createElement('canvas');

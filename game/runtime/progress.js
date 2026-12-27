@@ -203,12 +203,12 @@ export function settle() {
 
 // Damage and ink for one paying answer. `assist` ({ companion, tier }) comes
 // from the player when a companion's useful hint led to this answer.
-function fight(source, island, base, ink, key = null, assist = null) {
+function fight(source, island, base, ink, key = null, assist = null, solved = true) {
   const g = game();
   settleGame();
   const helper = assist && assist.tier && assist.tier !== 'joke' && g.gacha.owned[assist.companion] ? companion(assist.companion) : null;
   const bonus = helper ? T.assist[helper.rarity] || 0 : 0;
-  const ev = B.strike(g.battle, base + bonus, today(), key, island);
+  const ev = B.strike(g.battle, base + bonus, today(), key, island, solved);
   if (!ev) return null;
   ev.ink = Gc.earn(g.gacha, ink);
   Object.assign(ev, { type: 'strike', source, assist: helper ? { companion: helper.id, name: helper.short, rarity: helper.rarity, bonus } : null });
@@ -376,7 +376,7 @@ export function completeLesson(id, results) {
   const g = game();
   let bonus = null, starterInk = 0;
   if (!wasDone) {
-    bonus = fight('lesson', islandOf(id), T.lessonFirstDone, 3);
+    bonus = fight('lesson', islandOf(id), T.lessonFirstDone, 3, null, null, false);
     B.lessonDone(g.battle, id);
     starterInk = Gc.starter(g.gacha);
   }
@@ -410,7 +410,7 @@ export function recordReview(key, r) {
   touch();
   // Longer gaps hit harder. A self-rated recall pays the same whatever the rating.
   const was = cur.box || 0;
-  if (r.kind === 'recall') fight('review', islandOf(key), T.recallFlat, 1, null, r.assist);
+  if (r.kind === 'recall') fight('review', islandOf(key), T.recallFlat, 1, null, r.assist, ok);
   else if (ok) fight('review', islandOf(key), T.reviewBase * (1 + was), 1 + was, null, r.assist);
   save();
   return state.review[key];
@@ -461,6 +461,7 @@ export function finishCheckpoint(key) {
 export function finishBoss(island, position) {
   if (!B.defeat(game().battle, island, position)) return false;
   save();
+  flushProgress();
   return true;
 }
 export const checkpointState = key => state.checkpoints[key] || null;

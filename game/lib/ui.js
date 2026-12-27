@@ -1,6 +1,6 @@
 import { LOOK, PAINTED_MONSTERS } from './monster-look.js';
 export { PAINTED_MONSTERS, monsterFill } from './monster-look.js';
-import { bossDuel } from './duel.js';
+
 // The game's screens and pieces: the monster badge in a session header, the
 // island status bar, the Tide Pool, the camp, a companion's attack,
 // and the lines on finish screens. Everything is drawn from theme tokens, and
@@ -81,8 +81,7 @@ export function portrait(c, cls = '') {
     h('span', { class: 'portrait-type', text: TYPES[c.type].mark }));
 }
 
-const hpMeter = (hp, max, label) => h('div', { class: 'hp', role: 'meter', 'aria-valuemin': 0, 'aria-valuemax': max, 'aria-valuenow': hp, 'aria-label': label },
-  h('span', { class: 'hp-fill', style: { width: `${(100 * hp) / max}%` } }));
+const progressLabel = v => v.pending ? 'Door open' : `${v.solved} / ${v.required} riddles solved`;
 
 const marks = (n, max, on, off) => Array.from({ length: max }, (_, i) => (i < n ? on : off)).join('');
 
@@ -111,9 +110,9 @@ export function makeBadge(island) {
     const v = P.gameView(island);
     if (shown !== v.monsterId) { art.replaceChildren(monsterArt(v.monsterId)); shown = v.monsterId; }
     name.textContent = v.monster;
-    meter.replaceChildren(hpMeter(v.hp, v.maxHp, `${v.monster}: ${v.hp} of ${v.maxHp} health`));
+    meter.textContent = progressLabel(v);
     if (ev?.type === 'strike') {
-      hit.textContent = ev.defeated.length ? `✓ ${ev.defeated.join(', ')} defeated` : `✓ Hit ${ev.dealt}`;
+      hit.textContent = ev.opened ? 'Unlocked!' : `+${ev.dealt} points`;
       hit.classList.remove('fresh');
       void hit.offsetWidth;            // restart the animation
       hit.classList.add('fresh');
@@ -127,10 +126,7 @@ export function makeBadge(island) {
 
 export function attackNode(ev) {
   const c = byId(ev.assist.companion);
-  const verb = { common: 'strikes', rare: 'strikes twice at', legendary: 'unleashes a flourish on' }[c.rarity];
-  const line = ev.defeated.length
-    ? `${c.short} ${verb} ${ev.target}: ${ev.dealt} damage. ${ev.defeated.join(', ')} ${ev.defeated.length === 1 ? 'is' : 'are'} defeated.`
-    : `${c.short} ${verb} ${ev.target}: ${ev.dealt} damage, assist included.`;
+  const line = `${c.short} helped you earn ${ev.dealt} points.`;
   return h('div', { class: `attack attack-${c.rarity}` },
     h('span', { class: 'attack-stage', 'aria-hidden': 'true' },
       h('span', { class: 'attack-hero' }, portrait(c)),
@@ -141,13 +137,12 @@ export function attackNode(ev) {
 
 // ---- finish screens --------------------------------------------------------------------
 
-export const newTally = () => ({ dealt: 0, ink: 0, defeated: [], assists: 0, lifted: false, target: null, island: null, targets: new Set() });
+export const newTally = () => ({ dealt: 0, ink: 0, assists: 0, lifted: false, island: null, islands: new Set() });
 export function addToTally(t, ev) {
   if (ev.type === 'strike') {
-    t.dealt += ev.dealt; t.ink += ev.ink || 0; t.defeated.push(...ev.defeated);
+    t.dealt += ev.dealt; t.ink += ev.ink || 0;
     if (ev.assist) t.assists++;
-    t.target ||= ev.target;
-    t.targets.add(ev.target);
+    t.islands.add(ev.island);
     t.island = ev.island;
   } else if (ev.type === 'curse-lifted') t.lifted = true;
 }
@@ -156,12 +151,13 @@ export function addToTally(t, ev) {
 export function battleLine(t, { go, sum = null } = {}) {
   const v = P.gameView(t.island || undefined);
   const lines = [];
-  const to = t.targets.size > 1 ? ' across the islands' : t.target ? ` to ${t.target}` : '';
-  if (t.dealt) lines.push(`You dealt ${t.dealt} damage${to}${t.assists ? `, ${plural(t.assists, 'companion strike')} among it` : ''}.`);
-  for (const name of t.defeated) lines.push(`${name} is defeated.`);
-  if (v.pending) lines.push(v.monster + ' awaits a final riddle on the island. Excess damage is saved.');
-  else if (!t.defeated.length && t.dealt) lines.push(`${v.monster} has ${v.hp} of ${v.maxHp} health left.`);
-  if (sum?.repeat) lines.push('Repeat runs of a finished lesson deal no damage.');
+  if (t.dealt) lines.push(`You earned ${t.dealt} points${t.assists ? ` with ${plural(t.assists, 'companion assist')}` : ''}.`);
+  for (const id of t.islands) {
+    const room = P.gameView(id);
+    lines.push(room.pending ? `${room.hall} is open. Face ${room.monster} inside.`
+      : `${room.hall} · ${room.solved} of ${room.required} riddles solved.`);
+  }
+  if (sum?.repeat) lines.push('Repeat lessons do not count towards the door.');
   if (t.lifted || sum?.lifted) lines.push('The curse is lifted. Damage is back to full strength.');
   if (t.ink) lines.push(`You collected ${t.ink} ink.`);
   if (sum?.starterInk) lines.push('A first ink bottle has washed up at the Tide Pool.');
@@ -178,7 +174,7 @@ function reportNote(r, v, onDismiss) {
   const parts = [];
   if (r.shieldsUsed) parts.push(`${plural(r.shieldsUsed, 'shield')} took the ${r.shieldsUsed === 1 ? 'blow' : 'blows'} for the days you missed${r.hit ? '' : ', and your combo is safe'}.`);
   if (r.hit) parts.push(`The monsters struck while you were away. You lost a heart${r.comboLost ? ` and your ${r.comboLost}-day combo` : ''}.`);
-  if (r.healed) parts.push('With your last heart gone, monsters still fighting recovered to full health, and your hearts were restored.');
+  if (r.healed) parts.push('Your hearts were restored. Your solved riddles are safe.');
   return h('div', { class: 'note battle-report', role: 'status' },
     h('p', {}, h('b', {}, 'While you were away. '), parts.join(' ')),
     button('OK', onDismiss, 'small ghost'));
@@ -186,13 +182,13 @@ function reportNote(r, v, onDismiss) {
 
 function curseNote(curse, { go, titleOf }) {
   return h('div', { class: 'note curse' },
-    h('p', {}, h('b', {}, 'Cursed. '), `Damage is halved until you finish one of these lessons again. The redo itself deals no damage, but it counts as a day of study.`),
+    h('p', {}, h('b', {}, 'Cursed. '), `Points are halved until you finish one of these lessons again. The redo earns no points, but it counts as a day of study.`),
     h('div', { class: 'curse-choices' }, curse.map(id => button(titleOf(id), () => go(`/lesson/${id}`), 'ghost small'))));
 }
 
 // The world's heads-up display: the fight in one line, then ways out.
 // due: reviews due now. Returns a list of nodes (report and curse notes first).
-export function worldHud({ saveControls = [], go, eligible, titleOf, rerender, due, island }) {
+export function worldHud({ visitHall, saveControls = [], go, eligible, titleOf, rerender, due, island }) {
   const v = P.gameView(island);
   const curse = v.curse ? P.curseChoices(eligible) : [];
   const mult = Math.round(v.multiplier * 100) / 100;
@@ -200,14 +196,14 @@ export function worldHud({ saveControls = [], go, eligible, titleOf, rerender, d
   if (v.report) out.push(reportNote(v.report, v, () => { P.dismissReport(); rerender(); }));
   if (curse.length) out.push(curseNote(curse, { go, titleOf }));
   out.push(h('section', { class: `world-hud${v.curse ? ' cursed' : ''}`, 'aria-label': 'The fight' },
-    h('span', { class: 'hud-art' }, monsterArt(v.monsterId)),
-    h('span', { class: 'hud-foe' }, h('b', {}, v.monster), hpMeter(v.hp, v.maxHp, `${v.monster}: ${v.hp} of ${v.maxHp} health`), h('span', { class: 'hud-hp' }, `${v.hp} of ${v.maxHp}`)),
+    h('span', { class: 'hud-foe', title: v.monster },
+      h('b', {}, v.hall), h('span', { class: 'hud-progress' }, progressLabel(v))),
     h('span', { class: 'hud-fact', title: 'Hearts' }, h('span', { class: 'marks hearts', 'aria-hidden': 'true' }, marks(v.hearts, v.maxHearts, '♥', '♡')), h('span', { class: 'sr-only' }, `${v.hearts} of ${v.maxHearts} hearts`)),
     h('span', { class: 'hud-fact', title: 'Shields' }, h('span', { class: 'marks shields', 'aria-hidden': 'true' }, marks(v.shields, v.maxShields, '◈', '◇')), h('span', { class: 'sr-only' }, `${v.shields} of ${v.maxShields} shields`)),
     h('span', { class: 'hud-fact' }, `×${mult}${v.curse ? ' cursed' : ''}`),
     h('span', { class: 'hud-fact' }, h('span', { class: 'ink-mark', 'aria-hidden': 'true' }, '✒'), ` ${v.ink} ink`),
     h('span', { class: 'hud-actions' },
-      v.pending ? button('Final riddle', () => bossDuel(island, rerender), 'small primary') : null,
+      button(v.pending ? 'Enter boss room' : 'Boss room', visitHall, v.pending ? 'small primary' : 'small ghost'),
       due ? button(`Review · ${due}`, () => go('/review'), 'small primary') : null,
       button(v.ink >= v.cost ? 'Tide Pool · ready' : 'Tide Pool', () => go('/pool'), 'small ghost'),
       button('Camp', () => go('/camp'), 'small ghost'),
@@ -233,7 +229,7 @@ const HOW = [
   'Companions help with riddles of their own type: chance, inference, algebra, calculus, models or causes. Ask the wrong one and you get a joke.',
   'During a question, press Ask a companion (or A). Common companions give a strategy, rare ones the keeper\'s own hints, legendary ones cross out options or narrow the answer down.',
   'Their hints are free: an answer after one still counts as right first time. Each companion has a few hints a day, and asking uses one even if it turns out to be a joke.',
-  'If the next answer after a useful hint is right, the companion attacks the monster with you and adds a little damage of its own.',
+  'If the next answer after a useful hint is right, the companion adds bonus points.',
 ];
 
 export function poolScreen({ go, onPull }) {

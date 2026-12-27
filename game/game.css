@@ -17,10 +17,6 @@
 .portrait-large .portrait-type { font-size: .85rem; min-width: 1.5rem; height: 1.5rem; }
 .portrait.unknown { border-style: dashed; color: var(--text-soft); }
 
-/* ---- health ---- */
-.hp { height: 10px; border-radius: 5px; background: var(--well); border: 1px solid var(--line-strong); overflow: hidden; }
-.hp-fill { display: block; height: 100%; background: var(--bad); transition: width .45s ease-out; }
-
 /* ---- island status and reports ---- */
 .marks { letter-spacing: .12em; font-size: 1.05rem; }
 .marks.hearts { color: var(--bad); }
@@ -38,7 +34,7 @@
 .foe-art { width: 30px; height: 30px; }
 .foe-text { display: flex; flex-direction: column; gap: 3px; width: 7.5rem; }
 .foe-name { font-size: .72rem; color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.foe-meter .hp { height: 7px; }
+.foe-meter { color: #ffda92; font-size: .77rem; }
 .foe-hit { min-width: 4.6rem; font-size: .8rem; font-weight: 700; color: var(--ok); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .foe-hit.fresh { animation: hit .5s ease-out; }
 @keyframes hit { 0% { transform: translateY(5px) scale(1.25); opacity: 0; } 40% { opacity: 1; } 100% { transform: none; opacity: 1; } }
@@ -134,8 +130,7 @@
 .hud-art { width: 40px; height: 40px; flex: none; }
 .hud-foe { display: grid; grid-template-columns: auto auto; align-items: center; gap: .1rem .6rem; min-width: 11rem; }
 .hud-foe b { grid-column: 1 / -1; color: var(--text-strong); font-size: .95rem; }
-.hud-foe .hp { width: 8rem; }
-.hud-hp, .hud-fact { font-size: .9rem; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.hud-progress, .hud-fact { font-size: .9rem; color: var(--text-soft); font-variant-numeric: tabular-nums; }
 .hud-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-left: auto; }
 .world-stage { position: relative; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--well); }
 .world-canvas { display: block; width: 100%; height: clamp(340px, 66vh, 720px); touch-action: manipulation; cursor: pointer; }
@@ -396,4 +391,59 @@ body:has(.traveller-picker) { background:#0f1020; }
   border: 1px solid #ffc65e;
   border-radius: .5rem;
   text-align: center;
+}
+
+/* Boss halls take over the stage. On narrow screens the camera follows the
+   traveller horizontally without stretching the room or shrinking the actors. */
+.world-top[hidden], .world-places[hidden], .world-stage.in-chamber > :not(.boss-room) { display:none; }
+.world-stage.in-chamber {
+  width: min(100%, 141dvh);
+  aspect-ratio:3/2; min-height:min(94dvh,30rem);
+  align-self:center;
+  margin-inline:auto;
+  border: 2px solid #90744f;
+}
+.boss-room { position:absolute; inset:0; overflow:hidden; background:#0b0b19; }
+.chamber-art {
+  position:absolute; height:100%; aspect-ratio:3/2;
+  background: url('/octopi/game/img/night/chambers.png') 0 0 / 200% 200% no-repeat;
+  image-rendering:pixelated;
+}
+.chamber-art.maths { background-position:100% 0; }
+.chamber-art.modelling { background-position:0 100%; }
+.chamber-art.causal { background-position:100% 100%; }
+.chamber-art::before {
+  content:''; position:absolute; inset:30.5% 42% 61.5%;
+  background:radial-gradient(ellipse,#0d0615ed,transparent 70%);
+}
+.chamber-art .chamber-boss {
+  position:absolute; width:15%; aspect-ratio:1; left:42.5%; bottom:65%;
+  background: url('/octopi/game/img/night/bosses.png') 0 0 / 400% 400% no-repeat;
+  filter:drop-shadow(0 2px 1px #10071ac9);
+}
+.chamber-floor { position:absolute; inset:0; width:100%; height:100%; touch-action:none; outline:none; }
+.chamber-label, .btn.chamber-exit, .btn.chamber-action {
+  position:absolute; background:#121022ec; color:#ffeac1; border:1px solid #c8a572;
+  box-shadow:0 2px 6px #08071880; border-radius:.4rem;
+}
+.chamber-label { top:.8rem; left:.8rem; padding:.55rem .85rem; display:grid; pointer-events:none; }
+.chamber-label small, .chamber-challenge small { text-transform:uppercase; letter-spacing:.12em; color:#fbd489; font-size:.72rem; }
+.chamber-label strong { font:1.2rem Georgia,serif; }
+.btn.chamber-exit { top:.8rem; right:.8rem; }
+.btn.chamber-action { bottom:1rem; left:50%; transform:translateX(-50%); width:max-content; max-width:94%; }
+.chamber-action[hidden], .answering .chamber-exit { display:none; }
+.last-riddle.chamber-challenge {
+  position:absolute; bottom:.75rem; left:50%; transform:translateX(-50%);
+  width:min(96%,46rem); max-height:57%; overflow:auto;
+  background:#151327f7; padding:.9rem 1.25rem;
+}
+.chamber-challenge p { margin:.5rem 0; line-height:1.4; }
+.chamber-challenge input { padding:.45rem; }
+@media (max-width:680px) {
+  .world-stage.in-chamber { height:90dvh; }
+  .chamber-label { top:.6rem; left:.6rem; padding:.35rem .5rem; }
+  .chamber-label small { display:none; }
+  .boss-room:has(.chamber-action:not([hidden])) .chamber-label, .answering .chamber-label { display:none; }
+  .chamber-label strong { font-size:1rem; }
+  .chamber-challenge { font-size:.92rem; }
 }

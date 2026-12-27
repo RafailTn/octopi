@@ -44,6 +44,7 @@ test('lesson answers pay once per step; the first completion pays a bonus and in
   assert.ok(P.progress().days[TODAY]);
   const sum = P.completeLesson('f01', [answer('s1'), answer('s2', false)]);
   assert.equal(sum.game.repeat, false);
+  assert.equal(P.gameView().solved, 1, 'completion bonus is not an answer');
   assert.equal(sum.game.bonus.dealt, TUNING.lessonFirstDone);
   assert.ok(sum.game.starterInk > 0);
   assert.equal(P.gameView().ink, 10);
@@ -70,6 +71,7 @@ test('review damage uses the box the item was in before the answer; recall pays 
   assert.equal(P.gameView().dealtToday, TUNING.reviewBase * 3 + TUNING.recallFlat);
   P.recordReview('a#m', answer('m', false));
   assert.equal(P.gameView().dealtToday, TUNING.reviewBase * 3 + TUNING.recallFlat);
+  assert.equal(P.gameView().solved, 1, 'missed recall earns no riddle credit');
   // The schedule itself is unchanged by the game.
   assert.equal(P.progress().review['a#q'].box, 3);
 });
@@ -148,8 +150,8 @@ test('an answer hits the monster of its own island; a passed checkpoint opens th
   await load(t, { version: 2, checkpoints: { 'maths/0': { best: 0.75, runs: 1 } } });
   const ev = P.lessonAnswer(first, answer('q1'));
   assert.equal(ev.island, 'maths');
-  assert.ok(P.gameView('maths').hp < P.gameView('maths').maxHp);
-  assert.equal(P.gameView('foundations').hp, P.gameView('foundations').maxHp);
+  assert.ok(P.gameView('maths').solved === 1);
+  assert.equal(P.gameView('foundations').solved, 0);
   assert.ok(P.lessonGate(second), 'locked below 80%');
   P.recordCheckpoint('maths/0', 9, 10);
   assert.equal(P.lessonGate(second), null);

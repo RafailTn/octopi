@@ -352,8 +352,8 @@ function intro(meta, lesson, ctx) {
     h('p', { class: 'intro-meta muted' }, `About ${lesson.minutes || meta.minutes} minutes, ${n} steps.${st.status !== 'new' && st.status !== 'started' ? ` You have ${STATUS_WORD[st.status]} this lesson.` : ''}`),
     skip.size ? h('p', { class: 'note' }, `You were strong on the prerequisites, so ${plural(skip.size, 'supported practice step')} will be skipped.`) : null,
     P.isDone(meta.id) ? h('p', { class: 'note' }, P.gameView().curse?.options.includes(meta.id)
-      ? 'Finishing this lesson again lifts the curse. A repeat run deals no damage.'
-      : 'A repeat run of a finished lesson deals no damage to the monster. Its questions in review still do.') : null,
+      ? 'Finishing this lesson again lifts the curse. A repeat run earns no points.'
+      : 'Repeat lessons do not count towards the door. Reviews still count.') : null,
     prereqs.length ? h('div', { class: 'intro-prereqs' }, h('h2', {}, 'Builds on'),
       h('ul', {}, prereqs.map(p => h('li', {}, h('a', { href: `#/lesson/${p.id}` }, p.title), h('span', { class: 'muted' }, P.isDone(p.id) ? ` ${STATUS_WORD[P.lessonStatus(p.id).status]}` : ' not finished yet')))),
       open.length ? h('p', { class: 'note' }, `This lesson uses ${open.length === 1 ? 'an idea' : 'ideas'} from ${open.length === 1 ? 'a lesson' : 'lessons'} you have not finished. You can still go ahead.`) : null) : null,
@@ -386,7 +386,7 @@ function keeperIntro(meta, lesson, ctx, resumeAt) {
     resumeAt > 0 ? null : { text: `After this you can ${lesson.summary.replace(/^[A-Z]/, c => c.toLowerCase())}`, inline: true, narr: true },
     open.length ? { text: `It builds on ${open.map(p => `“${p.title}”`).join(' and ')}, which you have not finished. You can still go ahead.`, narr: true } : null,
     skip.size && resumeAt === 0 ? { text: `You were strong on the prerequisites, so ${plural(skip.size, 'supported practice step')} will be skipped.`, narr: true } : null,
-    done ? { text: P.gameView().curse?.options.includes(meta.id) ? 'Finishing this lesson again lifts the curse. A repeat run deals no damage.' : 'A repeat run deals no damage to the monster. Its questions in review still do.', narr: true } : null,
+    done ? { text: P.gameView().curse?.options.includes(meta.id) ? 'Finishing this lesson again lifts the curse. A repeat run earns no points.' : 'Only review questions count towards the door on a repeat visit.', narr: true } : null,
     warm.length ? { text: `The Noise stirs: ${plural(warm.length, 'riddle')} from earlier lessons ${warm.length === 1 ? 'is' : 'are'} waiting. Recalling them now is what keeps them.`, narr: true } : null,
     { text: `About ${lesson.minutes || meta.minutes} minutes, ${plural(lesson.steps.length - skip.size, 'step')}.`, narr: true },
   ];

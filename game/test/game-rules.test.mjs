@@ -95,17 +95,17 @@ test('a hit while cursed keeps the first curse', () => {
   assert.equal(b.curse, curse);
 });
 
-test('losing the last heart heals every island\'s monster and refills the hearts', () => {
+test('losing the last heart refills hearts without losing solved riddles', () => {
   const b = B.fresh(D0);
   b.engaged = true;
   b.hearts = 1;
-  b.foes.foundations.hp = 7;
-  b.foes.causal.hp = 3;
+  b.foes.foundations.solved = 7;
+  b.foes.causal.solved = 3;
   const r = B.settle(b, {}, day(2));
   assert.equal(r.healed, true);
   assert.equal(b.hearts, 3);
-  assert.equal(b.foes.foundations.hp, B.monsterAt('foundations', 0).maxHp);
-  assert.equal(b.foes.causal.hp, B.monsterAt('causal', 0).maxHp);
+  assert.equal(b.foes.foundations.solved, 7);
+  assert.equal(b.foes.causal.solved, 3);
 });
 
 test('a clock that goes backwards changes nothing', () => {
@@ -138,32 +138,37 @@ test('damage rounds to whole points', () => {
 test('overflow carries into the next monster of the same island and a defeat restores a heart', () => {
   const b = B.fresh(D0);
   b.hearts = 1;
-  b.foes.maths.hp = 5;
-  const first = B.monsterAt('maths', 0), second = B.monsterAt('maths', 1);
+  b.foes.maths.solved = 9;
+  const first = B.monsterAt('maths', 0);
+  assert.equal(B.defeat(b, 'maths', 0), false);
   const ev = B.strike(b, 25, D0, null, 'maths');
   assert.deepEqual(ev.defeated, []);
   assert.equal(b.hearts, 1);
-  assert.equal(b.foes.maths.hp, 0);
-  assert.equal(B.normalise(b,D0).foes.maths.pending,true);
+  assert.ok(ev.opened);
+  assert.equal(b.foes.maths.solved, 10);
+  B.strike(b, 1000, D0, null, 'maths');
+  assert.equal(B.view(B.normalise(b,D0),D0,'maths').pending,true);
   assert.equal(B.defeat(b, 'maths', 0), true);
   assert.equal(B.defeat(b, 'maths', 0), false);
   assert.equal(b.foes.maths.monster, 1);
-  assert.equal(b.foes.maths.hp, second.maxHp - 20);
+  assert.equal(b.foes.maths.solved, 1);
   assert.equal(b.foes.foundations.monster, 0, 'other islands untouched');
-  assert.equal(b.foes.foundations.hp, B.monsterAt('foundations', 0).maxHp);
+  assert.equal(b.foes.foundations.solved, 0);
   assert.equal(b.hearts, 2);
   assert.equal(ev.island, 'maths');
   assert.equal(ev.target, first.name);
   assert.equal(ev.monster, first.name);
 });
 
-test('each island has its own roster; a big strike banks several duels and the roster loops with more HP', () => {
+test('each island has its own roster; extra solves bank several duels and the roster loops with more riddles', () => {
   const ids = B.ISLAND_IDS.flatMap(i => B.ROSTERS[i].map(m => m.id));
   assert.equal(new Set(ids).size, ids.length, 'no monster on two islands');
   const b = B.fresh(D0);
   const list = B.ROSTERS.causal;
-  const total = list.reduce((s, m) => s + m.hp, 0);
-  const ev = B.strike(b, total + 1, D0, null, 'causal');
+  const total = list.reduce((s, m) => s + m.riddles, 0);
+  const ev = B.strike(b, 10000, D0, null, 'causal');
+  assert.equal(B.view(b,D0,'causal').pending, false);
+  for (let i=0; i<total; i++) B.strike(b, 10, D0, null, 'causal');
   assert.equal(ev.defeated.length, 0);
   for (let i=0; i<list.length; i++) {
     assert.equal(B.defeat(b,'causal',i+1), false);
@@ -173,8 +178,8 @@ test('each island has its own roster; a big strike banks several duels and the r
   const lap = B.monsterAt('causal', list.length);
   assert.equal(lap.lap, 1);
   assert.equal(lap.id, list[0].id);
-  assert.ok(lap.maxHp > list[0].hp);
-  assert.equal(b.foes.causal.hp, lap.maxHp - 1);
+  assert.ok(lap.required > list[0].riddles);
+  assert.equal(b.foes.causal.solved, 1);
   assert.equal(b.hearts, 3);
   assert.equal(B.view(b, D0, 'causal').round, 1);
 });
@@ -231,8 +236,8 @@ test('the curse is dropped when nothing can be redone, and lifted by any offered
 
 test('a stored battle with missing fields is filled in', () => {
   const b = B.normalise({ foes: { maths: { monster: 2, hp: 0 } }, day: { date: D0 } }, D0);
-  assert.equal(b.foes.maths.hp, B.monsterAt('maths', 2).maxHp);
-  assert.equal(b.foes.causal.hp, B.monsterAt('causal', 0).maxHp);
+  assert.equal(b.foes.maths.solved, 0);
+  assert.equal(b.foes.causal.solved, 0);
   assert.deepEqual(b.day.paid, {});
   assert.equal(b.hearts, 3);
 });
@@ -242,7 +247,7 @@ test('an old single fight carries on in the island its monster now lives on', ()
   const b = B.normalise({ monster: 12, hp: 99, defeated: 12 }, D0);
   const k = B.ROSTERS.modelling.findIndex(m => m.id === 'overfit-kraken');
   assert.equal(b.foes.modelling.monster, B.ROSTERS.modelling.length + k);
-  assert.equal(b.foes.modelling.hp, 99);
+  assert.equal(b.foes.modelling.solved, 36);
   assert.equal(b.foes.foundations.monster, 0);
   assert.equal('monster' in b, false);
   assert.equal('hp' in b, false);
@@ -439,4 +444,13 @@ test('every painted companion has its portrait file', async () => {
   const fs = await import('node:fs');
   const { PAINTED } = await import('../lib/companions.js');
   for (const id of PAINTED) assert.ok(fs.existsSync(new URL(`../img/portraits/${id}.png`, import.meta.url)), id);
+});
+
+test('legacy saves keep partial progress and already unlocked doors', () => {
+  const b = B.normalise({ foes: { foundations: { hp: 200 }, maths: { hp: 0, pending: true, overflow: 975 } } }, D0);
+  assert.equal(b.foes.foundations.solved, 5);
+  assert.equal(B.defeat(b, 'maths', 0), true);
+  assert.equal(B.defeat(b, 'maths', 1), true);
+  assert.equal(B.view(b,D0,'maths').solved, 7);
+  assert.deepEqual(B.normalise(b,D0).foes,b.foes);
 });

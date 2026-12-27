@@ -36,16 +36,22 @@ riddle.
   Lessons behind an unpassed guardian cannot be opened, even ones
   finished before. However, their questions still come back in
   review. Tracks do not lock each other.
-- **The monsters.** Each island has its own monsters. Every question right on
-  the first try strikes the monster of the island its lesson belongs to;
-  review questions strike harder the longer they have survived. Studying on
-  consecutive days builds a combo (up to double damage), and every four days
-  of study earn a shield against a missed day. At zero health, a monster
-  asks a final question. Approach it or use Final riddle on the island. Damage beyond zero carries forward after a correct answer.
-  A miss gives a hint and does not change spaced review.
-- **Missed days.** A missed day with no shield costs a heart and brings a
-  curse: damage is halved until you redo one of three lessons you were weakest
-  on. The redo deals no damage. At zero hearts, monsters still fighting heal. Pending riddles are preserved.
+- **Boss rooms.** Each harbour has a stronghold. Look for the Wrecklight
+  Keep on Driftwood Isle, the Frost Observatory on the Lattice, the Sunken
+  Forge on Golem Reef or the Sunspire on Arrowhead Keys. The four bosses
+  on each island require 10, 15, 20 and 25 solves in the first round.
+  New lesson riddles, reviews, checkpoints and trials count on the first
+  correct attempt. An unaided investigation also counts. Extra solves
+  carry forward. Enter through the glowing doorway or use **Enter boss
+  room**. Walk up the aisle with the arrow keys or WASD, then press Enter
+  or Space to challenge the boss. You can also tap the boss to walk over.
+  Escape steps back from the riddle. Walk down the centre aisle to leave,
+  or use **Leave room**. You return to your original spot on the island.
+  A wrong answer gives a hint and leaves review unchanged.
+- **Missed days.** Consecutive study days build a points multiplier and
+  four study days earn a shield. Missing a day without a shield costs a
+  heart and halves points until you redo an offered lesson. Running out
+  of hearts restores them. Solved riddles and open doors are preserved.
 - **Companions.** Right answers earn ink; ten ink uncorks a bottle at the Tide
   Pool, releasing the echo of a historical scientist. Companions give a few
   hints a day on riddles of their own type (the rarer, the stronger) and jokes
@@ -114,7 +120,7 @@ way, by the keeper or the gate guardian, in a small speech box.
 - **Fieldwork** (`lib/fieldwork/`): six optional experiments standing on the
   islands, each in the order predict, run, observe, explain, then one question
   from memory and, once the related lesson is done, one that applies the idea
-  elsewhere. Fieldwork gives no ink, deals no damage and counts towards
+  elsewhere. Fieldwork gives no ink, earns no points and counts towards
   nothing; the lesson is where an idea is taught and checked.
 - **Quiet** stops mobs and reeds from stopping you; **Guide** toggles the
   pointer to the next lesson. Everything can still be reached without walking,
