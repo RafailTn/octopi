@@ -350,6 +350,42 @@ with sync_playwright() as pw:
     finally:
         server.terminate()
 
+    # A full riddle counter alone cannot open a hall, even after reloading.
+    for island in ISLANDS:
+        server, base, store = serve({"version": 2, "game": {
+            "traveller": "female", "world": {"island": island, "x": -1, "y": -1},
+            "battle": {"foes": {island: {"solved": 10, "visits": []}}}}})
+        try:
+            page = open_page(base + "#/world", reduced_motion="reduce")
+            page.set_default_timeout(5000)
+            page.get_by_text("Boss room", exact=True).click()
+            page.locator(".vn-box").click(position={"x": 30, "y": 30})
+            actions = page.locator(".vn-choices .btn")
+            assert actions.count() == 2 and actions.first.inner_text().startswith("Mark keeper")
+            actions.first.click()
+            page.wait_for_selector(".world-map-canvas")
+            page.keyboard.press("Escape")
+            for _ in range(2):
+                page.evaluate(f"{W}.travel({W}.find('guardian',0))")
+                page.wait_for_selector(".world-dialog:visible")
+                page.keyboard.press("Escape")
+                assert "1/2 places" in page.locator(".hud-progress").inner_text()
+            page.wait_for_timeout(600)
+            page.reload()
+            page.wait_for_selector(".world-canvas")
+            assert "1/2 places" in page.locator(".hud-progress").inner_text()
+            page.evaluate(f"{W}.travel({W}.map.objects.find(o=>o.kind==='keeper' && !o.linked && o.unit===0))")
+            page.wait_for_selector(".world-dialog:visible")
+            page.keyboard.press("Escape")
+            if page.locator(".world-dialog").is_visible():
+                page.keyboard.press("Escape")  # keeper farewell
+            page.get_by_text("Enter boss room", exact=True).click()
+            page.wait_for_selector(".chamber-floor")
+            assert not page.errs, page.errs
+            page.close()
+        finally:
+            server.terminate()
+
     # ----------------------------------------------- 4. other window sizes, and reduced motion
     server, base, store = serve()
     try:

@@ -81,7 +81,8 @@ export function portrait(c, cls = '') {
     h('span', { class: 'portrait-type', text: TYPES[c.type].mark }));
 }
 
-const progressLabel = v => v.pending ? 'Door open' : `${v.solved} / ${v.required} riddles solved`;
+export const progressLabel = v => v.pending ? 'Door open'
+  : `${v.solved}/${v.required} riddles · ${v.visits.length}/${v.visitsRequired} places`;
 
 const marks = (n, max, on, off) => Array.from({ length: max }, (_, i) => (i < n ? on : off)).join('');
 
@@ -155,7 +156,7 @@ export function battleLine(t, { go, sum = null } = {}) {
   for (const id of t.islands) {
     const room = P.gameView(id);
     lines.push(room.pending ? `${room.hall} is open. Face ${room.monster} inside.`
-      : `${room.hall} · ${room.solved} of ${room.required} riddles solved.`);
+      : `${room.hall} · ${progressLabel(room)}.`);
   }
   if (sum?.repeat) lines.push('Repeat lessons do not count towards the door.');
   if (t.lifted || sum?.lifted) lines.push('The curse is lifted. Damage is back to full strength.');

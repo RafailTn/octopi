@@ -139,6 +139,8 @@ test('overflow carries into the next monster of the same island and a defeat res
   const b = B.fresh(D0);
   b.hearts = 1;
   b.foes.maths.solved = 9;
+  B.visit(b, 'maths', 'keeper:a');
+  B.visit(b, 'maths', 'guardian:0');
   const first = B.monsterAt('maths', 0);
   assert.equal(B.defeat(b, 'maths', 0), false);
   const ev = B.strike(b, 25, D0, null, 'maths');
@@ -171,6 +173,9 @@ test('each island has its own roster; extra solves bank several duels and the ro
   for (let i=0; i<total; i++) B.strike(b, 10, D0, null, 'causal');
   assert.equal(ev.defeated.length, 0);
   for (let i=0; i<list.length; i++) {
+    assert.equal(B.defeat(b,'causal',i), false, 'banked answers alone cannot skip exploration');
+    B.visit(b, 'causal', 'keeper:a');
+    B.visit(b, 'causal', 'site:b');
     assert.equal(B.defeat(b,'causal',i+1), false);
     assert.equal(B.defeat(b,'causal',i), true);
   }
@@ -453,4 +458,30 @@ test('legacy saves keep partial progress and already unlocked doors', () => {
   assert.equal(B.defeat(b, 'maths', 1), true);
   assert.equal(B.view(b,D0,'maths').solved, 7);
   assert.deepEqual(B.normalise(b,D0).foes,b.foes);
+});
+
+test('boss visits are distinct, persistent, island-specific and reset after victory', () => {
+  const b = B.fresh(D0);
+  assert.ok(B.visit(b, 'maths', 'keeper:a'));
+  assert.equal(B.visit(b, 'maths', 'keeper:a'), false);
+  B.visit(b, 'causal', 'site:b');
+  for (let i=0; i<25; i++) assert.equal(B.strike(b, 10, D0, null, 'maths').opened, false);
+  const saved = B.normalise(JSON.parse(JSON.stringify(b)), D0);
+  assert.equal(B.view(saved, D0, 'maths').pending, false);
+  assert.equal(B.defeat(saved, 'maths', 0), false);
+  assert.ok(B.visit(saved, 'maths', 'site:b'));
+  assert.equal(B.view(saved, D0, 'maths').pending, true);
+  assert.ok(B.defeat(saved, 'maths', 0));
+  const next = B.view(saved, D0, 'maths');
+  assert.equal(next.solved, 15);
+  assert.deepEqual(next.visits, []);
+  assert.equal(next.pending, false);
+});
+
+test('only full doors earned before the visit rule are exempt', () => {
+  const b = B.normalise({foes:{foundations:{solved:24}}}, D0);
+  assert.ok(B.defeat(b, 'foundations', 0));
+  assert.equal(B.strike(b, 10, D0).opened, false);
+  assert.equal(B.normalise(b, D0).foes.foundations.solved, 15);
+  assert.equal(B.defeat(b, 'foundations', 1), false);
 });

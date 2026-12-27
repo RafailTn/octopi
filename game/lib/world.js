@@ -326,7 +326,7 @@ export function mountWorld(host, opts) {
       case 'camp': return 'Camp · choose your party';
       case 'monster': {
         const v = P.gameView(island);
-        return `${v.hall} · ${v.monster} · ${v.pending ? 'Enter' : v.solved + '/' + v.required + ' riddles'}`;
+        return `${v.hall} · ${v.monster} · ${v.pending ? 'Enter' : UI.progressLabel(v)}`;
       }
       case 'gate': return `A barred ${o.shortcut ? 'shortcut' : 'gate'} · ${track.units[o.unit].title}`;
       case 'creature': return `${mobName(o.id)} with ${plural(o.due, 'riddle')} due`;
@@ -371,11 +371,19 @@ export function mountWorld(host, opts) {
     });
   }
 
+  const visitKey = o => o.kind + ':' + (o.id ?? o.unit);
   function interact(o) {
     const dx = o.x + 0.5 - me.b.x, dy = o.y + 0.5 - me.b.y;
     me.face = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dy) || 1];
     dirty = true;
     hintDone('talk');
+    const eligible = (o.kind === 'keeper' && canOpen(o.id)) || ['guardian', 'site', 'case', 'find'].includes(o.kind);
+    if (eligible && P.visitBossPlace(island, visitKey(o))) {
+      hud.replaceChildren(...hudContents());
+      places.querySelector('.world-place-groups').replaceWith(placeList());
+      const room = P.gameView(island);
+      announce(room.pending ? room.hall + ' is open!' : UI.progressLabel(room));
+    }
     const v = P.gameView(island);
     const pass = Math.round(P.PASS * 100);
     switch (o.kind) {
@@ -447,13 +455,22 @@ export function mountWorld(host, opts) {
           }));
       case 'monster': {
         if (v.pending) return enterRoom(v);
+        const needsVisits = v.visits.length < v.visitsRequired;
+        const target = needsVisits && (!nextKeeper || v.visits.includes(visitKey(nextKeeper)))
+          ? keepers.find(k => !k.linked && !lockedUnit(k.unit) && canOpen(k.id) && !v.visits.includes(visitKey(k)))
+          : nextKeeper;
         return show(v.hall, [
           narr(`${v.monster} waits behind the sealed door. ${v.epithet}`),
-          narr(`${v.solved} of ${v.required} riddles solved. Answer ${plural(v.required-v.solved, 'more riddle')} correctly on the first try for ${ISLANDS[island].name}. New lessons, reviews, trials, investigations and checkpoints count.`),
+          narr(UI.progressLabel(v) + '. ' + (needsVisits
+            ? 'Visit different places on this island. Talk to keepers or guardians, inspect finds, or visit fieldwork and investigation sites. Each place counts once per boss.'
+            : 'You’ve explored enough for this boss.')),
+          v.solved < v.required ? narr(`Solve ${plural(v.required-v.solved, 'more riddle')} on the first try in lessons, reviews, trials, investigations or checkpoints on this island.`) : null,
         ], [
-          nextKeeper ? button(`Next lesson here · ${findLesson(nextKeeper.id).title}`, () => { vn.dismiss(); opts.play('lesson', nextKeeper.id); }, 'primary')
-            : firstGate ? button(`Face the guardian of ${track.units[firstGate.unit].title}`, () => { vn.dismiss(); opts.play('checkpoint', { track: track.id, unit: firstGate.unit }); }, 'primary') : null,
-          P.dueCount() ? button(`Review · ${P.dueCount()}`, () => { vn.dismiss(); opts.play('review'); }, 'ghost') : null,
+          target ? button(`Mark keeper · ${findLesson(target.id).title}`, () => {
+            mark = target.id;
+            vn.dismiss();
+            showMap(target);
+          }, 'primary') : null,
         ], null, 'Back to the island');
       }
       case 'creature': {
@@ -639,12 +656,12 @@ export function mountWorld(host, opts) {
 
   // ---- the view: zoom, the map, the name of a place newly entered, the opening hints
   function zoom(d) { prefs.zoom = Math.max(0, Math.min(ZOOMS.length - 1, prefs.zoom + d)); savePrefs(); snapCam = true; dirty = true; }
-  function showMap() {
+  function showMap(marker = null) {
     if (open || lock) return;
     open = true; halt();
     openMap(overlay, { map, island: ISLANDS[island].name, seen: new Set(P.journalView().seen[island] || []), at: me.tile, col, label, lockedUnit,
       places: [...map.objects, monster, ...landmarks].filter(o => o.kind !== 'find' || P.journalView().found[o.id]),
-      next: prefs.guide ? guideTarget() : null,
+      next: marker || (prefs.guide ? guideTarget() : null),
       travel: o => { closeOverlay(); travel(o); }, close: closeOverlay });
   }
   function closeOverlay() { overlay.hidden = true; clear(overlay); open = false; canvas.focus({ preventScroll: true }); dirty = true; }

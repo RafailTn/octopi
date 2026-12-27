@@ -2,7 +2,7 @@
 // no storage. `today` is always passed in as a local 'YYYY-MM-DD' string, and
 // every function changes the battle object it is given.
 //
-// First-try solves unlock the boss room of the lesson’s island. A missed day uses up a
+// First-try solves and island visits unlock the boss room. A missed day uses up a
 // shield if there is one; an absence with no shield left lets the monster hit
 // once, which costs a heart and the combo and brings a curse (redo one weak
 // lesson). The game never touches lesson progress, mastery or review schedules.
@@ -82,7 +82,9 @@ export function monsterAt(island, index) {
   const m = list[index % list.length];
   return { ...m, island: islandOf(island), lap, required: Math.round(m.riddles * (1 + TUNING.lapGrowth * lap)) };
 }
-const freshFoes = () => Object.fromEntries(ISLAND_IDS.map(i => [i, { monster: 0, solved: 0, defeated: 0 }]));
+const VISITS = 2;
+const explored = (f, required) => f.visits.length >= VISITS || f.legacyCredit >= required;
+const freshFoes = () => Object.fromEntries(ISLAND_IDS.map(i => [i, { monster: 0, solved: 0, defeated: 0, visits: [], legacyCredit: 0 }]));
 
 export function fresh(today) {
   return {
@@ -119,6 +121,11 @@ export function normalise(b, today) {
     f.defeated = old.defeated ?? 0;
     if (Number.isSafeInteger(old.solved)) {
       f.solved = Math.max(0, old.solved);
+      // Previously banked full doors stay open. New solves cannot add to this credit.
+      if (Array.isArray(old.visits)) {
+        f.visits = [...new Set(old.visits.filter(v => typeof v === 'string' && v))].slice(0, VISITS);
+        if (Number.isSafeInteger(old.legacyCredit)) f.legacyCredit = Math.max(0, Math.min(old.legacyCredit, f.solved));
+      } else f.legacyCredit = f.solved;
       continue;
     }
     // Preserve the fraction completed on old saves, including banked duels.
@@ -134,6 +141,7 @@ export function normalise(b, today) {
       f.solved += m.required;
       remaining -= full;
     }
+    f.legacyCredit = f.solved;
   }
   out.foes = foes;
   delete out.monster;
@@ -205,6 +213,14 @@ function rollDay(b, today) {
   if (b.day?.date !== today) b.day = { date: today, dealt: 0, paid: {} };
 }
 
+// Only interactions on the island count. Resuming a question never records a visit.
+export function visit(b, island, place) {
+  const f = b.foes[island];
+  if (!f || !place || f.visits.includes(place) || explored(f, monsterAt(island, f.monster).required)) return false;
+  f.visits.push(place);
+  return true;
+}
+
 // Score bonuses and combos never change the number of riddles solved.
 export function strike(b, base, today, key = null, island = ISLAND_IDS[0], solved = true) {
   island = islandOf(island);
@@ -220,7 +236,7 @@ export function strike(b, base, today, key = null, island = ISLAND_IDS[0], solve
   b.day.dealt += dealt;
   b.total += dealt;
   return { dealt, island, target: m.name, targetId: m.id, defeated: [], monster: m.name, monsterId: m.id,
-    solved, opened: solved && f.solved === m.required };
+    solved, opened: solved && f.solved === m.required && explored(f, m.required) };
 }
 
 // Extra answers carry forward, but each boss still requires its own final.
@@ -228,7 +244,9 @@ export function defeat(b, island, index) {
   const f = b.foes[island];
   if (!f || f.monster !== index) return false;
   const { required } = monsterAt(island, index);
-  if (f.solved < required) return false;
+  if (f.solved < required || !explored(f, required)) return false;
+  f.visits = [];
+  f.legacyCredit = Math.max(0, f.legacyCredit - required);
   f.solved -= required;
   f.monster++;
   f.defeated++;
@@ -293,7 +311,8 @@ export function view(b, today, island = ISLAND_IDS[0]) {
   return {
     island, monster: m.name, monsterId: m.id, epithet: m.epithet, lap: m.lap, index: f.monster % ROSTERS[island].length, round: m.lap,
     rosterSize: ROSTERS[island].length,
-    hall: HALLS[island], solved: Math.min(f.solved, m.required), required: m.required, pending: f.solved >= m.required, position: f.monster,
+    hall: HALLS[island], solved: Math.min(f.solved, m.required), required: m.required, position: f.monster,
+    visits: [...f.visits], visitsRequired: VISITS, pending: f.solved >= m.required && explored(f, m.required),
     hearts: b.hearts, maxHearts: TUNING.hearts,
     shields: b.shields, maxShields: TUNING.shieldMax, shieldDays: b.shieldDays, shieldEvery: TUNING.shieldEvery,
     combo: b.combo, multiplier: multiplier(b),

@@ -262,6 +262,12 @@ export function lessonAnswer(id, r) {
 }
 
 // ---- the world: where Octopi stands ({ island, x, y }) --------------------------------
+export function visitBossPlace(island, place) {
+  if (!B.visit(game().battle, island, place)) return false;
+  save();
+  return true;
+}
+
 export const worldPos = () => game().world || null;
 export function setWorldPos(pos) {
   const g = game();

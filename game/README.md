@@ -40,6 +40,10 @@ riddle.
   Keep on Driftwood Isle, the Frost Observatory on the Lattice, the Sunken
   Forge on Golem Reef or the Sunspire on Arrowhead Keys. The four bosses
   on each island require 10, 15, 20 and 25 solves in the first round.
+  Each boss also requires visits to two different places on its island.
+  Talk to keepers or guardians, inspect finds, or visit fieldwork or
+  investigation sites. The door can mark a keeper on the map. Returning
+  to the same place counts once per boss. Visit progress resets at victory.
   New lesson riddles, reviews, checkpoints and trials count on the first
   correct attempt. An unaided investigation also counts. Extra solves
   carry forward. Enter through the glowing doorway or use **Enter boss
@@ -120,12 +124,12 @@ way, by the keeper or the gate guardian, in a small speech box.
 - **Fieldwork** (`lib/fieldwork/`): six optional experiments standing on the
   islands, each in the order predict, run, observe, explain, then one question
   from memory and, once the related lesson is done, one that applies the idea
-  elsewhere. Fieldwork gives no ink, earns no points and counts towards
-  nothing; the lesson is where an idea is taught and checked.
+  elsewhere. Visiting a fieldwork site counts for exploration.
+  The experiment itself gives no ink or points.
 - **Quiet** stops mobs and reeds from stopping you; **Guide** toggles the
   pointer to the next lesson. Everything can still be reached without walking,
   from the list of places under the island.
-- The save gains one optional field, `game.journal`; nothing else changed.
+- The journal is saved in `game.journal`. Boss visits are saved separately for each island in `game.battle.foes`.
 
 The research behind this is in `docs/exploration-research.md`.
 
