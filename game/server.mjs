@@ -118,7 +118,9 @@ function watchTheme() {
   arm();
 }
 
-function armIdleExit(delayMs) {
+// A suspended browser can lose its theme stream while the game is still
+// open. Allow time for EventSource to reconnect and count saves as activity.
+function armIdleExit(delayMs = 60000) {
   if (noIdleExit) return;
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => { if (sseClients.size === 0) shutdown(); }, delayMs);
@@ -153,15 +155,35 @@ function readJson(file, fallback) {
 }
 
 function readProgress() {
-  const main = readJson(PROGRESS_FILE, null);
-  if (main && typeof main === 'object') return main;
-  const bak = readJson(PROGRESS_FILE + '.bak', null);
-  return bak && typeof bak === 'object' ? bak : {};
+  let found = false;
+  for (const file of [PROGRESS_FILE, PROGRESS_FILE + '.bak']) {
+    let text;
+    try { text = fs.readFileSync(file, 'utf8'); }
+    catch (err) { if (err.code === 'ENOENT') continue; throw err; }
+    found = true;
+    try {
+      const data = JSON.parse(text);
+      if (data && typeof data === 'object' && !Array.isArray(data)) return data;
+    } catch { /* try the previous snapshot */ }
+  }
+  if (found) throw new Error('No readable game save');
+  return {};
 }
 
-function saveProgress(obj) {
-  try { if (fs.existsSync(PROGRESS_FILE)) fs.copyFileSync(PROGRESS_FILE, PROGRESS_FILE + '.bak'); } catch {}
+// A new window may only replace the snapshot it opened. Within a window,
+// sequence numbers keep a late request from undoing a newer one.
+function saveProgress(obj, base) {
+  const prior = readProgress();
+  const current = prior._save;
+  const next = obj._save;
+  if (!next?.writer || !Number.isSafeInteger(next.seq)) return false;
+  if (current?.writer === next.writer) {
+    if (next.seq <= current.seq) return true;
+  } else if (base !== (current ? current.writer + '/' + current.seq : 'initial')) return false;
+  // Back up the validated snapshot, even when it came from the backup itself.
+  if (Object.keys(prior).length) writeAtomic(PROGRESS_FILE + '.bak', JSON.stringify(prior));
   writeAtomic(PROGRESS_FILE, JSON.stringify(obj));
+  return true;
 }
 
 function readBody(req) {
@@ -215,12 +237,13 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/palette' && req.method === 'GET') return sendJson(res, 200, readPalette());
 
     if (p === '/api/progress') {
+      if (!sseClients.size) armIdleExit();
       if (req.method === 'GET') return sendJson(res, 200, readProgress());
       if (req.method === 'PUT') {
         if (mutationBlocked(req)) return send(res, 403, 'Forbidden');
         const obj = JSON.parse(await readBody(req));
         if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return send(res, 400, 'Bad progress');
-        saveProgress(obj);
+        if (!saveProgress(obj, req.headers['x-save-base'])) return send(res, 409, 'Progress changed');
         return sendJson(res, 200, { ok: true });
       }
     }
@@ -246,7 +269,7 @@ const server = http.createServer(async (req, res) => {
       clearTimeout(idleTimer);
       req.on('close', () => {
         sseClients.delete(res);
-        if (sseClients.size === 0) armIdleExit(4000);
+        if (sseClients.size === 0) armIdleExit();
       });
       return;
     }

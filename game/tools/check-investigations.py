@@ -21,14 +21,11 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         browser = pw.chromium.launch()
         page = browser.new_page(viewport={'width': 390, 'height': 820})
         page.set_default_timeout(5000)
-        page.goto(base + '#/atlas')
+        page.goto(base + '#/journal')
         page.get_by_text('Search completed lesson summaries').click()
         page.locator('input[type=search]').fill('shuffling')
         page.locator('.unit summary').click()
         page.get_by_text('Open lesson', exact=True).wait_for()
-        page.goto(base + '#/atlas')
-        page.locator('.case-list summary').click()
-        assert page.locator('.case-list .btn').count() == 7
         for i, key in enumerate(['f08-pvalue', 'm08-ppc', 'mm12-eigenvectors', 'c08-chains-forks-colliders', 'c10-backdoor', 'tutoring']):
             page.goto(base + '#/case/' + key)
             page.locator('.plan textarea').wait_for()

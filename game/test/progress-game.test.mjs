@@ -16,6 +16,7 @@ async function load(t, file, date = TODAY) {
     return { json: async () => structuredClone(file) };
   });
   await P.initProgress();
+  t.after(() => P.flushProgress());
   return puts;
 }
 const flush = () => new Promise(r => setTimeout(r, 200));
@@ -166,4 +167,93 @@ test('the journal is additive: an old save loads unchanged, and exploring touche
   assert.ok(j.found['kolmogorov-1933']); assert.equal(j.field['long-run'].runs, 1);
   const strip = s => { const c = structuredClone(s); delete c.game.journal; return c; };
   assert.deepEqual(strip(after), strip(before));                         // no ink, damage, mastery, review or day was touched
+});
+
+test('failed loads prevent even explicit changes from overwriting the save', async t => {
+  const puts = await load(t, new Error('offline'));
+  P.setWorldPos({ island: 'maths', x: 2, y: 1 });
+  await P.flushProgress();
+  assert.equal(puts.length, 0);
+});
+
+test('a failed write warns and retries the latest snapshot', async t => {
+  const messages = [], puts = [];
+  t.mock.method(globalThis, 'fetch', async (_, options) => {
+    if (!options) return { ok: true, json: async () => ({ version: 2 }) };
+    puts.push(JSON.parse(options.body));
+    return { ok: puts.length > 1, status: puts.length > 1 ? 200 : 503 };
+  });
+  await P.initProgress({ onSaveError: message => messages.push(message) });
+  P.markFound('one');
+  await P.flushProgress();
+  assert.match(messages.at(-1), /unsaved/);
+  P.markFound('two');
+  await P.flushProgress();
+  assert.equal(messages.at(-1), '');
+  assert.deepEqual(Object.keys(puts.at(-1).game.journal.found), ['one','two']);
+});
+
+test('lesson completion and the first pull are sent without waiting for the timer', async t => {
+  const puts = await load(t, { version: 2 });
+  P.completeLesson('f01-randomness', [answer('five-heads')]);
+  assert.ok(puts.at(-1).lessons['f01-randomness'].done);
+  P.pullCompanion();
+  assert.deepEqual(puts.at(-1).game.gacha.party, ['bernoulli']);
+  assert.ok(puts[1]._save.seq > puts[0]._save.seq);
+});
+
+test('Save & Quit waits for an in-flight write and reports its failure', async t => {
+  let finish;
+  const messages = [];
+  t.mock.method(globalThis, 'fetch', async (_, options) => {
+    if (!options) return { json: async () => ({ version: 2 }) };
+    return new Promise(resolve => { finish = resolve; });
+  });
+  await P.initProgress({ onSaveError: m => messages.push(m) });
+  P.markFound('waiting');
+  const writing = P.flushProgress(true);
+  let settled = false;
+  const manual = P.saveNow().then(ok => { settled = true; return ok; });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(settled, false);
+  finish({ ok: false, status: 503 });
+  assert.equal(await writing, false);
+  assert.equal(await manual, false);
+  assert.match(messages.at(-1), /503/);
+  const retry = P.saveNow();
+  finish({ ok: true });
+  assert.equal(await retry, true);
+  assert.equal(messages.at(-1), '');
+});
+
+test('a transient autosave failure retries the latest state without a false alarm', async t => {
+  const messages = [], puts = [];
+  t.mock.method(globalThis, 'fetch', async (_, options) => {
+    if (!options) return { json: async () => ({ version: 2 }) };
+    puts.push(JSON.parse(options.body));
+    if (puts.length === 1) throw new Error('disconnected');
+    return { ok: true };
+  });
+  await P.initProgress({ onSaveError: m => messages.push(m) });
+  P.markFound('first');
+  await P.flushProgress(true);
+  P.markFound('second');
+  await new Promise(resolve => setTimeout(resolve, 450));
+  assert.deepEqual(messages.filter(Boolean), []);
+  assert.ok(puts[1].game.journal.found.second);
+  assert.equal(await P.saveNow(), true);
+  assert.equal(puts.length, 3);
+});
+
+test('a stale window cannot save and quit over a newer game', async t => {
+  let writes = 0;
+  t.mock.method(globalThis, 'fetch', async (_, options) => {
+    if (!options) return { json: async () => ({ version: 2 }) };
+    writes++;
+    return { ok: false, status: 409 };
+  });
+  await P.initProgress();
+  assert.equal(await P.saveNow(), false);
+  assert.equal(await P.saveNow(), false);
+  assert.equal(writes, 1);
 });

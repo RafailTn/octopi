@@ -4,6 +4,8 @@ import { tracks, unitEntries } from '../../content/course.js';
 import { cases } from '../../content/investigations.js';
 import { generate, findPath, blockedFn, walkable, around, roomAt, districtAt, TILE } from '../lib/worldgen.js';
 import { islandInput } from '../lib/world-data.js';
+import { hitsGate } from '../lib/gatehouse.js';
+import { LANDMARKS, LAMPS } from '../lib/props.js';
 
 const maps = tracks.map(t => generate(...islandInput(t, { tracks, unitEntries, cases })));
 
@@ -131,4 +133,32 @@ test('every island has a climate of its own', async () => {
   const climates = Object.values(LAYOUTS).map(L => THEMES[L.theme].climate);
   assert.ok(climates.every(Boolean));
   assert.equal(new Set(climates).size, climates.length);
+});
+
+test('gate art spans the blocked tiles and leaves the approaches clear', () => {
+  for (const map of maps) for (const { gate } of map.districts) {
+    for (const [i, g] of gate.entries()) {
+      if (g.part) continue;
+      assert.equal(g.span, g.shortcut ? 1 : 2);
+      for (let k = 0; k < g.span; k++) {
+        const x = g.x + (g.vertical ? 0 : k), y = g.y + (g.vertical ? k : 0);
+        assert.deepEqual([gate[i+k].x, gate[i+k].y], [x, y]);
+        assert.ok(hitsGate(g, x+.5, y+.5));
+      }
+      if (g.vertical) {
+        assert.ok(!hitsGate(g, g.x-.5, g.y+.5));
+        assert.ok(!hitsGate(g, g.x+1.5, g.y+.5));
+      } else {
+        assert.ok(!hitsGate(g, g.x+.5, g.y+1.5));
+      }
+    }
+  }
+});
+
+test('every island landmark and road light has a sprite on a night sheet', () => {
+  const cells = { places: 16, keepers: 16, structures: 6 };
+  for (const map of maps) for (const p of map.props) {
+    const [sheet, cell, size] = (p.landmark ? LANDMARKS : LAMPS)[p.kind] ?? [];
+    assert.ok(cell >= 0 && cell < cells[sheet] && size > 0, map.track + ' ' + p.kind);
+  }
 });

@@ -242,7 +242,7 @@ with sync_playwright() as pw:
         for island in ISLANDS:
             page.evaluate(f"import('/octopi/game/runtime/progress.js').then(P => P.setWorldPos({{ island: '{island}', x: -1, y: -1 }}))")
             page.wait_for_timeout(100)
-            page.goto(f"{base}?test#/atlas"); page.wait_for_function("window.__octopi.ready === true")
+            page.goto(f"{base}?test#/journal"); page.wait_for_function("window.__octopi.ready === true")
             page.goto(f"{base}?test#/world"); page.wait_for_function("window.__octopi.ready === true"); page.wait_for_timeout(600)
             check(page.evaluate(f"{W}.island") == island, f"could not sail to {island}")
             unreachable = page.evaluate(f"""(() => {{ const w = {W}, bad = []; for (const o of w.map.objects) {{ if (![[0,1],[1,0],[0,-1],[-1,0]].some(([dx, dy]) => w.canReach(o.x + dx, o.y + dy))) bad.push(o.kind + ' ' + (o.id ?? o.unit ?? '')); }} return bad; }})()""")
@@ -268,7 +268,7 @@ with sync_playwright() as pw:
         for island, site in [("foundations", "two-nets"), ("maths", "beam-frame"), ("modelling", "lighthouse-log"), ("modelling", "tide-gauge"), ("causal", "sluices")]:
             page.evaluate(f"import('/octopi/game/runtime/progress.js').then(P => P.setWorldPos({{ island: '{island}', x: -1, y: -1 }}))")
             page.wait_for_timeout(100)
-            page.goto(f"{base}?test#/atlas"); page.wait_for_function("window.__octopi.ready === true")
+            page.goto(f"{base}?test#/journal"); page.wait_for_function("window.__octopi.ready === true")
             page.goto(f"{base}?test#/world"); page.wait_for_function("window.__octopi.ready === true"); page.wait_for_timeout(500)
             fieldwork(site)
         check(not page.errs, f"fieldwork: page errors: {page.errs}")
@@ -305,6 +305,48 @@ with sync_playwright() as pw:
             page.keyboard.down("ArrowRight"); page.wait_for_timeout(400); page.keyboard.up("ArrowRight"); page.wait_for_timeout(900)
             check(not page.evaluate(f"{W}.dialogOpen()"), "a mob that was put off stopped the traveller again")
         check(not page.errs, f"mob: page errors: {page.errs}")
+    finally:
+        server.terminate()
+
+    # Review a single due question, then return to the same live island.
+    server, base, store = serve({"version": 2, "game": {"traveller": "female"},
+        "lessons": {"f01-randomness": {"done": True, "best": 1}},
+        "review": {"f01-randomness#five-heads": {"box": 1, "due": "2000-01-01"}}})
+    try:
+        page = open_page(base + "#/world", reduced_motion="reduce")
+        page.set_default_timeout(5000)
+        def choices():
+            for _ in range(15):
+                if page.locator(".vn-choices").is_visible():
+                    return
+                page.locator(".world-dialog .vn-box").click(position={"x": 30, "y": 30})
+            raise AssertionError("Missing dialog choices")
+
+        page.evaluate(f"window.beforeMob = {W}; {W}.travel({W}.find('creature','f01-randomness'))")
+        choices()
+        before = st(page)
+        page.get_by_role("button", name="Answer the riddles").click()
+        page.wait_for_function("window.__octopi.view?.()")
+        page.evaluate("window.__octopi.view().autoSolve()")
+        page.evaluate("window.__octopi.player.primary()")
+        page.wait_for_selector(".world-dialog:not([hidden])")
+        choices()
+        page.locator(".vn-choices").get_by_text("Back to the island").click()
+        after = st(page)
+        check(page.evaluate(f"window.beforeMob === {W}"), "review rebuilt the island")
+        check(all(before[k] == after[k] for k in ("x", "y", "face")), "review moved the traveller")
+        check(page.evaluate(f"!{W}.find('creature','f01-randomness')"), "defeated mob still present")
+        check(not page.locator(".hud-actions").get_by_text("Review").count(), "stale review count")
+
+        page.evaluate(f"{W}.travel({W}.find('keeper','f01-randomness'))")
+        page.wait_for_selector(".world-dialog:not([hidden])")
+        page.locator(".world-dialog .vn-box").click(position={"x": 30, "y": 30})
+        question = page.locator(".world-dialog .vn-text").inner_text()
+        check('"the probability of heads is 0.5"' in question, f"keeper quote failed: {question}")
+        page.evaluate(r"""()=>window.__octopi.world.talk({lines:[
+            {text:'A < B & "quoted" $\\frac{1}{2}$', inline:true}]})""")
+        check(page.locator(".world-dialog .vn-text .katex").count() == 1, "formula missing or repeated")
+        check(not page.errs and not page.evaluate("window.__octopi.errors"), "review or dialogue error")
     finally:
         server.terminate()
 

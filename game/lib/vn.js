@@ -10,6 +10,7 @@
 // punctuation and how the portrait moves.
 
 import { h, clear, button } from '../../app/runtime/dom.js';
+import { renderInline } from '../../app/runtime/md.js';
 import { reducedMotion } from '../../app/widgets/draw2d.js';
 
 const PACE = 22, PAUSE = 140;
@@ -71,13 +72,23 @@ export function vnDialog(host, { onClose }) {
     const l = lineOf(lines[at]);
     text.classList.toggle('narr', Boolean(l.narr));
     more.hidden = true; choices.hidden = true;
-    live.textContent = l.text;
+    // Render lesson markup once. Plain lines still type letter by letter,
+    // but a formula must stay intact, including its accessible MathML.
+    if (l.inline) live.innerHTML = renderInline(l.text);
+    else live.textContent = l.text;
     if (l.mood) moodOn(portrait, l.mood);
-    typing = typeInto(text, l.text, () => {
+    const complete = () => {
       if (at < lines.length - 1) { more.hidden = false; return; }
       choices.hidden = false;
       choices.querySelector('.btn')?.focus({ preventScroll: true });
-    }, l.narr ? {} : voice || {});
+    };
+    if (live.childElementCount) {
+      text.replaceChildren(...live.cloneNode(true).childNodes);
+      typing = null;
+      complete();
+    } else {
+      typing = typeInto(text, live.textContent, complete, l.narr ? {} : voice || {});
+    }
   }
   function advance() {
     if (!isOpen) return;
@@ -132,7 +143,7 @@ export function vnDialog(host, { onClose }) {
   };
 }
 
-// The riddle line above a step on the page (the Atlas): the setter's portrait,
+// The riddle line above a step on a standalone page: the setter's portrait,
 // name plate and the line typed out. frame is { text, speaker } or a string.
 export function riddleFrame(frame) {
   const f = typeof frame === 'string' ? { text: frame } : frame;

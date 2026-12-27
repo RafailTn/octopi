@@ -19,7 +19,7 @@ To verify a change, set `OCTOPI_TEST_SHOTS` to a temporary directory and run the
 
 [All 32 keepers](keeper-engraving.jpg) appear in four rows in island order. Driftwood Isle uses the original engravings from `img/scenery/`. The Lattice, Golem Reef and Arrowhead Keys use `img/keepers/<island>-<cell>.png`, indexed in roster order in `lib/keepers.js`.
 
-A shelf uses the cast of the island where you visit it. Opening a lesson from the Atlas uses its home cast. A linked lesson still shares its progress, review schedule and battle rewards with the original. Assignment favours less frequent keepers and avoids repeating the last three in course order. Changing the order of lessons can change the assignment.
+A shelf uses the cast of the island where you visit it. Opening a lesson directly uses its home cast. A linked lesson still shares its progress, review schedule and battle rewards with the original. Assignment favours less frequent keepers and avoids repeating the last three in course order. Changing the order of lessons can change the assignment.
 
 ## Portraits and movement
 

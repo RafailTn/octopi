@@ -27,6 +27,7 @@ import { encounterSpot, spaced, generate, findPath, walkable, tileAt, around, ro
 import { islandInput, ISLAND_ORDER } from './world-data.js';
 import { ISLANDS, keeperOf, creatureFor } from './story.js';
 import { guardianOf, mobFor } from './bestiary.js';
+import { drawGate, hitsGate } from './gatehouse.js';
 import { walkFrame, palette, nightArt, terrain, vista, light } from './night.js';
 import { glints, standing } from './engrave.js';
 import { keeperFor } from './keepers.js';
@@ -34,7 +35,7 @@ import { scenery } from './scenery.js';
 import { keeperSpeaker, guardianSpeaker, mobSpeaker, creatureSpeaker, monsterSpeaker } from './speakers.js';
 import { line } from './cast.js';
 import { drawWalker } from './walker.js';
-import { drawProp, HEIGHT as PROP_H, NAME as PROP_NAME } from './props.js';
+import { drawProp, LANDMARKS, LAMPS, NAME as PROP_NAME } from './props.js';
 import { MOVE, body, step, collides, facing, steer, tileOf, speedOf } from './motion.js';
 import { camera, follow } from './camera.js';
 import { ambient } from './ambient.js';
@@ -42,7 +43,7 @@ import { openMap } from './mapview.js';
 import { findById, LOOK } from './discoveries.js';
 import { siteById, openSite } from './fieldwork/index.js';
 import { vnDialog } from './vn.js';
-import { byId as companionById } from './companions.js';
+import { AVATARS, makeFollower, companionCycle, walkIndex } from './follower.js';
 import * as UI from './ui.js';
 import { tracks, unitEntries, unitKey, findLesson, findTrack } from '../../content/course.js';
 import { cases } from '../../content/investigations.js';
@@ -250,15 +251,19 @@ export function mountWorld(host, opts) {
   const firstGate = gates[0] && map.objects.find(o => o.kind === 'guardian' && o.unit === gates[0].guard);
   const monster = { kind: 'monster', ...(encounterSpot(map, nextKeeper || map.harbourSlot, gates, saved) || map.harbourSlot) };
   const actors = [monster, ...gates];
-  const seenK = new Set();
-  for (const k of keepers) {
-    if (actors.length - gates.length > MAX_CREATURES || seenK.has(k.id) || !available.has(k.id) || lockedUnit(k.unit)) continue;
-    seenK.add(k.id);
-    const due = P.lessonStatus(k.id).due;
-    if (!due) continue;
-    const spot = encounterSpot(map, k, actors, saved, true);
-    if (spot) actors.push({ kind: 'creature', id: k.id, due, ...spot });
+  function fillEncounters(position) {
+    const seen = new Set(actors.filter(a => a.kind === 'creature').map(a => a.id));
+    for (const k of keepers) {
+      if (actors.length - gates.length > MAX_CREATURES) break;
+      if (seen.has(k.id) || !available.has(k.id) || lockedUnit(k.unit)) continue;
+      seen.add(k.id);
+      const due = P.lessonStatus(k.id).due;
+      if (!due) continue;
+      const spot = encounterSpot(map, k, actors, position, true);
+      if (spot) actors.push({ kind: 'creature', id: k.id, due, ...spot });
+    }
   }
+  fillEncounters(saved);
   const landmarks = map.props.filter(p => p.landmark).map(p => ({ ...p, prop: p.kind, kind: 'landmark' }));
   const lamps = map.props.filter(p => !p.landmark);
   const all = [...map.objects, ...actors, ...landmarks];
@@ -276,7 +281,8 @@ export function mountWorld(host, opts) {
   let route = null, pending = null, dest = null, dirty = true, open = false, clock = 0;
   let heldDirs = [], lock = false, stick = null, pointerDown = null, snapCam = true;
   const effects = [];        // footprints, ripples, rustling reeds, "!" bubbles: { kind, x, y, t0, ms, who? }
-  const trail = [];          // where the traveller has just been, for the companion that follows
+  const avatar = AVATARS.indexOf(P.gameView(island).party[0]);
+  let lead = avatar < 0 ? null : makeFollower(me.b, blocked);
   const cam = camera();
   P.setWorldPos({ island, x: me.tile.x, y: me.tile.y });
   let room = roomAt(map, me.tile.x, me.tile.y);
@@ -303,7 +309,8 @@ export function mountWorld(host, opts) {
     tool('Map', 'Map of the island (M)', () => showMap()), tool('Journal', 'Field journal (J)', () => go('/journal')), guideBtn, quietBtn);
   const stage = h('div', { class: 'world-stage' }, canvas, where, prompt, banner, hint, tools, sceneEl, dialog, overlay);
   const places = h('details', { class: 'world-places' }, h('summary', {}, 'Places on this island'), placeList());
-  const hud = h('div', { class: 'world-top' }, UI.worldHud({ ...opts, island, due: P.dueCount() }));
+  const hudContents = () => UI.worldHud({ ...opts, island, due: P.dueCount(), rerender: refreshEncounters });
+  const hud = h('div', { class: 'world-top' }, hudContents());
   clear(host).append(h('div', { class: 'world' }, hud, stage, places));
   let col = colours(map.climate);
   const offPalette = onPalette(() => { col = colours(map.climate); ground = null; dirty = true; });
@@ -417,7 +424,7 @@ export function mountWorld(host, opts) {
             return b;
           }));
       case 'monster': {
-        if (v.pending) { halt(); open = true; return bossDuel(island, opts.rerender); }
+        if (v.pending) { halt(); open = true; return bossDuel(island, () => { open = false; refreshEncounters(); }); }
         const sp = monsterSpeaker(v.monsterId, v.monster), mv = sp.voice;
         return show(v.monster, [
           narr(v.epithet),
@@ -559,7 +566,7 @@ export function mountWorld(host, opts) {
     const spot = around(o.x, o.y).map(p => ({ p, path: blocked(p.x, p.y) ? null : findPath(map, me.tile, (a, b) => a === p.x && b === p.y, blocked) }))
       .filter(c => c.path).sort((a, b) => a.path.length - b.path.length)[0];
     if (!spot && !around(o.x, o.y).some(p => p.x === me.tile.x && p.y === me.tile.y)) return;   // out of reach, behind a closed gate
-    if (spot) { halt(); me.b = body(spot.p.x + 0.5, spot.p.y + 0.5); me.tile = { ...spot.p }; trail.length = 0; snapCam = true; arrivedQuietly(); }
+    if (spot) { halt(); me.b = body(spot.p.x + 0.5, spot.p.y + 0.5); me.tile = { ...spot.p }; if (lead) lead = makeFollower(me.b, blocked); snapCam = true; arrivedQuietly(); }
     if (lock) return;
     interact(o);
   }
@@ -567,6 +574,30 @@ export function mountWorld(host, opts) {
     P.setWorldPos({ island, x: me.tile.x, y: me.tile.y });
     const r = roomAt(map, me.tile.x, me.tile.y);
     if (r) { room = r; P.markSeen(island, r.key); }
+  }
+
+  // Reviews change the due list, not the terrain. Keep the traveller,
+  // follower and camera where they stopped, even halfway across a tile.
+  function refreshEncounters() {
+    for (const mob of [...actors]) {
+      if (mob.kind !== 'creature') continue;
+      mob.due = P.lessonStatus(mob.id).due;
+      if (mob.due) continue;
+      occ.delete(tileKey(mob.x, mob.y));
+      for (const list of [actors, people, all]) list.splice(list.indexOf(mob), 1);
+    }
+    // If more than five lessons were due, bring in the next waiting mobs.
+    const count = actors.length;
+    fillEncounters(me.tile);
+    for (const mob of actors.slice(count)) {
+      all.push(mob);
+      people.push(mob);
+      occ.set(tileKey(mob.x, mob.y), mob);
+    }
+    hud.replaceChildren(...hudContents());
+    places.querySelector('.world-place-groups').replaceWith(placeList());
+    dirty = true;
+    if (!open) canvas.focus({ preventScroll: true });
   }
 
   function placeList() {
@@ -665,10 +696,7 @@ export function mountWorld(host, opts) {
   // what a click means: the thing drawn there (things stand taller than their tile), else the ground
   function pick(fx, fy) {
     const x = Math.floor(fx), y = Math.floor(fy);
-    return objectAt(x, y) || gates.find(p => {
-      const { size } = p;
-      return !p.part && Math.abs(fx-p.centre) < size*.42 && fy <= p.foot && fy > p.foot-size*.85;
-    }) || (fy - y < 0.75 ? objectAt(x, y + 1) : null);
+    return objectAt(x, y) || gates.find(p => !p.part && hitsGate(p, fx, fy)) || (fy - y < 0.75 ? objectAt(x, y + 1) : null);
   }
   const onPointer = e => {
     if (open) { if (overlay.hidden) close(); return; }
@@ -772,7 +800,7 @@ export function mountWorld(host, opts) {
   const FOOT = 0.86;
   const SIZE = {
     keeper: [1.15, 1.2], guardian: [1.45, 1.6], monster: [1.3, 1.25], creature: [1.0, 0.95],
-    sign: [1.0, 1.05], case: [1.2, 1.1], camp: [1.8, 1.65], gate: [1.2, 1.3], dock: [2.4, 2.2], pool: [1.4, 1.2],
+    sign: [1.0, 1.05], case: [1.2, 1.1], camp: [1.8, 1.65], dock: [2.4, 2.2], pool: [1.4, 1.2],
   };
   const FLAT = new Set(['dock', 'pool']);          // lie on the ground: no shadow of their own
   const breath = o => (reduced ? 0 : 0.018 * Math.sin(clock / 650 + o.x * 1.7 + o.y));
@@ -798,7 +826,7 @@ export function mountWorld(host, opts) {
   }
   // the picture for an object, or null while it loads (or if it has none)
   function spriteOf(o) {
-    const cell = { dock: 2, camp: 3, gate: 7, case: 15 }[o.kind];
+    const cell = { dock: 2, camp: 3, case: 15 }[o.kind];
     if (cell != null && art.places) return art.places[cell];
     if (art.keepers) {
       if (o.kind === 'sign') return art.keepers[9];
@@ -812,7 +840,7 @@ export function mountWorld(host, opts) {
       case 'guardian': { const gd = guardianOf(track.id, o.unit); return gd.painted ? sprite(gd.img, GUARD_FILL[guardState(o.unit)], redraw, true) : null; }
       case 'monster': return monsterSprite(P.gameView(island).monsterId, redraw);
       case 'creature': { const m = mobFor(o.id); return m?.painted ? sprite(m.img, '--s3', redraw, true) : null; }
-      case 'sign': case 'gate': case 'dock': case 'pool': case 'camp': { const a = scenery(o.kind); return a && sprite(a.src, a.fill, redraw); }
+      case 'sign': case 'dock': case 'pool': case 'camp': { const a = scenery(o.kind); return a && sprite(a.src, a.fill, redraw); }
       case 'case': { const a = scenery('desk'); return a && sprite(a.src, a.fill, redraw); }
       default: return null;
     }
@@ -839,38 +867,27 @@ export function mountWorld(host, opts) {
     // a hop with each step while walking, and a little start when spoken to
     const hop = (o.from ? Math.sin(Math.PI * o.t) * 0.14 : 0) + (!reduced && o.heard && clock - o.heard < 260 ? Math.sin(Math.PI * (clock - o.heard) / 260) * 0.12 : 0);
     const fx = (ox + 0.5) * T, fy = (oy + FOOT - hop) * T, cx = fx, cy = (oy + 0.5 - hop) * T;
-    if (o.kind === 'gate' && (art.gate || art.places)) {
-      const { size } = o;
-      const x = o.centre*T, y = o.foot*T;
+    if (o.kind === 'gate') return drawGate(g, o, T, biome, art.gateposts);
+    if (o.kind === 'landmark') {
+      const [sheet, cell, size] = LANDMARKS[o.prop];
+      const sprite = art[sheet]?.[cell];
+      if (!sprite) return drawProp(g, o.prop, fx, fy, T, col, { lit: true, clock, still: reduced });
       g.save();
-      stand(g,art.gate || art.places[7],x,y,T,[size,size]);
-      for (const sign of [-1,1]) light(g,x+sign*size*.32*T,y-size*.34*T,T*.85);
+      if (fy > (me.b.y + MOVE.hh) * T && fy - me.b.y*T < size*T && Math.abs(me.b.x*T-fx) < size*T*.45) g.globalAlpha = .4;
+      stand(g, sprite, fx, fy, T, [size, size]);
+      const district = map.rooms[o.room].unit;
+      if (district >= 0 && guardState(district)==='passed') {
+        const angle = reduced ? 0 : clock/1400;
+        for(let k=0;k<6;k++){
+          const a=angle+k*Math.PI/3;
+          g.fillStyle='#ffdc85';
+          g.fillRect(fx+Math.cos(a)*T*.67,fy-T*.55+Math.sin(a)*T*.23,T*.055,T*.055);
+        }
+      }
+      if (restored || (district >= 0 && learnedShare[o.room] === 1)) light(g,fx,fy-T*size*.55,T*1.25,'96,220,255');
       g.restore();
       return;
     }
-    if (o.kind === 'landmark' && art.places && art.keepers) {
-      const index = { lighthouse: 1, observatory: 4, hut: 5, gauge: 0 }[o.prop];
-      const prop = { well: 8, stones: 11, wheel: 13, column: 14, orrery: 15 }[o.prop];
-      if (index != null || prop != null) {
-        const size = index != null ? 2.55 : 1.48;
-        g.save();
-        if (fy > (me.b.y + MOVE.hh) * T && fy - me.b.y*T < size*T && Math.abs(me.b.x*T-fx) < size*T*.45) g.globalAlpha = .4;
-        stand(g, index != null ? art.places[index] : art.keepers[prop], fx, fy, T, [size, size]);
-        const district = map.rooms[o.room].unit;
-        if (district >= 0 && guardState(district)==='passed') {
-          const angle = reduced ? 0 : clock/1400;
-          for(let k=0;k<6;k++){
-            const a=angle+k*Math.PI/3;
-            g.fillStyle='#ffdc85';
-            g.fillRect(fx+Math.cos(a)*T*.67,fy-T*.55+Math.sin(a)*T*.23,T*.055,T*.055);
-          }
-        }
-        if (restored || (district >= 0 && learnedShare[o.room] === 1)) light(g,fx,fy-T*size*.55,T*1.25,'96,220,255');
-        g.restore();
-        return;
-      }
-    }
-    if (o.kind === 'landmark') return drawProp(g, o.prop, fx, (oy + 0.95) * T, T, col, { lit: true, clock, still: reduced });
     if (o.kind === 'find') return findMark(g, o, cx, (oy + 0.7) * T, T);
     if (o.kind === 'site') return siteMark(g, o, fx, fy, T);
     const sp = spriteOf(o);
@@ -882,7 +899,7 @@ export function mountWorld(host, opts) {
       if (o.kind === 'guardian' && guardState(o.unit)==='passed') light(g,fx,fy-T*.55,T*1.6,'101,239,210');
       const lying = FLAT.has(o.kind), dim = o.kind === 'keeper' && !available.has(o.id);
       if (dim) g.globalAlpha = 0.5;
-      const top = stand(g, sp, fx, lying ? (o.y + 1) * T : o.kind === 'gate' ? (o.y + 0.95) * T : fy, T, SIZE[o.kind], ['keeper', 'guardian', 'monster', 'creature'].includes(o.kind) ? breath(o) : 0);
+      const top = stand(g, sp, fx, lying ? (o.y + 1) * T : fy, T, SIZE[o.kind], ['keeper', 'guardian', 'monster', 'creature'].includes(o.kind) ? breath(o) : 0);
       g.globalAlpha = 1;
       badge(g, o, fx + top.w * 0.32, top.top + r * 0.35, r, top);
       return;
@@ -921,11 +938,6 @@ export function mountWorld(host, opts) {
     } else if (o.kind === 'camp') {
       g.fillStyle = col.accent; g.beginPath(); g.moveTo(cx, cy - r); g.lineTo(cx + r, cy + r * 0.8); g.lineTo(cx - r, cy + r * 0.8); g.closePath(); g.fill();
       g.fillStyle = col.well; g.beginPath(); g.moveTo(cx, cy - r * 0.2); g.lineTo(cx + r * 0.3, cy + r * 0.8); g.lineTo(cx - r * 0.3, cy + r * 0.8); g.closePath(); g.fill();
-    } else if (o.kind === 'gate') {
-      const px = o.x * T, py = o.y * T;
-      g.fillStyle = col.rock; g.fillRect(px, py + T * 0.15, T, T * 0.12); g.fillRect(px, py + T * 0.7, T, T * 0.12);
-      g.fillStyle = col.line;
-      for (const k of [0.2, 0.5, 0.8]) g.fillRect(px + T * k - 2, py + 2, 4, T - 4);
     } else if (o.kind === 'monster') {
       g.fillStyle = col.bad; g.beginPath();
       for (let i = 0; i <= 24; i++) { const a = (i / 24) * Math.PI * 2, k = 1 + 0.14 * Math.cos(a * 7 + clock / 300 * (reduced ? 0 : 1)); g.lineTo(cx + r * 1.1 * k * Math.cos(a), cy + r * k * Math.sin(a)); }
@@ -1038,7 +1050,7 @@ export function mountWorld(host, opts) {
         if (!cycles.has(frame)) cycles.set(frame, profileCycle(art.stride[frame]));
         const frames = cycles.get(frame);
         // Begin with the feet passing under the coat, halfway between contacts.
-        const pose = Math.round((me.phase + Math.PI/2) * frames.length / (2*Math.PI)) % frames.length;
+        const pose = walkIndex(me.phase + Math.PI/2);
         stand(g,frames[pose],0,0,T,[1.48,1.48]);
       } else {
         const sheet = dx ? art.stride : art.travellers;
@@ -1058,19 +1070,30 @@ export function mountWorld(host, opts) {
     }
     drawWalker(g, fx, fy, T * 1.05, { face: me.face, phase: me.phase, moving: me.moving, idle: reduced ? 0 : me.idle, col, wading: tileAt(map, me.tile.x, me.tile.y) === TILE.SHALLOW });
   }
-  // the companion at the head of the party follows a little way behind: an echo in a bottle's light
-  const lead = companionById(P.gameView(island).party[0] || '');
+  const companionStrips = new Map();
+  const companions = lead && new Image();
+  if (companions) {
+    companions.onload = redraw;
+    companions.src = '/octopi/game/img/night/companions.png';
+  }
   function follower(g, T) {
-    if (!lead || trail.length < 2) return;
-    const p = trail[0], bob = reduced ? 0 : Math.sin(clock / 380) * 0.06, cx = p.x * T, cy = (p.y - 0.55 + bob) * T, r = T * 0.2;
+    if (!companions.naturalWidth) return;
+    const p = lead.p, swing = me.moving ? Math.sin(me.phase) : 0;
+    const [dx,dy] = p.face;
+    const column = dx ? 4 : dy < 0 ? 2 : 0;
+    const lift = reduced || dx ? 0 : Math.abs(swing) * .015;
+    const x = p.x*T, y = (p.y + MOVE.hh)*T, size = 1.18*T;
+    shadow(g, x, y, T*.23, T*.075, T);
     g.save();
-    const gr = g.createRadialGradient(cx, cy, 0, cx, cy, r * 2.6);
-    gr.addColorStop(0, col.glow); gr.addColorStop(1, col.glow0);
-    g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r * 2.6, 0, Math.PI * 2); g.fill();
-    g.fillStyle = col.raised; g.strokeStyle = col.inkDark; g.lineWidth = Math.max(1, T / 30);
-    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.fillStyle = col.strong; g.font = `700 ${Math.round(r * 1.15)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(lead.name.split(' ').pop().charAt(0), cx, cy + r * 0.06);
+    g.translate(Math.round(x), Math.round(y - lift*T));
+    if (dx < 0) g.scale(-1,1);
+    g.imageSmoothingEnabled = false;
+    if (me.moving) {
+      if (!companionStrips.has(column)) companionStrips.set(column, companionCycle(companions, avatar, column));
+      g.drawImage(companionStrips.get(column), walkIndex(me.phase)*72, 0, 72, 72, -size/2, -size, size, size);
+    } else {
+      g.drawImage(companions, column*72, avatar*72, 72, 72, -size/2, -size, size, size);
+    }
     g.restore();
   }
   // What lies on the ground: footprints, ripples and bent reeds; where a
@@ -1194,16 +1217,18 @@ export function mountWorld(host, opts) {
       } });
     }
     order.push({ y: myY + FOOT + 0.01, draw: () => traveller(g, T) });
-    if (lead && trail.length >= 2) order.push({ y: trail[0].y, draw: () => follower(g, T) });
+    if (lead) order.push({ y: lead.p.y + MOVE.hh, draw: () => follower(g, T) });
     for (const p of lamps) if (p.x >= x0 - 1 && p.x <= x1 + 1 && p.y >= y0 - 1 && p.y <= y1 + 2) {
       const lit = p.n < Math.round(learnedShare[p.room] * map.rooms[p.room].lamps + 1e-9);
       order.push({ y: p.y + 0.95, draw: () => {
         const x=(p.x+.5)*T, y=(p.y+.95)*T;
-        if (!art.places || p.kind!=='lamp') return drawProp(g,p.kind,x,y,T,col,{lit,clock,still:reduced});
+        const [sheet, cell, size, dx, dy] = LAMPS[p.kind];
+        const sprite = art[sheet]?.[cell];
+        if (!sprite) return drawProp(g,p.kind,x,y,T,col,{lit,clock,still:reduced});
         g.save();
         if (!lit) g.globalAlpha=.55;
-        stand(g,art.places[14],x,y,T,[1.1,1.5]);
-        if (lit) light(g,x+.2*T,y-.85*T,T*1.5);
+        stand(g,sprite,x,y,T,[size,size]);
+        if (lit) light(g,x+dx*T,y-dy*T,T*1.5,p.kind === 'stone' ? '115,214,255' : undefined);
         g.restore();
       } });
     }
@@ -1315,8 +1340,7 @@ export function mountWorld(host, opts) {
       hintMoved += went; if (hintMoved > 3) hintDone('move');
       const foot = Math.floor(me.phase / Math.PI + contactOffset);
       if (foot !== wasFoot && !reduced) footfall(foot % 2 ? 1 : -1);
-      const last = trail[trail.length - 1];
-      if (!last || Math.hypot(last.x - me.b.x, last.y - me.b.y) > 0.12) { trail.push({ x: me.b.x, y: me.b.y + MOVE.hh }); while (trail.length > 11) trail.shift(); }
+      lead?.advance(me.b);
       dirty = true;
     } else if (before > 0 || me.moving) dirty = true;
     else me.idle += dt;
@@ -1332,6 +1356,7 @@ export function mountWorld(host, opts) {
     else if (t === TILE.GRASS || t === TILE.FLOWER) effects.push({ kind: 'blade', x: px, y: py, t0: clock, ms: 380 });
   }
   const loop = ticker(dt => {
+    if (host.inert) return; // Freeze the world while Save & Quit awaits disk confirmation.
     clock += dt;
     move(dt);
     moveActors(dt);
@@ -1351,7 +1376,7 @@ export function mountWorld(host, opts) {
   canvas.focus({ preventScroll: true });
 
   const api = {
-    island, map, actors,
+    island, map, actors, refreshEncounters,
     pos: () => ({ x: me.tile.x, y: me.tile.y }),
     // for the checks: exact position, speed, the camera and the tile size
     state: () => ({ x: me.b.x, y: me.b.y, vx: me.b.vx, vy: me.b.vy, face: me.face, cam: { x: cam.x, y: cam.y }, T: view.T, zoom: prefs.zoom, route: route ? route.length : 0, room: room?.key ?? null, lock }),

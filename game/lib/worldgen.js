@@ -152,7 +152,7 @@ export function generate(track, { caseIds = [], extraCases = [] } = {}) {
       const centre = left + (horiz ? .5 : w / 2), foot = top + (horiz ? w : 1) - .05;
       for (let part = 0; part < w; part++) {
         const [x, y] = P(g, cross + part);
-        districts[later.unit].gate.push({ x, y, shortcut: !lk.main, part, centre, foot, size: lk.main ? 3.6 : 2.8 });
+        districts[later.unit].gate.push({ x, y, shortcut: !lk.main, part, centre, foot, span: w, vertical: horiz, size: lk.main ? 3.6 : 2.8 });
       }
     }
   }

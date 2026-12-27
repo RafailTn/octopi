@@ -33,16 +33,15 @@ riddle.
   80% or more on the checkpoint of the district before it, within the same
   track, and solve its final riddle. You can leave the riddle and return to it
   without repeating the checkpoint. Previously opened gates stay open.
-  Lessons behind an unpassed guardian cannot be opened, from the island
-  or the Atlas, even ones finished before; their questions still come back in
+  Lessons behind an unpassed guardian cannot be opened, even ones
+  finished before. However, their questions still come back in
   review. Tracks do not lock each other.
 - **The monsters.** Each island has its own monsters. Every question right on
   the first try strikes the monster of the island its lesson belongs to;
   review questions strike harder the longer they have survived. Studying on
   consecutive days builds a combo (up to double damage), and every four days
   of study earn a shield against a missed day. At zero health, a monster
-  asks a final question. Approach it or use Final riddle on the island or
-  in the Atlas. Damage beyond zero carries forward after a correct answer.
+  asks a final question. Approach it or use Final riddle on the island. Damage beyond zero carries forward after a correct answer.
   A miss gives a hint and does not change spaced review.
 - **Missed days.** A missed day with no shield costs a heart and brings a
   curse: damage is halved until you redo one of three lessons you were weakest
@@ -79,11 +78,12 @@ keeper below it speaking in their own voice. Explanations are spoken in the
 speech box, and right and wrong answers get the keeper's reaction with the
 feedback. Mobs run review, guardians run checkpoints, and trials and
 investigations work the same way. At the end the keeper says how it went, and
-"Next" marks the next keeper on the map. Leaving keeps your place. The Atlas
-(`#/atlas`) still plays lessons as plain pages. Talking opens a visual-novel dialog: the speaker stands large beside a
+"Next" marks the next keeper on the map. Leaving keeps your place. Search
+completed lesson summaries in the Journal. Talking opens a visual-novel
+dialog with the speaker standing beside a
 text box whose lines type out; click, Enter or Space moves on, and the choices
 come after the last line. Riddles in lessons and checkpoints are set the same
-way, by the keeper or the gate guardian, in a small speech box. The **Atlas** (`#/atlas`) is the plain course list.
+way, by the keeper or the gate guardian, in a small speech box.
 
 ## Walking the islands
 
@@ -118,7 +118,7 @@ way, by the keeper or the gate guardian, in a small speech box. The **Atlas** (`
   nothing; the lesson is where an idea is taught and checked.
 - **Quiet** stops mobs and reeds from stopping you; **Guide** toggles the
   pointer to the next lesson. Everything can still be reached without walking,
-  from the Atlas and the list of places under the island.
+  from the list of places under the island.
 - The save gains one optional field, `game.journal`; nothing else changed.
 
 The research behind this is in `docs/exploration-research.md`.

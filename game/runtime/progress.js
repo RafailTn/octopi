@@ -65,14 +65,33 @@ function migrate(p) {
   return out;
 }
 
-export async function initProgress({ ephemeral = false } = {}) {
+let writer, base, notify, conflict, changed, sent, saved, pending, failures, attempt;
+
+export async function initProgress({ ephemeral = false, onSaveError = () => {} } = {}) {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  changed = sent = saved = failures = 0;
+  pending = attempt = null;
+  conflict = false;
+  notify = onSaveError;
+  writer = crypto.randomUUID();
+  state = EMPTY();
+  needsRequeue = false;
   readOnly = ephemeral;
   loaded = ephemeral;
   if (!ephemeral) {
     try {
-      const p = await (await fetch('/api/progress')).json();
-      if (p && typeof p === 'object') { state = migrate(p); loaded = true; }
-    } catch {}
+      const response = await fetch('/api/progress');
+      if (response.ok === false) throw new Error('Load failed');
+      const p = await response.json();
+      if (!p || typeof p !== 'object' || Array.isArray(p)) throw new Error('Invalid save');
+      base = p._save ? p._save.writer + '/' + p._save.seq : 'initial';
+      state = migrate(p);
+      loaded = true;
+    } catch {
+      notify('Could not load your save. Reopen the game to retry. Your files have been left alone.');
+      return null;
+    }
   }
   state.game = normaliseGame(state.game);
   if (settleGame() && loaded) save();
@@ -80,11 +99,71 @@ export async function initProgress({ ephemeral = false } = {}) {
 }
 
 function save() {
-  if (readOnly) return;
+  if (!loaded || readOnly || conflict) return;
+  changed++;
+  // Coalesce movement while a write is underway. The acknowledgement
+  // schedules the next snapshot if the player moved again.
+  if (!pending) scheduleSave(150);
+}
+
+function scheduleSave(delay) {
+  saveTimer ??= setTimeout(() => flushProgress(true), delay);
+}
+
+// A manual save also checks disk access when the last autosave was clean.
+export async function saveNow() {
+  if (!loaded || readOnly || conflict) return false;
+  if (changed === saved) changed++;
+  if (pending && changed === sent) attempt.automatic = false;
+  return flushProgress();
+}
+
+export function flushProgress(automatic = false) {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    fetch('/api/progress', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state), keepalive: true }).catch(() => {});
-  }, 150);
+  saveTimer = null;
+  if (!loaded || readOnly || conflict) return Promise.resolve(false);
+  if (changed <= sent) return pending || Promise.resolve(true);
+  sent = changed;
+  attempt = { automatic: automatic === true };
+  pending = writeSnapshot(writer, sent, attempt);
+  return pending;
+}
+
+async function writeSnapshot(session, seq, request) {
+  const body = JSON.stringify({ ...state, _save: { writer, seq } });
+  let res;
+  try {
+    res = await fetch('/api/progress', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Save-Base': base },
+      body, keepalive: new Blob([body]).size < 64000, signal: AbortSignal.timeout(10000),
+    });
+  } catch {
+    // Also yield if fetch threw synchronously before pending was assigned.
+    await Promise.resolve();
+  }
+  if (session !== writer) return false;
+  if (request !== attempt) return pending ?? (saved >= seq);
+  pending = null;
+  if (res?.status === 409) {
+    conflict = true;
+    notify('Another window changed your save. Progress here is unsaved. Reopen the game to load the latest save.');
+    return false;
+  }
+  if (!res || res.ok === false) {
+    sent = saved;
+    failures++;
+    if (!request.automatic || failures > 1) {
+      const reason = res ? `Save failed (HTTP ${res.status}).` : 'Cannot reach the game server.';
+      notify(reason + ' Progress is unsaved. Keep the game open while it retries.');
+    }
+    scheduleSave(failures === 1 ? 350 : 2000);
+    return false;
+  }
+  saved = seq;
+  failures = 0;
+  notify('');
+  if (changed > saved) scheduleSave(150);
+  return true;
 }
 
 export const progress = () => state;
@@ -157,7 +236,7 @@ export function dismissReport() { game().battle.report = null; save(); }
 
 export function pullCompanion(rng = { uniform: Math.random, int: n => Math.floor(Math.random() * n) }) {
   const r = Gc.pull(game().gacha, rng);
-  if (r) save();
+  if (r) { save(); flushProgress(); }
   return r;
 }
 export function setParty(ids) { const out = Gc.setParty(game().gacha, ids); save(); return out; }
@@ -304,6 +383,7 @@ export function completeLesson(id, results) {
   const lifted = B.completeForCurse(g.battle, id);
   if (lifted) emit({ type: 'curse-lifted', lesson: id });
   save();
+  flushProgress();
   return { score, graded: graded.length, right, queued, game: { repeat: wasDone, bonus, starterInk, lifted } };
 }
 

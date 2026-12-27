@@ -67,7 +67,7 @@ try:
             return k
 
         # 1. migration: done flags kept, the retired lesson dropped, review rebuilt from step ids
-        page.goto(f"{base}#/atlas"); ready(); page.wait_for_timeout(500)
+        page.goto(f"{base}#/journal"); ready(); page.wait_for_timeout(500)
         s = read()
         if s.get("version") != 2: problems.append("progress was not migrated to version 2")
         if not s["lessons"].get(LESSON, {}).get("done"): problems.append("migration lost a finished lesson")
@@ -76,7 +76,7 @@ try:
         if not (s.get("game") or {}).get("battle"): problems.append("no game state after the migration")
         keys = list(s["review"])
         if not keys or any("#" not in k or k.split("#")[1].isdigit() for k in keys): problems.append(f"review items were not rebuilt from step ids: {keys[:3]}")
-        page.screenshot(path=str(shots / "home-progress.png"))
+        page.screenshot(path=str(shots / "journal-progress.png"))
 
         # 1b. gate guardians: the second Foundations district is barred until the first checkpoint is passed at 80%,
         # even for a lesson finished before (strict lock), and opens once it is
@@ -84,7 +84,7 @@ try:
         if "barred" not in page.locator("h1").inner_text(): problems.append("a lesson behind an unpassed guardian was not locked")
         page.evaluate("import('/octopi/game/runtime/progress.js').then(P => P.recordCheckpoint('foundations/0', 9, 10))")
         page.wait_for_timeout(300)
-        page.goto(f"{base}#/atlas"); ready()
+        page.goto(f"{base}#/journal"); ready()
         page.goto(f"{base}#/lesson/{LESSON}"); ready(); page.wait_for_timeout(200)
         if page.locator("h1").count() and "barred" in page.locator("h1").inner_text(): problems.append("passing the checkpoint did not open the next district")
         if (read().get("checkpoints") or {}).get("foundations/0", {}).get("best", 0) < 0.8: problems.append("the passed checkpoint was not saved")
@@ -147,8 +147,8 @@ try:
                 page.wait_for_timeout(400)
             if not read()["checkpoints"].get("foundations/1"): problems.append("checkpoint result was not saved")
             print(f"checkpoint questions: {n}")
-        page.goto(f"{base}#/atlas"); page.reload(); ready()
-        page.screenshot(path=str(shots / "home-after.png"), full_page=True)
+        page.goto(f"{base}#/journal"); page.reload(); ready()
+        page.screenshot(path=str(shots / "journal-after.png"), full_page=True)
 
         # 5. the world: #/ opens the island, a keeper opens its lesson, the position is kept
         page.goto(f"{base}#/"); page.reload(); ready(); page.wait_for_timeout(300)
@@ -174,7 +174,7 @@ try:
             if not page.locator(".scene:not([hidden]) .scene-lesson").count(): problems.append("the keeper's button did not open the lesson in the scene")
             if page.evaluate("location.hash") not in ("", "#/"): problems.append("the keeper's lesson left the island")
             page.locator(".scene-top .btn", has_text="Leave").click(); page.wait_for_timeout(300)
-            page.goto(f"{base}#/atlas"); ready(); page.goto(f"{base}#/"); ready(); page.wait_for_timeout(300)
+            page.goto(f"{base}#/journal"); ready(); page.goto(f"{base}#/"); ready(); page.wait_for_timeout(300)
             if page.evaluate(f"{w}.pos()") != pos: problems.append("the world did not keep the traveller's position")
             if (read().get("game") or {}).get("world", {}).get("x") != pos["x"]: problems.append("the world position was not saved")
             page.screenshot(path=str(shots / "world.png"))

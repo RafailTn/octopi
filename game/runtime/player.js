@@ -475,7 +475,7 @@ export class StepView {
 // lessons. In a mixed session the source lesson is named only after the answer,
 // so the learner has to recognise which idea applies.
 export class Player {
-  // layout: 'page' (the Atlas: a page of its own) or 'scene' (inside the
+  // layout: 'page' (a standalone page) or 'scene' (inside the
   // world: the question on a card, the setter speaking below it; see scene()).
   constructor(container, { title, items, lesson = null, startAt = 0, mixed = false, finishLabel = 'Finish', onExit, onComplete, onStep, onFlag, onAnswer, game = null, layout = 'page' }) {
     Object.assign(this, { container, title, items, lesson, mixed, finishLabel, onExit, onComplete, onStep, onFlag, onAnswer, game, layout });
@@ -496,7 +496,7 @@ export class Player {
     if (this.isScene) this.buildScene(flag);
     else this.root = h('div', { class: `lesson${mixed ? ' mixed' : ''}` },
       h('header', { class: 'lesson-head' },
-        h('button', { class: 'btn ghost small', type: 'button', 'aria-label': 'Back to the course', onClick: () => this.onExit?.() }, '← Course'),
+        h('button', { class: 'btn ghost small', type: 'button', 'aria-label': 'Back to the island', onClick: () => this.onExit?.() }, '← Island'),
         h('div', { class: 'lesson-title' }, this.nameEl, this.bar),
         this.counter, game?.aside || null, flag),
       this.stage,

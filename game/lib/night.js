@@ -80,18 +80,22 @@ export function terrain(map, col, cx, cy, size, noise, sheet) {
 
 export function nightArt(redraw) {
   const art = {};
-  const sheets = ['places','cast','keepers','horizon','ground','travellers','stride','gate'];
+  const sheets = ['places','cast','keepers','horizon','ground','travellers','stride','gateposts','structures'];
   for(const name of sheets){
     const img=new Image();
     img.onload=()=>{
       if(name==='horizon') art.sky=img;
-      else if(name==='ground' || name==='gate') art[name]=img;
-      else art[name]=Array.from({length:img.height / img.width * 16},(_,i)=>{
-        const cv=document.createElement('canvas'), n=img.width/4;
-        cv.width=cv.height=n;
-        cv.getContext('2d').drawImage(img,-(i%4)*n,-Math.floor(i/4)*n);
-        return cv;
-      });
+      else if(name==='ground' || name==='gateposts') art[name]=img;
+      else {
+        const columns = name === 'structures' ? 3 : 4;
+        const n = img.width / columns;
+        art[name] = Array.from({ length: columns * img.height / n }, (_, i) => {
+          const cv = document.createElement('canvas');
+          cv.width = cv.height = n;
+          cv.getContext('2d').drawImage(img, -(i % columns)*n, -Math.floor(i/columns)*n);
+          return cv;
+        });
+      }
       redraw();
     };
     img.src='/octopi/game/img/night/'+name+'.png';

@@ -1,3 +1,21 @@
+// Sprite sheet, cell and display size in tiles. The engraved versions below
+// cover a missing sheet or a frame before it loads.
+export const LANDMARKS = {
+  lighthouse: ['places', 1, 2.55], observatory: ['places', 4, 2.55],
+  hut: ['places', 5, 2.55], gauge: ['places', 0, 2.55],
+  well: ['keepers', 8, 1.48], stones: ['keepers', 11, 1.48],
+  column: ['keepers', 14, 1.48], orrery: ['keepers', 15, 1.48],
+  stage: ['structures', 0, 2.05], vane: ['structures', 1, 2.3],
+  sluice: ['structures', 2, 1.9], wheel: ['structures', 5, 1.9],
+};
+
+// The last pair gives the center of the light relative to the foot, in tiles.
+export const LAMPS = {
+  lamp: ['places', 14, 1.1, .2, .85],
+  stone: ['structures', 3, 1.22, .06, .81],
+  post: ['structures', 4, 1.5, 0, 1.18],
+};
+
 // Landmarks and lamps, engraved in code: ink outlines, flat fills from the
 // palette, and hatching on the side away from the light (upper left), to sit
 // with the engraved sprites and the ground. Each stands on one tile.
