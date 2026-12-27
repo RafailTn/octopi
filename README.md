@@ -1,84 +1,75 @@
-# Octopi
+# Octopi — The Sea of Unwritten Things
 
-A local lesson app for statistics, causal inference and the mathematics under
-them: 140 short interactive lessons in four tracks, with spaced review.
+Octopi is a single-player island adventure about a forecast, four missing records and the people who have to live with the answer. Explore on foot, recruit scientists to travel with you and solve riddles drawn from probability, mathematics, statistical modelling and causal inference.
 
-| Track | Lessons | Follows |
-|---|---|---|
-| Foundations | 12 | probability, sampling and testing; nothing assumed |
-| Mathematics for machine learning | 42 | Deisenroth, Faisal and Ong, chapters 1–12 |
-| Statistical modelling | 53 | McElreath, *Statistical Rethinking* |
-| Causal inference and discovery | 33 | Molak, *Causal Inference and Discovery in Python* |
+![Old Fen and the traveller talking by lantern light on Driftwood Isle](game/docs/sea/conversation.jpg)
 
-The lessons are written in their own words with their own examples and cite
-the book chapter they follow. They do not reproduce the books.
+## The story
 
-Everything runs on your machine. Nothing is sent anywhere.
+A letter warns you that the council at the Forgotten Observatory will ask whether the sea must rise. It also asks you to remember the people who stayed behind.
 
-## Run it
+On Driftwood Isle, every ship in the archive came home. So who sent the distress calls? On the Lattice, the stars seem to have moved. Across four islands, you'll compare what residents remember with what the official records say. Recover each island's document and work out what it means before you take the Last Forecast to the council.
 
-You need Node.js (18 or newer), `jq` and a browser. On Arch:
+## Install and play
 
-```
-sudo pacman -S nodejs jq
-```
+You'll need Git, Node.js 18 or newer and a modern browser. The game runs locally. There's no package installation or build step.
 
-Then, from the repository:
+Clone the **game** branch and start the server from the repository root.
 
-```
-bin/octopi-launch
+```sh
+git clone --branch game --single-branch https://github.com/RafailTn/octopi.git
+cd octopi
+node game/server.mjs --no-idle-exit --ready-file -
 ```
 
-This starts a small server on `127.0.0.1` and opens the app. On Omarchy it
-opens in its own window; on any other desktop it opens in your default browser
-through `xdg-open`. Running it again reuses the server that is already up.
+Open [http://127.0.0.1:47412/octopi-game](http://127.0.0.1:47412/octopi-game) in your browser. If that port is busy, open the address in the terminal's `url` field instead. Keep the terminal open while you play. After saving, press **Ctrl+C** in the terminal to stop the server.
 
-`bin/octopi-launch --url` starts the server and prints the address without
-opening anything.
+Already have the `game` branch checked out? Just run the `node` command from the repository root. Keep the full checkout together because the game loads lessons, artwork and other files from several folders.
 
-To add Octopi to your application menu:
+### Optional Linux desktop launcher
 
-```
-bin/install
-```
+The launcher starts the server in the background and opens the game in your browser or an Omarchy window. It uses Bash, `jq`, `setsid` and GNU coreutils. The desktop menu installer also needs ImageMagick's `magick` command.
 
-On Omarchy this installs a web app and needs ImageMagick (`magick`); elsewhere
-it writes `~/.local/share/applications/octopi.desktop`.
+On Arch Linux or Omarchy, install the prerequisites with
 
-## Colours
-
-On Omarchy the app follows the desktop theme and changes with it. Without
-Omarchy it uses a built-in dark palette.
-
-## Your progress
-
-Progress and review schedule are kept in `~/.local/state/octopi/progress.json`
-(or under `$XDG_STATE_HOME`). Delete that file to start again. Set
-`OCTOPI_STATE_DIR` to keep it somewhere else.
-
-## Working on it
-
-The app needs nothing beyond Node. The tools for checking and writing lessons
-use Python through [pixi](https://pixi.sh):
-
-```
-node --test test/engine/               # engine tests
-node tools/validate.mjs                # check every lesson against the template
-pixi run python tools/walk.py          # play every lesson in a headless browser
-pixi run python tools/check-review.py  # progress, review and checkpoint flow
+```sh
+sudo pacman -S --needed git nodejs jq util-linux coreutils xdg-utils imagemagick
 ```
 
-The browser tools need Playwright's Chromium once: `pixi run playwright install chromium`.
+From the repository root, choose either command.
 
-How lessons are structured and written is in [docs/AUTHORING.md](docs/AUTHORING.md).
+```sh
+game/bin/octopi-game    # Play now
+game/bin/install        # Add Octopi Game to your application menu
+```
 
-Layout: `app/` (interface), `engine/` (numerics), `content/` (lessons and
-data), `server/` (local server), `tools/` and `test/`.
+Use `game/bin/octopi-game --url` to print the address without opening a window. The menu entry points to this checkout, so rerun the installer if you move it.
 
-The [optional R and Python labs](content/labs/README.md) include setup instructions and prediction tasks.
+## Your first voyage
 
-## Books
+Choose a traveller and open the **Field Journal** with **J** to read the letter. You can visit the islands in any order. If you're new to statistics, start on Driftwood Isle and follow the guide arrow to your first keeper.
 
-- McElreath, R. (2020). *Statistical Rethinking: A Bayesian Course with Examples in R and Stan* (2nd ed.). CRC Press.
-- Molak, A. (2023). *Causal Inference and Discovery in Python*. Packt Publishing.
-- Deisenroth, M. P., Faisal, A. A., & Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. https://mml-book.com
+| Island | What you'll investigate |
+| --- | --- |
+| Driftwood Isle | Chance, sampling and the ships missing from the record |
+| The Lattice | Geometry, transformations and unreliable star charts |
+| Golem Reef | Statistical models and competing forecasts |
+| Arrowhead Keys | Cause and effect, and what might have happened if the gates had stayed shut |
+
+The four islands contain **140 interactive lessons** and **16 boss rooms**. Keepers offer lessons called commissions. First-try answers help open the local boss room, and field riddles let you make up missed answers. Explore at least two different places in the boss's territory and look for the entrance. Defeat the island's four bosses to recover its document, then use what you learn from the district guardians to interpret it.
+
+| Action | Controls |
+| --- | --- |
+| Walk | Arrow keys or **WASD**, or click or tap a destination |
+| Talk or inspect | **Enter** or **Space** nearby, or click or tap the target |
+| Open the map | **M** |
+| Open the Field Journal | **J** |
+| Close a conversation or menu | **Esc** |
+
+## Save and resume
+
+The game autosaves. Use **Save** for a manual save or **Save & Quit** before closing the window. Launch the game again to resume.
+
+On Linux, the default save file is `~/.local/state/octopi-game/progress.json`. If you set `XDG_STATE_HOME`, look under `$XDG_STATE_HOME/octopi-game/`. Set `OCTOPI_GAME_STATE_DIR` before starting the server to choose another save directory. The game and the original Octopi study app keep separate saves.
+
+For more on companions, checkpoints, reviews and boss fights, see the [game guide](game/README.md). Contributors can also read the [campaign guide](game/docs/sea/README.md) and [lesson authoring guide](docs/AUTHORING.md).
