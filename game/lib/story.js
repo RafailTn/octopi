@@ -1,9 +1,10 @@
+import { keeperFor } from './keepers.js';
 // The story wrapper. Lessons stay exactly as written; this supplies one short
 // framing line to show above a step, so that a question reads as a riddle set by
 // someone in the drowned library. Pure and deterministic: the same step always
 // gets the same line.
 //
-// The plot: Octopi arrives at a library sunk across four islands, one per track.
+// The plot: a traveller arrives at a library sunk across four islands, one per track.
 // A fog called the Noise has scrambled the shelves, and creatures named after
 // statistical pitfalls feed on the confusion. Each lesson has a keeper who
 // teaches and then sets riddles; each unit is a district; each checkpoint has a
@@ -18,12 +19,13 @@ export const ISLANDS = {
   causal: { name: 'Arrowhead Keys', blurb: 'Islands joined by one-way bridges.' },
 };
 
-const KEEPERS = ['the heron archivist', 'the hermit crab who shelves the scrolls', 'the old turtle at the reading desk', 'the cuttlefish copyist', 'the lantern eel', 'the seahorse cartographer', 'the barnacled librarian', 'the ray who keeps the index'];
 const CREATURES = ['A Noise wisp', 'A fog eel', 'A static jelly', 'A drift sprite', 'A murk crab', 'A rumour minnow'];
 
 const pick = (list, seed) => list[new RNG(seed).int(list.length)];
-export const keeperOf = lessonId => pick(KEEPERS, `keeper#${lessonId}`);
+export const keeperOf = (id, island) => keeperFor(id, island).description;
 export const creatureFor = key => pick(CREATURES, `creature#${key}`);
+// The keeper's name plate in a dialog: short, title case.
+export const keeperName = (id, island) => keeperFor(id, island).name;
 
 const LESSON = {
   hook: [
@@ -69,9 +71,9 @@ const fill = (t, vars) => t.replace(/\{(\w+)\}/g, (_, k) => (k === 'Keeper' ? ca
 
 // mode: 'lesson' | 'review' | 'checkpoint' | 'trial'. Returns '' when a step
 // needs no framing line (plain reading steps in a lesson).
-export function frame({ mode = 'lesson', lessonId = '', stepId = '', phase = '', kind = '', district = '' }) {
+export function frame({ mode = 'lesson', lessonId = '', stepId = '', phase = '', kind = '', district = '', island }) {
   const seed = `${mode}#${lessonId}#${stepId}`;
-  const vars = { keeper: keeperOf(lessonId), district: district || 'this district' };
+  const vars = { keeper: keeperOf(lessonId, island), district: district || 'this district' };
   // Review never names the district: recognising which idea applies is part of the question.
   if (mode === 'review') return `${creatureFor(seed)} rises out of the fog with a riddle.`;
   if (mode === 'checkpoint') return `The guardian of ${vars.district} will not move until you choose the right approach.`;

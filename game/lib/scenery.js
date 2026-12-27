@@ -34,3 +34,5 @@ export function octopiArt([fx, fy]) {
   if (fx !== 0) return { ...scenery('octopi-side'), flip: fx > 0 };
   return { ...scenery('octopi-down'), flip: false };
 }
+
+export const keeperCell = keeper => KEEPER_ART.findIndex(([word]) => keeper.includes(word));

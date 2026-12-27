@@ -1,0 +1,150 @@
+// Visual-novel dialogs: a speaker standing large at the side, a name plate and
+// a text box whose lines type out one at a time. Click, Enter or Space finishes
+// the line or moves to the next; after the last line the choices appear.
+// With reduced motion each line appears whole. A screen reader hears each line
+// once, whole, from a hidden live copy.
+//
+// A line is a string (spoken by the speaker) or { text, narr: true } (narration,
+// set in italics). A speaker is { name, art: { src, fill }, voice } or null;
+// the voice (cast.js) sets how fast the text types, how long it rests at
+// punctuation and how the portrait moves.
+
+import { h, clear, button } from '../../app/runtime/dom.js';
+import { reducedMotion } from '../../app/widgets/draw2d.js';
+
+const PACE = 22, PAUSE = 140;
+
+const lineOf = l => (typeof l === 'string' ? { text: l } : l);
+
+// Types text into el in the speaker's rhythm; returns { done(), finish() }.
+export function typeInto(el, text, onEnd, { pace = PACE, pause = PAUSE } = {}) {
+  if (reducedMotion() || !pace) { el.textContent = text; onEnd?.(); return { done: () => true, finish() {} }; }
+  let i = 0, timer = 0, ended = false;
+  const end = () => { if (ended) return; ended = true; clearTimeout(timer); el.textContent = text; onEnd?.(); };
+  const tick = () => {
+    i += 1;
+    el.textContent = text.slice(0, i);
+    if (i >= text.length) return end();
+    const c = text[i - 1], next = text[i];
+    const rest = /[.?…:]/.test(c) && next === ' ' ? pause : c === ',' || c === ';' ? pause * 0.45 : 0;
+    timer = setTimeout(tick, pace + rest);
+  };
+  timer = setTimeout(tick, pace);
+  return { done: () => ended, finish: end };
+}
+
+// A short start of the portrait: 'right' hops, 'wrong' shakes, 'think' tilts.
+export function moodOn(el, mood) {
+  if (!el || reducedMotion()) return;
+  el.classList.remove('mood-right', 'mood-wrong', 'mood-think');
+  void el.offsetWidth;
+  if (mood) el.classList.add(`mood-${mood}`);
+}
+
+// The speaker's portrait, with their idle motion.
+export function portraitOf(sp, cls) {
+  if (!sp?.art) return null;
+  const { src, fill } = sp.art;
+  const el = h('span', { class: `mask-art ${cls}`, 'aria-hidden': 'true',
+    style: { '--img': `url(${src})`, '--pc': `var(${fill})` },
+  }, h('i', {}), h('i', {}), h('i', {}));
+  el.classList.add(`motion-${sp.voice?.motion || 'still'}`);
+  return el;
+}
+
+// The world's dialog: fills `host` (positioned over the map) and returns an
+// object with show() and close().
+export function vnDialog(host, { onClose }) {
+  let lines = [], at = 0, typing = null, actions = [], isOpen = false, voice = null, after = null;
+  const portrait = h('div', { class: 'vn-portrait' });
+  const name = h('div', { class: 'vn-name' });
+  const title = h('div', { class: 'vn-title' });
+  const text = h('p', { class: 'vn-text', 'aria-hidden': 'true' });
+  const live = h('p', { class: 'sr-only', 'aria-live': 'polite' });
+  const more = h('span', { class: 'vn-more', 'aria-hidden': 'true' }, '▼');
+  const choices = h('div', { class: 'vn-choices' });
+  const box = h('div', { class: 'vn-box', tabindex: 0 }, name, title, text, live, more, choices);
+  clear(host).append(h('div', { class: 'vn-scrim' }), portrait, box);
+  host.classList.add('vn');
+
+  function render() {
+    const l = lineOf(lines[at]);
+    text.classList.toggle('narr', Boolean(l.narr));
+    more.hidden = true; choices.hidden = true;
+    live.textContent = l.text;
+    if (l.mood) moodOn(portrait, l.mood);
+    typing = typeInto(text, l.text, () => {
+      if (at < lines.length - 1) { more.hidden = false; return; }
+      choices.hidden = false;
+      choices.querySelector('.btn')?.focus({ preventScroll: true });
+    }, l.narr ? {} : voice || {});
+  }
+  function advance() {
+    if (!isOpen) return;
+    if (typing && !typing.done()) return typing.finish();
+    if (at < lines.length - 1) { at += 1; render(); }
+  }
+  box.addEventListener('click', e => { if (!e.target.closest('.btn')) advance(); });
+  box.addEventListener('keydown', e => {
+    if (e.target.closest('.btn')) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); advance(); }
+  });
+
+  return {
+    // show({ title, speaker, lines, actions, closeLabel, onClose }): actions
+    // are buttons; a close button is added unless closeLabel is null
+    show(opts) {
+      isOpen = true;
+      lines = (opts.lines || []).filter(Boolean);
+      if (!lines.length) lines = [''];
+      at = 0;
+      actions = (opts.actions || []).filter(Boolean);
+      after = opts.onClose || null;
+      const sp = opts.speaker;
+      voice = sp?.voice || null;
+      clear(portrait);
+      host.classList.toggle('has-speaker', Boolean(sp?.art));
+      const pic = portraitOf(sp, 'vn-figure');
+      if (pic) portrait.append(pic);
+      name.textContent = sp?.name || opts.title || '';
+      title.textContent = sp?.name && opts.title && opts.title !== sp.name ? opts.title : '';
+      title.hidden = !title.textContent;
+      clear(choices).append(...actions, opts.closeLabel === null ? null : button(opts.closeLabel || 'Close', () => this.close(), 'ghost'));
+      host.setAttribute('aria-label', opts.title || sp?.name || 'Dialog');
+      host.hidden = false;
+      // restart the entrance animation
+      host.classList.remove('vn-in'); void host.offsetWidth; host.classList.add('vn-in');
+      render();
+      box.focus({ preventScroll: true });
+    },
+    close() {
+      if (!isOpen) return;
+      isOpen = false;
+      typing?.finish();
+      host.hidden = true;
+      const then = after; after = null;
+      onClose?.();
+      then?.();
+    },
+    // close without running the dialog's own onClose (an action took over)
+    dismiss() { after = null; this.close(); },
+    get open() { return isOpen; },
+  };
+}
+
+// The riddle line above a step on the page (the Atlas): the setter's portrait,
+// name plate and the line typed out. frame is { text, speaker } or a string.
+export function riddleFrame(frame) {
+  const f = typeof frame === 'string' ? { text: frame } : frame;
+  const sp = f.speaker;
+  const text = h('p', { class: 'vn-text narr', 'aria-hidden': 'true' });
+  const el = h('div', { class: `riddle-vn${sp?.art ? ' has-speaker' : ''}` },
+    portraitOf(sp, 'riddle-vn-figure'),
+    h('div', { class: 'vn-box' },
+      sp?.name ? h('div', { class: 'vn-name' }, sp.name) : null,
+      text,
+      h('p', { class: 'sr-only' }, f.text)));
+  const t = typeInto(text, f.text, null, { pace: 14, pause: 60 });
+  el.addEventListener('click', () => t.finish());
+  return el;
+}

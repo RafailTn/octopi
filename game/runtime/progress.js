@@ -191,6 +191,34 @@ export function setWorldPos(pos) {
   save();
 }
 
+// ---- the journal: what has been seen, found and tried on the islands ------------------
+// Kept beside the world position. Nothing here is read by lessons, mastery,
+// review, the fight or the gates: it only records exploring.
+function journal() {
+  const g = game(), j = g.journal && typeof g.journal === 'object' ? g.journal : {};
+  g.journal = { seen: j.seen && typeof j.seen === 'object' ? j.seen : {}, found: j.found && typeof j.found === 'object' ? j.found : {}, field: j.field && typeof j.field === 'object' ? j.field : {} };
+  return g.journal;
+}
+export const journalView = () => journal();
+export function markSeen(island, roomKey) {
+  const j = journal(), list = (j.seen[island] ||= []);
+  if (list.includes(roomKey)) return false;
+  list.push(roomKey); save();
+  return true;
+}
+export function markFound(id) {
+  const j = journal();
+  if (j.found[id]) return false;
+  j.found[id] = today(); save();
+  return true;
+}
+export function recordField(id, patch) {
+  const j = journal();
+  j.field[id] = { ...(j.field[id] || {}), ...patch, last: today() };
+  save();
+  return j.field[id];
+}
+
 // ---- trials: the problem bank of a finished lesson ----------------------------------
 // Trial answers never enter spaced review. A problem pays once a day.
 export const trialState = lessonId => game().trials[lessonId] || {};
@@ -336,6 +364,25 @@ export function recordCheckpoint(key, right, total) {
   touch();
   save();
 }
+// Passing attempts can be resumed at the final riddle without replaying
+// review items. Existing passed checkpoints retain their original best.
+export function bankCheckpoint(key, right, total) {
+  const g = game();
+  (g.finals ||= {})[key] = {right, total};
+  save();
+}
+export const pendingCheckpoint = key => game().finals?.[key];
+export function finishCheckpoint(key) {
+  const result = pendingCheckpoint(key);
+  if (!result) return;
+  delete game().finals[key];
+  recordCheckpoint(key, result.right, result.total);
+}
+export function finishBoss(island, position) {
+  if (!B.defeat(game().battle, island, position)) return false;
+  save();
+  return true;
+}
 export const checkpointState = key => state.checkpoints[key] || null;
 
 // Gate guardians: a district opens once every earlier checkpoint of its track
@@ -377,4 +424,11 @@ export function recordCase(id, results) {
   if (independent) fight('case', islandOf(id), T.caseSolved, 5, `case:${id}`);
   save();
   return state.cases[id];
+}
+
+export const traveller = () => game().traveller;
+export function chooseTraveller(value) {
+  if (value !== 'male' && value !== 'female') return;
+  game().traveller = value;
+  save();
 }

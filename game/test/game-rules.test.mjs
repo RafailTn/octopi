@@ -141,7 +141,12 @@ test('overflow carries into the next monster of the same island and a defeat res
   b.foes.maths.hp = 5;
   const first = B.monsterAt('maths', 0), second = B.monsterAt('maths', 1);
   const ev = B.strike(b, 25, D0, null, 'maths');
-  assert.deepEqual(ev.defeated, [first.name]);
+  assert.deepEqual(ev.defeated, []);
+  assert.equal(b.hearts, 1);
+  assert.equal(b.foes.maths.hp, 0);
+  assert.equal(B.normalise(b,D0).foes.maths.pending,true);
+  assert.equal(B.defeat(b, 'maths', 0), true);
+  assert.equal(B.defeat(b, 'maths', 0), false);
   assert.equal(b.foes.maths.monster, 1);
   assert.equal(b.foes.maths.hp, second.maxHp - 20);
   assert.equal(b.foes.foundations.monster, 0, 'other islands untouched');
@@ -149,17 +154,21 @@ test('overflow carries into the next monster of the same island and a defeat res
   assert.equal(b.hearts, 2);
   assert.equal(ev.island, 'maths');
   assert.equal(ev.target, first.name);
-  assert.equal(ev.monster, second.name);
+  assert.equal(ev.monster, first.name);
 });
 
-test('each island has its own roster; a big strike fells several and the roster loops with more HP', () => {
+test('each island has its own roster; a big strike banks several duels and the roster loops with more HP', () => {
   const ids = B.ISLAND_IDS.flatMap(i => B.ROSTERS[i].map(m => m.id));
   assert.equal(new Set(ids).size, ids.length, 'no monster on two islands');
   const b = B.fresh(D0);
   const list = B.ROSTERS.causal;
   const total = list.reduce((s, m) => s + m.hp, 0);
   const ev = B.strike(b, total + 1, D0, null, 'causal');
-  assert.equal(ev.defeated.length, list.length);
+  assert.equal(ev.defeated.length, 0);
+  for (let i=0; i<list.length; i++) {
+    assert.equal(B.defeat(b,'causal',i+1), false);
+    assert.equal(B.defeat(b,'causal',i), true);
+  }
   assert.equal(b.foes.causal.monster, list.length);
   const lap = B.monsterAt('causal', list.length);
   assert.equal(lap.lap, 1);

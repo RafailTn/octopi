@@ -1,3 +1,6 @@
+import { LOOK, PAINTED_MONSTERS } from './monster-look.js';
+export { PAINTED_MONSTERS, monsterFill } from './monster-look.js';
+import { bossDuel } from './duel.js';
 // The game's screens and pieces: the monster badge in a session header, the
 // battle panel on the home page, the Tide Pool, the camp, a companion's attack,
 // and the lines on finish screens. Everything is drawn from theme tokens, and
@@ -14,32 +17,6 @@ import { ISLANDS } from './story.js';
 const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
 
 // ---- pictures ------------------------------------------------------------------
-
-// Each monster is a blob with its own number of eyes, spikes and tentacles.
-const LOOK = {
-  'noise-gremlin': { eyes: 2, spikes: 9, wobble: 0.22, tentacles: 0, ears: true, fill: '--s3' },
-  'outlier': { eyes: 1, spikes: 0, wobble: 0.04, tentacles: 0, satellite: true, fill: '--s2' },
-  'base-rate-basilisk': { eyes: 2, spikes: 5, wobble: 0.1, tentacles: 0, crest: true, fill: '--s5' },
-  'forking-paths-hydra': { eyes: 2, spikes: 0, wobble: 0.08, heads: 3, fill: '--s6' },
-  'overfit-kraken': { eyes: 2, spikes: 0, wobble: 0.06, tentacles: 6, fill: '--s4' },
-  'confounder': { eyes: 3, spikes: 0, wobble: 0.05, tentacles: 0, arms: true, fill: '--s1' },
-  'collider-golem': { eyes: 2, spikes: 4, wobble: 0.0, tentacles: 0, blocky: true, fill: '--s2' },
-  'simpsons-chimera': { eyes: 2, spikes: 7, wobble: 0.12, tentacles: 2, heads: 2, fill: '--s3' },
-  'commutator-imp': { eyes: 2, spikes: 0, wobble: 0.1, tentacles: 0, ears: true, fill: '--s4' },
-  'singular-shade': { eyes: 2, spikes: 0, wobble: 0.03, tentacles: 0, fill: '--s5' },
-  'saddle-wyvern': { eyes: 2, spikes: 5, wobble: 0.1, tentacles: 0, crest: true, fill: '--s1' },
-  'dimension-leviathan': { eyes: 3, spikes: 0, wobble: 0, tentacles: 0, blocky: true, fill: '--s2' },
-  'flat-prior-phantom': { eyes: 2, spikes: 0, wobble: 0.03, tentacles: 0, fill: '--s6' },
-  'overdispersion-ogre': { eyes: 2, spikes: 6, wobble: 0.12, tentacles: 0, arms: true, fill: '--s3' },
-  'divergence-djinn': { eyes: 2, spikes: 0, wobble: 0.15, tentacles: 2, fill: '--s5' },
-  'mediator-mimic': { eyes: 2, spikes: 0, wobble: 0, tentacles: 0, blocky: true, fill: '--s4' },
-};
-
-// Monsters with a painted picture in game/img/monsters/<id>.png (three masks
-// side by side, made with tools/mascot-split.sh), tinted with their LOOK colour.
-// A monster added later is drawn as a blob until its file exists.
-export const PAINTED_MONSTERS = new Set(Object.keys(LOOK));
-export const monsterFill = id => (LOOK[id] || LOOK['noise-gremlin']).fill;
 
 function blobPath(cx, cy, r, spikes, wobble, blocky) {
   if (blocky) return `M${cx - r},${cy - r * 0.8} h${2 * r} v${1.7 * r} h${-2 * r} z`;
@@ -183,7 +160,8 @@ export function battleLine(t, { go, sum = null } = {}) {
   const to = t.targets.size > 1 ? ' across the islands' : t.target ? ` to ${t.target}` : '';
   if (t.dealt) lines.push(`You dealt ${t.dealt} damage${to}${t.assists ? `, ${plural(t.assists, 'companion strike')} among it` : ''}.`);
   for (const name of t.defeated) lines.push(`${name} is defeated.`);
-  if (!t.defeated.length && t.dealt) lines.push(`${v.monster} has ${v.hp} of ${v.maxHp} health left.`);
+  if (v.pending) lines.push(v.monster + ' awaits a final riddle on the island or in the Atlas. Excess damage is saved.');
+  else if (!t.defeated.length && t.dealt) lines.push(`${v.monster} has ${v.hp} of ${v.maxHp} health left.`);
   if (sum?.repeat) lines.push('Repeat runs of a finished lesson deal no damage.');
   if (t.lifted || sum?.lifted) lines.push('The curse is lifted. Damage is back to full strength.');
   if (t.ink) lines.push(`You collected ${t.ink} ink.`);
@@ -201,7 +179,7 @@ function reportNote(r, v, onDismiss) {
   const parts = [];
   if (r.shieldsUsed) parts.push(`${plural(r.shieldsUsed, 'shield')} took the ${r.shieldsUsed === 1 ? 'blow' : 'blows'} for the days you missed${r.hit ? '' : ', and your combo is safe'}.`);
   if (r.hit) parts.push(`The monsters struck while you were away. You lost a heart${r.comboLost ? ` and your ${r.comboLost}-day combo` : ''}.`);
-  if (r.healed) parts.push('With your last heart gone, every monster recovered to full health, and your hearts were restored.');
+  if (r.healed) parts.push('With your last heart gone, monsters still fighting recovered to full health, and your hearts were restored.');
   return h('div', { class: 'note battle-report', role: 'status' },
     h('p', {}, h('b', {}, 'While you were away. '), parts.join(' ')),
     button('OK', onDismiss, 'small ghost'));
@@ -237,6 +215,7 @@ export function battlePanel({ go, eligible, titleOf, rerender, island }) {
   const out = [];
   if (v.report) out.push(reportNote(v.report, v, () => { P.dismissReport(); rerender(); }));
   out.push(panel);
+  for (const foe of v.islands) if (foe.pending) out.push(button('Final riddle · ' + foe.monster, () => bossDuel(foe.island, rerender), 'primary'));
   if (curse.length) out.push(curseNote(curse, { go, titleOf }));
   else if (!v.total && !v.report) out.push(h('p', { class: 'muted battle-hint' },
     `Every question you get right on the first try hits ${v.monster}. Questions coming back in review hit harder the longer they have survived. Study on consecutive days to build a combo; every ${TUNING.shieldEvery} days of study earns a shield against a missed day.`));
@@ -266,6 +245,7 @@ export function worldHud({ go, eligible, titleOf, rerender, due, island }) {
     h('span', { class: 'hud-fact' }, `×${mult}${v.curse ? ' cursed' : ''}`),
     h('span', { class: 'hud-fact' }, h('span', { class: 'ink-mark', 'aria-hidden': 'true' }, '✒'), ` ${v.ink} ink`),
     h('span', { class: 'hud-actions' },
+      v.pending ? button('Final riddle', () => bossDuel(island, rerender), 'small primary') : null,
       due ? button(`Review · ${due}`, () => go('/review'), 'small primary') : null,
       button(v.ink >= v.cost ? 'Tide Pool · ready' : 'Tide Pool', () => go('/pool'), 'small ghost'),
       button('Camp', () => go('/camp'), 'small ghost'),

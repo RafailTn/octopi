@@ -109,7 +109,7 @@ export function normalise(b, today) {
     const index = lap * ROSTERS[m.island].length + ROSTERS[m.island].findIndex(x => x.id === id);
     foes[m.island] = { monster: index, hp: Math.min(b.hp > 0 ? b.hp : Infinity, monsterAt(m.island, index).maxHp), defeated: 0 };
   }
-  for (const i of ISLAND_IDS) if (!(foes[i].hp > 0)) foes[i].hp = monsterAt(i, foes[i].monster).maxHp;
+  for (const i of ISLAND_IDS) if (!(foes[i].hp > 0) && !foes[i].pending) foes[i].hp = monsterAt(i, foes[i].monster).maxHp;
   out.foes = foes;
   delete out.monster;
   delete out.hp;
@@ -167,7 +167,7 @@ export function settle(b, days, today) {
     if (!b.curse) { b.curse = { since: today, options: null }; r.cursed = true; }
     if (b.hearts <= 0) {
       b.hearts = TUNING.hearts;
-      for (const i of ISLAND_IDS) b.foes[i].hp = monsterAt(i, b.foes[i].monster).maxHp;
+      for (const i of ISLAND_IDS) if (!b.foes[i].pending) b.foes[i].hp = monsterAt(i, b.foes[i].monster).maxHp;
       r.healed = true;
     }
   }
@@ -196,21 +196,33 @@ export function strike(b, base, today, key = null, island = ISLAND_IDS[0]) {
   const dealt = Math.max(1, Math.round(base * multiplier(b)));
   const before = monsterAt(island, f.monster);
   const defeated = [];
-  let left = dealt;
-  while (left >= f.hp) {
-    left -= f.hp;
-    defeated.push(monsterAt(island, f.monster).name);
-    f.monster++;
-    f.defeated++;
-    b.defeated++;
-    b.hearts = Math.min(TUNING.hearts, b.hearts + 1);
-    f.hp = monsterAt(island, f.monster).maxHp;
-  }
-  f.hp -= left;
+  absorb(f, dealt);
   b.day.dealt += dealt;
   b.total += dealt;
   const now = monsterAt(island, f.monster);
   return { dealt, island, target: before.name, targetId: before.id, defeated, monster: now.name, monsterId: now.id, hp: f.hp, maxHp: now.maxHp };
+}
+
+// An unanswered foe holds overflow, including later study on this island.
+// Advancing exactly one position per answer prevents skipping a second duel.
+function absorb(f, damage) {
+  f.overflow = (f.overflow || 0) + Math.max(0, damage - f.hp);
+  f.hp = Math.max(0, f.hp - damage);
+  f.pending = f.hp === 0;
+}
+
+export function defeat(b, island, index) {
+  const f = b.foes[island];
+  if (!f?.pending || f.monster !== index) return false;
+  const carry = f.overflow;
+  f.monster++;
+  f.defeated++;
+  b.defeated++;
+  b.hearts = Math.min(TUNING.hearts, b.hearts + 1);
+  f.hp = monsterAt(island, f.monster).maxHp;
+  f.overflow = 0;
+  absorb(f, carry || 0);
+  return true;
 }
 
 // A lesson step pays once, however often the lesson is resumed or stepped back
@@ -269,7 +281,7 @@ export function view(b, today, island = ISLAND_IDS[0]) {
   return {
     island, monster: m.name, monsterId: m.id, epithet: m.epithet, lap: m.lap, index: f.monster % ROSTERS[island].length, round: m.lap,
     rosterSize: ROSTERS[island].length,
-    hp: f.hp, maxHp: m.maxHp,
+    hp: f.hp, maxHp: m.maxHp, pending: Boolean(f.pending), position: f.monster,
     hearts: b.hearts, maxHearts: TUNING.hearts,
     shields: b.shields, maxShields: TUNING.shieldMax, shieldDays: b.shieldDays, shieldEvery: TUNING.shieldEvery,
     combo: b.combo, multiplier: multiplier(b),

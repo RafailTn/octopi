@@ -24,24 +24,29 @@ cp ~/.local/state/octopi/progress.json ~/.local/state/octopi-game/
 
 ## How it plays
 
-Octopi the octopus walks four islands, one per track: each unit is a
+You walk four islands as a traveller in a long coat, one island per track: each unit is a
 district, each lesson has a keeper, each checkpoint a gate guardian. The
 lessons themselves are unchanged; a line above a question frames it as a
 riddle.
 
 - **Gate guardians.** Each district after the first is barred until you score
   80% or more on the checkpoint of the district before it, within the same
-  track. Lessons behind an unpassed guardian cannot be opened, from the island
+  track, and solve its final riddle. You can leave the riddle and return to it
+  without repeating the checkpoint. Previously opened gates stay open.
+  Lessons behind an unpassed guardian cannot be opened, from the island
   or the Atlas, even ones finished before; their questions still come back in
   review. Tracks do not lock each other.
 - **The monsters.** Each island has its own monsters. Every question right on
   the first try strikes the monster of the island its lesson belongs to;
   review questions strike harder the longer they have survived. Studying on
   consecutive days builds a combo (up to double damage), and every four days
-  of study earn a shield against a missed day.
+  of study earn a shield against a missed day. At zero health, a monster
+  asks a final question. Approach it or use Final riddle on the island or
+  in the Atlas. Damage beyond zero carries forward after a correct answer.
+  A miss gives a hint and does not change spaced review.
 - **Missed days.** A missed day with no shield costs a heart and brings a
   curse: damage is halved until you redo one of three lessons you were weakest
-  on. The redo deals no damage. At zero hearts every monster heals.
+  on. The redo deals no damage. At zero hearts, monsters still fighting heal. Pending riddles are preserved.
 - **Companions.** Right answers earn ink; ten ink uncorks a bottle at the Tide
   Pool, releasing the echo of a historical scientist. Companions give a few
   hints a day on riddles of their own type (the rarer, the stronger) and jokes
@@ -52,8 +57,71 @@ riddle.
   when each problem has been right first time on two different days.
 
 The game never changes lesson progress, mastery or the review schedule.
-Arrow keys or WASD walk, Enter talks, and every place is also listed under the
-map. The **Atlas** (`#/atlas`) is the plain course list.
+The traveller walks continuously in eight directions at a steady pace. The
+camera looks a little ahead and eases into turns. Enter talks to whatever you
+face, a click walks there, and every place is also listed under the map.
+
+- **Mobs watch the path.** A mob carrying due riddles stands beside the path
+  looking across it. Walk into its line of sight (four tiles, until something
+  blocks it) and a "!" goes up; it walks over and asks you to answer its
+  riddles. "Not now" lets you go, and that mob does not stop you again until
+  the page is reloaded.
+- **Reeds.** While riddles are due, stepping into reeds now and then stirs up a
+  nameless creature that offers the review session; after one, the reeds stay
+  quiet for forty steps. With nothing due they only rustle.
+
+Neither changes the review schedule: they only offer the same review session
+the Review button opens.
+
+**Riddles stay on the island.** Talking to a keeper opens their greeting, and
+the lesson then plays in a scene over the island: the question on a card, the
+keeper below it speaking in their own voice. Explanations are spoken in the
+speech box, and right and wrong answers get the keeper's reaction with the
+feedback. Mobs run review, guardians run checkpoints, and trials and
+investigations work the same way. At the end the keeper says how it went, and
+"Next" marks the next keeper on the map. Leaving keeps your place. The Atlas
+(`#/atlas`) still plays lessons as plain pages. Talking opens a visual-novel dialog: the speaker stands large beside a
+text box whose lines type out; click, Enter or Space moves on, and the choices
+come after the last line. Riddles in lessons and checkpoints are set the same
+way, by the keeper or the gate guardian, in a small speech box. The **Atlas** (`#/atlas`) is the plain course list.
+
+## Walking the islands
+
+- **Movement** is continuous, not tile by tile: arrows or W A S D,
+  eight directions, sliding along walls and round corners (`lib/motion.js`,
+  constants in `MOVE`). A click or tap walks there along a dotted route; hold to
+  steer. Enter or a tap talks to whatever is in reach.
+- **Camera** leads a little in the direction of travel and eases
+  (`lib/camera.js`); − and + change the zoom. With reduced motion the view cuts
+  instead of scrolling, and ambient motion is off.
+- **The islands** are two-dimensional: a harbour, one room per district and a
+  few side places, laid out by hand on a coarse grid (`lib/islands.js`) and
+  filled in from the lesson list (`lib/worldgen.js`), so a new lesson gets a
+  keeper without editing a map. Roads loop; shortcuts into a district are
+  barred by the same guardian as its main gate.
+- **Climates.** Each island has its own: Driftwood Isle a windy temperate
+  coast with gulls and falling leaves, The Lattice a snowbound height with firs,
+  Golem Reef a wet forest with passing showers, Arrowhead Keys dry
+  ground with palms and blowing dust. Each has a night palette, a tree
+  silhouette and a harbour building. Weather respects reduced motion.
+- **The traveller** can be male or female. Choose on first arrival or change at camp. Your traveller carries a lantern. A small octopus keeps you company
+  until you bring a companion. Each completed lesson lights a pane at
+  the harbour lodge. Completed fieldwork gives the telescope a blue glow.
+  The game derives these changes from the same save as the lessons.
+- **Map and journal.** M opens a map that fills in as you walk and travels to
+  places already visited. J opens the field journal: sourced historical notes
+  found off the roads, and the fieldwork tried. It shows no totals.
+- **Fieldwork** (`lib/fieldwork/`): six optional experiments standing on the
+  islands, each in the order predict, run, observe, explain, then one question
+  from memory and, once the related lesson is done, one that applies the idea
+  elsewhere. Fieldwork gives no ink, deals no damage and counts towards
+  nothing; the lesson is where an idea is taught and checked.
+- **Quiet** stops mobs and reeds from stopping you; **Guide** toggles the
+  pointer to the next lesson. Everything can still be reached without walking,
+  from the Atlas and the list of places under the island.
+- The save gains one optional field, `game.journal`; nothing else changed.
+
+The research behind this is in `docs/exploration-research.md`.
 
 ## What is here
 
@@ -62,8 +130,17 @@ map. The **Atlas** (`#/atlas`) is the plain course list.
 | `index.html`, `main.js`, `game.css` | the page and its shell (the game's copy of `app/main.js`) |
 | `runtime/progress.js`, `runtime/player.js` | the game's copies of the app's progress store and lesson player, with the game hooks |
 | `lib/` | the game rules (pure modules: battle, gacha, companions, hints, gates, problems, story, types) and the world (`worldgen.js`, `world.js`, `ui.js`) |
-| `lib/engrave.js` | the island's ground, drawn like an engraved map (hatched sea, shore ripples, stippled sand, crags, trees), cached per tile size and palette |
-| `lib/scenery.js` | engraved sprites for the island: Octopi facing the way it walks, the eight keepers, the landmarks, trees, crags and reeds; each falls back to its code shape until its picture loads |
+| `lib/night.js`, `img/night/` | Night palettes, 32-pixel terrain tiles, local sprite sheets, moonlit horizon and lantern light. Sheets have four columns, with two rows for side strides and four for other sprites. Keep artwork aligned to the bottom of each cell and leave transparent gutters. |
+| `lib/engrave.js` | Water glints and fallback scenery while pixel art loads |
+| `lib/motion.js`, `lib/camera.js` | movement and camera, pure and tested |
+| `lib/islands.js`, `lib/props.js`, `lib/ambient.js`, `lib/mapview.js` | island layouts and themes, code-drawn landmarks, leaves and gulls, the map overlay |
+| `lib/discoveries.js`, `lib/fieldwork/` | the finds with their sources, and the fieldwork models and views |
+| `lib/profile.js`, `lib/walker.js` | Side walk cycle, plus a fallback traveller while the sprite sheet loads |
+| `lib/keepers.js`, `img/keepers/` | Local keeper assignments and engravings shared between dialogue and the map. The original eight are in `img/scenery/`. |
+| `lib/cast.js` | the cast: each keeper, guardian, mob, creature and monster with a personality, a verbal habit, a typing pace and pauses, a portrait motion, and their lines |
+| `lib/speakers.js` | who is speaking (name, picture, voice), shared by the world and the lesson flows |
+| `lib/vn.js` | visual-novel dialogs on the island and the speech box for the riddle line above a step |
+| `lib/scenery.js` | engraved sprites for the island: the eight keepers, the landmarks, trees, crags and reeds; each falls back to its code shape until its picture loads |
 | `lib/bestiary.js` | gate guardians (one per district) and wandering mobs (three per island) |
 | `img/` | pictures in an engraving style: portraits, monsters, guardians, mobs, scenery and the mascot's poses (the app keeps its own mascot). Three masks each (silhouette, body, highlights), tinted with the theme, 384 px, alpha in eight levels to keep them small. Made with `codex exec` and `tools/mascot-split.sh`; `PAINTED` in `lib/bestiary.js` and `lib/scenery.js` lists which pictures exist; anything not listed is drawn as a shape |
 | `problems/` | the problem bank for trials, and its generated `index.json` |
@@ -77,6 +154,8 @@ node --test game/test/                                 # game rules, world, prog
 node game/tools/validate.mjs                           # every lesson, then the problem bank; writes game/problems/index.json
 .pixi/envs/default/bin/python game/tools/check-game.py           # end to end: review, guardians, lesson, checkpoint, world
 .pixi/envs/default/bin/python game/tools/check-investigations.py # the investigations in the game
+.pixi/envs/default/bin/python game/tools/check-finals.py         # travellers, deferred riddles, overflow
+.pixi/envs/default/bin/python game/tools/check-world.py          # walking: speeds, camera, every island, gates, fieldwork, journal, sizes
 ```
 
 With `?test` in the URL, progress is not saved and the guardians are off

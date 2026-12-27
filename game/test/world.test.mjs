@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tracks, unitEntries } from '../../content/course.js';
 import { cases } from '../../content/investigations.js';
-import { generate, findPath, blockedFn, walkable, around, TILE } from '../lib/worldgen.js';
+import { generate, findPath, blockedFn, walkable, around, roomAt, districtAt, TILE } from '../lib/worldgen.js';
 import { islandInput } from '../lib/world-data.js';
 
 const maps = tracks.map(t => generate(...islandInput(t, { tracks, unitEntries, cases })));
@@ -62,13 +62,73 @@ test('a path steps one tile at a time and avoids blocked tiles', () => {
   }
 });
 
-test('a district can only be entered through its gate', () => {
+test('a district, and every district after it, can only be entered through gates', () => {
+  // as in the game: when a district is barred so is every later one, and their gates are all shut
   for (const m of maps) for (const d of m.districts.slice(1)) {
-    const blocked = blockedFn(m, d.gate);
-    const inside = m.objects.filter(o => o.unit === d.unit && o.kind === 'keeper');
+    const shut = m.districts.filter(q => q.unit >= d.unit).flatMap(q => q.gate);
+    const blocked = blockedFn(m, shut);
+    const inside = m.objects.filter(o => (o.unit ?? m.rooms[o.room]?.unit ?? -1) >= d.unit);
+    assert.ok(inside.length > 0);
     for (const o of inside) {
       const near = new Set(around(o.x, o.y).map(p => `${p.x},${p.y}`));
-      assert.equal(findPath(m, m.spawn, (x, y) => near.has(`${x},${y}`), blocked), null, `${m.track}: ${o.id} reachable past a closed gate`);
+      assert.equal(findPath(m, m.spawn, (x, y) => near.has(`${x},${y}`), blocked), null, `${m.track}: ${o.kind} ${o.id ?? o.unit} reachable past closed gates`);
+    }
+    // and everything before it still is
+    const before = m.objects.filter(o => o.kind === 'keeper' && o.unit < d.unit);
+    for (const o of before) {
+      const near = new Set(around(o.x, o.y).map(p => `${p.x},${p.y}`));
+      assert.ok(findPath(m, m.spawn, (x, y) => near.has(`${x},${y}`), blocked), `${m.track}: ${o.id} cut off by a later district's gates`);
     }
   }
+});
+
+test('every district has a gate, shortcuts are gates of the later district, and gates are walkable', () => {
+  for (const m of maps) for (const d of m.districts) {
+    assert.ok(d.gate.some(g => !g.shortcut), `${m.track}: district ${d.unit} has no main gate`);
+    for (const g of d.gate) assert.ok(walkable(m, g.x, g.y));
+  }
+  assert.ok(maps.some(m => m.districts.some(d => d.gate.some(g => g.shortcut))), 'some island has a shortcut');
+});
+
+test('roads loop: most districts with four or more lessons have two ways through', () => {
+  // closing any single road tile of the way from the entrance leaves the guardian reachable
+  let looped = 0, tried = 0;
+  for (const m of maps) for (const d of m.districts) {
+    const keepers = m.objects.filter(o => o.kind === 'keeper' && o.unit === d.unit);
+    if (keepers.length < 4 || d.unit === m.districts.length - 1) continue;
+    tried++;
+    const g = m.objects.find(o => o.kind === 'guardian' && o.unit === d.unit), near = new Set(around(g.x, g.y).map(p => `${p.x},${p.y}`));
+    const goal = (x, y) => near.has(`${x},${y}`), from = d.gate.find(q => !q.shortcut);
+    const way = findPath(m, from, goal, blockedFn(m));
+    const mid = way[Math.floor(way.length / 2)];
+    if (findPath(m, from, goal, blockedFn(m, [mid]))) looped++;
+  }
+  assert.ok(looped >= tried * 0.8, `${looped} of ${tried}`);
+});
+
+test('places to find and fieldwork sites stand in the room the layout names, and mobs have room beside every keeper', () => {
+  for (const m of maps) {
+    for (const o of m.objects.filter(q => q.kind === 'find' || q.kind === 'site')) assert.equal(roomAt(m, o.x, o.y), m.rooms[o.room]);
+    for (const k of m.objects.filter(q => q.kind === 'keeper')) {
+      assert.equal(Math.abs(k.slot.x - k.x), 1); assert.equal(k.slot.y, k.y);
+      assert.equal(districtAt(m, k.x, k.y)?.unit, k.unit);
+    }
+  }
+  const ids = maps.flatMap(m => m.objects.filter(o => o.kind === 'find').map(o => o.id));
+  assert.equal(new Set(ids).size, ids.length, 'each find is placed once');
+});
+
+test('a track with no layout, or more units than its layout, is still laid out whole', () => {
+  const t = { id: 'unknown', units: Array.from({ length: 4 }, (_, i) => ({ title: `U${i}`, entries: [{ id: `a${i}` }, { id: `b${i}` }] })) };
+  const m = generate(t);
+  assert.equal(m.objects.filter(o => o.kind === 'keeper').length, 8);
+  const f = tracks[0], more = { id: f.id, units: [...islandInput(f, { tracks, unitEntries, cases })[0].units, { title: 'Extra', entries: [{ id: 'zz' }] }] };
+  assert.ok(generate(more).objects.some(o => o.id === 'zz'));
+});
+
+test('every island has a climate of its own', async () => {
+  const { THEMES, LAYOUTS } = await import('../lib/islands.js');
+  const climates = Object.values(LAYOUTS).map(L => THEMES[L.theme].climate);
+  assert.ok(climates.every(Boolean));
+  assert.equal(new Set(climates).size, climates.length);
 });

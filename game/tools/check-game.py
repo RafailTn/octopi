@@ -137,6 +137,14 @@ try:
             page.screenshot(path=str(shots / "checkpoint-01.png"))
             n = run_session()
             page.wait_for_timeout(500)
+            if page.locator(".last-riddle").count():
+                page.fill(".last-riddle input", "0")
+                page.click(".last-riddle button.primary")
+                assert not read()["checkpoints"].get("foundations/1")
+                page.fill(".last-riddle input", "9/25")
+                page.click(".last-riddle button.primary")
+                page.click(".last-riddle button.primary")
+                page.wait_for_timeout(400)
             if not read()["checkpoints"].get("foundations/1"): problems.append("checkpoint result was not saved")
             print(f"checkpoint questions: {n}")
         page.goto(f"{base}#/atlas"); page.reload(); ready()
@@ -144,17 +152,30 @@ try:
 
         # 5. the world: #/ opens the island, a keeper opens its lesson, the position is kept
         page.goto(f"{base}#/"); page.reload(); ready(); page.wait_for_timeout(300)
+        if page.locator(".traveller-picker").count():
+            page.locator(".traveller-picker .female").click()
+            page.wait_for_selector(".world-canvas")
+            page.wait_for_timeout(300)
         w = "window.__octopi.world"
         if not page.evaluate(f"Boolean({w})"): problems.append("#/ did not open the world")
         else:
             page.evaluate(f"{w}.travel({w}.find('keeper', '{LESSON}'))"); page.wait_for_timeout(300)
-            if LESSON not in page.evaluate("document.querySelector('.world-dialog')?.innerText || ''") and "p-value" not in page.locator(".world-dialog h2").inner_text():
+            label = page.evaluate("document.querySelector('.world-dialog')?.getAttribute('aria-label') || ''")
+            if page.locator(".world-dialog").is_hidden() or "p-value" not in label.lower():
                 problems.append("talking to a keeper did not open its dialog")
+            # the dialog's lines type out; each click finishes a line or moves on, then the choices appear
+            for _ in range(20):
+                if page.locator(".vn-choices").is_visible(): break
+                page.locator(".vn-box").click(position={"x": 30, "y": 30}); page.wait_for_timeout(60)
+            if not page.locator(".vn-choices").is_visible(): problems.append("clicking through the dialog did not reach its choices")
             pos = page.evaluate(f"{w}.pos()")
-            page.locator(".world-dialog .btn.primary").click(); ready()
-            if page.evaluate("window.__octopi.route") != f"/lesson/{LESSON}": problems.append("the keeper's button did not open the lesson")
-            page.goto(f"{base}#/"); ready(); page.wait_for_timeout(300)
-            if page.evaluate(f"{w}.pos()") != pos: problems.append("the world did not keep Octopi's position")
+            # the lesson opens in the scene over the island, without leaving it
+            page.locator(".world-dialog .btn.primary").click(); page.wait_for_timeout(600)
+            if not page.locator(".scene:not([hidden]) .scene-lesson").count(): problems.append("the keeper's button did not open the lesson in the scene")
+            if page.evaluate("location.hash") not in ("", "#/"): problems.append("the keeper's lesson left the island")
+            page.locator(".scene-top .btn", has_text="Leave").click(); page.wait_for_timeout(300)
+            page.goto(f"{base}#/atlas"); ready(); page.goto(f"{base}#/"); ready(); page.wait_for_timeout(300)
+            if page.evaluate(f"{w}.pos()") != pos: problems.append("the world did not keep the traveller's position")
             if (read().get("game") or {}).get("world", {}).get("x") != pos["x"]: problems.append("the world position was not saved")
             page.screenshot(path=str(shots / "world.png"))
         problems += [f"page error: {e}" for e in errs]

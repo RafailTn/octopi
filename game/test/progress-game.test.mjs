@@ -153,3 +153,17 @@ test('an answer hits the monster of its own island; a passed checkpoint opens th
   P.recordCheckpoint('maths/0', 9, 10);
   assert.equal(P.lessonGate(second), null);
 });
+
+test('the journal is additive: an old save loads unchanged, and exploring touches nothing else', async t => {
+  const old = { version: 2, lessons: { a: { done: true, best: 1 } }, review: { 'a#3': { box: 2, due: '2027-01-02' } }, days: { '2026-12-20': 1 } };
+  await load(t, old);
+  const before = structuredClone(P.progress());
+  assert.deepEqual(before.lessons, old.lessons); assert.deepEqual(before.review, old.review); assert.deepEqual(before.days, old.days);
+  assert.deepEqual(P.journalView(), { seen: {}, found: {}, field: {} });
+  P.markSeen('foundations', 'h'); P.markSeen('foundations', 'h'); P.markFound('kolmogorov-1933'); P.recordField('long-run', { runs: 1, applied: false });
+  const after = P.progress(), j = P.journalView();
+  assert.deepEqual(j.seen, { foundations: ['h'] });
+  assert.ok(j.found['kolmogorov-1933']); assert.equal(j.field['long-run'].runs, 1);
+  const strip = s => { const c = structuredClone(s); delete c.game.journal; return c; };
+  assert.deepEqual(strip(after), strip(before));                         // no ink, damage, mastery, review or day was touched
+});

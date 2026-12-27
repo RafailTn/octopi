@@ -11,6 +11,7 @@
 import { h, clear, button } from '../../app/runtime/dom.js';
 import { renderMd, renderInline, num } from '../../app/runtime/md.js';
 import { RNG } from '../../engine/rng.js';
+import { riddleFrame, typeInto, moodOn, portraitOf } from '../lib/vn.js';
 import { val, grade, solve, wrongResponse, widgetSpec, optionsOf, numericTarget, shuffledOrder, solutionPatch, stepKey, GRADED, REVIEWABLE, PHASES, PHASE_LABEL, RATINGS } from '../../app/runtime/steps.js';
 
 const MAX_TRIES_BEFORE_REVEAL = 3;
@@ -18,8 +19,8 @@ const CONFIDENCE = [{ value: 'guess', label: 'Guessing' }, { value: 'think', lab
 const ICON = { right: '✓', wrong: '✕', neutral: '→' };
 
 export class StepView {
-  constructor(container, { lesson, ctx, index, onPassed, onChange, showPhase = true, frame = '' }) {
-    this.lesson = lesson; this.ctx = ctx; this.index = index; this.showPhase = showPhase; this.frame = frame;
+  constructor(container, { lesson, ctx, index, onPassed, onChange, onFeedback = null, showPhase = true, frame = '' }) {
+    this.lesson = lesson; this.ctx = ctx; this.index = index; this.showPhase = showPhase; this.frame = frame; this.onFeedback = onFeedback;
     this.asked = new Set(); this.assist = null; this.placed = null;
     this.step = lesson.steps[index];
     this.onPassed = onPassed || (() => {}); this.onChange = onChange || (() => {});
@@ -47,7 +48,7 @@ export class StepView {
     this.inputEl = h('div', { class: 'step-input' });
     this.hintEl = h('div', { class: 'step-hints' });
     this.fbEl = h('div', { class: 'step-feedback', 'aria-live': 'polite' });
-    if (this.frame) this.headEl.append(h('p', { class: 'riddle-frame', text: this.frame }));
+    if (this.frame) this.headEl.append(riddleFrame(this.frame));
     if (this.showPhase && step.phase) this.headEl.append(h('p', { class: 'eyebrow', text: PHASE_LABEL[step.phase] || step.phase }));
     if (step.title) this.headEl.append(h('h2', { class: 'step-title', html: renderInline(val(step.title, ctx)) }));
     this.headEl.append(this.bodyEl);
@@ -406,6 +407,8 @@ export class StepView {
       h('div', { class: 'feedback-tag' }, h('span', { class: 'feedback-icon', 'aria-hidden': 'true', text: ICON[cls] }), word),
       h('div', { class: 'feedback-body prose', html: renderMd(mdText) })));
     this.revealBtn = null;
+    // in a scene the setter says it in the speech box instead
+    if (this.onFeedback) { this.onFeedback(kind, mdText, word); return; }
     requestAnimationFrame(() => this.fbEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   }
 
@@ -472,8 +475,11 @@ export class StepView {
 // lessons. In a mixed session the source lesson is named only after the answer,
 // so the learner has to recognise which idea applies.
 export class Player {
-  constructor(container, { title, items, lesson = null, startAt = 0, mixed = false, finishLabel = 'Finish', onExit, onComplete, onStep, onFlag, onAnswer, game = null }) {
-    Object.assign(this, { container, title, items, lesson, mixed, finishLabel, onExit, onComplete, onStep, onFlag, onAnswer, game });
+  // layout: 'page' (the Atlas: a page of its own) or 'scene' (inside the
+  // world: the question on a card, the setter speaking below it; see scene()).
+  constructor(container, { title, items, lesson = null, startAt = 0, mixed = false, finishLabel = 'Finish', onExit, onComplete, onStep, onFlag, onAnswer, game = null, layout = 'page' }) {
+    Object.assign(this, { container, title, items, lesson, mixed, finishLabel, onExit, onComplete, onStep, onFlag, onAnswer, game, layout });
+    this.isScene = layout === 'scene';
     this.results = new Map();
     this.pos = Math.min(Math.max(0, startAt), items.length - 1);
     this.bar = h('div', { class: 'progress-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': items.length, 'aria-label': 'Progress through this lesson' });
@@ -487,7 +493,8 @@ export class Player {
     this.counter = h('span', { class: 'step-counter' });
     this.nameEl = h('span', { class: 'lesson-name', text: title });
     const flag = h('button', { class: 'btn ghost small', type: 'button', title: 'Something on this step looks wrong? Leave a note.', onClick: () => this.flag() }, 'Flag');
-    this.root = h('div', { class: `lesson${mixed ? ' mixed' : ''}` },
+    if (this.isScene) this.buildScene(flag);
+    else this.root = h('div', { class: `lesson${mixed ? ' mixed' : ''}` },
       h('header', { class: 'lesson-head' },
         h('button', { class: 'btn ghost small', type: 'button', 'aria-label': 'Back to the course', onClick: () => this.onExit?.() }, '← Course'),
         h('div', { class: 'lesson-title' }, this.nameEl, this.bar),
@@ -495,10 +502,60 @@ export class Player {
       this.stage,
       h('footer', { class: 'lesson-foot' }, this.backBtn, h('span', { class: 'spacer' }), this.askBtn, this.hintBtn, this.mainBtn));
     clear(container).append(this.root);
+    if (this.isScene) requestAnimationFrame(() => this.mainBtn.focus({ preventScroll: true }));
     this.keys = e => this.onKey(e);
     document.addEventListener('keydown', this.keys);
     this.buildBar();
     this.ready = this.show();
+  }
+
+  // ---- the scene layout -------------------------------------------------------
+  // The top strip (progress, the foe, Leave), the riddle card (the step), and
+  // the speech row: the setter's portrait, name plate and speech box, and the
+  // choices. game.speaker(it) gives { name, art, voice }; game.react(it, kind)
+  // gives the setter's reaction to a right or wrong answer.
+  buildScene(flag) {
+    this.portraitEl = h('div', { class: 'scene-portrait' });
+    this.speakerEl = h('div', { class: 'vn-name' });
+    this.speechEl = h('div', { class: 'scene-speech', 'aria-live': 'polite' });
+    this.cardEl = h('div', { class: 'scene-card' }, this.stage);
+    this.root = h('div', { class: `scene-lesson${this.mixed ? ' mixed' : ''}` },
+      h('header', { class: 'scene-top' },
+        h('div', { class: 'lesson-title' }, this.nameEl, this.bar),
+        this.counter, this.game?.aside || null, flag,
+        button('Leave', () => this.onExit?.(), 'ghost small')),
+      this.cardEl,
+      h('div', { class: 'scene-talk' }, this.portraitEl,
+        h('div', { class: 'vn-box scene-box' }, this.speakerEl, this.speechEl),
+        h('div', { class: 'scene-choices' }, this.backBtn, this.askBtn, this.hintBtn, this.mainBtn)));
+  }
+
+  // The setter of this item steps in (only when it changes).
+  setSpeaker(it) {
+    const sp = this.game?.speaker?.(it) || null;
+    this.speaker = sp;
+    const key = sp ? `${sp.name}|${sp.art?.src || ''}|${sp.art?.fill || ''}` : '';
+    if (key === this.speakerKey) return;
+    this.speakerKey = key;
+    clear(this.portraitEl);
+    const pic = portraitOf(sp, 'scene-figure');
+    if (pic) this.portraitEl.append(pic);
+    this.root.classList.toggle('has-speaker', Boolean(pic));
+    this.speakerEl.textContent = sp?.name || '';
+    this.speakerEl.hidden = !sp?.name;
+  }
+
+  // Say something in the speech box: a line typed in the setter's voice, then
+  // any rendered markdown (explanations, feedback) fading in below it.
+  say({ lead = '', html = '', narr = false, mood = null }) {
+    this.typing?.finish();
+    const leadEl = lead ? h('p', { class: `scene-lead${narr ? ' narr' : ''}`, 'aria-hidden': 'true' }) : null;
+    const body = html ? h('div', { class: 'scene-said prose', html }) : null;
+    if (body && lead) body.hidden = true;
+    this.speechEl.replaceChildren(...[leadEl, body, h('p', { class: 'sr-only' }, lead)].filter(Boolean));
+    if (mood) moodOn(this.portraitEl, mood);
+    if (lead) this.typing = typeInto(leadEl, lead, () => { if (body) { body.hidden = false; body.classList.add('fade-in'); } }, narr ? {} : this.speaker?.voice || {});
+    this.speechEl.scrollTop = 0;
   }
 
   // One segment per step. In a lesson the segments are grouped under their phase.
@@ -542,8 +599,13 @@ export class Player {
     this.picker = null;
     let frame = '';
     try { frame = this.game?.frame?.(it) || ''; } catch {}
+    if (this.isScene) this.setSpeaker(it);
     this.view = new StepView(this.stage, {
-      lesson: it.lesson, ctx: it.ctx, index: it.index, showPhase: !this.mixed, frame,
+      lesson: it.lesson, ctx: it.ctx, index: it.index, showPhase: !this.mixed, frame: this.isScene ? '' : frame,
+      onFeedback: this.isScene ? (kind, md) => this.say({
+        lead: this.game?.react?.(it, kind) || '', html: renderMd(md),
+        mood: kind === true ? 'right' : kind === false ? 'wrong' : null,
+      }) : null,
       onPassed: r => {
         if (this.results.has(it)) return;
         const res = { ...r, lessonId: it.lesson.id, key: it.key };
@@ -553,9 +615,25 @@ export class Player {
       onChange: () => this.sync(),
     });
     this.stage.scrollTop = 0;
-    window.scrollTo(0, 0);
+    if (this.isScene) this.sceneStep(frame);
+    else window.scrollTo(0, 0);
     this.sync();
     this.onStep?.(it.index, this.pos);
+  }
+
+  // In a scene, explanations are spoken: a read or recap step with nothing to
+  // do on the card moves its title and body into the speech box. Anything
+  // else keeps the question on the card and the setter frames it.
+  sceneStep(frame) {
+    const v = this.view, step = v.step;
+    this.cardEl.scrollTop = 0;
+    const talkOnly = (step.kind === 'read' || step.kind === 'recap') && !step.widget && !v.inputEl.childNodes.length;
+    this.root.classList.toggle('talking', talkOnly);
+    const text = typeof frame === 'string' ? frame : frame?.text || '';
+    if (talkOnly) {
+      const title = step.title ? `<h3>${renderInline(val(step.title, v.ctx))}</h3>` : '';
+      this.say({ lead: text, html: title + renderMd(val(step.body, v.ctx)) });
+    } else this.say({ lead: text });
   }
 
   get index() { return this.items[this.pos]?.index; }
@@ -620,7 +698,8 @@ export class Player {
   primary() {
     const v = this.view;
     if (!v) return;
-    if (!v.passed) { v.check(); this.sync(); if (v.passed) this.mainBtn.focus(); return; }
+    if (this.typing && !this.typing.done()) this.typing.finish();
+    if (!v.passed) { v.check(); this.sync(); if (v.passed) this.mainBtn.focus({ preventScroll: this.isScene }); return; }
     if (this.pos < this.items.length - 1) this.go(this.pos + 1);
     else this.finish();
   }

@@ -1,0 +1,48 @@
+#!/bin/bash
+
+# Adds the Octopi game to the app launcher, beside the Octopi app. Safe to run
+# again. On Omarchy it becomes a web app (Super+Space) that runs
+# game/bin/octopi-game, which starts the game server if needed and opens or
+# focuses its window; elsewhere it writes a standard desktop entry.
+# The icon is the Noise Gremlin, its three masks tinted the way the game tints them.
+
+set -euo pipefail
+root=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)
+launcher="$root/game/bin/octopi-game"
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+icon="$work/octopi-game.png"
+src="$root/game/img/monsters/noise-gremlin.png"
+# silhouette, body and highlights sit side by side in the picture
+fill='#d9b34f'
+magick "$src" -crop 3x1@ +repage "$work/mask-%d.png"
+layer() { magick "$work/mask-$1.png" -fill "$2" -colorize 100 "$work/layer-$1.png"; }
+layer 0 "$(magick xc:"$fill" xc:'#15120f' -fx 'u*0.22+v*0.78' -format '#%[hex:p{0,0}]' info:)"
+layer 1 "$fill"
+layer 2 "$(magick xc:"$fill" xc:white -fx 'u*0.06+v*0.94' -format '#%[hex:p{0,0}]' info:)"
+magick "$work/layer-0.png" "$work/layer-1.png" -composite "$work/layer-2.png" -composite \
+  -trim +repage -resize 232x232 -background none -gravity center -extent 256x256 "$icon"
+
+if command -v omarchy-webapp-install >/dev/null; then
+  omarchy-webapp-install "Octopi Game" "http://127.0.0.1/octopi-game" "$icon" "$launcher"
+  echo "The Octopi game is in the app launcher (Super+Space). Remove it with: omarchy-webapp-remove \"Octopi Game\""
+  exit 0
+fi
+
+apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+icons="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/256x256/apps"
+mkdir -p "$apps" "$icons"
+cp "$icon" "$icons/octopi-game.png"
+entry="$apps/octopi-game.desktop"
+cat > "$entry" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Octopi Game
+Comment=The Octopi course as an island adventure
+Exec="$launcher"
+Icon=octopi-game
+Terminal=false
+Categories=Education;Game;
+EOF
+echo "The Octopi game is in your application menu. Remove it with: rm \"$entry\""

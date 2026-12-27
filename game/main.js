@@ -1,3 +1,5 @@
+import { duel } from './lib/duel.js';
+import { guardians } from './lib/riddles.js';
 // Octopi, the game: the island world, the Atlas (the course map), lesson
 // intro, warm-up, lesson player, review sessions, unit checkpoints and trials.
 // The game's own copy of app/main.js; lessons, engine and widgets are shared
@@ -15,11 +17,17 @@ import { RNG } from '../engine/rng.js';
 import { tracks, allLessons, findLesson, findTrack, unitEntries, unitKey, pathOrder, BOOKS } from '../content/course.js';
 import * as UI from './lib/ui.js';
 import { frame as storyFrame } from './lib/story.js';
+import { keeperSpeaker, guardianSpeaker, mobSpeaker, creatureSpeaker } from './lib/speakers.js';
+import { line } from './lib/cast.js';
 import { hintFor } from './lib/hints.js';
 import { byId as companionById } from './lib/companions.js';
 import { typeOfLesson } from './lib/types.js';
 import * as Bank from './lib/problems.js';
-import { mountWorld } from './lib/world.js';
+import { mountWorld, islandMap } from './lib/world.js';
+import { ISLAND_ORDER } from './lib/world-data.js';
+import { ISLANDS } from './lib/story.js';
+import { findById as findEntry } from './lib/discoveries.js';
+import { siteById } from './lib/fieldwork/index.js';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -42,21 +50,134 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const STATUS_WORD = { new: '', started: 'started', practised: 'practised', learned: 'learned', mastered: 'retained' };
 
 function setCurrent(c) {
+  endSession();
   current?.destroy?.();
   current = c;
-  window.__octopi.player = c instanceof Player ? c : null;
-  window.__octopi.view = c instanceof Player ? () => c.view : null;
-  window.__octopi.world = c?.api || null;
+  surface = c?.api ? worldSurface(c.api) : null;
+  expose();
+}
+const activePlayer = () => session || (current instanceof Player ? current : null);
+function expose() {
+  const p = activePlayer();
+  window.__octopi.player = p;
+  window.__octopi.view = p ? () => p.view : null;
+  window.__octopi.world = current?.api || null;
+}
+
+// ---- where a session is shown ---------------------------------------------------
+// On the page (the Atlas, and the test routes) or in the world's scene, without
+// leaving the island. Lessons, reviews, checkpoints, trials and investigations
+// run the same way on either; only how they start, end and are left differs.
+let surface = null;     // the world's scene while the world is on screen, else null (the page)
+let session = null;     // the player running in the world's scene
+let pendingMark = null; // the next lesson to mark on the map when the world is drawn again
+function endSession() {
+  if (!session) return;
+  session.destroy();
+  session = null;
+  expose();
+}
+function startPlayer(opts) {
+  if (surface) return surface.play(opts);
+  setCurrent(new Player(app, opts));
+}
+function leaveSession() { if (surface) surface.leave(); else go('/'); }
+function loading(text) { if (!surface) { setCurrent(null); screen('boot', text); } }
+function endScreen(spec) { if (surface) surface.end(spec); else pageEnd(spec); }
+
+// The world's scene. The world stays mounted underneath; at the end the setter
+// says how it went, and the world is drawn again so rings, monsters and mobs
+// show the new state.
+function worldSurface(w) {
+  const refresh = () => render();
+  return {
+    play(opts) {
+      endSession();
+      session = new Player(w.scene.open(), { ...opts, layout: 'scene' });
+      expose();
+    },
+    leave() {
+      const sp = session?.speaker;
+      endSession();
+      w.scene.close();
+      const said = sp?.voice ? line(sp.voice, 'leave', Date.now()) : '';
+      if (said) w.talk({ speaker: sp, lines: [said], onClose: refresh });
+      else refresh();
+    },
+    end(spec) {
+      endSession();
+      w.scene.close();
+      const lines = [...(spec.say || []).filter(Boolean)];
+      if (spec.score && !spec.say?.length) lines.push({ text: spec.score, narr: true });
+      if (spec.battle) for (const p of spec.battle.querySelectorAll('p')) lines.push({ text: p.textContent, narr: true });
+      for (const n of spec.notes || []) if (n) lines.push({ text: n, narr: true });
+      if (spec.sources?.length) lines.push({ text: `Where this comes from: ${spec.sources.map(x => x.replace(/\.+$/, '')).join('; ')}.`, narr: true });
+      w.talk({
+        title: spec.heading, speaker: spec.speaker || null, lines,
+        actions: (spec.actions || []).map(a => ({ label: sceneLabel(a), primary: a.kind === 'primary', run: () => sceneGo(a.to) })),
+        closeLabel: 'Back to the island', onClose: refresh,
+      });
+    },
+    talk: o => w.talk(o),
+  };
+}
+const sceneLabel = a => (a.to.startsWith('/lesson/') ? `${a.label} · marked on the map` : a.label);
+// Where a finish choice leads, from inside the world: more scenes, or a mark on the map.
+function sceneGo(to) {
+  const m = to.match(/^\/(lesson|trial|case)\/([a-z0-9-]+)$/);
+  if (m?.[1] === 'lesson') { pendingMark = m[2]; return render(); }
+  if (m?.[1] === 'trial') return trial(m[2]);
+  if (m?.[1] === 'case') return runCase(m[2]);
+  if (to === '/review') return review();
+  if (to === '/pool') return go('/pool');
+  return render();
+}
+// Started from something on the island.
+function playInWorld(kind, arg, setter) {
+  if (kind === 'lesson') return openLesson(arg);
+  if (kind === 'review') return review({ setter });
+  if (kind === 'checkpoint') return checkpoint(arg.track, arg.unit);
+  if (kind === 'trial') return trial(arg);
+  if (kind === 'case') return runCase(arg);
+}
+
+// A finish screen on the page.
+function pageEnd(spec) {
+  setCurrent(null);
+  screen('finish',
+    spec.pose ? mascot(spec.pose, 'finish-mascot') : null,
+    h('h1', {}, spec.heading),
+    spec.title ? h('p', { class: 'finish-title' }, spec.title) : null,
+    spec.score ? h('p', { class: 'finish-score' }, spec.score) : null,
+    spec.battle || null,
+    ...(spec.notes || []).filter(Boolean).map(n => h('p', { class: 'muted' }, n)),
+    spec.sources?.length ? h('div', { class: 'finish-sources' }, h('h2', {}, 'Where this comes from'), h('ul', {}, spec.sources.map(x => h('li', {}, x)))) : null,
+    h('div', { class: 'finish-actions' }, (spec.actions || []).map(a => button(a.label, () => go(a.to), a.kind || 'ghost'))));
+  app.querySelector('.btn.primary')?.focus();
 }
 
 // ---- the world: the island you walk around ---------------------------------------
+function chooseTraveller() {
+  setCurrent(null);
+  const option = (id, name) => {
+    const b = button(name, () => { P.chooseTraveller(id); go('/'); }, 'ghost ' + id);
+    b.prepend(h('span', { 'aria-hidden': 'true' }));
+    return b;
+  };
+  screen('traveller-picker', h('h1', {}, 'Choose your traveller'),
+    h('p', {}, 'Who will carry the lantern?'),
+    h('div', {}, option('male','Male'), option('female','Female')),
+    h('p', {}, 'You can change your appearance at camp.'));
+}
 function world() {
+  if (!TEST && !P.traveller()) return chooseTraveller();
   setCurrent(null);
   P.settle();
   homeDay = P.today();
   clear(app);
   window.scrollTo(0, 0);
-  setCurrent(mountWorld(app, { go, available, nextLesson, eligible: canRedo, titleOf: lessonTitle, rerender: () => render() }));
+  const mark = pendingMark; pendingMark = null;
+  setCurrent(mountWorld(app, { go, play: playInWorld, mark, available, nextLesson, eligible: canRedo, titleOf: lessonTitle, rerender: () => render() }));
 }
 
 const nextLesson = () => pathOrder().find(l => available.has(l.id) && !P.isDone(l.id) && !P.lessonGate(l.id)) || null;
@@ -70,22 +191,45 @@ function lockedScreen(gate, what) {
   screen('intro',
     button('← Back', () => go('/'), 'ghost'),
     h('h1', {}, 'The way is barred'),
-    h('p', {}, `${what} lies beyond the gate guardian of ${gate.title}. Score ${Math.round(P.PASS * 100)}% or more on that district's checkpoint to pass.`),
+    h('p', {}, `${what} lies beyond the gate guardian of ${gate.title}. Score ${Math.round(P.PASS * 100)}% or more on that district's checkpoint, then solve the final riddle.`),
     h('div', { class: 'intro-actions' }, button(`Face the guardian of ${gate.title}`, () => go(`/checkpoint/${t.id}/${gate.unit}`), 'primary')));
   app.querySelector('.btn.primary')?.focus();
 }
 
 // ---- game layer --------------------------------------------------------------
-// What the player needs from the game: the header badge, a story line per step,
-// and the party to ask. `district` fixes the place named in checkpoint lines.
-function gameFor(mode, { district = '', framed = true, island } = {}) {
+// What the player needs from the game: the header badge, who sets each riddle
+// and what they say (the framing line and their reaction to an answer, in
+// their own voice, cast.js), and the party to ask. `district` fixes the place
+// named in checkpoint lines; `setter` overrides who speaks (a mob that stopped
+// the traveller, a creature from the reeds).
+const localKeeper = id => keeperSpeaker(id, current?.api?.island);
+function gameFor(mode, { district = '', framed = true, island, unit, setter = null } = {}) {
   badge = UI.makeBadge(island);
+  let said = 0;
+  const speaker = it => {
+    if (setter) return setter;
+    if (mode === 'review') return creatureSpeaker(`${it.key || it.lesson.id}`);
+    if (mode === 'checkpoint') return guardianSpeaker(island, unit, district);
+    if (!framed) return null;
+    return localKeeper(it.lesson.id);
+  };
   return {
     aside: badge.el,
+    speaker,
     frame: it => {
       if (!framed) return '';
-      const st = it.lesson.steps[it.index];
-      return storyFrame({ mode, lessonId: it.lesson.id, stepId: stepKey(st, it.index), phase: st.phase, kind: st.kind, district: district || findLesson(it.lesson.id)?.unit || '' });
+      const st = it.lesson.steps[it.index], sp = speaker(it), seed = `${mode}#${it.lesson.id}#${stepKey(st, it.index)}`;
+      if (st.kind === 'read' && !surface) return '';
+      const text = sp?.kind === 'keeper' ? line(sp.voice, st.phase, seed, { district: district || findLesson(it.lesson.id)?.unit || '' })
+        : sp?.voice?.frame ? line(sp.voice, 'frame', seed)
+        : storyFrame({ mode, island: current?.api?.island, lessonId: it.lesson.id, stepId: stepKey(st, it.index), phase: st.phase, kind: st.kind, district: district || findLesson(it.lesson.id)?.unit || '' });
+      return text ? { text, speaker: sp } : '';
+    },
+    react: (it, kind) => {
+      const sp = speaker(it);
+      if (!sp?.voice || kind === null || kind === undefined || (kind !== true && kind !== false)) return '';
+      said += 1;
+      return line(sp.voice, kind ? 'right' : 'wrong', `${it.lesson.id}#${it.index}#${said}`);
     },
     party: () => UI.partyList(),
     portrait: c => UI.portrait(c, 'portrait-small'),
@@ -102,7 +246,7 @@ function onGameEvent(ev) {
   UI.addToTally(tally, ev);
   if (ev.type !== 'strike') return;
   badge?.update(ev);
-  if (ev.assist && current instanceof Player) current.attach(UI.attackNode(ev));
+  if (ev.assist && activePlayer()) activePlayer().attach(UI.attackNode(ev));
 }
 const battleLine = sum => UI.battleLine(tally, { go, sum });
 const lessonTitle = id => findLesson(id)?.title || id;
@@ -205,10 +349,10 @@ function home() {
     const cp = P.checkpointState(unitKey(t, i));
     const bar = P.unitBarrier(t, i), pass = Math.round(P.PASS * 100);
     const passed = cp && cp.best >= P.PASS;
-    const cpMeta = bar >= 0 ? 'locked' : cp ? (passed ? `passed · best ${Math.round(100 * cp.best)}%` : `best ${Math.round(100 * cp.best)}% · pass at ${pass}%`) : done < 2 ? 'after 2 lessons' : 'ready';
+    const cpMeta = bar >= 0 ? 'locked' : P.pendingCheckpoint(unitKey(t,i)) ? 'resume final riddle' : cp ? (passed ? `passed · best ${Math.round(100 * cp.best)}%` : `best ${Math.round(100 * cp.best)}% · pass at ${pass}%`) : done < 2 ? 'after 2 lessons' : 'ready';
     list.append(h('li', {}, h('button', {
       class: `lesson-link checkpoint${cp ? ' taken' : ''}`, type: 'button', disabled: done < 2 || bar >= 0,
-      title: done < 2 ? 'Opens after two lessons of this unit' : `Mixed questions from across this unit. ${pass}% or more opens the next unit.`, onClick: () => go(`/checkpoint/${t.id}/${i}`),
+      title: done < 2 ? 'Opens after two lessons of this unit' : `Mixed questions from across this unit. ${pass}% or more unlocks the final riddle.`, onClick: () => go(`/checkpoint/${t.id}/${i}`),
     }, h('span', { class: 'ring ring-checkpoint', 'aria-hidden': 'true' }, '◆'), h('span', { class: 'lesson-link-title' }, i + 1 < t.units.length ? 'Gate guardian: checkpoint' : 'Checkpoint: mixed questions'),
     h('span', { class: 'lesson-link-meta' }, cpMeta))));
     const hasNext = next && entries.some(l => l.id === next.id);
@@ -279,18 +423,19 @@ async function openLesson(id) {
   if (findLesson(id) && P.lessonGate(id)) return lockedScreen(P.lessonGate(id), findLesson(id).title);
   const meta = findLesson(id);
   if (!meta || !available.has(id)) return go('/');
-  setCurrent(null);
   tally = UI.newTally();
-  screen('boot', 'Loading lesson…');
+  loading('Loading lesson…');
   let loaded;
   try { loaded = await loadLesson(meta.track, id); }
   catch (err) {
     window.__octopi.errors.push(`load ${id}: ${err.message}`);
+    if (surface) return surface.talk({ title: meta.title, lines: [{ text: `This lesson could not be loaded: ${err.message}`, narr: true }] });
     screen('home', h('p', {}, `This lesson could not be loaded: ${err.message}`), button('Back to the course', () => go('/')));
     return;
   }
   const { lesson, ctx } = loaded;
   const resumeAt = TEST ? 0 : P.lessonState(id).step || 0;
+  if (surface) return keeperIntro(meta, lesson, ctx, resumeAt);
   if (TEST && !params.has('intro')) return playLesson(meta, lesson, ctx, { startAt: 0, skip: new Set() });
   if (resumeAt > 0) return playLesson(meta, lesson, ctx, { startAt: resumeAt, skip: fastPath(lesson) });
   intro(meta, lesson, ctx);
@@ -338,50 +483,91 @@ function intro(meta, lesson, ctx) {
   app.querySelector('.btn.primary')?.focus();
 }
 
+// The lesson's opening in the world: its keeper greets the traveller in their
+// own voice and puts the lesson's question; the choices start it.
+function keeperIntro(meta, lesson, ctx, resumeAt) {
+  const sp = localKeeper(meta.id), v = sp.voice, done = P.isDone(meta.id);
+  const skip = resumeAt > 0 || TEST ? (TEST ? new Set() : fastPath(lesson)) : fastPath(lesson);
+  const warm = TEST || resumeAt > 0 ? [] : P.dueReviews(WARMUP, { trackOf, exclude: meta.id });
+  const prereqs = (lesson.prereqs || []).map(findLesson).filter(Boolean);
+  const open = prereqs.filter(p => !P.isDone(p.id));
+  const st = P.lessonStatus(meta.id);
+  const vars = { title: lesson.title };
+  const greet = line(v, done ? 'greetDone' : resumeAt > 0 || st.status === 'started' ? 'greetAgain' : 'greetFirst', `${meta.id}#${P.today()}`, vars);
+  const start = withWarmup => {
+    const begin = () => playLesson(meta, lesson, ctx, { startAt: resumeAt > 0 ? resumeAt : 0, skip });
+    if (withWarmup && warm.length) warmup(warm, begin); else begin();
+  };
+  const strip = t => t.replace(/<[^>]+>/g, '').replace(/\$+/g, '');
+  const lines = [
+    greet,
+    resumeAt > 0 ? null : lesson.question ? `${line(v, 'intro', meta.id)} ${strip(renderInline(lesson.question))}` : null,
+    resumeAt > 0 ? null : { text: `After this you can ${strip(renderInline(lesson.summary.replace(/^[A-Z]/, c => c.toLowerCase())))}`, narr: true },
+    open.length ? { text: `It builds on ${open.map(p => `“${p.title}”`).join(' and ')}, which you have not finished. You can still go ahead.`, narr: true } : null,
+    skip.size && resumeAt === 0 ? { text: `You were strong on the prerequisites, so ${plural(skip.size, 'supported practice step')} will be skipped.`, narr: true } : null,
+    done ? { text: P.gameView().curse?.options.includes(meta.id) ? 'Finishing this lesson again lifts the curse. A repeat run deals no damage.' : 'A repeat run deals no damage to the monster. Its questions in review still do.', narr: true } : null,
+    warm.length ? { text: `The Noise stirs: ${plural(warm.length, 'riddle')} from earlier lessons ${warm.length === 1 ? 'is' : 'are'} waiting. Recalling them now is what keeps them.`, narr: true } : null,
+    { text: `About ${lesson.minutes || meta.minutes} minutes, ${plural(lesson.steps.length - skip.size, 'step')}.`, narr: true },
+  ];
+  surface.talk({
+    title: lesson.title, speaker: sp, lines,
+    actions: [
+      { label: resumeAt > 0 ? 'Carry on' : warm.length ? `Start with ${plural(warm.length, 'warm-up riddle')}` : 'Start', primary: true, run: () => start(true) },
+      warm.length ? { label: 'Skip the warm-up', run: () => start(false) } : null,
+      done && Bank.hasBank(meta.id) ? { label: `Trial · ${plural(Bank.bankSize(meta.id), 'problem')}`, run: () => trial(meta.id) } : null,
+    ].filter(Boolean),
+    closeLabel: 'Not now',
+    onClose: () => { const said = line(v, 'farewell', `${meta.id}#bye`); if (said) surface?.talk({ speaker: sp, lines: [said] }); },
+  });
+}
+
 function warmup(keys, then) {
-  runMixed({ title: 'Warm-up', keys, finishLabel: 'Start the lesson', onDone: then });
+  runMixed({ title: 'Warm-up', keys, finishLabel: 'Start the lesson', onDone: then, game: gameFor('review', { setter: surface ? creatureSpeaker('warm-up') : null }) });
 }
 
 function playLesson(meta, lesson, ctx, { startAt, skip }) {
   const items = lesson.steps.map((_, i) => ({ lesson, ctx, index: i })).filter(it => !skip.has(it.index));
   const pos = Math.max(0, items.findIndex(it => it.index >= startAt));
-  setCurrent(new Player(app, {
+  startPlayer({
     title: lesson.title, lesson, items, startAt: pos,
-    onExit: () => go('/'),
+    onExit: leaveSession,
     onStep: i => { if (!TEST) P.saveResume(meta.id, i); },
     onFlag: (l, s, note) => P.flagStep(l, s, note),
     onAnswer: r => P.lessonAnswer(meta.id, r),
     onComplete: results => finished(meta, lesson, results),
     game: gameFor('lesson', { island: meta.track }),
-  }));
+  });
 }
 
 function finished(meta, lesson, results) {
   const sum = P.completeLesson(meta.id, results);
-  setCurrent(null);
   const next = nextLesson();
   const st = P.lessonStatus(meta.id);
   const sure = results.filter(r => r.graded && r.confidence === 'certain');
   const sureRight = sure.filter(r => r.firstTry).length;
-  const sources = (lesson.sources || []).map(sourceText).filter(Boolean);
-  screen('finish',
-    mascot(st.status === 'practised' ? 'think' : 'cheer', 'finish-mascot'),
-    h('h1', {}, 'Lesson complete'),
-    h('p', { class: 'finish-title' }, lesson.title),
-    sum.graded ? h('p', { class: 'finish-score' }, `${sum.right} of ${sum.graded} questions right on the first try.`) : null,
-    battleLine(sum.game),
-    h('p', { class: 'muted' }, st.status === 'practised'
-      ? 'Under 80% first time, so this counts as practised, not yet learned. The questions come back tomorrow; a second run in a few days will settle it.'
-      : 'Spaced review tracks retention. Try an investigation to practise choosing a method independently.'),
-    sum.queued ? h('p', { class: 'muted' }, `${plural(sum.queued, 'question')} queued for review, the first ${sum.right === sum.graded ? 'in three days' : 'tomorrow'}.`) : null,
-    sure.length ? h('p', { class: 'muted' }, `When you said you were certain, you were right ${sureRight} of ${sure.length} times.`) : null,
-    sources.length ? h('div', { class: 'finish-sources' }, h('h2', {}, 'Where this comes from'), h('ul', {}, sources.map(s => h('li', {}, s)))) : null,
-    h('div', { class: 'finish-actions' },
-      button('Back to the course', () => go('/'), 'ghost'),
-      cases[meta.id] ? button('Investigate · ' + cases[meta.id], () => go('/case/' + meta.id), 'primary') : null,
-      Bank.hasBank(meta.id) ? button(`Trial · ${plural(Bank.bankSize(meta.id), 'problem')}`, () => go('/trial/' + meta.id), 'ghost') : null,
-      next ? button(`Next: ${next.title}`, () => go(`/lesson/${next.id}`), 'primary') : null));
-  app.querySelector('.btn.primary')?.focus();
+  const sp = localKeeper(meta.id);
+  endScreen({
+    pose: st.status === 'practised' ? 'think' : 'cheer',
+    heading: 'Lesson complete', title: lesson.title,
+    score: sum.graded ? `${sum.right} of ${sum.graded} questions right on the first try.` : null,
+    speaker: sp,
+    say: [sum.graded ? { text: line(sp.voice, st.status === 'practised' ? 'finishPractised' : 'finishLearned', meta.id, { right: sum.right, of: sum.graded }), mood: st.status === 'practised' ? 'think' : 'right' } : null],
+    battle: battleLine(sum.game),
+    notes: [
+      st.status === 'practised'
+        ? 'Under 80% first time, so this counts as practised, not yet learned. The questions come back tomorrow; a second run in a few days will settle it.'
+        : surface ? null : 'Spaced review tracks retention. Try an investigation to practise choosing a method independently.',
+      sum.queued ? `${plural(sum.queued, 'question')} queued for review, the first ${sum.right === sum.graded ? 'in three days' : 'tomorrow'}.` : null,
+      sure.length ? `When you said you were certain, you were right ${sureRight} of ${sure.length} times.` : null,
+    ],
+    sources: (lesson.sources || []).map(sourceText).filter(Boolean),
+    actions: [
+      surface ? null : { label: 'Back to the course', to: '/', kind: 'ghost' },
+      cases[meta.id] ? { label: 'Investigate · ' + cases[meta.id], to: '/case/' + meta.id, kind: 'primary' } : null,
+      Bank.hasBank(meta.id) ? { label: `Trial · ${plural(Bank.bankSize(meta.id), 'problem')}`, to: '/trial/' + meta.id, kind: 'ghost' } : null,
+      next ? { label: `Next: ${next.title}`, to: `/lesson/${next.id}`, kind: 'primary' } : null,
+    ].filter(Boolean),
+  });
 }
 
 // ---- mixed sessions: review, warm-up, checkpoint -------------------------------
@@ -398,36 +584,40 @@ function itemFor(key) {
 }
 
 function runMixed({ title, keys, finishLabel = 'Finish', record = (r, it) => P.recordReview(it.key, r), onDone, game = gameFor('review') }) {
-  setCurrent(new Player(app, {
+  startPlayer({
     title, items: keys.map(itemFor), mixed: true, finishLabel, game,
-    onExit: () => go('/'),
+    onExit: leaveSession,
     onFlag: (l, s, note) => P.flagStep(l, s, note),
     onAnswer: (r, it) => record(r, it),
     onComplete: results => onDone(results),
-  }));
+  });
 }
 
-function sessionDone(heading, results, extra) {
-  setCurrent(null);
+// speaker and say: who closes the session in the world, and what they say
+function sessionDone(heading, results, extra, { speaker = null, say = null } = {}) {
   const right = results.filter(r => r.firstTry).length;
   const due = P.dueCount();
-  screen('finish',
-    mascot('look', 'finish-mascot'),
-    h('h1', {}, heading),
-    h('p', { class: 'finish-score' }, `${right} of ${results.length} right on the first try.`),
-    battleLine(),
-    extra ? h('p', { class: 'muted' }, extra) : null,
-    h('div', { class: 'finish-actions' },
-      button('Back to the course', () => go('/'), due ? 'ghost' : 'primary'),
-      due ? button(`${plural(due, 'more question')} due`, () => go('/review'), 'primary') : null));
-  app.querySelector('.btn.primary')?.focus();
+  endScreen({
+    pose: 'look', heading, speaker,
+    score: `${right} of ${results.length} right on the first try.`,
+    say: say ? [say, { text: `${right} of ${results.length} right on the first try.`, narr: true }] : null,
+    battle: battleLine(),
+    notes: [extra],
+    actions: [
+      surface ? null : { label: 'Back to the course', to: '/', kind: due ? 'ghost' : 'primary' },
+      due ? { label: `${plural(due, 'more question')} due`, to: '/review', kind: 'primary' } : null,
+    ].filter(Boolean),
+  });
 }
 
-function review() {
+function review({ setter = null } = {}) {
   const keys = P.dueReviews(REVIEW_SIZE, { trackOf });
-  if (!keys.length) return go('/');
+  if (!keys.length) return surface ? surface.talk({ lines: [{ text: 'Nothing is due for review today.', narr: true }] }) : go('/');
   tally = UI.newTally();
-  runMixed({ title: 'Review', keys, onDone: results => sessionDone('Review done', results, 'Right answers move to a longer gap. Misses come back tomorrow.') });
+  runMixed({
+    title: 'Review', keys, game: gameFor('review', { setter }),
+    onDone: results => sessionDone('Review done', results, 'Right answers move to a longer gap. Misses come back tomorrow.', setter?.voice ? { speaker: setter, say: line(setter.voice, 'done', results.length) } : {}),
+  });
 }
 
 // ---- trials: extra problems for a finished lesson, outside spaced review ----------
@@ -435,28 +625,28 @@ async function trial(id) {
   const meta = findLesson(id);
   if (meta && P.lessonGate(id)) return lockedScreen(P.lessonGate(id), `The trial of ${meta.title}`);
   if (!meta || !available.has(id) || !P.isDone(id) || !Bank.hasBank(id)) return go(meta ? `/lesson/${id}` : '/');
-  setCurrent(null);
-  screen('boot', 'Loading trial…');
+  loading('Loading trial…');
   const bank = await Bank.loadBank(id);
   const order = Bank.trialOrder(bank.problems, P.trialState(id));
   const steps = order.map(p => Bank.instantiate(p, P.trialSeed(id, p.id)));
   const lesson = { id, title: meta.title, misconceptions: bank.misconceptions || {}, steps };
   tally = UI.newTally();
   const before = Bank.settledCount(bank.problems, P.trialState(id));
-  setCurrent(new Player(app, {
+  startPlayer({
     title: `Trial · ${meta.title}`, mixed: true, finishLabel: 'Finish',
     items: steps.map((st, index) => ({ key: `${id}#${st.id}`, lesson, ctx: {}, index })),
     game: gameFor('trial', { district: meta.unit, island: meta.track }),
-    onExit: () => go('/'),
+    onExit: leaveSession,
     onFlag: (l, index, note) => P.flagStep(l, `trial:${steps[index]?.id}`, note),
     onAnswer: (r, it) => P.trialAnswer(id, steps[it.index].id, r),
     onComplete: results => {
       const after = Bank.settledCount(bank.problems, P.trialState(id)), n = bank.problems.length;
       sessionDone('Trial done', results, after >= n
         ? (before < n ? 'Trial passed: every problem right first time on two different days.' : 'Trial already passed. Each problem still pays once a day.')
-        : `${after} of ${n} problems settled. A problem settles when you get it right first time on two different days; the numbers change each time.`);
+        : `${after} of ${n} problems settled. A problem settles when you get it right first time on two different days; the numbers change each time.`,
+      { speaker: localKeeper(id), say: line(localKeeper(id).voice, 'farewell', `${id}#trial`) });
     },
-  }));
+  });
 }
 
 async function checkpoint(trackId, i) {
@@ -464,8 +654,15 @@ async function checkpoint(trackId, i) {
   if (!u) return go('/');
   const bar = P.unitBarrier(t, Number(i));
   if (bar >= 0) return lockedScreen({ track: t.id, unit: bar, title: t.units[bar].title }, `The checkpoint of ${u.title}`);
-  setCurrent(null);
-  screen('boot', 'Loading checkpoint…');
+  const key = unitKey(t, Number(i));
+  function finalRiddle(onPass) {
+    if (surface) endSession(); else setCurrent(null);
+    const score = P.pendingCheckpoint(key);
+    duel('Guardian of ' + u.title + ' · ' + score.right + '/' + score.total, guardians[t.id][Number(i)],
+      onPass, () => go(surface ? '/world' : '/atlas'), () => P.finishCheckpoint(key), guardianSpeaker(t.id, Number(i), u.title));
+  }
+  if (P.pendingCheckpoint(key)) return finalRiddle(() => go(surface ? '/world' : '/atlas'));
+  loading('Loading checkpoint…');
   const done = unitEntries(t, u).filter(l => l && available.has(l.id) && P.isDone(l.id));
   const pools = [];
   for (const l of done) {
@@ -481,7 +678,6 @@ async function checkpoint(trackId, i) {
       pools.push({ transfer, practice });
     } catch {}
   }
-  const key = unitKey(t, Number(i));
   const rng = new RNG(`${key}#${P.checkpointState(key)?.runs || 0}`);
   const shuffled = rng.shuffle(pools).map(p => [...rng.shuffle(p.transfer), ...rng.shuffle(p.practice)]);
   const keys = [];
@@ -490,21 +686,29 @@ async function checkpoint(trackId, i) {
   tally = UI.newTally();
   runMixed({
     title: 'Checkpoint · choose your approach', keys: rng.shuffle(keys),
-    game: gameFor('checkpoint', { district: u.title, island: t.id }),
+    game: gameFor('checkpoint', { district: u.title, island: t.id, unit: Number(i) }),
     // A checkpoint only ever pulls a missed question forward; it never postpones one.
     record: (r, it) => (r.firstTry ? P.checkpointAnswer(it.key, r) : P.recordReview(it.key, r)),
     onDone: results => {
       const wasOpen = Number(i) + 1 < t.units.length && P.unitBarrier(t, Number(i) + 1) < 0;
       const right = results.filter(r => r.firstTry).length;
+      const summary = () => {
+        const nextUnit = t.units[Number(i) + 1];
+        const opened = nextUnit && !wasOpen && P.unitBarrier(t, Number(i) + 1) < 0;
+        const pass = Math.round(P.PASS * 100);
+        const gsp = guardianSpeaker(t.id, Number(i), u.title);
+        sessionDone('Checkpoint done', results, [
+          opened ? `The guardian of ${u.title} steps aside: ${nextUnit.title} is open.` : null,
+          nextUnit && !opened && !wasOpen ? `The guardian still bars the way to ${nextUnit.title}: it takes ${pass}% or more and a final riddle.` : null,
+          'Anything missed here comes back in review tomorrow.',
+        ].filter(Boolean).join(' '), { speaker: gsp, say: line(gsp.voice, right / results.length >= P.PASS ? 'passed' : 'failed', key) });
+      };
+      if (right >= P.PASS * results.length && results.length && !(P.checkpointState(key)?.best >= P.PASS)) {
+        P.bankCheckpoint(key, right, results.length);
+        return finalRiddle(summary);
+      }
       P.recordCheckpoint(key, right, results.length);
-      const nextUnit = t.units[Number(i) + 1];
-      const opened = nextUnit && !wasOpen && P.unitBarrier(t, Number(i) + 1) < 0;
-      const pass = Math.round(P.PASS * 100);
-      sessionDone('Checkpoint done', results, [
-        opened ? `The guardian of ${u.title} steps aside: ${nextUnit.title} is open.` : null,
-        nextUnit && !opened && !wasOpen ? `The guardian still bars the way to ${nextUnit.title}: it takes ${pass}% or more.` : null,
-        'Anything missed here comes back in review tomorrow.',
-      ].filter(Boolean).join(' '));
+      summary();
     },
   });
 }
@@ -545,26 +749,30 @@ function runCase(id) {
   const lesson = investigation(id, P.caseState(id).runs);
   const ctx = { caseNotes: {} };
   tally = UI.newTally();
-  setCurrent(new Player(app, {
+  startPlayer({
     title: 'Independent investigation', mixed: true, game: gameFor('lesson', { framed: false }),
     onFlag: (_, index, note) => P.flagStep(id, index, note),
     items: lesson.steps.map((_, index) => ({ lesson, ctx, index })),
-    onExit: () => go('/'),
+    onExit: leaveSession,
     onComplete: results => {
       const c = P.recordCase(id, results);
-      setCurrent(null);
-      screen('finish', h('h1', {}, lesson.title),
-        h('p', { class: 'finish-score' }, c.independent ? 'Calculated unaided on the first try' : 'Completed with help or retries'),
-        battleLine(),
-        h('p', {}, c.delayed ? 'You have also solved a later version unaided.' : 'A follow-up version will be highlighted on ' + c.due + '.'),
-        h('p', {}, 'Your report self-assessment · ' + ({got:'Got it', partly:'Partly', missed:'Missed it'})[c.rating]),
-        h('p', { class: 'muted' }, 'Only the calculation was graded. Your writing stays private and is discarded.'),
-        h('div', { class: 'finish-actions' },
-          button('Course', () => go('/'), 'ghost'),
-          id === 'tutoring' ? null : button('Review the lesson', () => go('/lesson/' + id), 'ghost'),
-          button('Try another version', () => runCase(id), 'primary')));
+      endScreen({
+        heading: lesson.title,
+        score: c.independent ? 'Calculated unaided on the first try' : 'Completed with help or retries',
+        battle: battleLine(),
+        notes: [
+          c.delayed ? 'You have also solved a later version unaided.' : 'A follow-up version will be highlighted on ' + c.due + '.',
+          'Your report self-assessment · ' + ({ got: 'Got it', partly: 'Partly', missed: 'Missed it' })[c.rating],
+          'Only the calculation was graded. Your writing stays private and is discarded.',
+        ],
+        actions: [
+          surface ? null : { label: 'Course', to: '/', kind: 'ghost' },
+          id === 'tutoring' || surface ? null : { label: 'Review the lesson', to: '/lesson/' + id, kind: 'ghost' },
+          { label: 'Try another version', to: '/case/' + id, kind: 'primary' },
+        ].filter(Boolean),
+      });
     },
-  }));
+  });
 }
 
 // ---- the Tide Pool and camp -------------------------------------------------------
@@ -578,13 +786,54 @@ function pool(last = null) {
 
 function camp() {
   setCurrent(null);
-  screen('intro game-screen', UI.campScreen({ go, rerender: camp }));
+  screen('intro game-screen', UI.campScreen({ go, rerender: camp }), button('Change traveller', chooseTraveller, 'ghost'));
+}
+
+// ---- the field journal: what has been found and tried on the islands --------------
+// A record of exploring, not of learning: it shows no totals and no
+// percentages, and nothing here changes a lesson, mastery or review.
+function journal() {
+  setCurrent(null);
+  const j = P.journalView();
+  const sections = ISLAND_ORDER.map(id => {
+    const map = islandMap(id), seen = new Set(j.seen[id] || []);
+    if (!seen.size) return h('section', {}, h('h2', {}, ISLANDS[id].name), h('p', { class: 'journal-blank' }, 'Not yet visited. The dock in any harbour sails there.'));
+    const rooms = map.rooms.filter(r => seen.has(r.key)).map(r => {
+      const here = map.objects.filter(o => o.room === r.index && (o.kind === 'find' || o.kind === 'site'));
+      if (!here.length) return null;
+      return h('div', {}, h('h3', {}, r.title), here.map(o => {
+        if (o.kind === 'site') {
+          const st = siteById(o.id), f = j.field[o.id];
+          if (!st) return null;
+          return f?.runs
+            ? h('div', { class: 'journal-entry journal-field' }, h('h4', {}, `Fieldwork · ${st.title}`),
+              h('p', {}, `Tried ${f.runs === 1 ? 'once' : `${f.runs} times`}, last on ${f.last}. It is the idea behind “${lessonTitle(st.lesson)}”.${f.applied ? '' : P.isDone(st.lesson) ? ' There is one more question waiting at the site.' : ''}`))
+            : h('p', { class: 'journal-blank' }, 'An instrument stands here, not yet tried.');
+        }
+        const e = findEntry(o.id);
+        if (!e) return null;
+        return j.found[o.id]
+          ? h('div', { class: 'journal-entry' }, h('h4', {}, e.title), e.text.map(t => h('p', {}, t)), h('p', { class: 'source' }, e.source))
+          : h('p', { class: 'journal-blank' }, 'Something was left here, not yet found.');
+      }));
+    }).filter(Boolean);
+    const unseen = map.rooms.some(r => !seen.has(r.key));
+    return h('section', {}, h('h2', {}, ISLANDS[id].name), h('p', { class: 'muted' }, ISLANDS[id].blurb), rooms,
+      unseen ? h('p', { class: 'journal-blank' }, 'Parts of this island are still unvisited.') : null);
+  });
+  screen('journal',
+    button('← Back to the island', () => go('/'), 'ghost small'),
+    h('h1', {}, 'Field journal'),
+    h('p', { class: 'muted' }, 'What you have found and tried while walking the islands. It is a record of exploring: lessons, review and the gates take no account of it.'),
+    sections);
 }
 
 async function render() {
   const r = route();
   window.__octopi.route = r;
   window.__octopi.ready = false;
+  // a page route while the island is on screen: leave the island for the page
+  if (current?.api && !(r === '/world' || (r === '/' && !TEST))) setCurrent(null);
   const m = r.match(/^\/lesson\/([a-z0-9-]+)$/), tr = r.match(/^\/trial\/([a-z0-9-]+)$/), c = r.match(/^\/checkpoint\/([a-z]+)\/(\d+)$/);
   try {
     if (r.startsWith('/case/') && Object.hasOwn(cases, r.slice(6))) runCase(r.slice(6));
@@ -595,9 +844,10 @@ async function render() {
     else if (r === '/reference') reference();
     else if (r === '/pool') pool();
     else if (r === '/camp') camp();
+    else if (r === '/journal') journal();
     else if (r === '/world' || (r === '/' && !TEST)) world();
     else home();
-    if (current instanceof Player) await current.ready;
+    if (activePlayer()) await activePlayer().ready;
   } catch (err) {
     window.__octopi.errors.push(String(err?.stack || err));
     console.error(err);
