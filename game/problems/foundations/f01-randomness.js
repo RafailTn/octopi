@@ -26,7 +26,7 @@ export default {
         const one = 0.5 ** n, p = 2 * one;
         return {
           kind: 'numeric', title: 'All the same',
-          body: md`A fair coin is flipped **${n} times**. What is the probability that all ${n} flips land the same way, either all heads or all tails?`,
+          body: md`At Lantern Point a fair coin is flipped **${n} times**. What is the probability that all ${n} flips land the same way, either all heads or all tails?`,
           answer: { value: p, tol: 0.0015 }, digits: 4,
           hints: [md`All heads has probability $0.5^{${n}}$: separate flips are independent, so their probabilities multiply.`, md`All tails is just as likely, and the two cannot both happen. Add them.`],
           feedback: {
@@ -43,7 +43,7 @@ export default {
         const H = N / 2 + d, M = total - N, expected = H + M / 2, p = expected / total;
         return {
           kind: 'numeric', title: 'An early excess',
-          body: md`A fair coin has come up heads **${H} times in its first ${N} flips**, ${d} more than half. It is then flipped **${M} more times**.
+          body: md`The signalman’s fair coin has come up heads **${H} times in its first ${N} flips**, ${d} more than half. It is then flipped **${M} more times**.
 
 What proportion of heads do you expect over all ${total} flips?`,
           answer: { value: p, tol: 0.003 }, digits: 3,
@@ -61,7 +61,7 @@ What proportion of heads do you expect over all ${total} flips?`,
       id: 'forecast-meaning',
       step: {
         kind: 'choice', title: 'A forecast',
-        body: md`A weather service says there is a **30% chance of rain** tomorrow in your town. In the long-run frequency sense, what does that claim?`,
+        body: md`The Weather Station says there is a **30% chance of rain** tomorrow in your town. In the long-run frequency sense, what does that claim?`,
         options: [
           { text: 'Of the many days with a forecast like this one, it rains on about 30% of them', correct: true, why: md`A probability is a long-run share. Tomorrow either has rain or not; the 30% describes how often rain follows forecasts like this one, which you could check against a record of past forecasts.` },
           { text: 'It will rain for about 30% of tomorrow', misconception: 'share-of-the-day', why: md`That would be a statement about how long it rains, not how likely rain is. A 30% forecast can be followed by rain all day, or by none.` },
@@ -78,7 +78,7 @@ What proportion of heads do you expect over all ${total} flips?`,
         const none = (5 / 6) ** n, p = 1 - none;
         return {
           kind: 'numeric', title: 'At least one six',
-          body: md`A fair six-sided die is rolled **${n} times**. What is the probability of getting **at least one six**?`,
+          body: md`The harbour lottery’s fair six-sided die is rolled **${n} times**. What is the probability of getting **at least one six**?`,
           answer: { value: p, tol: 0.005 }, digits: 3,
           hints: [md`It is easier to find the chance of **no** six at all, then take it away from 1.`, md`No six on one roll has probability $5/6$. For ${n} independent rolls, multiply: $(5/6)^{${n}}$.`],
           feedback: {
@@ -94,7 +94,7 @@ What proportion of heads do you expect over all ${total} flips?`,
       id: 'two-hospitals',
       step: {
         kind: 'choice', title: 'Two hospitals',
-        body: md`Two hospitals record every birth. The larger has about **45 births a day**, the smaller about **15**. Treat each baby as a boy or a girl with equal chance, independently. Over a year, each hospital counts the days on which **more than 60%** of the babies born were boys.
+        body: md`Two coastal hospitals record every birth. The larger has about **45 births a day**, the smaller about **15**. Treat each baby as a boy or a girl with equal chance, independently. Over a year, each hospital counts the days on which **more than 60%** of the babies born were boys.
 
 Which hospital records more such days?`,
         options: [

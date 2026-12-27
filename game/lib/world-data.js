@@ -1,3 +1,5 @@
+import { territories, posts } from './territories.js';
+import { HALLS, ROSTERS } from './battle.js';
 // Turns the course into the input of worldgen.generate for one island. Pure.
 
 export const ISLAND_ORDER = ['foundations', 'maths', 'modelling', 'causal'];
@@ -10,5 +12,9 @@ export function islandInput(track, { tracks, unitEntries, cases }) {
   const caseIds = Object.keys(cases).filter(id => owned.has(id));
   // Investigations that belong to no lesson wait in the first island's harbour.
   const extraCases = track.id === tracks[0].id ? Object.keys(cases).filter(id => !lessonIds.has(id)) : [];
-  return [{ id: track.id, units }, { caseIds, extraCases }];
+  const halls = HALLS[track.id]?.map(([key,title],index) => {
+    const boss = ROSTERS[track.id][index];
+    return { kind:'monster', id:boss.id, name:boss.name, index, key, title, regions:territories[track.id][index] };
+  });
+  return [{ id: track.id, units }, { caseIds, extraCases, halls, posts:posts[track.id] }];
 }

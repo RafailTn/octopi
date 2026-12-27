@@ -154,15 +154,20 @@ with sync_playwright() as pw:
         page.keyboard.press("Escape"); page.wait_for_timeout(200)
         check(not page.locator(".world-map").count() or not page.locator(".world-map").is_visible(), "Escape did not close the map")
 
-        # walk to the first keeper on foot and talk with Enter
+        # F01 and F02 serve the Beacon. F03 begins the next territory.
+        page.evaluate(f"(() => {{ const k = {W}.find('keeper', 'f03-discrete'); {W}.walkTo(k.x, k.y + 1); }})()")
+        settle(page, 40000)
+        check(st(page)["room"] == "0", "walking into the first district did not change the room")
+
+        # walk back to the first keeper on foot and talk with Enter
         k = page.evaluate(f"(() => {{ const o = {W}.find('keeper', 'f01-randomness'); return {{x: o.x, y: o.y}}; }})()")
         page.evaluate(f"{W}.walkTo({k['x']}, {k['y'] + 1})")
         settle(page, 40000)
         check(pos(page) == {"x": k["x"], "y": k["y"] + 1}, f"could not walk to the first keeper: at {pos(page)}")
-        check(st(page)["room"] == "0", "walking into the first district did not change the room")
+        check(st(page)["room"] == "h", "the first lesson should be in the harbour")
         page.screenshot(path=str(shots / "world-05-first-keeper.png"))
         page.keyboard.press("ArrowUp"); page.wait_for_timeout(150)
-        check("Randomness" in page.locator(".world-prompt").inner_text(), "no prompt for the keeper in reach")
+        check("The Signalman’s Coin" in page.locator(".world-prompt").inner_text(), "no prompt for the keeper in reach")
         page.keyboard.press("Enter"); page.wait_for_timeout(500)
         check(page.evaluate(f"{W}.dialogOpen()"), "Enter did not talk to the keeper")
         page.screenshot(path=str(shots / "world-06-talk.png"))
@@ -358,7 +363,7 @@ with sync_playwright() as pw:
         try:
             page = open_page(base + "#/world", reduced_motion="reduce")
             page.set_default_timeout(5000)
-            page.get_by_text("Boss room", exact=True).click()
+            page.get_by_text("Boss clue", exact=True).click()
             page.locator(".vn-box").click(position={"x": 30, "y": 30})
             actions = page.locator(".vn-choices .btn")
             assert actions.count() == 2 and actions.first.inner_text().startswith("Mark keeper")
@@ -366,7 +371,8 @@ with sync_playwright() as pw:
             page.wait_for_selector(".world-map-canvas")
             page.keyboard.press("Escape")
             for _ in range(2):
-                page.evaluate(f"{W}.travel({W}.find('guardian',0))")
+                page.evaluate(f"{W}.travel({W}.find('find','bernoulli-1713'))" if island=="foundations"
+                              else f"{W}.travel({W}.find('guardian',0))")
                 page.wait_for_selector(".world-dialog:visible")
                 page.keyboard.press("Escape")
                 assert "1/2 places" in page.locator(".hud-progress").inner_text()
@@ -374,12 +380,20 @@ with sync_playwright() as pw:
             page.reload()
             page.wait_for_selector(".world-canvas")
             assert "1/2 places" in page.locator(".hud-progress").inner_text()
-            page.evaluate(f"{W}.travel({W}.map.objects.find(o=>o.kind==='keeper' && !o.linked && o.unit===0))")
+            page.evaluate(f"{W}.travel({W}.map.objects.find(o=>o.kind==='keeper' && !o.linked && o.unit===0 && o.territory===0))")
             page.wait_for_selector(".world-dialog:visible")
             page.keyboard.press("Escape")
             if page.locator(".world-dialog").is_visible():
                 page.keyboard.press("Escape")  # keeper farewell
-            page.get_by_text("Enter boss room", exact=True).click()
+            assert page.get_by_text("Boss clue",exact=True).is_visible()
+            assert not page.locator(".chamber-floor").count()
+            page.evaluate(f"""() => {{
+                const w={W}, door=w.find('monster');
+                w.travel(door);
+                if (w.dialogOpen()) throw Error('Uncharted door allowed fast travel');
+                w.place(door.x,door.y+1);
+            }}""")
+            page.keyboard.press("Enter")
             page.wait_for_selector(".chamber-floor")
             assert not page.errs, page.errs
             page.close()

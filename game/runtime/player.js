@@ -9,13 +9,16 @@
 // who can be asked for a hint. Grading never changes.
 
 import { h, clear, button } from '../../app/runtime/dom.js';
-import { renderMd, renderInline, num } from '../../app/runtime/md.js';
+import { fieldText } from '../lib/records.js';
+import { renderMd as markdown, renderInline, num } from '../../app/runtime/md.js';
 import { RNG } from '../../engine/rng.js';
 import { riddleFrame, typeInto, moodOn, portraitOf } from '../lib/vn.js';
 import { val, grade, solve, wrongResponse, widgetSpec, optionsOf, numericTarget, shuffledOrder, solutionPatch, stepKey, GRADED, REVIEWABLE, PHASES, PHASE_LABEL, RATINGS } from '../../app/runtime/steps.js';
 
 const MAX_TRIES_BEFORE_REVEAL = 3;
 const CONFIDENCE = [{ value: 'guess', label: 'Guessing' }, { value: 'think', label: 'Fairly sure' }, { value: 'certain', label: 'Certain' }];
+// Hints, example lines, live readouts and feedback share the same display vocabulary.
+const renderMd = text => markdown(fieldText(text));
 const ICON = { right: '✓', wrong: '✕', neutral: '→' };
 
 export class StepView {
@@ -482,7 +485,7 @@ export class Player {
     this.isScene = layout === 'scene';
     this.results = new Map();
     this.pos = Math.min(Math.max(0, startAt), items.length - 1);
-    this.bar = h('div', { class: 'progress-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': items.length, 'aria-label': 'Progress through this lesson' });
+    this.bar = h('div', { class: 'progress-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': items.length, 'aria-label': 'Progress through this commission' });
     this.stage = h('main', { class: 'lesson-stage' });
     this.hintBtn = button('Hint', () => this.view.showHint(), 'ghost');
     this.askBtn = button('Ask a companion', () => this.toggleAsk(), 'ghost ask');

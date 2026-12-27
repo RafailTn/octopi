@@ -56,8 +56,18 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.screenshot(path=str(shots/"travellers.png"))
         page.click(".traveller-picker .male")
         check_walk()
+        page.get_by_text("Boss clue",exact=True).wait_for()
+        page.evaluate("""() => {
+            const w=window.__octopi.world, door=w.find('monster');
+            w.place(door.x-1,door.y+1);
+            w.walkTo(door.x,door.y+1);
+        }""")
+        page.get_by_text("Enter boss room",exact=True).wait_for()
+        for _ in range(60):
+            if not page.evaluate("window.__octopi.world.busy()"): break
+            page.wait_for_timeout(50)
         position = page.evaluate("window.__octopi.world.pos()")
-        page.get_by_text("Enter boss room",exact=True).click()
+        page.keyboard.press("Enter")
         floor = page.locator(".chamber-floor")
         floor.wait_for()
         sprite = page.locator(".chamber-boss")

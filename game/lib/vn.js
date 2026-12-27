@@ -44,6 +44,8 @@ export function moodOn(el, mood) {
 
 // The speaker's portrait, with their idle motion.
 export function portraitOf(sp, cls) {
+  if (sp?.residentId) return h('img', { class: cls + ' remnant-portrait', alt: '',
+    src: `/octopi/game/img/dialogue/${sp.residentId}.webp` });
   if (!sp?.art) return null;
   const { src, fill } = sp.art;
   const el = h('span', { class: `mask-art ${cls}`, 'aria-hidden': 'true',
@@ -65,7 +67,8 @@ export function vnDialog(host, { onClose }) {
   const more = h('span', { class: 'vn-more', 'aria-hidden': 'true' }, '▼');
   const choices = h('div', { class: 'vn-choices' });
   const box = h('div', { class: 'vn-box', tabindex: 0 }, name, title, text, live, more, choices);
-  clear(host).append(h('div', { class: 'vn-scrim' }), portrait, box);
+  const leave=button('Leave',()=>controller.close(),'ghost small vn-leave');
+  clear(host).append(h('div', { class: 'vn-scrim' }), portrait, box, leave);
   host.classList.add('vn');
 
   function render() {
@@ -101,7 +104,7 @@ export function vnDialog(host, { onClose }) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); advance(); }
   });
 
-  return {
+  const controller = {
     // show({ title, speaker, lines, actions, closeLabel, onClose }): actions
     // are buttons; a close button is added unless closeLabel is null
     show(opts) {
@@ -112,9 +115,10 @@ export function vnDialog(host, { onClose }) {
       actions = (opts.actions || []).filter(Boolean);
       after = opts.onClose || null;
       const sp = opts.speaker;
+      leave.hidden = !sp?.residentId;
       voice = sp?.voice || null;
       clear(portrait);
-      host.classList.toggle('has-speaker', Boolean(sp?.art));
+      host.classList.toggle('has-speaker', Boolean(sp?.art || sp?.residentId));
       const pic = portraitOf(sp, 'vn-figure');
       if (pic) portrait.append(pic);
       name.textContent = sp?.name || opts.title || '';
@@ -141,6 +145,7 @@ export function vnDialog(host, { onClose }) {
     dismiss() { after = null; this.close(); },
     get open() { return isOpen; },
   };
+  return controller;
 }
 
 // The riddle line above a step on a standalone page: the setter's portrait,

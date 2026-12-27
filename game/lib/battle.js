@@ -1,3 +1,4 @@
+import { needsChange } from './territories.js';
 // The monster fight that stands in for a streak. Pure rules: no DOM, no clock,
 // no storage. `today` is always passed in as a local 'YYYY-MM-DD' string, and
 // every function changes the battle object it is given.
@@ -33,18 +34,22 @@ export const TUNING = {
 export const ISLAND_IDS = ['foundations', 'maths', 'modelling', 'causal'];
 const LEGACY_HP = [400, 650, 950, 1300];
 const RIDDLES = [10, 15, 20, 25];
+// Permanent doors in roster order. The same boss returns to its own
+// chamber on later laps. Keys refer to islands.js rooms, never the dock.
 export const HALLS = {
-  foundations: 'The Wrecklight Keep', maths: 'The Frost Observatory',
-  modelling: 'The Sunken Forge', causal: 'The Sunspire',
+  foundations: [['x0','Broken Beacon'], ['x1','The Net Loft'], ['x2','Saltstone Customs'], ['1','Wrecklight Keep']],
+  maths: [['0','Prism Vault'], ['3','The Still Engine'], ['6','Meridian Spire'], ['x0','Frost Observatory']],
+  modelling: [['0','The Hollow Kiln'], ['x0','Spore Cathedral'], ['4','The Spiral Cistern'], ['7','The Sunken Forge']],
+  causal: [['x0','The Bell Sluice'], ['1','Courier Tower'], ['3','The Blind Registry'], ['4','The Sunspire']],
 };
-const roster = list => list.map((m, i) => ({ ...m, riddles: RIDDLES[i] }));
+const roster = (list, targets = RIDDLES) => list.map((m, i) => ({ ...m, riddles: targets[i] }));
 export const ROSTERS = {
   foundations: roster([
     { id: 'noise-gremlin', name: 'Noise Gremlin', epithet: 'Feeds on small samples and calls every wobble a pattern.' },
     { id: 'outlier', name: 'The Outlier', epithet: 'One point, far from the rest, pulling every line towards it.' },
     { id: 'base-rate-basilisk', name: 'Base Rate Basilisk', epithet: 'Its stare makes you forget how rare the thing was to begin with.' },
     { id: 'forking-paths-hydra', name: 'Forking Paths Hydra', epithet: 'Cut one analysis and two more grow in its place.' },
-  ]),
+  ], [10, 15, 15, 20]),
   maths: roster([
     { id: 'commutator-imp', name: 'Commutator Imp', epithet: 'Swaps every product and swears the order never mattered.' },
     { id: 'singular-shade', name: 'Singular Shade', epithet: 'Squashes space flat, so that nothing can be undone.' },
@@ -84,7 +89,8 @@ export function monsterAt(island, index) {
 }
 const VISITS = 2;
 const explored = (f, required) => f.visits.length >= VISITS || f.legacyCredit >= required;
-const freshFoes = () => Object.fromEntries(ISLAND_IDS.map(i => [i, { monster: 0, solved: 0, defeated: 0, visits: [], legacyCredit: 0 }]));
+const newField = () => ({attempt:0, last:null, run:0});
+const freshFoes = () => Object.fromEntries(ISLAND_IDS.map(i => [i, { monster: 0, solved: 0, defeated: 0, visits: [], legacyCredit: 0, field:newField() }]));
 
 export function fresh(today) {
   return {
@@ -119,6 +125,11 @@ export function normalise(b, today) {
     const f = foes[i];
     f.monster = Number.isSafeInteger(old.monster) && old.monster >= 0 ? old.monster : 0;
     f.defeated = old.defeated ?? 0;
+    const field=old.field;
+    if (Number.isSafeInteger(field?.attempt) && field.attempt>0 &&
+        typeof field.last==='string' && Number.isSafeInteger(field.run) && field.run>0) {
+      f.field={attempt:field.attempt,last:field.last,run:field.run};
+    }
     if (Number.isSafeInteger(old.solved)) {
       f.solved = Math.max(0, old.solved);
       // Previously banked full doors stay open. New solves cannot add to this credit.
@@ -221,6 +232,17 @@ export function visit(b, island, place) {
   return true;
 }
 
+// Consume the exact outstanding prompt once, including on a miss. Only
+// another keeper can break a run. Reopening the dialog does not reset it.
+export function attemptField(b, island, position, attempt, keeper, right) {
+  const f=b.foes[island];
+  if (!f || !keeper || f.monster!==position || attempt!==f.field.attempt ||
+      needsChange(f,keeper) || f.solved>=monsterAt(island,position).required) return false;
+  f.field={attempt:attempt+1,last:keeper,run:f.field.last===keeper?f.field.run+1:1};
+  if (right) f.solved++;
+  return true;
+}
+
 // Score bonuses and combos never change the number of riddles solved.
 export function strike(b, base, today, key = null, island = ISLAND_IDS[0], solved = true) {
   island = islandOf(island);
@@ -246,6 +268,7 @@ export function defeat(b, island, index) {
   const { required } = monsterAt(island, index);
   if (f.solved < required || !explored(f, required)) return false;
   f.visits = [];
+  f.field = newField();
   f.legacyCredit = Math.max(0, f.legacyCredit - required);
   f.solved -= required;
   f.monster++;
@@ -311,8 +334,8 @@ export function view(b, today, island = ISLAND_IDS[0]) {
   return {
     island, monster: m.name, monsterId: m.id, epithet: m.epithet, lap: m.lap, index: f.monster % ROSTERS[island].length, round: m.lap,
     rosterSize: ROSTERS[island].length,
-    hall: HALLS[island], solved: Math.min(f.solved, m.required), required: m.required, position: f.monster,
-    visits: [...f.visits], visitsRequired: VISITS, pending: f.solved >= m.required && explored(f, m.required),
+    hall: HALLS[island][f.monster % ROSTERS[island].length][1], solved: Math.min(f.solved, m.required), required: m.required, position: f.monster,
+    field: {...f.field}, visits: [...f.visits], visitsRequired: VISITS, pending: f.solved >= m.required && explored(f, m.required),
     hearts: b.hearts, maxHearts: TUNING.hearts,
     shields: b.shields, maxShields: TUNING.shieldMax, shieldDays: b.shieldDays, shieldEvery: TUNING.shieldEvery,
     combo: b.combo, multiplier: multiplier(b),

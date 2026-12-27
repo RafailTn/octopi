@@ -78,9 +78,11 @@ export function terrain(map, col, cx, cy, size, noise, sheet) {
   return cv;
 }
 
-export function nightArt(redraw) {
+export const chamberSheet = index => '/octopi/game/img/night/'+(index===3?'chambers.png':`chambers-${index}.webp`);
+
+export function nightArt(redraw, bossIndex) {
   const art = {};
-  const sheets = ['places','cast','keepers','horizon','ground','travellers','stride','gateposts','structures','strongholds','chambers'];
+  const sheets = ['places','cast','traces','keepers','horizon','ground','travellers','stride','gateposts','structures','strongholds','chambers'];
   for(const name of sheets){
     const img=new Image();
     img.onload=()=>{
@@ -98,7 +100,7 @@ export function nightArt(redraw) {
       }
       redraw();
     };
-    img.src='/octopi/game/img/night/'+name+'.png';
+    img.src=name==='chambers' ? chamberSheet(bossIndex) : '/octopi/game/img/night/'+name+'.png';
   }
   return art;
 }

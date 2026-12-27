@@ -18,7 +18,7 @@ export default {
         const share = tp / (tp + fp);
         return {
           kind: 'numeric', title: 'Positive results',
-          body: md`A screening test is used on **${big(N)} people**. The condition affects **${pct(p, 1)}** of them. The test detects **${pct(se)}** of the people who have it, and wrongly flags **${pct(f)}** of the people who do not.
+          body: md`The court reviews an infirmary file. A screening test is used on **${big(N)} people**. The condition affects **${pct(p, 1)}** of them. The test detects **${pct(se)}** of the people who have it, and wrongly flags **${pct(f)}** of the people who do not.
 
 Of the people who test positive, what share actually have the condition?`,
           answer: { value: share, tol: 0.01 }, digits: 3,
@@ -40,7 +40,7 @@ Of the people who test positive, what share actually have the condition?`,
         const tp = Math.round(bad * se), fn = bad - tp, fp = Math.round(good * f), tn = good - fp;
         return {
           kind: 'table', title: 'An inspection machine',
-          body: md`A factory makes **${big(N)} parts** a day, and **${pct(d)}** of them are defective. An inspection machine rejects **${pct(se)}** of defective parts, and also rejects **${pct(f)}** of good parts by mistake.
+          body: md`The lamp factory makes **${big(N)} parts** a day, and **${pct(d)}** of them are defective. An inspection machine rejects **${pct(se)}** of defective parts, and also rejects **${pct(f)}** of good parts by mistake.
 
 Fill in how many parts of each kind are rejected and passed in a day.`,
           rows: ['defective', 'good'], cols: ['rejected', 'passed'],
@@ -60,7 +60,7 @@ Fill in how many parts of each kind are rejected and passed in a day.`,
         const one = ppvOf(p, se, f), two = ppvOf(one, se, f);
         return {
           kind: 'numeric', title: 'Positive twice',
-          body: md`A condition affects **${pct(p)}** of people. A test detects **${pct(se)}** of cases and wrongly flags **${pct(f)}** of people without the condition. Someone tests positive, takes the same test again, and is positive a second time. Assume the two results are independent once you know whether the person has the condition.
+          body: md`In the infirmary’s screening exercise a condition affects **${pct(p)}** of people. A test detects **${pct(se)}** of cases and wrongly flags **${pct(f)}** of people without the condition. Someone tests positive, takes the same test again, and is positive a second time. Assume the two results are independent once you know whether the person has the condition.
 
 What is the probability that this person has the condition?`,
           answer: { value: two, tol: 0.01 }, digits: 3,
@@ -78,7 +78,7 @@ What is the probability that this person has the condition?`,
       id: 'which-way-round',
       step: {
         kind: 'choice', title: 'Which way round?',
-        body: md`A report on a spam filter says: "**98% of spam emails are flagged** by the filter." Which probability is that number?`,
+        body: md`The correspondence clerk’s report on a spam filter says: "**98% of spam emails are flagged** by the filter." Which probability is that number?`,
         options: [
           { text: md`$P(\text{flagged} \mid \text{spam})$`, correct: true, why: md`The sentence starts from spam emails and gives the share of them that are flagged. The group you start from goes after the bar.` },
           { text: md`$P(\text{spam} \mid \text{flagged})$`, misconception: 'confusion-of-inverse', why: md`That is the share of flagged emails that are spam, which depends on how much ordinary mail is flagged too. It can be far from 98%.` },
@@ -95,7 +95,7 @@ What is the probability that this person has the condition?`,
         const p = f / (se + f);
         return {
           kind: 'numeric', title: 'When half are real',
-          body: md`A test detects **${pct(se)}** of people who have a condition, and wrongly flags **${pct(f)}** of people who do not. How common would the condition have to be for **exactly half** of the positive results to be real? Give the share of people who have it.`,
+          body: md`The ship’s doctor uses a test that detects **${pct(se)}** of people who have a condition, and wrongly flags **${pct(f)}** of people who do not. How common would the condition have to be for **exactly half** of the positive results to be real? Give the share of people who have it.`,
           answer: { value: p, tol: 0.003 }, digits: 3,
           hints: [md`Half the positives are real when there are as many true positives as false positives.`, md`True positives: $${se}\,p$. False positives: $${f}\,(1 - p)$. Set them equal and solve for $p$.`],
           feedback: {

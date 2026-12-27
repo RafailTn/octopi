@@ -50,15 +50,37 @@ export function openMap(host, o) {
   for (const p of shown) {
     const cx = (p.x + 0.5) * k, cy = (p.y + 0.5) * k, s = Math.max(2.5, k * 0.9);
     g.strokeStyle = col.inkDark; g.lineWidth = 1;
-    g.fillStyle = p.kind === 'keeper' ? col.s3 : p.kind === 'guardian' ? col.accent : p.kind === 'landmark' ? col.strong : p.kind === 'site' || p.kind === 'find' ? col.noteMark : col.s5;
+    g.fillStyle = p.kind === 'resident' ? '#ffd4ad' : p.kind === 'keeper' ? col.s3 : p.kind === 'guardian' ? col.accent : p.kind === 'landmark' ? col.strong : p.kind === 'site' || p.kind === 'find' ? col.noteMark : col.s5;
     g.beginPath();
-    if (p.kind === 'guardian') { g.moveTo(cx, cy - s * 1.3); g.lineTo(cx + s * 1.1, cy); g.lineTo(cx, cy + s * 1.3); g.lineTo(cx - s * 1.1, cy); g.closePath(); }
+    if (p.kind === 'scout') {
+      g.font='bold '+Math.max(13,k*3)+'px system-ui';
+      g.fillStyle=col.accent;
+      g.fillText('!',cx,cy+s);
+      continue;
+    }
+    if (p.kind === 'monster') {
+      g.fillStyle=col.accent;
+      for(let i=0;i<10;i++) {
+        const a=i*Math.PI/5, radius=s*(i%2 ? .9 : 2);
+        g.lineTo(cx+Math.sin(a)*radius,cy-Math.cos(a)*radius);
+      }
+      g.closePath();
+    }
+    else if (p.kind === 'resident') { for (const dx of [-1,0,1]) g.rect(cx+dx*s-.28*s,cy-.28*s,.56*s,.56*s); }
+    else if (p.kind === 'guardian') { g.moveTo(cx, cy - s * 1.3); g.lineTo(cx + s * 1.1, cy); g.lineTo(cx, cy + s * 1.3); g.lineTo(cx - s * 1.1, cy); g.closePath(); }
     else if (p.kind === 'landmark') g.rect(cx - s * 0.8, cy - s * 0.8, s * 1.6, s * 1.6);
     else g.arc(cx, cy, s, 0, Math.PI * 2);
     g.fill(); g.stroke();
   }
   for (const r of map.rooms) {
     if (!seenRoom(r)) continue;
+    if (r.territory===o.active) {
+      const {x0,y0,x1,y1}=r.land;
+      g.save();
+      g.lineWidth=2; g.strokeStyle=col.accent; g.setLineDash([5,4]);
+      g.strokeRect(x0*k,y0*k,(x1-x0+1)*k,(y1-y0+1)*k);
+      g.restore();
+    }
     g.font = `600 ${Math.max(10, Math.min(13, k * 3.2))}px system-ui, sans-serif`;
     const tx = ((r.land.x0 + r.land.x1 + 1) / 2) * k, ty = (r.land.y0 + 1) * k + 9, name = r.title.replace(/\s*\(.*\)$/, '');
     // a name wider than its room is broken over lines, then cut short
@@ -88,7 +110,7 @@ export function openMap(host, o) {
   const closeBtn = button('Close', o.close, 'ghost small');
   closeBtn.dataset.close = '1';
   clear(host).append(h('div', { class: 'world-map', role: 'dialog', 'aria-label': `Map of ${o.island}` },
-    h('div', { class: 'world-map-head' }, h('h2', {}, o.island), h('span', { class: 'muted small' }, '● you   ○ keeper   ◆ guardian   ■ landmark'), closeBtn),
+    h('div', { class: 'world-map-head' }, h('h2', {}, o.island), h('span', { class: 'muted small' }, '┄ territory   ● you   ○ keeper   ◆ guardian   ! field keeper   ★ boss   ■ landmark   ··· talk'), closeBtn),
     canvas, note));
   host.hidden = false;
   closeBtn.focus();

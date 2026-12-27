@@ -22,10 +22,10 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page = browser.new_page(viewport={'width': 390, 'height': 820})
         page.set_default_timeout(5000)
         page.goto(base + '#/journal')
-        page.get_by_text('Search completed lesson summaries').click()
+        page.get_by_text('Scholar’s Index · Search completed records').click()
         page.locator('input[type=search]').fill('shuffling')
         page.locator('.unit summary').click()
-        page.get_by_text('Open lesson', exact=True).wait_for()
+        page.get_by_text('Revisit the keeper', exact=True).wait_for()
         for i, key in enumerate(['f08-pvalue', 'm08-ppc', 'mm12-eigenvectors', 'c08-chains-forks-colliders', 'c10-backdoor', 'tutoring']):
             page.goto(base + '#/case/' + key)
             page.locator('.plan textarea').wait_for()

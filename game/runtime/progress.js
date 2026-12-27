@@ -118,13 +118,16 @@ export async function saveNow() {
   return flushProgress();
 }
 
-export function flushProgress(automatic = false) {
+export function flushProgress(automatic = false, leaving = false) {
   clearTimeout(saveTimer);
   saveTimer = null;
   if (!loaded || readOnly || conflict) return Promise.resolve(false);
+  // A foreground request may be cancelled during navigation. Supersede it
+  // once with a keepalive snapshot, even if both page events fire.
+  if (leaving && pending && !attempt.leaving && changed === sent) changed++;
   if (changed <= sent) return pending || Promise.resolve(true);
   sent = changed;
-  attempt = { automatic: automatic === true };
+  attempt = { automatic: automatic === true, leaving };
   pending = writeSnapshot(writer, sent, attempt);
   return pending;
 }
@@ -135,8 +138,9 @@ async function writeSnapshot(session, seq, request) {
   try {
     res = await fetch('/api/progress', {
       method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Save-Base': base },
-      body, keepalive: new Blob([body]).size < 64000, signal: AbortSignal.timeout(10000),
+      body, keepalive: (request.leaving || globalThis.document?.hidden === true) && new Blob([body]).size < 64000, signal: AbortSignal.timeout(10000),
     });
+    await res.text?.();
   } catch {
     // Also yield if fetch threw synchronously before pending was assigned.
     await Promise.resolve();
@@ -262,7 +266,16 @@ export function lessonAnswer(id, r) {
 }
 
 // ---- the world: where Octopi stands ({ island, x, y }) --------------------------------
-export function visitBossPlace(island, place) {
+export function fieldAnswer(v, keeper, right) {
+  if (!B.attemptField(game().battle,v.island,v.position,v.field.attempt,keeper,right)) return false;
+  settleGame();
+  touch();
+  save();
+  return true;
+}
+
+export function visitBossPlace(island, place, territory) {
+  if (B.view(game().battle,today(),island).index!==territory) return false;
   if (!B.visit(game().battle, island, place)) return false;
   save();
   return true;
@@ -517,5 +530,22 @@ export const traveller = () => game().traveller;
 export function chooseTraveller(value) {
   if (value !== 'male' && value !== 'female') return;
   game().traveller = value;
+  save();
+}
+
+// Fiction has its own save namespace. A conversation never calls the reward hooks.
+import { campaign } from '../lib/concordance.js';
+export const investigations = () => campaign(game(), key => checkpointState(key)?.best);
+export function memories() {
+  return game().memories ||= { voices:{}, council:0, sunrise:false };
+}
+export function remember(patch) {
+  Object.assign(memories(),patch);
+  save();
+}
+export function hear(id, lines) {
+  const voices = memories().voices;
+  const past = voices[id] || { count:0, lines:[] };
+  voices[id] = { count:past.count+1, lines:[...new Set([...past.lines,...lines])] };
   save();
 }

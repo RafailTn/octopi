@@ -1,4 +1,4 @@
-# Octopi: the game
+# Octopi — The Sea of Unwritten Things
 
 A standalone version of Octopi that sets the course out as a small
 adventure. It runs on its own server, port and progress file, and does not
@@ -24,10 +24,22 @@ cp ~/.local/state/octopi/progress.json ~/.local/state/octopi-game/
 
 ## How it plays
 
-You walk four islands as a traveller in a long coat, one island per track: each unit is a
-district, each lesson has a keeper, each checkpoint a gate guardian. The
-lessons themselves are unchanged; a line above a question frames it as a
-riddle.
+Choose either traveller and visit the four institutions in any order. Read
+the letter in the Field Journal with **J**. Each district has keepers and a
+guardian. Commissions use game-specific incidents, predictions and outcomes
+with the study app’s original setups, widgets, sources and grading.
+
+- **Voices of the Concordance.** Three dots mark an ordinary resident.
+  Talking is optional and gives no points, reviews or door credit. Leave with
+  Escape or the Leave button. Conversations are kept in the Journal.
+- **The Last Forecast.** A first victory over each of the four bosses on
+  an island recovers its document. Pass all guardians on that island to
+  interpret it. The two paths can be taken in either order. The Journal
+  opens the Forgotten Observatory when all four cases are resolved. After
+  the council, continue playing and switch between dawn and moonlight there.
+
+See the [extension guide and island comparisons](docs/sea/README.md)
+and [campaign checklist](docs/sea/coverage.md).
 
 - **Gate guardians.** Each district after the first is barred until you score
   80% or more on the checkpoint of the district before it, within the same
@@ -36,22 +48,36 @@ riddle.
   Lessons behind an unpassed guardian cannot be opened, even ones
   finished before. However, their questions still come back in
   review. Tracks do not lock each other.
-- **Boss rooms.** Each harbour has a stronghold. Look for the Wrecklight
-  Keep on Driftwood Isle, the Frost Observatory on the Lattice, the Sunken
-  Forge on Golem Reef or the Sunspire on Arrowhead Keys. The four bosses
-  on each island require 10, 15, 20 and 25 solves in the first round.
-  Each boss also requires visits to two different places on its island.
+- **Boss rooms.** Each island has four permanent chambers outside the
+  harbour. Use **Boss clue** to learn which region to search. Walk within
+  three tiles of a door to chart it. A star then marks it on the map.
+  Previously discovered rooms stay charted on later laps. Only the current
+  boss can be challenged. Driftwood’s first four fights take 10, 15, 15 and 20
+  solves. The other islands require 10, 15, 20 and 25. Each territory has
+  enough ordinary lessons for a first victory even on the fast path.
+  Driftwood keeps guided practice in its short course. Use field riddles
+  to make up missed answers or revisit a completed island.
+  Each boss also requires visits to two different places in its territory.
+  **Boss clue** lists those regions. The map outlines the ones you have visited.
   Talk to keepers or guardians, inspect finds, or visit fieldwork or
   investigation sites. The door can mark a keeper on the map. Returning
   to the same place counts once per boss. Visit progress resets at victory.
   New lesson riddles, reviews, checkpoints and trials count on the first
   correct attempt. An unaided investigation also counts. Extra solves
-  carry forward. Enter through the glowing doorway or use **Enter boss
-  room**. Walk up the aisle with the arrow keys or WASD, then press Enter
+  carry forward. Approach the glowing doorway or use **Enter boss room**
+  to return to a charted entrance. Walk up the aisle with the arrow keys or WASD, then press Enter
   or Space to challenge the boss. You can also tap the boss to walk over.
   Escape steps back from the riddle. Walk down the centre aisle to leave,
   or use **Leave room**. You return to your original spot on the island.
   A wrong answer gives a hint and leaves review unchanged.
+- **Field riddles.** Ask a local commission keeper for **Field riddles** or
+  visit a keeper marked **!**. Linked commissions belong to another island.
+  Each fresh correct answer adds one solve for the current boss. Mistakes
+  show the solution and leave your total intact. More questions are available
+  even after completing all the lessons. After three attempts with one keeper,
+  answer a question with another before returning. Your place in the sequence
+  survives a reload. Field riddles give no ink and leave lesson grades and
+  review dates alone.
 - **Missed days.** Consecutive study days build a points multiplier and
   four study days earn a shield. Missing a day without a shield costs a
   heart and halves points until you redo an offered lesson. Running out
@@ -114,13 +140,12 @@ way, by the keeper or the gate guardian, in a small speech box.
   Golem Reef a wet forest with passing showers, Arrowhead Keys dry
   ground with palms and blowing dust. Each has a night palette, a tree
   silhouette and a harbour building. Weather respects reduced motion.
-- **The traveller** can be male or female. Choose on first arrival or change at camp. Your traveller carries a lantern. A small octopus keeps you company
-  until you bring a companion. Each completed lesson lights a pane at
+- **The traveller** can be male or female. Choose on first arrival or change at camp. Your traveller carries a lantern. The octopus lives inside it. The equipped scientist walks beside you. Each completed lesson lights a pane at
   the harbour lodge. Completed fieldwork gives the telescope a blue glow.
   The game derives these changes from the same save as the lessons.
 - **Map and journal.** M opens a map that fills in as you walk and travels to
   places already visited. J opens the field journal: sourced historical notes
-  found off the roads, and the fieldwork tried. It shows no totals.
+  found off the roads, fieldwork, case leads, drawings, voices, a bestiary and the Scholar’s Index.
 - **Fieldwork** (`lib/fieldwork/`): six optional experiments standing on the
   islands, each in the order predict, run, observe, explain, then one question
   from memory and, once the related lesson is done, one that applies the idea
@@ -129,7 +154,7 @@ way, by the keeper or the gate guardian, in a small speech box.
 - **Quiet** stops mobs and reeds from stopping you; **Guide** toggles the
   pointer to the next lesson. Everything can still be reached without walking,
   from the list of places under the island.
-- The journal is saved in `game.journal`. Boss visits are saved separately for each island in `game.battle.foes`.
+- The journal is saved in `game.journal`. Dialogue and council progress live in `game.memories`. Boss visits are saved separately for each island in `game.battle.foes`.
 
 The research behind this is in `docs/exploration-research.md`.
 
@@ -160,11 +185,15 @@ The research behind this is in `docs/exploration-research.md`.
 ## Checks
 
 ```
-node --test game/test/                                 # game rules, world, progress
+node --test --test-isolation=none game/test/*.test.mjs test/engine/*.test.mjs
+node game/tools/coverage.mjs > game/docs/sea/coverage.md
 node game/tools/validate.mjs                           # every lesson, then the problem bank; writes game/problems/index.json
 .pixi/envs/default/bin/python game/tools/check-game.py           # end to end: review, guardians, lesson, checkpoint, world
 .pixi/envs/default/bin/python game/tools/check-investigations.py # the investigations in the game
+.pixi/envs/default/bin/python game/tools/check-doors.py          # solve locally with misses, then enter all 16 rooms
 .pixi/envs/default/bin/python game/tools/check-finals.py         # travellers, deferred riddles, overflow
+.pixi/envs/default/bin/python game/tools/check-scene.py         # in-world sessions
+.pixi/envs/default/bin/python game/tools/check-concordance.py   # all voices, council, dawn, four commissions
 .pixi/envs/default/bin/python game/tools/check-world.py          # walking: speeds, camera, every island, gates, fieldwork, journal, sizes
 ```
 

@@ -161,7 +161,7 @@ try:
         else:
             page.evaluate(f"{w}.travel({w}.find('keeper', '{LESSON}'))"); page.wait_for_timeout(300)
             label = page.evaluate("document.querySelector('.world-dialog')?.getAttribute('aria-label') || ''")
-            if page.locator(".world-dialog").is_hidden() or "p-value" not in label.lower():
+            if page.locator(".world-dialog").is_hidden() or "the shuffled testimony" not in label.lower():
                 problems.append("talking to a keeper did not open its dialog")
             # the dialog's lines type out; each click finishes a line or moves on, then the choices appear
             for _ in range(20):

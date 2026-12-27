@@ -447,3 +447,62 @@ body:has(.traveller-picker) { background:#0f1020; }
   .chamber-label strong { font-size:1rem; }
   .chamber-challenge { font-size:.92rem; }
 }
+
+.world-stage:has(.world-dialog:not([hidden]) .remnant-portrait) :is(.world-tools,.world-banner,.world-hint,.world-prompt) { display:none; }
+.remnant-portrait { display:block; object-fit:contain; object-position:center bottom; }
+@media (min-width:40.01rem) {
+  .world-dialog:has(.remnant-portrait) .vn-box { max-width:55%; }
+  .vn-portrait:has(.remnant-portrait) { width:min(39%,23rem); }
+}
+@media (max-width:40rem) {
+  .vn-portrait:has(.remnant-portrait) { width:76%; }
+  .world-dialog:not([hidden]):has(.remnant-portrait) { display:flex; flex-direction:column; justify-content:flex-end; align-items:center; }
+  .world-dialog:has(.remnant-portrait) .vn-portrait { position:static; max-height:48%; }
+  .world-dialog:has(.remnant-portrait) .vn-box { position:static; width:calc(100% - 1.6rem); margin-bottom:.9rem; max-height:45%; overflow:auto; }
+  .world-dialog:has(.remnant-portrait) .vn-name { position:static; display:inline-block; transform:none; margin-bottom:.45rem; }
+}
+.sea-lead { padding:.65rem 1rem; color:var(--muted); font-size:.94rem }
+.sea-lead summary, .sea-book summary {cursor:pointer}
+.sea-book {max-width:48rem;margin:1.5rem auto;line-height:1.6}
+.sea-book details {padding:.8rem 0;border-bottom:1px solid var(--line)}
+.sea-book summary {font-weight:600}
+.sea-book blockquote,.traveller-picker blockquote {max-width:38rem;margin:1rem auto;padding:.7rem 1rem;border-left:2px solid #bf914e;font-family:Georgia,serif;font-style:italic}
+.sea-drawing {background:url('./img/night/drawings.webp');background-size:400% 200%;aspect-ratio:1;border-radius:4px}
+.sea-pages {display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.9rem;font:italic .92rem/1.4 Georgia,serif}
+.sea-pages figure {margin:0}
+.sea-finale {min-height:90dvh;display:grid;align-items:end;justify-items:center;background:center/cover url('./img/night/observatory.webp');padding:clamp(.5rem,3vw,2rem)}
+.sea-finale.dawn {background-image:radial-gradient(circle at 50% 30%,#fff5ba 0 3%,#ffb352ad 5%,#f9945833 40%,transparent 70%),url('./img/night/observatory.webp')}
+.sea-council {max-width:44rem;padding:1rem 1.4rem;background:var(--well);border-radius:1rem}
+.sea-council .btn {white-space:normal;height:auto;margin:.3rem;line-height:1.4;text-align:left}
+.vn-leave { pointer-events:auto; position:absolute; top:.75rem; right:.75rem; z-index:4; background:var(--surface); }
+.sea-sun { margin:1rem auto; background:#ffedc8; color:#213451; transform:rotate(-1deg); }
+.sea-sun svg { display:block; width:100%; max-height:11rem; }
+.sea-sun path { fill:none; stroke:currentColor; stroke-width:3; stroke-linecap:round; }
+@media (prefers-reduced-motion:no-preference) {
+  .sea-sun path { stroke-dasharray:400; animation:ink-sun 2.8s ease-out both; }
+}
+@keyframes ink-sun { from { stroke-dashoffset:400; } to { stroke-dashoffset:0; } }
+.world.dawn .world-canvas {filter:brightness(1.24) sepia(.24)}
+.world-banner {white-space:normal;width:max-content;max-width:90%;text-align:center;overflow-wrap:anywhere}
+
+/* A wide figure may scroll within its card. It must not size the stage. */
+.scene-lesson { grid-template-columns:minmax(0,1fr); }
+.scene-lesson > *, .scene-talk > *, .scene-card .step > * { min-width:0; }
+@media (max-width:48rem) {
+  .scene-lesson { padding:.35rem; gap:.45rem; }
+  .scene-card { padding:.75rem; }
+  .scene-top { gap:.4rem; }
+  .scene-top .foe-badge { max-width:32%; overflow-wrap:anywhere; }
+  .scene-lesson .scene-talk { grid-template-columns:minmax(0,1fr); gap:.4rem; }
+  .scene-talk .scene-box { padding:1.35rem .7rem .45rem; }
+  .scene-speech { max-height:18vh; }
+  .scene-choices { gap:.3rem; }
+  .scene-choices .btn { padding:.4rem .55rem; }
+}
+@media (max-width:48rem) {
+  .world-stage.in-scene { position:fixed; inset:0; z-index:12; }
+  .world-stage.in-scene .world-canvas { height:100%; }
+  .scene-top { flex-wrap:wrap; justify-content:flex-end; padding:.3rem .5rem; }
+  .scene-top .lesson-title { flex-basis:100%; }
+  .scene-top .progress-bar { gap:.25rem; }
+}

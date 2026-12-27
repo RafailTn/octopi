@@ -259,3 +259,49 @@ test('a stale window cannot save and quit over a newer game', async t => {
   assert.equal(await P.saveNow(), false);
   assert.equal(writes, 1);
 });
+
+test('leaving during a foreground write resends once with the latest voices and learning history', async t => {
+  const requests=[];
+  let finish;
+  t.mock.method(globalThis,'fetch',async (_,opts)=>{
+    if(!opts) return {json:async()=>({version:2,lessons:{old:{done:true}},review:{item:{box:3}}})};
+    requests.push(opts);
+    if(requests.length===1) return new Promise(resolve=>{finish=resolve;});
+    return {ok:true};
+  });
+  await P.initProgress();
+  P.hear('fen',['Tea?']);
+  const writing=P.flushProgress(true);
+  const leaving=P.flushProgress(false,true);
+  P.flushProgress(false,true);
+  assert.deepEqual(requests.map(r=>r.keepalive),[false,true]);
+  finish({ok:false});
+  assert.ok(await leaving);
+  assert.ok(await writing);
+  const saved=JSON.parse(requests[1].body);
+  assert.equal(saved.game.memories.voices.fen.count,1);
+  assert.ok(saved.lessons.old.done);
+  assert.equal(saved.review.item.box,3);
+});
+
+test('territory visits and field attempts survive saves, misses and stale submissions',async t=>{
+  const puts=await load(t,{version:2,game:{battle:{foes:{foundations:{monster:0,solved:8,visits:['find:old']}}}}});
+  const island='foundations', keeper='foundations-post-x0';
+  assert.equal(P.visitBossPlace(island,'keeper:other',1),false);
+  assert.equal(P.visitBossPlace(island,'scout:'+keeper,0),true);
+  const old=P.gameView();
+  assert.ok(P.fieldAnswer(old,keeper,false));
+  assert.equal(P.fieldAnswer(old,keeper,true),false);
+  assert.equal(P.gameView().solved,8);
+  assert.ok(P.fieldAnswer(P.gameView(),keeper,true));
+  assert.ok(P.fieldAnswer(P.gameView(),keeper,false));
+  await P.saveNow();
+  const saved=puts.at(-1);
+  assert.equal(saved.game.battle.foes.foundations.field.attempt,3);
+  assert.equal(P.fieldAnswer(P.gameView(),keeper,true),false);
+  assert.ok(P.fieldAnswer(P.gameView(),'f03-discrete',true));
+  assert.ok(P.gameView().pending);
+  assert.equal(P.fieldAnswer(P.gameView(),keeper,true),false);
+  assert.equal(P.gameView().ink,old.ink);
+  assert.deepEqual(P.progress().lessons,{});
+});

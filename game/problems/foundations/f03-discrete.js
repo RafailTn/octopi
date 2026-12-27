@@ -31,7 +31,7 @@ export default {
         const p = binomial(n, 1 / m).pdf(k), c = choose(n, k);
         return {
           kind: 'numeric', title: 'Exactly right by guessing',
-          body: md`A quiz has **${n} questions**, each with **${m} options** and one right answer. A student guesses every answer at random.
+          body: md`The pilots’ exam has **${n} questions**, each with **${m} options** and one right answer. A student guesses every answer at random.
 
 What is the probability of getting **exactly ${k}** right?`,
           answer: { value: p, tol: 0.003 }, digits: 3,
@@ -50,7 +50,7 @@ What is the probability of getting **exactly ${k}** right?`,
         const d = binomial(n, g), p = d.pdf(n) + d.pdf(n - 1);
         return {
           kind: 'numeric', title: 'Nearly all of them',
-          body: md`Each seed in a packet germinates with probability **${g}**, independently of the others. You plant **${n} seeds**. What is the probability that **at least ${n - 1}** of them germinate?`,
+          body: md`Each seed in the nursery packet germinates with probability **${g}**, independently of the others. You plant **${n} seeds**. What is the probability that **at least ${n - 1}** of them germinate?`,
           answer: { value: p, tol: 0.005 }, digits: 3,
           hints: [md`At least ${n - 1} means exactly ${n - 1} or exactly ${n}. Find each and add.`, md`$P(${n}) = ${g}^{${n}}$ and $P(${n - 1}) = ${n} \times ${g}^{${n - 1}} \times ${fmt(1 - g, 1)}$.`],
           feedback: {
@@ -68,7 +68,7 @@ What is the probability of getting **exactly ${k}** right?`,
         const ways = choose(R, k) * choose(B, n - k), all = choose(N, n);
         return {
           kind: 'numeric', title: 'A handful of marbles',
-          body: md`A bag holds **${R} red** and **${B} blue** marbles. You take **${n}** at random, without putting any back. What is the probability that exactly **${k}** of them are red?`,
+          body: md`The signalman’s bag holds **${R} red** and **${B} blue** marbles. You take **${n}** at random, without putting any back. What is the probability that exactly **${k}** of them are red?`,
           answer: { value: p, tol: 0.003 }, digits: 3,
           hints: [md`Count the ways: choose ${k} of the ${R} red marbles and ${n - k} of the ${B} blue ones.`, md`Divide by the number of ways to choose any ${n} of the ${N}: $\binom{${N}}{${n}} = ${all}$.`],
           feedback: {
@@ -85,7 +85,7 @@ What is the probability of getting **exactly ${k}** right?`,
         const mu = rate * t, d = poisson(mu), p = d.pdf(0) + d.pdf(1);
         return {
           kind: 'numeric', title: 'A quiet spell',
-          body: md`Calls reach a help desk at random, independently of one another, at an average rate of **${rate} an hour**. What is the probability of **at most one** call in a period of **${t === 1 ? 'one hour' : `${t} hours`}**?`,
+          body: md`Calls reach the harbour help desk at random, independently of one another, at an average rate of **${rate} an hour**. What is the probability of **at most one** call in a period of **${t === 1 ? 'one hour' : `${t} hours`}**?`,
           answer: { value: p, tol: 0.005 }, digits: 3,
           hints: [md`Over ${t === 1 ? 'one hour' : `${t} hours`} the expected number of calls is ${fmt(mu, 1)}. Use a Poisson distribution with that mean.`, md`$P(X \le 1) = P(0) + P(1) = e^{-${fmt(mu, 1)}}\,(1 + ${fmt(mu, 1)})$.`],
           feedback: {
@@ -105,7 +105,7 @@ What is the probability of getting **exactly ${k}** right?`,
           kind: 'choice', title: 'Which distribution?',
           body: md`${sc.text}
 
-Which distribution describes this count?`,
+Which distribution should the clerk use for this count?`,
           options: [opt('binom', 'Binomial'), opt('hyper', 'Hypergeometric'), opt('pois', 'Poisson'), opt('normal', 'Normal')],
           hints: [md`Is there a fixed number of tries? Does the chance stay the same from one try to the next?`, md`Binomial: fixed tries, same chance. Hypergeometric: a fixed number drawn without replacement from a finite pool. Poisson: events at a steady rate, no fixed number of tries.`],
         };

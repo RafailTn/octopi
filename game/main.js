@@ -1,3 +1,8 @@
+import { canSkipPractice } from './lib/territories.js';
+import {commission} from './lib/commissions.js';
+import {present,fieldCase,caseTitle} from './lib/records.js';
+import {seaBook,observatory} from './lib/sea-book.js';
+import {letter,localTrack,cases as stories} from './lib/concordance.js';
 import { duel } from './lib/duel.js';
 import { guardians } from './lib/riddles.js';
 // Octopi, the game: the island world, lesson
@@ -14,7 +19,7 @@ import { Player } from './runtime/player.js';
 import { val, REVIEWABLE, PHASES, PHASE_LABEL, stepKey, stepIndex } from '../app/runtime/steps.js';
 import { cases, investigation } from '../content/investigations.js';
 import { RNG } from '../engine/rng.js';
-import { allLessons, findLesson, findTrack, unitEntries, unitKey, pathOrder, BOOKS } from '../content/course.js';
+import { allLessons, findLesson, findTrack, unitEntries, unitKey, BOOKS } from '../content/course.js';
 import * as UI from './lib/ui.js';
 import { frame as storyFrame } from './lib/story.js';
 import { keeperSpeaker, guardianSpeaker, mobSpeaker, creatureSpeaker } from './lib/speakers.js';
@@ -165,8 +170,9 @@ function chooseTraveller() {
     b.prepend(h('span', { 'aria-hidden': 'true' }));
     return b;
   };
-  screen('traveller-picker', h('h1', {}, 'Choose your traveller'),
-    h('p', {}, 'Who will carry the lantern?'),
+  screen('traveller-picker', h('h1', {}, 'Octopi — The Sea of Unwritten Things'),
+    h('p', {}, 'Sounder, you arrive with a letter in your own hand.'),
+    h('blockquote',{},letter),h('p', {}, 'Who will carry the lantern?'),
     h('div', {}, option('male','Male'), option('female','Female')),
     h('p', {}, 'You can change your appearance at camp.'));
 }
@@ -213,7 +219,7 @@ function world() {
   setCurrent(mountWorld(app, { saveControls: TEST ? [] : saveControls(), go, play: playInWorld, mark, available, nextLesson, eligible: canRedo, titleOf: lessonTitle, rerender: () => render() }));
 }
 
-const nextLesson = () => pathOrder().find(l => available.has(l.id) && !P.isDone(l.id) && !P.lessonGate(l.id)) || null;
+const nextLesson = island => allLessons().find(l => (!island || l.track === island) && available.has(l.id) && !P.isDone(l.id) && !P.lessonGate(l.id)) || null;
 // A lesson that can be opened now: written, and not behind an unpassed guardian.
 const canOpen = id => available.has(id) && !P.lessonGate(id);
 
@@ -224,8 +230,8 @@ function lockedScreen(gate, what) {
   screen('intro',
     button('← Back', () => go('/'), 'ghost'),
     h('h1', {}, 'The way is barred'),
-    h('p', {}, `${what} lies beyond the gate guardian of ${gate.title}. Score ${Math.round(P.PASS * 100)}% or more on that district's checkpoint, then solve the final riddle.`),
-    h('div', { class: 'intro-actions' }, button(`Face the guardian of ${gate.title}`, () => go(`/checkpoint/${t.id}/${gate.unit}`), 'primary')));
+    h('p', {}, `${what} lies beyond the gate guardian of ${stories[gate.track].names[gate.unit]}. Score ${Math.round(P.PASS * 100)}% or more on that district's checkpoint, then solve the final riddle.`),
+    h('div', { class: 'intro-actions' }, button(`Face the guardian of ${stories[gate.track].names[gate.unit]}`, () => go(`/checkpoint/${t.id}/${gate.unit}`), 'primary')));
   app.querySelector('.btn.primary')?.focus();
 }
 
@@ -253,9 +259,9 @@ function gameFor(mode, { district = '', framed = true, island, unit, setter = nu
       if (!framed) return '';
       const st = it.lesson.steps[it.index], sp = speaker(it), seed = `${mode}#${it.lesson.id}#${stepKey(st, it.index)}`;
       if (st.kind === 'read' && !surface) return '';
-      const text = sp?.kind === 'keeper' ? line(sp.voice, st.phase, seed, { district: district || findLesson(it.lesson.id)?.unit || '' })
+      const text = sp?.kind === 'keeper' ? line(sp.voice, st.phase, seed, { district: district || stories[sp?.island || island]?.house || '' })
         : sp?.voice?.frame ? line(sp.voice, 'frame', seed)
-        : storyFrame({ mode, island: current?.api?.island, lessonId: it.lesson.id, stepId: stepKey(st, it.index), phase: st.phase, kind: st.kind, district: district || findLesson(it.lesson.id)?.unit || '' });
+        : storyFrame({ mode, island: current?.api?.island, lessonId: it.lesson.id, stepId: stepKey(st, it.index), phase: st.phase, kind: st.kind, district: district || stories[sp?.island || island]?.house || '' });
       return text ? { text, speaker: sp } : '';
     },
     react: (it, kind) => {
@@ -282,7 +288,7 @@ function onGameEvent(ev) {
   if (ev.assist && activePlayer()) activePlayer().attach(UI.attackNode(ev));
 }
 const battleLine = sum => UI.battleLine(tally, { go, sum });
-const lessonTitle = id => findLesson(id)?.title || id;
+const lessonTitle = id => commission(id).title;
 const canRedo = id => canOpen(id) && P.isDone(id);
 
 // The mascot: three stacked masks (outline, body, eye whites) cut from one
@@ -302,20 +308,21 @@ function sourceText(s) {
 }
 
 async function openLesson(id) {
-  if (findLesson(id) && P.lessonGate(id)) return lockedScreen(P.lessonGate(id), findLesson(id).title);
+  if (findLesson(id) && P.lessonGate(id)) return lockedScreen(P.lessonGate(id), lessonTitle(id));
   const meta = findLesson(id);
   if (!meta || !available.has(id)) return go('/');
   tally = UI.newTally();
-  loading('Loading lesson…');
+  loading('Unsealing the record…');
   let loaded;
   try { loaded = await loadLesson(meta.track, id); }
   catch (err) {
     window.__octopi.errors.push(`load ${id}: ${err.message}`);
-    if (surface) return surface.talk({ title: meta.title, lines: [{ text: `This lesson could not be loaded: ${err.message}`, narr: true }] });
-    screen('home', h('p', {}, `This lesson could not be loaded: ${err.message}`), button('Back to the island', () => go('/')));
+    if (surface) return surface.talk({ title: meta.title, lines: [{ text: `This commission could not be loaded: ${err.message}`, narr: true }] });
+    screen('home', h('p', {}, `This commission could not be loaded: ${err.message}`), button('Back to the island', () => go('/')));
     return;
   }
-  const { lesson, ctx } = loaded;
+  const {ctx}=loaded;
+  const lesson=present(loaded.lesson,current?.api?.island);
   const resumeAt = TEST ? 0 : P.lessonState(id).step || 0;
   if (surface) return keeperIntro(meta, lesson, ctx, resumeAt);
   if (TEST && !params.has('intro')) return playLesson(meta, lesson, ctx, { startAt: 0, skip: new Set() });
@@ -325,9 +332,9 @@ async function openLesson(id) {
 
 // Strong on the prerequisites: the supported practice steps add little (expertise reversal), so skip them.
 function fastPath(lesson) {
-  const strength = P.prereqStrength(lesson.prereqs || []);
   const skip = new Set();
-  if (strength !== null && strength >= FAST_PATH) lesson.steps.forEach((s, i) => { if (s.support) skip.add(i); });
+  const strength = P.prereqStrength(lesson.prereqs || []);
+  if (strength !== null && strength >= FAST_PATH) lesson.steps.forEach((s, i) => { if (canSkipPractice(lesson.track, s)) skip.add(i); });
   return skip;
 }
 
@@ -344,24 +351,24 @@ function intro(meta, lesson, ctx) {
   screen('intro',
     h('button', { class: 'btn ghost small', type: 'button', onClick: () => go('/') }, '← Island'),
     mascot('read', 'intro-mascot'),
-    h('p', { class: 'eyebrow' }, `${track.title} · ${meta.unit}`),
+    h('p', { class: 'eyebrow' }, `${ISLANDS[track.id].name} · ${stories[track.id].names[Number(meta.unitKey.split('/')[1])]}`),
     h('h1', {}, lesson.title),
     lesson.question ? h('p', { class: 'intro-question', html: renderInline(lesson.question) }) : null,
     h('p', { class: 'intro-summary' }, h('span', { class: 'label' }, 'After this you can '), h('span', { html: renderInline(lesson.summary.replace(/^[A-Z]/, c => c.toLowerCase())) })),
-    phases.length ? h('ol', { class: 'intro-phases', 'aria-label': 'How the lesson runs' }, phases.map(ph => h('li', {}, PHASE_LABEL[ph]))) : null,
-    h('p', { class: 'intro-meta muted' }, `About ${lesson.minutes || meta.minutes} minutes, ${n} steps.${st.status !== 'new' && st.status !== 'started' ? ` You have ${STATUS_WORD[st.status]} this lesson.` : ''}`),
+    phases.length ? h('ol', { class: 'intro-phases', 'aria-label': 'How the commission runs' }, phases.map(ph => h('li', {}, PHASE_LABEL[ph]))) : null,
+    h('p', { class: 'intro-meta muted' }, `About ${lesson.minutes || meta.minutes} minutes, ${n} steps.${st.status !== 'new' && st.status !== 'started' ? ` You have ${STATUS_WORD[st.status]} this commission.` : ''}`),
     skip.size ? h('p', { class: 'note' }, `You were strong on the prerequisites, so ${plural(skip.size, 'supported practice step')} will be skipped.`) : null,
     P.isDone(meta.id) ? h('p', { class: 'note' }, P.gameView().curse?.options.includes(meta.id)
-      ? 'Finishing this lesson again lifts the curse. A repeat run earns no points.'
-      : 'Repeat lessons do not count towards the door. Reviews still count.') : null,
+      ? 'Finishing this commission again lifts the curse. A repeat run earns no points.'
+      : 'Repeat commissions do not count towards the door. Reviews still count.') : null,
     prereqs.length ? h('div', { class: 'intro-prereqs' }, h('h2', {}, 'Builds on'),
-      h('ul', {}, prereqs.map(p => h('li', {}, h('a', { href: `#/lesson/${p.id}` }, p.title), h('span', { class: 'muted' }, P.isDone(p.id) ? ` ${STATUS_WORD[P.lessonStatus(p.id).status]}` : ' not finished yet')))),
-      open.length ? h('p', { class: 'note' }, `This lesson uses ${open.length === 1 ? 'an idea' : 'ideas'} from ${open.length === 1 ? 'a lesson' : 'lessons'} you have not finished. You can still go ahead.`) : null) : null,
+      h('ul', {}, prereqs.map(p => h('li', {}, h('a', { href: `#/lesson/${p.id}` }, lessonTitle(p.id)), h('span', { class: 'muted' }, P.isDone(p.id) ? ` ${STATUS_WORD[P.lessonStatus(p.id).status]}` : ' not finished yet')))),
+      open.length ? h('p', { class: 'note' }, `This commission uses ${open.length === 1 ? 'an idea' : 'ideas'} from ${open.length === 1 ? 'a commission' : 'commissions'} you have not finished. You can still go ahead.`) : null) : null,
     h('div', { class: 'intro-actions' },
       button(warm.length ? `Start with ${plural(warm.length, 'warm-up question')}` : 'Start', () => start(true), 'primary'),
       warm.length ? button('Skip the warm-up', () => start(false), 'ghost') : null,
       P.isDone(meta.id) && Bank.hasBank(meta.id) ? button(`Trial · ${plural(Bank.bankSize(meta.id), 'problem')}`, () => go('/trial/' + meta.id), 'ghost') : null),
-    warm.length ? h('p', { class: 'muted small' }, 'The warm-up asks about earlier lessons. Recalling them now is what keeps them.') : null);
+    warm.length ? h('p', { class: 'muted small' }, 'The warm-up asks about earlier commissions. Recalling them now is what keeps them.') : null);
   app.querySelector('.btn.primary')?.focus();
 }
 
@@ -383,11 +390,10 @@ function keeperIntro(meta, lesson, ctx, resumeAt) {
   const lines = [
     greet,
     resumeAt > 0 ? null : lesson.question ? { text: `${line(v, 'intro', meta.id)} ${lesson.question}`, inline: true } : null,
-    resumeAt > 0 ? null : { text: `After this you can ${lesson.summary.replace(/^[A-Z]/, c => c.toLowerCase())}`, inline: true, narr: true },
-    open.length ? { text: `It builds on ${open.map(p => `“${p.title}”`).join(' and ')}, which you have not finished. You can still go ahead.`, narr: true } : null,
+    open.length ? { text: `It builds on ${open.map(p => `“${lessonTitle(p.id)}”`).join(' and ')}, which you have not finished. You can still go ahead.`, narr: true } : null,
     skip.size && resumeAt === 0 ? { text: `You were strong on the prerequisites, so ${plural(skip.size, 'supported practice step')} will be skipped.`, narr: true } : null,
-    done ? { text: P.gameView().curse?.options.includes(meta.id) ? 'Finishing this lesson again lifts the curse. A repeat run earns no points.' : 'Only review questions count towards the door on a repeat visit.', narr: true } : null,
-    warm.length ? { text: `The Noise stirs: ${plural(warm.length, 'riddle')} from earlier lessons ${warm.length === 1 ? 'is' : 'are'} waiting. Recalling them now is what keeps them.`, narr: true } : null,
+    done ? { text: P.gameView().curse?.options.includes(meta.id) ? 'Finishing this commission again lifts the curse. A repeat run earns no points.' : 'Replaying a commission earns no door credit. Fresh field riddles and due reviews still count.', narr: true } : null,
+    warm.length ? { text: `The Noise stirs: ${plural(warm.length, 'riddle')} from earlier commissions ${warm.length === 1 ? 'is' : 'are'} waiting. Recalling them now is what keeps them.`, narr: true } : null,
     { text: `About ${lesson.minutes || meta.minutes} minutes, ${plural(lesson.steps.length - skip.size, 'step')}.`, narr: true },
   ];
   surface.talk({
@@ -395,6 +401,7 @@ function keeperIntro(meta, lesson, ctx, resumeAt) {
     actions: [
       { label: resumeAt > 0 ? 'Carry on' : warm.length ? `Start with ${plural(warm.length, 'warm-up riddle')}` : 'Start', primary: true, run: () => start(true) },
       warm.length ? { label: 'Skip the warm-up', run: () => start(false) } : null,
+      current?.api?.fieldAction(meta.id),
       done && Bank.hasBank(meta.id) ? { label: `Trial · ${plural(Bank.bankSize(meta.id), 'problem')}`, run: () => trial(meta.id) } : null,
     ].filter(Boolean),
     closeLabel: 'Not now',
@@ -403,7 +410,7 @@ function keeperIntro(meta, lesson, ctx, resumeAt) {
 }
 
 function warmup(keys, then) {
-  runMixed({ title: 'Warm-up', keys, finishLabel: 'Start the lesson', onDone: then, game: gameFor('review', { setter: surface ? creatureSpeaker('warm-up') : null }) });
+  runMixed({ title: 'Warm-up', keys, finishLabel: 'Start the commission', onDone: then, game: gameFor('review', { setter: surface ? creatureSpeaker('warm-up') : null }) });
 }
 
 function playLesson(meta, lesson, ctx, { startAt, skip }) {
@@ -422,19 +429,20 @@ function playLesson(meta, lesson, ctx, { startAt, skip }) {
 
 function finished(meta, lesson, results) {
   const sum = P.completeLesson(meta.id, results);
-  const next = nextLesson();
+  const next = nextLesson(meta.track);
   const st = P.lessonStatus(meta.id);
   const sure = results.filter(r => r.graded && r.confidence === 'certain');
   const sureRight = sure.filter(r => r.firstTry).length;
   const sp = localKeeper(meta.id);
   endScreen({
     pose: st.status === 'practised' ? 'think' : 'cheer',
-    heading: 'Lesson complete', title: lesson.title,
+    heading: 'Commission complete', title: lesson.title,
     score: sum.graded ? `${sum.right} of ${sum.graded} questions right on the first try.` : null,
     speaker: sp,
     say: [sum.graded ? { text: line(sp.voice, st.status === 'practised' ? 'finishPractised' : 'finishLearned', meta.id, { right: sum.right, of: sum.graded }), mood: st.status === 'practised' ? 'think' : 'right' } : null],
     battle: battleLine(sum.game),
     notes: [
+      commission(meta.id).outcome,
       st.status === 'practised'
         ? 'Under 80% first time, so this counts as practised, not yet learned. The questions come back tomorrow; a second run in a few days will settle it.'
         : surface ? null : 'Spaced review tracks retention. Try an investigation to practise choosing a method independently.',
@@ -444,9 +452,9 @@ function finished(meta, lesson, results) {
     sources: (lesson.sources || []).map(sourceText).filter(Boolean),
     actions: [
       surface ? null : { label: 'Back to the island', to: '/', kind: 'ghost' },
-      cases[meta.id] ? { label: 'Investigate · ' + cases[meta.id], to: '/case/' + meta.id, kind: 'primary' } : null,
+      cases[meta.id] ? { label: 'Investigate · ' + caseTitle(meta.id), to: '/case/' + meta.id, kind: 'primary' } : null,
       Bank.hasBank(meta.id) ? { label: `Trial · ${plural(Bank.bankSize(meta.id), 'problem')}`, to: '/trial/' + meta.id, kind: 'ghost' } : null,
-      next ? { label: `Next: ${next.title}`, to: `/lesson/${next.id}`, kind: 'primary' } : null,
+      next ? { label: `Next: ${lessonTitle(next.id)}`, to: `/lesson/${next.id}`, kind: 'primary' } : null,
     ].filter(Boolean),
   });
 }
@@ -460,7 +468,7 @@ function itemFor(key) {
     const { lesson, ctx } = await loadLesson(meta.track, id);
     const index = stepIndex(lesson, sid);
     if (index < 0) { P.dropReview(key); throw new Error('step gone'); }
-    return { lesson, ctx, index };
+    return { lesson:present(lesson,meta.track,true), ctx, index };
   } };
 }
 
@@ -504,19 +512,19 @@ function review({ setter = null } = {}) {
 // ---- trials: extra problems for a finished lesson, outside spaced review ----------
 async function trial(id) {
   const meta = findLesson(id);
-  if (meta && P.lessonGate(id)) return lockedScreen(P.lessonGate(id), `The trial of ${meta.title}`);
+  if (meta && P.lessonGate(id)) return lockedScreen(P.lessonGate(id), `The trial of ${lessonTitle(id)}`);
   if (!meta || !available.has(id) || !P.isDone(id) || !Bank.hasBank(id)) return go(meta ? `/lesson/${id}` : '/');
   loading('Loading trial…');
   const bank = await Bank.loadBank(id);
   const order = Bank.trialOrder(bank.problems, P.trialState(id));
   const steps = order.map(p => Bank.instantiate(p, P.trialSeed(id, p.id)));
-  const lesson = { id, title: meta.title, misconceptions: bank.misconceptions || {}, steps };
+  const lesson = { id, title: lessonTitle(id), misconceptions: bank.misconceptions || {}, steps };
   tally = UI.newTally();
   const before = Bank.settledCount(bank.problems, P.trialState(id));
   startPlayer({
-    title: `Trial · ${meta.title}`, mixed: true, finishLabel: 'Finish',
+    title: `Trial · ${lessonTitle(id)}`, mixed: true, finishLabel: 'Finish',
     items: steps.map((st, index) => ({ key: `${id}#${st.id}`, lesson, ctx: {}, index })),
-    game: gameFor('trial', { district: meta.unit, island: meta.track }),
+    game: gameFor('trial', { district: stories[meta.track].house, island: meta.track }),
     onExit: leaveSession,
     onFlag: (l, index, note) => P.flagStep(l, `trial:${steps[index]?.id}`, note),
     onAnswer: (r, it) => P.trialAnswer(id, steps[it.index].id, r),
@@ -531,7 +539,7 @@ async function trial(id) {
 }
 
 async function checkpoint(trackId, i) {
-  const t = findTrack(trackId), u = t?.units[Number(i)];
+  const t = localTrack(findTrack(trackId)), u = t?.units[Number(i)];
   if (!u) return go('/');
   const bar = P.unitBarrier(t, Number(i));
   if (bar >= 0) return lockedScreen({ track: t.id, unit: bar, title: t.units[bar].title }, `The checkpoint of ${u.title}`);
@@ -579,6 +587,8 @@ async function checkpoint(trackId, i) {
         const pass = Math.round(P.PASS * 100);
         const gsp = guardianSpeaker(t.id, Number(i), u.title);
         sessionDone('Checkpoint done', results, [
+          P.checkpointState(key)?.best>=P.PASS ? stories[t.id].clues[i] : null,
+          !nextUnit && P.checkpointState(key)?.best>=P.PASS ? P.investigations().find(c=>c.id===t.id).lead : null,
           opened ? `The guardian of ${u.title} steps aside: ${nextUnit.title} is open.` : null,
           nextUnit && !opened && !wasOpen ? `The guardian still bars the way to ${nextUnit.title}: it takes ${pass}% or more and a final riddle.` : null,
           'Anything missed here comes back in review tomorrow.',
@@ -596,7 +606,7 @@ async function checkpoint(trackId, i) {
 
 function reference() {
   setCurrent(null);
-  const search = h('input', { type: 'search', class: 'recall', placeholder: 'Search by lesson or track', 'aria-label': 'Search lesson summaries' });
+  const search = h('input', { type: 'search', class: 'recall', placeholder: 'Search by subject or track', 'aria-label': 'Search the Scholar’s Index' });
   const list = h('div', { class: 'units' });
   const completed = allLessons().filter(l => P.isDone(l.id) && available.has(l.id));
   function filter() {
@@ -612,26 +622,26 @@ function reference() {
         try {
           const { lesson, ctx } = await loadLesson(meta.track, meta.id);
           body.innerHTML = renderMd(val(lesson.steps.at(-1).body, ctx));
-          body.append(button('Open lesson', () => go('/lesson/' + meta.id), 'ghost'));
+          body.append(...(lesson.sources||[]).map(sourceText).filter(Boolean).map(s=>h('p',{class:'source'},s)),button('Revisit the keeper', () => go('/lesson/' + meta.id), 'ghost'));
         } catch { body.textContent = 'Unable to load this summary.'; }
       });
       list.append(card);
     }
-    if (!list.childNodes.length) list.append(h('p', {}, 'No matching completed lessons.'));
+    if (!list.childNodes.length) list.append(h('p', {}, 'No matching completed records.'));
   }
   search.addEventListener('input', filter);
-  screen('intro', button('← Island', () => go('/'), 'ghost'), h('h1', {}, 'Lesson summaries'), search, list);
+  screen('intro', button('← Island', () => go('/'), 'ghost'), h('h1', {}, 'Scholar’s Index'), search, list);
   filter();
   search.focus();
 }
 
 function runCase(id) {
-  if (findLesson(id) && P.lessonGate(id)) return lockedScreen(P.lessonGate(id), `The investigation ${cases[id]}`);
-  const lesson = investigation(id, P.caseState(id).runs);
+  if (findLesson(id) && P.lessonGate(id)) return lockedScreen(P.lessonGate(id), `The investigation ${caseTitle(id)}`);
+  const lesson = fieldCase(investigation(id, P.caseState(id).runs),id);
   const ctx = { caseNotes: {} };
   tally = UI.newTally();
   startPlayer({
-    title: 'Independent investigation', mixed: true, game: gameFor('lesson', { framed: false }),
+    title: lesson.title, mixed: true, game: gameFor('lesson', { framed: false, setter:localKeeper(id==='tutoring'?'f01-randomness':id) }),
     onFlag: (_, index, note) => P.flagStep(id, index, note),
     items: lesson.steps.map((_, index) => ({ lesson, ctx, index })),
     onExit: leaveSession,
@@ -648,7 +658,7 @@ function runCase(id) {
         ],
         actions: [
           surface ? null : { label: 'Back to the island', to: '/', kind: 'ghost' },
-          id === 'tutoring' || surface ? null : { label: 'Review the lesson', to: '/lesson/' + id, kind: 'ghost' },
+          id === 'tutoring' || surface ? null : { label: 'Revisit the commission', to: '/lesson/' + id, kind: 'ghost' },
           { label: 'Try another version', to: '/case/' + id, kind: 'primary' },
         ].filter(Boolean),
       });
@@ -704,10 +714,10 @@ function journal() {
   });
   screen('journal',
     button('← Back to the island', () => go('/'), 'ghost small'),
-    h('h1', {}, 'Field journal'),
+    h('h1', {}, 'Field journal'),seaBook(go),
     allLessons().some(l => available.has(l.id) && P.isDone(l.id))
-      ? button('Search completed lesson summaries', () => go('/reference'), 'ghost small') : null,
-    h('p', { class: 'muted' }, 'What you have found and tried while walking the islands. It is a record of exploring: lessons, review and the gates take no account of it.'),
+      ? button('Scholar’s Index · Search completed records', () => go('/reference'), 'ghost small') : null,
+    h('h2',{},'Field Notes'),h('p',{},'Historical sources and field experiments'),
     sections);
 }
 
@@ -729,6 +739,7 @@ async function render() {
     else if (r === '/pool') pool();
     else if (r === '/camp') camp();
     else if (r === '/journal') journal();
+    else if (r === '/observatory') {setCurrent(null);observatory(app,go);}
     else if (r === '/world' || r === '/') world();
     else {
       history.replaceState(null, '', '#/world');
@@ -757,9 +768,9 @@ async function boot() {
     app.append(button('Retry loading progress', () => location.reload(), 'primary'));
     return;
   }
-  window.addEventListener('pagehide', () => P.flushProgress());
+  window.addEventListener('pagehide', () => P.flushProgress(false,true));
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) P.flushProgress();
+    if (document.hidden) P.flushProgress(false,true);
   });
   // The test tools play every lesson on an empty file: no guardians unless asked for.
   if (TEST && !params.has('locks')) P.setGates(false);

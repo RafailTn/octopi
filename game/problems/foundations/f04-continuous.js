@@ -30,7 +30,7 @@ export default {
         const rule = { 1: 0.34, 2: 0.475 };
         return {
           kind: 'numeric', title: 'Between two heights',
-          body: md`Heights in a population are roughly normal with **mean ${mu} cm** and **SD ${sd} cm**. About what share of people are between **${a} cm and ${b} cm** tall?`,
+          body: md`Heights in the infirmary’s survey population are roughly normal with **mean ${mu} cm** and **SD ${sd} cm**. About what share of people are between **${a} cm and ${b} cm** tall?`,
           answer: { value: p, tol: 0.012 }, digits: 3,
           hints: [md`Say each limit in SDs from the mean: ${a} cm is ${j} SD below it and ${b} cm is ${l} SD above it.`, md`About 68% of a normal lies within 1 SD of the mean and 95% within 2 SD, split equally between the two sides.`],
           feedback: {
@@ -47,7 +47,7 @@ export default {
         const p = 2 * (1 - Z.cdf(k));
         return {
           kind: 'numeric', title: 'Far from the mean',
-          body: md`Bolt lengths from a machine are roughly normal with **mean ${mu} mm** and **SD ${sd} mm**. A bolt is rejected if it is more than **${k * sd} mm** away from ${mu} mm, in either direction. About what share of bolts are rejected?`,
+          body: md`Bolt lengths from the gate workshop’s machine are roughly normal with **mean ${mu} mm** and **SD ${sd} mm**. A bolt is rejected if it is more than **${k * sd} mm** away from ${mu} mm, in either direction. About what share of bolts are rejected?`,
           answer: { value: p, tol: k === 1 ? 0.01 : 0.006 }, digits: 3,
           hints: [md`${k * sd} mm is ${k} SD. What share of a normal lies within ${k} SD of the mean?`, md`Everything outside that band is rejected: both tails together.`],
           feedback: {
@@ -66,7 +66,7 @@ export default {
         const p = Math.exp(-ratio);
         return {
           kind: 'numeric', title: 'A long wait',
-          body: md`Waiting times at a taxi rank follow an exponential distribution with a **mean of ${m} minutes**. What is the probability of waiting **longer than ${fmt(t, 1)} minutes**?`,
+          body: md`Waiting times at the harbour taxi rank follow an exponential distribution with a **mean of ${m} minutes**. What is the probability of waiting **longer than ${fmt(t, 1)} minutes**?`,
           answer: { value: p, tol: 0.01 }, digits: 3,
           hints: [md`For an exponential waiting time with mean $m$, $P(T > t) = e^{-t/m}$.`, md`Here $t/m = ${fmt(t, 1)}/${m} = ${fmt(ratio, 1)}$, so the answer is $e^{-${fmt(ratio, 1)}}$.`],
           feedback: {
@@ -80,7 +80,7 @@ export default {
       id: 'tall-density',
       step: {
         kind: 'choice', title: 'A tall curve',
-        body: md`A density curve for a measurement reaches a height of **2.5** at its peak. What does that tell you?`,
+        body: md`The Weather Station’s density curve for a measurement reaches a height of **2.5** at its peak. What does that tell you?`,
         options: [
           { text: 'The values are packed into a narrow range; the area under the curve is still 1', correct: true, why: md`Probability is area, not height. A uniform distribution on an interval 0.4 units wide has height $1 / 0.4 = 2.5$ everywhere, and its area is $0.4 \times 2.5 = 1$.` },
           { text: 'Something is wrong: no probability can be more than 1', misconception: 'density-is-probability', why: md`The height of a density is not a probability. Only areas under it are, and those stay at or below 1. A narrow distribution has to be tall to enclose an area of 1.` },
@@ -97,7 +97,7 @@ export default {
         const opt = (key, text) => ({ text, correct: key === sc.answer, why: FAMILY_WHY[sc.answer][key], misconception: key === 'normal' && sc.answer !== 'normal' ? 'normal-for-everything' : undefined });
         return {
           kind: 'choice', title: 'Choosing a family',
-          body: md`Which distribution would you use to describe ${sc.text}?`,
+          body: md`Which distribution should the harbour office use to describe ${sc.text}?`,
           options: [opt('normal', 'Normal'), opt('beta', 'Beta'), opt('exp', 'Exponential'), opt('uniform', 'Uniform')],
           hints: [md`Start with the range of possible values: any number, only positive numbers, or only between 0 and 1?`, md`Then the shape: symmetric, or skewed with a long tail?`],
         };

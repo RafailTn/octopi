@@ -55,15 +55,12 @@ test('side steps roll through contact, support, recovery and the next contact', 
 
 for (const t of tracks) test(t.id + ' keeps encounters separated and crowns apart', () => {
   const map = generate(...islandInput(t, { tracks, unitEntries, cases }));
-  const people = map.objects.filter(o => ['keeper','guardian'].includes(o.kind));
+  const people = map.objects.filter(o => ['keeper','guardian','monster'].includes(o.kind));
   const keepers = people.filter(o => o.kind === 'keeper');
   const actors = [];
   for (const k of keepers) {
-    const p = encounterSpot(map,k,[],null) || map.harbourSlot;
-    assert.ok(spaced(p.x,p.y,people));
-    if (!actors.length) actors.push({...p,kind:'monster'});
     const mob = encounterSpot(map,k,actors,null,true);
-    if (mob && actors.length<6) actors.push({...mob,kind:'creature'});
+    if (mob && actors.length<5) actors.push({...mob,kind:'creature'});
   }
   assert.ok(actors.length>1);
   for (const p of [...people,...actors]) assert.ok(spaced(p.x,p.y,[...people,...actors],p));

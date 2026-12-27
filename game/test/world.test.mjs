@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tracks, unitEntries } from '../../content/course.js';
 import { cases } from '../../content/investigations.js';
-import { generate, findPath, blockedFn, walkable, around, roomAt, districtAt, TILE } from '../lib/worldgen.js';
+import { generate, findPath, blockedFn, walkable, around, roomAt, TILE } from '../lib/worldgen.js';
+import { fresh, view, ROSTERS } from '../lib/battle.js';
 import { islandInput } from '../lib/world-data.js';
 import { hitsGate } from '../lib/gatehouse.js';
 import { LANDMARKS, LAMPS } from '../lib/props.js';
@@ -113,7 +114,7 @@ test('places to find and fieldwork sites stand in the room the layout names, and
     for (const o of m.objects.filter(q => q.kind === 'find' || q.kind === 'site')) assert.equal(roomAt(m, o.x, o.y), m.rooms[o.room]);
     for (const k of m.objects.filter(q => q.kind === 'keeper')) {
       assert.equal(Math.abs(k.slot.x - k.x), 1); assert.equal(k.slot.y, k.y);
-      assert.equal(districtAt(m, k.x, k.y)?.unit, k.unit);
+      assert.equal(Math.max(0,roomAt(m, k.x, k.y).unit), k.unit);
     }
   }
   const ids = maps.flatMap(m => m.objects.filter(o => o.kind === 'find').map(o => o.id));
@@ -160,5 +161,40 @@ test('every island landmark and road light has a sprite on a night sheet', () =>
   for (const map of maps) for (const p of map.props) {
     const [sheet, cell, size] = (p.landmark ? LANDMARKS : LAMPS)[p.kind] ?? [];
     assert.ok(cell >= 0 && cell < cells[sheet] && size > 0, map.track + ' ' + p.kind);
+  }
+});
+
+test('every boss has a distinct permanent door beyond the landing, including later laps', () => {
+  const battle = fresh('2026-01-01');
+  for (const map of maps) {
+    const doors = map.objects.filter(o=>o.kind==='monster');
+    assert.deepEqual(doors.map(o=>o.id), ROSTERS[map.track].map(b=>b.id));
+    assert.equal(new Set(doors.map(o=>o.key)).size,4);
+    assert.equal(new Set(doors.map(o=>o.title)).size,4);
+    for (const door of doors) {
+      const room=roomAt(map,door.x,door.y);
+      assert.equal(room.key,door.key);
+      assert.notEqual(room.kind,'harbour');
+      assert.ok(Math.hypot(map.spawn.x-door.x,map.spawn.y-door.y)>12);
+      if (!door.index) assert.ok(room.unit<=0);
+      for (const lap of [0,1]) {
+        battle.foes[map.track].monster=door.index+lap*doors.length;
+        const v=view(battle,'2026-01-01',map.track);
+        assert.equal(v.hall,door.title);
+        assert.equal(v.monsterId,door.id);
+      }
+    }
+  }
+});
+
+test('each district keeps a guide on the road and most keepers are off the road', () => {
+  for (const map of maps) {
+    const keepers=map.objects.filter(o=>o.kind==='keeper');
+    const onRoad=keepers.filter(o=>around(o.x,o.y).some(p=>[TILE.PATH,TILE.FLOOR].includes(map.tiles[p.y][p.x])));
+    assert.ok(onRoad.length<keepers.length/2);
+    for (const district of map.districts) {
+      assert.ok(onRoad.some(k=>roomAt(map,k.x,k.y).index===district.room));
+    }
+    assert.ok(keepers.some(k=>roomAt(map,k.x,k.y).kind!=='district'));
   }
 });

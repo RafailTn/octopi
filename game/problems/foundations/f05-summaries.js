@@ -21,7 +21,7 @@ export default {
         const m = sum(xs) / 7, mt = sum(typed) / 7;
         return {
           kind: 'numeric', title: 'One extra zero',
-          body: md`Seven measurements: **${xs.join(', ')}**. When they were typed in, the largest, ${max}, was entered as **${max * 10}**.
+          body: md`Seven soundings from the Flats: **${xs.join(', ')}**. When they were typed in, the largest, ${max}, was entered as **${max * 10}**.
 
 What is the mean of the values as typed?`,
           answer: { value: mt, tol: 0.05 }, digits: 2,
@@ -46,7 +46,7 @@ What is the mean of the values as typed?`,
         const ss = sum(ys.map(y => (y - mean) ** 2)), sd = Math.sqrt(ss / 4);
         return {
           kind: 'numeric', title: 'A standard deviation',
-          body: md`Five values: **${ys.join(', ')}**. What is their standard deviation? Use $n - 1$ in the denominator.`,
+          body: md`Five tide readings: **${ys.join(', ')}**. What is their standard deviation? Use $n - 1$ in the denominator.`,
           answer: { value: sd, tol: 0.05 }, digits: 2,
           hints: [md`The mean is ${mean}. Find each value's distance from it and square it.`, md`The squared distances add up to ${ss}. Divide by 4, then take the square root.`],
           feedback: {
@@ -72,7 +72,7 @@ What is the mean of the values as typed?`,
           kind: 'choice', title: 'Two exams',
           body: md`${asha ? lineA : lineB} ${asha ? lineB : lineA}
 
-Relative to the others who sat the same exam, who did better?`,
+The Academy compares ranks within each exam. Relative to the others who sat the same exam, who did better?`,
           options: [
             { text: 'Asha', correct: asha, misconception: asha ? undefined : 'raw-not-relative', why: asha ? md`${zText} ${nA} is further above the class mean, measured in SDs.` : md`Asha has the higher raw score, but her exam was centred higher. ${zText}` },
             { text: 'Ben', correct: !asha, misconception: asha ? 'raw-not-relative' : undefined, why: asha ? md`Ben has the higher raw score, but his exam was centred higher. ${zText}` : md`${zText} ${nA} is further above the class mean, measured in SDs.` },
@@ -89,7 +89,7 @@ Relative to the others who sat the same exam, who did better?`,
         const b = a * f, mid = a * Math.sqrt(f), arith = (a + b) / 2;
         return {
           kind: 'numeric', title: 'Halfway on a log axis',
-          body: md`Two cities have average incomes of **${big(a)}** and **${big(b)}**, in the same currency. On a logarithmic axis, which value sits exactly halfway between them?`,
+          body: md`Two port cities have average incomes of **${big(a)}** and **${big(b)}**, in the same currency. On a logarithmic axis, which value sits exactly halfway between them?`,
           answer: { value: mid, rel: 0.01 }, digits: 0,
           hints: [md`On a log axis, equal distances are equal ratios, not equal differences.`, md`Halfway means the same ratio on each side: find $m$ with $m / ${a} = ${b} / m$.`],
           feedback: {
@@ -106,8 +106,8 @@ Relative to the others who sat the same exam, who did better?`,
       make: rng => {
         const right = rng.int(2) === 1;
         const s = right
-          ? (() => { const med = pick(rng, [240, 280, 320]); return { text: md`House prices in a town (in thousands): the **median is ${med}** and the **mean is ${med + pick(rng, [60, 90, 120])}**.` }; })()
-          : (() => { const med = pick(rng, [68, 72, 75]); return { text: md`Scores on an easy test (out of 100): the **median is ${med}** and the **mean is ${med - pick(rng, [6, 9, 12])}**.` }; })();
+          ? (() => { const med = pick(rng, [240, 280, 320]); return { text: md`House prices in a port town (in thousands): the **median is ${med}** and the **mean is ${med + pick(rng, [60, 90, 120])}**.` }; })()
+          : (() => { const med = pick(rng, [68, 72, 75]); return { text: md`Scores on an easy piloting test (out of 100): the **median is ${med}** and the **mean is ${med - pick(rng, [6, 9, 12])}**.` }; })();
         return {
           kind: 'choice', title: 'Mean against median',
           body: md`${s.text}

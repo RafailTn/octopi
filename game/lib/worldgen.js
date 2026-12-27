@@ -1,3 +1,4 @@
+import { outpostLessons } from './territories.js';
 // The walkable world, generated from the course and a hand-made layout
 // (islands.js). Pure: no DOM, no dates; the same course always gives the same map.
 //
@@ -43,7 +44,7 @@ function vnoise(x, y, k = 0) {
 // track: { id, units: [{ title, entries: [{ id, linked? }] }] }
 // caseIds: lesson ids that have an investigation; extraCases: investigations
 // with no lesson, placed in this island's harbour.
-export function generate(track, { caseIds = [], extraCases = [] } = {}) {
+export function generate(track, { caseIds = [], extraCases = [], halls = [], posts = [] } = {}) {
   const L = layoutFor(track.id, track.units.length), th = THEMES[L.theme];
   const rng = new RNG(`world2#${track.id}`);
   const hasCase = new Set(caseIds);
@@ -415,7 +416,9 @@ export function generate(track, { caseIds = [], extraCases = [] } = {}) {
     if (at(x,y) === REED && (hash(x,y,93)<.35 || DIR.some(([a,b]) => at(x+a,y+b)===TREE))) set(x,y,base);
   }
   for (const r of rooms) { delete r.cells; delete r.nb; delete r.anchors; delete r.nooks; delete r.lat; delete r.spec; delete r.entries; delete r.needW; delete r.needH; }
-  return { lodge, structures, track: track.id, theme: L.theme, climate: th.climate || 'coast', width, height, tiles, region, objects, props, spawn, harbourSlot, districts, rooms };
+  const map = { lodge, structures, track: track.id, theme: L.theme, climate: th.climate || 'coast', width, height, tiles, region, objects, props, spawn, harbourSlot, districts, rooms };
+  if (halls.length) distribute(map,halls,posts);
+  return map;
 }
 
 export const tileAt = (map, x, y) => (y >= 0 && y < map.height && x >= 0 && x < map.width ? map.tiles[y][x] : WATER);
@@ -472,21 +475,45 @@ export function spaced(x, y, people, self = null) {
 // Pick a verge on the same side of the gates as the player. A clear 3×3
 // neighbourhood gives every path through the chosen cell a local detour.
 export function encounterSpot(map, anchor, actors, saved, watcher = false) {
-  const people = [...map.objects.filter(o => o.kind === 'keeper' || o.kind === 'guardian'), ...actors.filter(o => o.kind !== 'gate')];
+  const people = [...map.objects.filter(o => o.kind === 'keeper' || o.kind === 'guardian' || o.kind === 'monster' || o.kind === 'scout'), ...actors.filter(o => o.kind !== 'gate')];
   const blocked = blockedFn(map, actors);
   const candidates = [];
   const room = roomAt(map, anchor.x, anchor.y);
+  const near=watcher && distances(map,blocked,people);
+  const gates=actors.filter(a=>a.kind==='gate');
+  const watched=new Set();
+  for(const a of actors.filter(a=>a.kind==='creature'))
+    for(let i=1;i<=4;i++) watched.add((a.y+i*a.face[1])*map.width+a.x+i*a.face[0]);
   for (let y = room.land.y0; y <= room.land.y1; y++) for (let x = room.land.x0; x <= room.land.x1; x++) {
     if (!spaced(x,y,people) || (saved?.x === x && saved.y === y)) continue;
     if (![GRASS,FLOWER,SAND,PATH,FLOOR].includes(tileAt(map,x,y))) continue;
     if ([-1,0,1].some(dx => [-1,0,1].some(dy => blocked(x+dx,y+dy)))) continue;
-    const face = STEPS.find(([a,b]) => [1,2,3].every(k => !blocked(x+k*a,y+k*b)) &&
+    if(watcher && (roomAt(map,x,y)!==room || !spaced(x,y,gates) || watched.has(y*map.width+x) || overlapsStructure(map.structures,x,y))) continue;
+    const face = STEPS.find(([a,b]) => [1,2,3,4].every(k=>!watched.has((y+k*b)*map.width+x+k*a)) && [1,2,3].every(k => !blocked(x+k*a,y+k*b)) &&
       [1,2,3].some(k => ROAD.has(tileAt(map,x+k*a,y+k*b))));
     if (watcher && !face) continue;
-    const score = Math.hypot(anchor.x-x,anchor.y-y) + (ROAD.has(tileAt(map,x,y)) ? 4 : 0);
+    const score = (watcher ? -Math.min(9,near[y*map.width+x]) + hash(x,y,52) : Math.hypot(anchor.x-x,anchor.y-y)) + (ROAD.has(tileAt(map,x,y)) ? 4 : 0);
     candidates.push({ x, y, face, score });
   }
-  return candidates.sort((a,b) => a.score-b.score).find(p => findPath(map,map.spawn,(x,y) => x===p.x && y===p.y,blocked));
+  candidates.sort((a,b) => a.score-b.score);
+  if (!watcher) return candidates.find(p=>findPath(map,map.spawn,(x,y)=>x===p.x && y===p.y,blocked));
+  // An ordinary walk must remain possible without crossing any watcher's gaze.
+  const baseline=distances(map,blocked,[map.spawn]);
+  const reachable=(o,d)=>around(o.x,o.y).some(p=>d[p.y*map.width+p.x]>=0);
+  const destinations=[...map.objects,...actors.filter(a=>a.kind!=='gate'),...map.props.filter(o=>o.landmark)]
+    .filter(o=>reachable(o,baseline));
+  return candidates.find(p=>{
+    if(baseline[p.y*map.width+p.x]<1) return false;
+    const avoid=new Set(watched);
+    for(let i=0;i<=4;i++) {
+      const x=p.x+i*p.face[0], y=p.y+i*p.face[1];
+      if(blocked(x,y)) break;
+      avoid.add(y*map.width+x);
+    }
+    if(avoid.has(map.spawn.y*map.width+map.spawn.x)) return false;
+    const safe=distances(map,(x,y)=>blocked(x,y)||avoid.has(y*map.width+x),[map.spawn]);
+    return reachable(p,safe) && destinations.every(o=>reachable(o,safe));
+  });
 }
 
 // Test the crown, not just the trunk tile. A tree behind a roof can peek
@@ -494,4 +521,169 @@ export function encounterSpot(map, anchor, actors, saved, watcher = false) {
 export function overlapsStructure(structures,x,y) {
   return structures.some(s => Math.abs(x+.5-s.x) < s.size/2+1.25 &&
     y+1 >= s.y-s.size && y+1-2.5 < s.y);
+}
+
+// Multi-source walking distances. Occupied destinations seed the wave but
+// cannot be crossed. Use the same four neighbours as click-to-walk.
+export function distances(map, blocked, starts) {
+  const d = new Int32Array(map.width*map.height).fill(-1), q=[];
+  for (const p of starts) {
+    const k=p.y*map.width+p.x;
+    d[k]=0; q.push(k);
+  }
+  for(let i=0;i<q.length;i++) {
+    const k=q[i], x=k%map.width, y=(k-x)/map.width;
+    for(const [a,b] of STEPS) {
+      const n=k+a+b*map.width;
+      if(d[n]!==-1 || blocked(x+a,y+b)) continue;
+      d[n]=d[k]+1; q.push(n);
+    }
+  }
+  return d;
+}
+
+export function settleResidents(map, cast, saved, victories=0, accessible=()=>true, reserved=[]) {
+  const placed=[], gates=map.districts.flatMap(d=>d.gate);
+  for(const person of cast.filter(p=>p.island===map.track)) {
+    const moved=person.id==='tired' && victories>=3 && accessible(4);
+    const r=map.rooms.find(r=>r.key===(moved?'4':person.room));
+    const blocked=blockedFn(map,placed);
+    const reach=distances(map,blocked,[map.spawn]);
+    const points=[...map.objects,...placed,...map.props.filter(o=>o.landmark),...gates,map.spawn];
+    const nearest=distances(map,blocked,points);
+    let best;
+    for(let y=r.land.y0;y<=r.land.y1;y++) for(let x=r.land.x0;x<=r.land.x1;x++) {
+      const k=y*map.width+x;
+      if(reach[k]<1 || roomAt(map,x,y)!==r || (saved?.x===x && saved.y===y) || reserved.includes(k)) continue;
+      if(![GRASS,FLOWER,SAND].includes(tileAt(map,x,y)) || !spaced(x,y,points) || overlapsStructure(map.structures,x,y)) continue;
+      if([-1,0,1].some(a=>[-1,0,1].some(b=>blocked(x+a,y+b)))) continue;
+      const crowd=points.filter(p=>Math.hypot(x-p.x,y-p.y)<6).length;
+      const shore=tileAt(map,x,y)===SAND && map.climate==='coast';
+      const score=Math.min(9,nearest[k])-crowd*.55+(shore?2:0)+hash(x,y,person.cell+123);
+      if(!best || score>best.score) best={x,y,score};
+    }
+    if(!best) throw new Error('No safe clearing for '+person.name);
+    const trail=person.station ? findPath(map,best,(x,y)=>ROAD.has(tileAt(map,x,y)),blocked) : [];
+    placed.push({...person,...best,moved,room:r.index,unit:r.unit,trail:(trail||[]).slice(0,7)});
+  }
+  return placed;
+}
+
+export function dueOrder(keepers, actors) {
+  const counts=new Map();
+  for(const a of actors) if(a.kind==='creature') counts.set(a.unit,(counts.get(a.unit)||0)+1);
+  const rank = k => counts.get(k.unit)||0;
+  const pending=keepers.slice(), out=[];
+  while(pending.length) {
+    pending.sort((a,b)=>rank(a)-rank(b) || hash(a.x,a.y,17)-hash(b.x,b.y,17));
+    const k=pending.shift();
+    out.push(k); counts.set(k.unit,rank(k)+1);
+  }
+  return out;
+}
+
+// Move from the original roadside plots only after the woods and roads have
+// settled. A clear ring gives walkers a detour around each new obstacle.
+// Keep each lesson on its original side of every checkpoint, including the
+// side islands served by that checkpoint. The harbour shares the first tier.
+function distribute(map,halls,posts) {
+  const {objects,rooms,structures,width,spawn} = map;
+  const keepers = objects.filter(o=>o.kind==='keeper');
+  const fixed = [...objects.filter(o=>o.kind!=='keeper'), ...map.props, spawn,
+    ...map.districts.flatMap(d=>d.gate)];
+  const blocked = blockedFn(map, [...keepers.map(k=>k.slot),map.harbourSlot]);
+  const reach = distances(map,blocked,[spawn]);
+  const candidates = rooms.map(r=>{
+    const out=[];
+    const {x0,y0,x1,y1}=r.land;
+    for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++) {
+      if(roomAt(map,x,y)!==r || reach[y*width+x]<1 || overlapsStructure(structures,x,y)) continue;
+      if(![GRASS,SAND,FLOWER,REED].includes(tileAt(map,x,y))) continue;
+      const clear = dx=>[-1,0,1].every(dy=>!blocked(x+dx,y+dy));
+      if(![-1,0,1].every(clear) || !spaced(x,y,fixed)) continue;
+      const side=clear(2)?1:clear(-2)?-1:0;
+      const wild=around(x,y).every(p=>!ROAD.has(tileAt(map,p.x,p.y)));
+      out.push({x,y,side,wild});
+    }
+    return out;
+  });
+  const distance=(p,points)=>{
+    let best=Infinity;
+    for(const q of points) best=Math.min(best,(q.x-p.x)**2+(q.y-p.y)**2);
+    return Math.sqrt(best);
+  };
+  const occupied = [...fixed,...keepers];
+  for(const hall of halls) {
+    for (const region of rooms) if (hall.regions.includes(region.key)) region.territory=hall.index;
+    const r=rooms.find(r=>r.key===hall.key);
+    let best,score=-Infinity;
+    for(const p of candidates[r.index]) {
+      const d=distance(p,occupied);
+      if(d<3 || [-1,0,1].some(dx=>blocked(p.x+dx,p.y-2))) continue;
+      const value=d+Number(p.wild)+Math.min(30,reach[p.y*width+p.x])*.04;
+      if(value>score) { best=p; score=value; }
+    }
+    if(!best) throw new Error('No clearing for '+hall.title);
+    const door={...hall,x:best.x,y:best.y,unit:r.unit};
+    objects.push(door);
+    occupied.push(door);
+    const facade={x:door.x+.5,y:door.y+.95,size:2.85};
+    structures.push(facade);
+    for(let y=door.y-2;y<=door.y+2;y++) for(let x=door.x-2;x<=door.x+2;x++) {
+      if(tileAt(map,x,y)===TREE && overlapsStructure([facade],x,y)) map.tiles[y][x]=GRASS;
+    }
+  }
+  // Retain a roadside introduction to each district. Spread the rest
+  // farthest-first across clearings, favouring unpaved approaches.
+  const introduced=new Set();
+  for(const k of keepers) {
+    if(!introduced.has(k.unit)) { introduced.add(k.unit); continue; }
+    let best,score=-Infinity;
+    for(const r of rooms) {
+      if(Math.max(0,r.unit)!==k.unit) continue;
+      // Give a boss outpost a local commission before filling further
+      // clearings in the parent district. Never move a lesson past its gate.
+      const quota=outpostLessons[map.track]?.[r.key] ?? Number(r.kind==='extra' && halls.some(h=>h.key===r.key));
+      const firstPost=quota>0 && keepers.filter(q=>roomAt(map,q.x,q.y)===r && !q.linked).length<quota;
+      for(const p of candidates[r.index]) {
+        if(!p.side || overlapsStructure(structures,p.x,p.y)) continue;
+        const d=distance(p,occupied);
+        if(d<4) continue;
+        const value=d+Number(p.wild)*1.5+hash(p.x,p.y,142)*.25+(firstPost && !k.linked?10:0);
+        if(value>score) { best=p; score=value; }
+      }
+    }
+    if(best) {
+      k.x=best.x; k.y=best.y;
+      k.slot={x:k.x+best.side,y:k.y};
+    }
+  }
+
+  // Read each district in course order. Assign contiguous runs to rooms
+  // in boss order, walking from the entrance toward the outposts. Move
+  // review slots with their plots and leave cross-track links independent.
+  const route=halls.flatMap(h=>h.regions);
+  for(const unit of introduced) {
+    const owned=keepers.filter(k=>k.unit===unit && !k.linked);
+    const plots=owned.map(({x,y,slot})=>({x,y,slot}));
+    const rank=p=>route.indexOf(roomAt(map,p.x,p.y).key);
+    const walk=p=>Math.min(...around(p.x,p.y).map(q=>reach[q.y*width+q.x]).filter(d=>d>=0));
+    plots.sort((a,b)=>rank(a)-rank(b) || walk(a)-walk(b));
+    owned.forEach((k,i)=>Object.assign(k,plots[i]));
+  }
+
+  // Give the sparsest territories a field keeper. Use the same clear-ring
+  // rule, keeping the previously selected doors and course placements stable.
+  for(const [key,title] of posts) {
+    const r=rooms.find(r=>r.key===key);
+    const clearings=candidates[r.index].filter(p=>!overlapsStructure(structures,p.x,p.y))
+      .map(p=>({...p,d:distance(p,occupied)})).filter(p=>p.d>=3)
+      .sort((a,b)=>b.d-a.d);
+    if (!clearings.length) throw new Error('No clearing for '+title);
+    const {x,y}=clearings[0];
+    const post={kind:'scout',id:map.track+'-post-'+key,title,x,y,unit:r.unit};
+    objects.push(post);
+    occupied.push(post);
+  }
+  for(const o of objects) o.territory=roomAt(map,o.x,o.y)?.territory;
 }

@@ -5,6 +5,7 @@ import { body, facing, step } from './motion.js';
 import { STEP_LENGTH } from './profile.js';
 import { makeFollower } from './follower.js';
 import { ISLAND_IDS } from './battle.js';
+import { chamberSheet } from './night.js';
 import { bossDuel } from './duel.js';
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
@@ -20,7 +21,7 @@ export function enterChamber(stage, room, party, paint, stop, leave) {
   // The atlas follows island order down the rows and roster order across.
   const boss = h('div', { class: 'chamber-boss', role: 'img', 'aria-label': room.monster,
     style: { backgroundPosition: `${room.index * 100 / 3}% ${ISLAND_IDS.indexOf(room.island) * 100 / 3}%` } });
-  const scene = h('div', { class: 'chamber-art ' + room.island }, boss);
+  const scene = h('div', { class: 'chamber-art ' + room.island, style: { backgroundImage: `url(${chamberSheet(room.index)})` } }, boss);
   const canvas = h('canvas', { class: 'chamber-floor', tabindex: 0,
     'aria-label': room.hall + '. Walk up to ' + room.monster + ' with arrows or WASD, then press Enter. Escape leaves.' });
   const action = button('Face ' + room.monster, begin, 'primary chamber-action');

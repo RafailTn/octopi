@@ -75,7 +75,7 @@ export function openSite(host, site, ctx) {
       applied = true;
     } else api.say(`This is the idea behind “${ctx.titleOf(site.lesson)}”. Its keeper teaches it properly; come back afterwards and there is one more question here.`, 'field-note');
     ctx.record({ runs: runs + 1, applied: applied || Boolean(ctx.state.applied) });
-    api.say('Noted in your field journal. Fieldwork is for getting a feel for an idea; the lesson is where it is taught and checked.', 'field-note');
+    api.say('Noted in your field journal. Fieldwork is for getting a feel for an idea; the keeper will teach it in full.', 'field-note');
     const done = button('Back to the island', () => ctx.close(), 'primary');
     done.dataset.close = '1';
     add(h('div', { class: 'field-row' }, done));
@@ -310,6 +310,7 @@ export const SITES = [
       api.stage('What happened');
       api.verdict(guess === 1, 'As you expected, B took no notice of A.', 'B took no notice of A.');
       api.say('Above both channels is a reservoir that neither column of the log mentions. Rain fills it, and it feeds A and B alike.');
+      api.say('This model has a common cause. It cannot settle what closing the historical tidal gates did on the night of the storm.');
       api.say(`In the log, on days when A was seen above its usual level B averaged ${fmt(M.meanB(hi))}, against ${fmt(M.meanB(lo))} on the other days: seeing A high told you it had rained, and rain raises B. Setting A high by hand tells you nothing about the rain, so B did not move. The pattern in the log was real. It was not A's doing.`);
       return {};
     },
