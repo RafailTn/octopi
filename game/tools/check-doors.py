@@ -13,6 +13,57 @@ shots.mkdir(exist_ok=True, parents=True)
 islands = ["foundations", "maths", "modelling", "causal"]
 passed = {f"{t}/{i}": {"best": 1} for t, n in zip(islands, [2, 10, 8, 5]) for i in range(n)}
 
+boards = json.loads((root/"game/test/boards.json").read_text())
+
+def solve_machine(page, island, index):
+    floor = page.locator(".chamber-floor")
+    box = floor.bounding_box()
+    floor.click(position={"x": box["width"]*.5, "y": box["height"]*.24})
+    page.get_by_text("Start puzzle", exact=True).click()
+    board = page.locator(".puzzle-board")
+    board.wait_for()
+    boss = page.evaluate("""async island => (await import('/octopi/game/runtime/progress.js')).gameView(island).monsterId""", island)
+    board.locator(".puzzle-machine").evaluate("""async el => {
+        const image = new Image();
+        image.src = getComputedStyle(el).backgroundImage.slice(5,-2);
+        await image.decode();
+    }""")
+    if boss == "singular-shade":
+        dial = board.locator(".puzzle-dial").first
+        box = dial.bounding_box()
+        x, y = box["x"]+box["width"]/2, box["y"]+box["height"]/2
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x+100, y, steps=6)
+        page.mouse.up()
+        assert int(page.get_by_label("Crystal x", exact=True).input_value()) > 1
+        board.get_by_text("Reset", exact=True).click()
+    board.screenshot(path=shots/f"{boss}-start.jpg")
+    page.get_by_text("Test mechanism", exact=True).click()
+    assert board.locator("[role=status]").inner_text()
+    board.locator(".puzzle-controls").evaluate("""(el,answer)=>{
+        const controls=el.querySelectorAll('.puzzle-row,.puzzle-tile');
+        if (controls.length!==answer.length) throw Error('Missing controls');
+        controls.forEach((row,i)=>{
+            const value=answer[i];
+            if(row.matches('.puzzle-tile')) {
+                for(let j=0;j<value;j++) row.click();
+            } else if(row.querySelector('input')) {
+                const dial=row.querySelector('input');
+                dial.value=value;
+                dial.dispatchEvent(new Event('input'));
+            } else row.querySelectorAll('button')[value].click();
+        });
+    }""", boards[boss])
+    for width,height in [(390,844),(1152,800)]:
+        page.set_viewport_size({"width":width,"height":height})
+        assert board.evaluate("el=>el.scrollWidth<=el.clientWidth+1"), boss
+        board.screenshot(path=shots/f"{boss}-{width}.jpg")
+    page.get_by_text("Test mechanism", exact=True).click()
+    board.get_by_text("Continue", exact=True).click()
+    assert page.evaluate("""async island => (await import('/octopi/game/runtime/progress.js')).gameView(island).position""", island)==index+1
+
+
 def solve_locally(page, island, index, stop_after_three=False):
     # Exercise the actual choices, numeric inputs and saved counters. Take
     # every miss in the allowance up front, with no lesson or review credit.
@@ -68,7 +119,7 @@ lesson_ids = json.loads(subprocess.check_output([
 finished = {key: {"done": True, "best": 1, "step": 0} for key in lesson_ids}
 with sync_playwright() as pw:
     browser = pw.chromium.launch()
-    for index in range(4):
+    for index in range(int(os.environ.get("OCTOPI_FIRST_BOSS", "0")), 4):
         with tempfile.TemporaryDirectory() as state:
             battle = {"foes": {t: {"monster": index, "solved": 0, "visits": []} for t in islands}}
             (Path(state)/"progress.json").write_text(json.dumps({
@@ -129,8 +180,8 @@ with sync_playwright() as pw:
                     }""")
                     assert src.endswith("chambers.png" if index == 3 else f"chambers-{index}.webp")
                     room.screenshot(path=shots/f"{island}-{index}.jpg")
-                    page.keyboard.press("Escape")
-                    page.get_by_text("Enter boss room", exact=True).wait_for()
+                    solve_machine(page, island, index)
+                    page.wait_for_selector(".world-canvas:visible")
                     page.goto(base+"#/journal")
                 assert not errors, errors
                 page.close()

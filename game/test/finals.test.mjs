@@ -3,20 +3,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tracks, unitEntries } from '../../content/course.js';
 import { cases } from '../../content/investigations.js';
-import { ROSTER } from '../lib/battle.js';
-import { bosses, guardians, correct } from '../lib/riddles.js';
+import { guardians, correct } from '../lib/riddles.js';
 import { walkFrame } from '../lib/night.js';
 import { islandInput } from '../lib/world-data.js';
 import { generate, overlapsStructure, spaced, encounterSpot, TILE } from '../lib/worldgen.js';
 
-test('every boss and chapter has a gradeable final with feedback', () => {
+test('every chapter has a gradeable final with feedback', () => {
   for (const t of tracks) assert.equal(guardians[t.id].length, t.units.length);
-  for (const p of [...ROSTER.map(m => bosses[m.id]), ...Object.values(guardians).flat()]) {
+  for (const p of Object.values(guardians).flat()) {
     assert.ok(p[0] && p[2] && p[3]);
     assert.ok(correct(p, p[1].toFixed(4)));
     for (const bad of ['', 'NaN','1/0', String(p[1] + 1)]) assert.ok(!correct(p,bad));
   }
-  assert.ok(correct(bosses['flat-prior-phantom'],'2/5'));
 });
 
 test('both travellers alternate contact frames through a planted stance', () => {

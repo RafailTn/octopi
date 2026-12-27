@@ -1,0 +1,18 @@
+{
+  "noise-gremlin":[2,0,0,0,0,0,0,1,0,0,0,1,0,1,1,1],
+  "outlier":[3,18],
+  "base-rate-basilisk":[20,18,49],
+  "forking-paths-hydra":[20,0,0,1],
+  "commutator-imp":[2,1,1,2,3],
+  "singular-shade":[1,2],
+  "saddle-wyvern":[2,6,8,2],
+  "dimension-leviathan":[2,1,1,1,1,1,1,1,7],
+  "flat-prior-phantom":[1,3,2,8],
+  "overdispersion-ogre":[4,9,4],
+  "divergence-djinn":[1,2,3,1,1,1],
+  "overfit-kraken":[0,1,1,0,1,1,1],
+  "confounder":[30,30,1],
+  "mediator-mimic":[3,-4,2,0,1],
+  "collider-golem":[1,2,2,3],
+  "simpsons-chimera":[10,90,50,50]
+}

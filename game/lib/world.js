@@ -1,3 +1,4 @@
+import { idleFrame, rigFor } from './idle.js';
 import { fieldDialog } from './duel.js';
 import { fieldKeeper, fieldLimit, fieldProblem, needsChange } from './territories.js';
 import {caseTitle} from './records.js';
@@ -584,7 +585,7 @@ export function mountWorld(host, opts) {
         discover();
         if (o.index!==v.index) return show(o.title, [
           narr(o.index<v.index ? o.name+' has fallen. The chamber is quiet.' : o.name+' waits here. The door is sealed.'),
-          narr('Your current quarry is '+v.monster+' at '+v.hall+'.')
+          narr((v.puzzle ? 'First finish the puzzle with ' : 'Your current quarry is ')+v.monster+' at '+v.hall+'.')
         ],[]);
         if (v.pending) return enterRoom(v);
         return hallClue(o);
@@ -978,13 +979,37 @@ export function mountWorld(host, opts) {
     sign: [1.0, 1.05], case: [1.2, 1.1], camp: [1.8, 1.65], dock: [2.4, 2.2], pool: [1.4, 1.2],
   };
   const FLAT = new Set(['dock', 'pool']);          // lie on the ground: no shadow of their own
-  const breath = o => (reduced ? 0 : 0.018 * Math.sin(clock / 650 + o.x * 1.7 + o.y));
+  const characters = new Set(['keeper','scout','guardian','creature','resident']);
+  const idles = new WeakMap();
+  function idleSprite(o,source) {
+    if (reduced || o.from || !characters.has(o.kind)) return source;
+    let entry=idles.get(o);
+    if (entry?.source!==source) {
+      let cell=o.unit, home=island, sx=0, sy=0, size=source.width;
+      if (o.kind==='resident') {
+        cell=o.cell;
+        size=96;
+        sx=cell%8*size;
+        sy=Math.floor(cell/8)*size;
+      } else if (o.kind==='creature') {
+        const mob=mobFor(o.id);
+        home=mob.island;
+        cell=mob.cell;
+      } else if (o.kind!=='guardian') cell=keeperFor(o.id,island).cell;
+      const rig=rigFor(o.kind,home,cell,o.id);
+      entry={source, frame:idleFrame(source,sx,sy,size,rig)};
+      idles.set(o,entry);
+    }
+    return entry.frame(clock);
+  }
   // a sprite fitted into w × h tiles with its feet at (fx, fy); returns its top and width
-  function stand(g, sp, fx, fy, T, [w, hgt], breathe = 0) {
+  function stand(g, sp, fx, fy, T, [w, hgt]) {
     const b = sp.box || { x: 0, y: 0, w: sp.width, h: sp.height };
-    const k = Math.min((w * T) / b.w, (hgt * T) / b.h), dw = b.w * k, dh = b.h * k * (1 + breathe);
+    const k = Math.min((w * T) / b.w, (hgt * T) / b.h), dw = b.w * k, dh = b.h * k;
     g.imageSmoothingEnabled = false;
-    g.drawImage(sp, b.x, b.y, b.w, b.h, fx - dw / 2, fy - dh, dw, dh);
+    // Allow head and arm motion past the resting silhouette.
+    if (sp.idle) g.drawImage(sp,fx-dw/2-b.x*k,fy-dh-b.y*k,sp.width*k,sp.height*k);
+    else g.drawImage(sp, b.x, b.y, b.w, b.h, fx - dw / 2, fy - dh, dw, dh);
     return { top: fy - dh, w: dw };
   }
   // a hatched ellipse in ink, like the engraved trees' shadows
@@ -1020,21 +1045,12 @@ export function mountWorld(host, opts) {
       default: return null;
     }
   }
-  // Ground pass: shadows and status rings, before anything stands up.
+  // Ground pass for scenery only. Character status lives above the sprite.
   const posOf = o => [o.vx ?? o.x, o.vy ?? o.y];
   const mePos = () => [me.b.x - 0.5, me.b.y + MOVE.hh - FOOT];
   function underfoot(g, o, T) {
     const [ox, oy] = posOf(o), fx = (ox + 0.5) * T, fy = (oy + FOOT) * T, [w] = SIZE[o.kind] || [1, 1];
-    if (FLAT.has(o.kind) || o.kind === 'gate') return;
-    if (o.kind === 'keeper') {
-      const ok = available.has(o.id), status = ok ? P.lessonStatus(o.id).status : 'soon';
-      g.save(); g.globalAlpha = ok ? 1 : 0.5;
-      g.strokeStyle = ringColour(col, status); g.lineWidth = 2.5;
-      if (o.linked) g.setLineDash([4, 3]);
-      g.beginPath(); g.ellipse(fx, fy, T * 0.46, T * 0.16, 0, 0, Math.PI * 2); g.stroke();
-      g.restore();
-    }
-    if (o.kind === 'find') return;
+    if (characters.has(o.kind) || FLAT.has(o.kind) || o.kind==='gate' || o.kind==='find') return;
     shadow(g, fx, fy, T * w * 0.34, T * 0.11, T);
   }
   function thing(g, o, T) {
@@ -1042,7 +1058,6 @@ export function mountWorld(host, opts) {
     const fx = (ox + 0.5) * T, fy = (oy + FOOT) * T, cx = fx, cy = (oy + 0.5) * T;
     if (o.kind === 'resident') {
       const size=(o.id==='fern' ? .81 : 1.28)*T;
-      const breath=reduced?0:Math.sin(clock/700+o.cell)*T*.014;
       g.save();
       g.imageSmoothingEnabled=false;
       const trace=art.traces?.[biome*4+o.index];
@@ -1050,7 +1065,10 @@ export function mountWorld(host, opts) {
         const side=o.cell%2 ? 1 : -1;
         stand(g,trace,fx+side*T*.56,fy-.05*T,T,[.78,.78]);
       }
-      if(localsArt.naturalWidth) g.drawImage(localsArt,o.cell%8*96,Math.floor(o.cell/8)*96,96,96,fx-size/2,fy-size-breath,size,size+breath);
+      if (localsArt.naturalWidth) {
+        if (reduced) g.drawImage(localsArt,o.cell%8*96,Math.floor(o.cell/8)*96,96,96,fx-size/2,fy-size,size,size);
+        else g.drawImage(idleSprite(o,localsArt),fx-size/2,fy-size,size,size);
+      }
       g.fillStyle='#ffdfab'; g.strokeStyle='#171d38'; g.lineWidth=2;
       g.font='bold '+Math.round(.38*T)+'px serif'; g.textAlign='center';
       g.strokeText('···',fx,fy-size); g.fillText('···',fx,fy-size);
@@ -1141,7 +1159,7 @@ export function mountWorld(host, opts) {
       if (o.kind === 'guardian' && guardState(o.unit)==='passed') light(g,fx,fy-T*.55,T*1.6,'101,239,210');
       const lying = FLAT.has(o.kind), dim = o.kind === 'keeper' && !available.has(o.id);
       if (dim) g.globalAlpha = 0.5;
-      const top = stand(g, sp, fx, lying ? (o.y + 1) * T : fy, T, SIZE[o.kind], !ready && ['keeper', 'guardian'].includes(o.kind) ? breath(o) : 0);
+      const top = stand(g, idleSprite(o,sp), fx, lying ? (o.y + 1) * T : fy, T, SIZE[o.kind]);
       if (ready) g.restore();
       g.globalAlpha = 1;
       badge(g, o, fx + top.w * 0.32, top.top + r * 0.35, r, top);
@@ -1307,7 +1325,7 @@ export function mountWorld(host, opts) {
     }
     drawWalker(g, fx, fy, T * 1.05, { face: actor.face, phase: actor.phase, moving: actor.moving, idle: reduced ? 0 : actor.idle, col, wading: actor === me && tileAt(map, actor.tile.x, actor.tile.y) === TILE.SHALLOW });
   }
-  const companionStrips = new Map();
+  const companionStrips = new Map(), companionIdles = new Map();
   const companions = lead && new Image();
   if (companions) {
     companions.onload = redraw;
@@ -1320,7 +1338,6 @@ export function mountWorld(host, opts) {
     const column = dx ? 4 : dy < 0 ? 2 : 0;
     const lift = reduced || dx ? 0 : Math.abs(swing) * .015;
     const x = p.x*T, y = (p.y + MOVE.hh)*T, size = 1.18*T;
-    shadow(g, x, y, T*.23, T*.075, T);
     g.save();
     g.translate(Math.round(x), Math.round(y - lift*T));
     if (dx < 0) g.scale(-1,1);
@@ -1328,6 +1345,12 @@ export function mountWorld(host, opts) {
     if (actor.moving) {
       if (!companionStrips.has(column)) companionStrips.set(column, companionCycle(companions, avatar, column));
       g.drawImage(companionStrips.get(column), walkIndex(actor.phase)*72, 0, 72, 72, -size/2, -size, size, size);
+    } else if (!reduced) {
+      if (!companionIdles.has(column)) {
+        const rig=rigFor('companion','',avatar,AVATARS[avatar]);
+        companionIdles.set(column,idleFrame(companions,column*72,avatar*72,72,rig));
+      }
+      g.drawImage(companionIdles.get(column)(clock),-size/2,-size,size,size);
     } else {
       g.drawImage(companions, column*72, avatar*72, 72, 72, -size/2, -size, size, size);
     }
@@ -1374,8 +1397,8 @@ export function mountWorld(host, opts) {
         g.globalAlpha = 0.85 - p * 0.5;
         g.beginPath(); g.ellipse(cx, cy, T * (0.2 + p * 0.14), T * (0.1 + p * 0.07), 0, 0, Math.PI * 2); g.stroke();
         g.globalAlpha = 0.9; g.beginPath(); g.arc(cx, cy, T * 0.045, 0, Math.PI * 2); g.fill();
-      } else {
-        // heading for someone: a ring at their feet
+      } else if (!characters.has(dest.to.kind)) {
+        // Mark destinations on the ground only for scenery.
         g.globalAlpha = 0.8; g.strokeStyle = col.accent;
         g.beginPath(); g.ellipse((dest.to.x + 0.5) * T, (dest.to.y + FOOT) * T, T * (0.5 + 0.04 * Math.sin(p * Math.PI * 2)), T * 0.19, 0, 0, Math.PI * 2); g.stroke();
       }
@@ -1482,7 +1505,7 @@ export function mountWorld(host, opts) {
       } });
     }
     // scenery: a tree or crag that stands in front of the traveller and would
-    // hide them is drawn thin; trees sway a little
+    // hide them is drawn thin. Only reeds move in the wind.
     for (let y = y0; y <= Math.min(map.height - 1, y1 + 1); y++) for (let x = x0; x <= x1; x++) {
       const t = map.tiles[y][x];
       if (t !== TILE.TREE && t !== TILE.ROCK && t !== TILE.REED) continue;
@@ -1490,7 +1513,7 @@ export function mountWorld(host, opts) {
       const hides = t !== TILE.REED && y + 0.98 > me.b.y + MOVE.hh && y - me.b.y < 1.25 && Math.abs(x + 0.5 - me.b.x) < 0.85;
       order.push({ y: y + 0.98, draw: () => {
         const sp = sceneryArt(name, x, y);
-        const sway = reduced || t === TILE.ROCK ? 0 : Math.sin(clock / (t === TILE.REED ? 700 : 1500) + x * 1.3 + y * 0.7) * (t === TILE.REED ? 0.05 : 0.018);
+        const sway = !reduced && t === TILE.REED ? Math.sin(clock / 700 + x * 1.3 + y * 0.7) * 0.05 : 0;
         if (sp && (art.places?.includes(sp) || art.keepers?.includes(sp))) {
           const size = t === TILE.TREE ? 1.65 + noise(x,y)*.64 : t === TILE.ROCK ? 1.17 : .56 + noise(x,y,23)*.38;
           g.save();

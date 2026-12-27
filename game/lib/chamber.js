@@ -6,7 +6,9 @@ import { STEP_LENGTH } from './profile.js';
 import { makeFollower } from './follower.js';
 import { ISLAND_IDS } from './battle.js';
 import { chamberSheet } from './night.js';
-import { bossDuel } from './duel.js';
+import { idleFrame, rigFor } from './idle.js';
+import { reducedMotion } from '../../app/widgets/draw2d.js';
+import { bossDuel } from './puzzle-board.js';
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const blocked = (x,y) => x < 2 || x >= 16 || y < 5 || y >= 12;
@@ -21,6 +23,18 @@ export function enterChamber(stage, room, party, paint, stop, leave) {
   // The atlas follows island order down the rows and roster order across.
   const boss = h('div', { class: 'chamber-boss', role: 'img', 'aria-label': room.monster,
     style: { backgroundPosition: `${room.index * 100 / 3}% ${ISLAND_IDS.indexOf(room.island) * 100 / 3}%` } });
+  let bossFrame=null, elapsed=0;
+  if (!reducedMotion()) {
+    const sheet=new Image();
+    sheet.onload=()=>{
+      if (!boss.isConnected) return;
+      const rig=rigFor('boss',room.island,room.index,room.monsterId);
+      bossFrame=idleFrame(sheet,room.index*128,ISLAND_IDS.indexOf(room.island)*128,128,rig);
+      boss.append(bossFrame(elapsed));
+      boss.style.backgroundSize='0 0';
+    };
+    sheet.src='/octopi/game/img/night/bosses.png';
+  }
   const scene = h('div', { class: 'chamber-art ' + room.island, style: { backgroundImage: `url(${chamberSheet(room.index)})` } }, boss);
   const canvas = h('canvas', { class: 'chamber-floor', tabindex: 0,
     'aria-label': room.hall + '. Walk up to ' + room.monster + ' with arrows or WASD, then press Enter. Escape leaves.' });
@@ -80,6 +94,8 @@ export function enterChamber(stage, room, party, paint, stop, leave) {
   });
 
   function tick(dt, input) {
+    elapsed+=dt;
+    if (!challenge) bossFrame?.(elapsed);
     if (!challenge) {
       if (goal) {
         const x = goal.x-b.x, y = goal.y-b.y, d = Math.hypot(x,y);

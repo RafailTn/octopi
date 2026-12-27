@@ -67,5 +67,5 @@ export function mobFor(lessonId) {
   const at = home(tracks, lessonId);
   if (!at) return null;
   const k = at.unit % 3, name = MOBS[at.track.id][k];
-  return { id: `${at.track.id}-${k}`, name, painted: PAINTED.has(`mob-${at.track.id}-${k}`), img: `/octopi/game/img/mobs/${at.track.id}-${k}.png` };
+  return { id: `${at.track.id}-${k}`, island:at.track.id, cell:k, name, painted: PAINTED.has(`mob-${at.track.id}-${k}`), img: `/octopi/game/img/mobs/${at.track.id}-${k}.png` };
 }

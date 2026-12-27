@@ -1,8 +1,6 @@
-import { cases } from './concordance.js';
 import { portraitOf } from './vn.js';
 import { h, button } from '../../app/runtime/dom.js';
-import { correct, numericAnswer, bosses } from './riddles.js';
-import * as P from '../runtime/progress.js';
+import { correct, numericAnswer } from './riddles.js';
 
 function challenge(problem, award, close) {
   const answer = h('input', { type:'text', autocomplete:'off', required:true, 'aria-label':'Answer' });
@@ -46,26 +44,6 @@ export function duel(title, problem, finish, leave, award, speaker) {
   document.body.append(dialog);
   dialog.showModal();
   answer.focus();
-}
-
-// Boss riddles occupy the foot of the live room, like the island dialogue.
-export function bossDuel(room, host, done) {
-  const { form, answer, solved } = challenge(bosses[room.monsterId],
-    () => P.finishBoss(room.island,room.position), close);
-  const panel = h('section', { class:'last-riddle chamber-challenge', 'aria-label':room.monster },
-    h('small', {}, room.monster + (room.lap ? ' · We meet again. The record you saved is safe.' : '')), form);
-  function close() {
-    panel.remove();
-    done(solved());
-    if (solved()) {
-      const message = h('p',{class:'victory',role:'status'},room.monster + ' defeated' + (room.position<4 ? ' · '+cases[room.island].pieces[room.index]+(room.index===3?' · '+cases[room.island].document+' assembled. See Journal.':'') : ''));
-      document.body.append(message);
-      setTimeout(() => message.remove(), 3500);
-    }
-  }
-  host.append(panel);
-  answer.focus({preventScroll:true});
-  return { close };
 }
 
 // A field answer spends the prompt immediately, including when the player

@@ -22,6 +22,8 @@ test('every lesson in a unit gets one of its island\'s three mobs, the same acro
       const own = u.lessons.filter(l => l.id).map(l => mobFor(l.id));
       for (const m of own) {
         assert.equal(m.id, `${t.id}-${i % 3}`);
+        assert.equal(m.island, t.id);
+        assert.equal(m.cell, i % 3);
         assert.equal(fs.existsSync(file(m.img)), m.painted, m.img);
       }
     });

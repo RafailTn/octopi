@@ -477,8 +477,13 @@ export function finishCheckpoint(key) {
   delete game().finals[key];
   recordCheckpoint(key, result.right, result.total);
 }
+export function savePuzzle(island, position, values) {
+  if (!B.setPuzzle(game().battle, island, position, values)) return false;
+  save();
+  return true;
+}
 export function finishBoss(island, position) {
-  if (!B.defeat(game().battle, island, position)) return false;
+  if (!B.completePuzzle(game().battle, island, position)) return false;
   save();
   flushProgress();
   return true;

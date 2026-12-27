@@ -1,3 +1,4 @@
+import { validBoard, puzzles } from './puzzles.js';
 import { needsChange } from './territories.js';
 // The monster fight that stands in for a streak. Pure rules: no DOM, no clock,
 // no storage. `today` is always passed in as a local 'YYYY-MM-DD' string, and
@@ -125,6 +126,10 @@ export function normalise(b, today) {
     const f = foes[i];
     f.monster = Number.isSafeInteger(old.monster) && old.monster >= 0 ? old.monster : 0;
     f.defeated = old.defeated ?? 0;
+    const id = monsterAt(i, f.monster).id;
+    if (old.puzzle?.position === f.monster && validBoard(id, old.puzzle.values)) {
+      f.puzzle = { position:f.monster, values:[...old.puzzle.values] };
+    }
     const field=old.field;
     if (Number.isSafeInteger(field?.attempt) && field.attempt>0 &&
         typeof field.last==='string' && Number.isSafeInteger(field.run) && field.run>0) {
@@ -261,12 +266,29 @@ export function strike(b, base, today, key = null, island = ISLAND_IDS[0], solve
     solved, opened: solved && f.solved === m.required && explored(f, m.required) };
 }
 
+// Only the current open hall can own this island's board, including on later laps.
+export function setPuzzle(b, island, position, values) {
+  const f = b.foes[island];
+  if (!f || f.monster !== position) return false;
+  const { id, required } = monsterAt(island, position);
+  if (f.solved < required || !explored(f, required) || !validBoard(id, values)) return false;
+  f.puzzle = {position, values:[...values]};
+  return true;
+}
+
+export function completePuzzle(b, island, position) {
+  const f = b.foes[island];
+  if (f?.puzzle?.position !== position || !puzzles[monsterAt(island,position).id].solved(f.puzzle.values)) return false;
+  return defeat(b, island, position);
+}
+
 // Extra answers carry forward, but each boss still requires its own final.
 export function defeat(b, island, index) {
   const f = b.foes[island];
   if (!f || f.monster !== index) return false;
   const { required } = monsterAt(island, index);
   if (f.solved < required || !explored(f, required)) return false;
+  delete f.puzzle;
   f.visits = [];
   f.field = newField();
   f.legacyCredit = Math.max(0, f.legacyCredit - required);
@@ -335,6 +357,7 @@ export function view(b, today, island = ISLAND_IDS[0]) {
     island, monster: m.name, monsterId: m.id, epithet: m.epithet, lap: m.lap, index: f.monster % ROSTERS[island].length, round: m.lap,
     rosterSize: ROSTERS[island].length,
     hall: HALLS[island][f.monster % ROSTERS[island].length][1], solved: Math.min(f.solved, m.required), required: m.required, position: f.monster,
+    puzzle:f.puzzle ? [...f.puzzle.values] : null,
     field: {...f.field}, visits: [...f.visits], visitsRequired: VISITS, pending: f.solved >= m.required && explored(f, m.required),
     hearts: b.hearts, maxHearts: TUNING.hearts,
     shields: b.shields, maxShields: TUNING.shieldMax, shieldDays: b.shieldDays, shieldEvery: TUNING.shieldEvery,

@@ -421,6 +421,7 @@ body:has(.traveller-picker) { background:#0f1020; }
   background: url('/octopi/game/img/night/bosses.png') 0 0 / 400% 400% no-repeat;
   filter:drop-shadow(0 2px 1px #10071ac9);
 }
+.chamber-boss canvas { display:block; width:100%; height:100%; }
 .chamber-floor { position:absolute; inset:0; width:100%; height:100%; touch-action:none; outline:none; }
 .chamber-label, .btn.chamber-exit, .btn.chamber-action {
   position:absolute; background:#121022ec; color:#ffeac1; border:1px solid #c8a572;
@@ -432,13 +433,82 @@ body:has(.traveller-picker) { background:#0f1020; }
 .btn.chamber-exit { top:.8rem; right:.8rem; }
 .btn.chamber-action { bottom:1rem; left:50%; transform:translateX(-50%); width:max-content; max-width:94%; }
 .chamber-action[hidden], .answering .chamber-exit { display:none; }
-.last-riddle.chamber-challenge {
+/* Boss dialogue stays in the room. A machine takes the stage only on acceptance. */
+.puzzle-intro {
   position:absolute; bottom:.75rem; left:50%; transform:translateX(-50%);
-  width:min(96%,46rem); max-height:57%; overflow:auto;
-  background:#151327f7; padding:.9rem 1.25rem;
+  display:flex; align-items:center; gap:1rem; box-sizing:border-box;
+  width:min(96%,46rem); max-height:72%; overflow:auto;
+  background:#151327f7; border:1px solid #c8a572; border-radius:.6rem; padding:.9rem 1.25rem;
 }
-.chamber-challenge p { margin:.5rem 0; line-height:1.4; }
-.chamber-challenge input { padding:.45rem; }
+.chamber-challenge { color:#f7ecd9; }
+.chamber-challenge p { margin:.5rem 0 .85rem; line-height:1.45; }
+.puzzle-board {
+  --light:#ffd381; --wash:#45304b; position:absolute; inset:0; overflow:auto;
+  background:radial-gradient(ellipse at 18% 45%,var(--wash),#111024 65%);
+  display:grid; grid-template-columns:46% 1fr; gap:3%; align-items:safe center;
+  padding:clamp(.85rem,2.4vw,2rem); font-size:clamp(.91rem,1.35vw,1.08rem);
+  scrollbar-color:#a78c69 #171528;
+}
+.puzzle-board.maths { --light:#aadeff; --wash:#1b3c70; }
+.puzzle-board.modelling { --light:#8ff0cd; --wash:#104843; }
+.puzzle-board.causal { --light:#ffb56f; --wash:#58232a; }
+.puzzle-view { min-width:0; }
+.puzzle-machine {
+  position:relative; aspect-ratio:3/2; background-size:200% 200%;
+  border:1px solid #b79662; border-radius:45% 45% .3rem .3rem / 14% 14% .3rem .3rem;
+  box-shadow:0 0 0 4px #0e0b1c,0 0 0 5px #ad895480,0 14px 35px #07061190;
+}
+.puzzle-reading {
+  display:block; text-align:center; font-variant-numeric:tabular-nums;
+  color:var(--light); margin:1.2rem auto 0; line-height:1.55; font-weight:600;
+}
+.puzzle-board h2 { font:normal clamp(1.6rem,3vw,2.5rem) Georgia,serif; color:var(--light); margin:.28rem 0; }
+.puzzle-desk { min-width:0; }
+.puzzle-controls { display:grid; gap:.55rem; }
+.puzzle-row,.puzzle-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.35rem; }
+.puzzle-row > span { flex:1 0 auto; max-width:100%; }
+.puzzle-row input { flex:2 1 7rem; width:0; min-height:2rem; accent-color:var(--light); margin:0; }
+.puzzle-row strong { text-align:right; min-width:2ch; color:var(--light); }
+.puzzle-tiles { display:grid; grid-template-columns:repeat(var(--cols),minmax(0,1fr)); gap:.37rem; }
+.btn.puzzle-key,.btn.puzzle-tile,.btn.puzzle-pin {
+  line-height:1.2; min-height:2.25rem; padding:.38rem .55rem; color:#efe9dc;
+  border:1px solid #716785; background:#242239; font-size:.92em; font-variant-numeric:tabular-nums;
+}
+.btn.puzzle-tile { padding:.34rem .1rem; letter-spacing:.03em; }
+.puzzle-board .puzzle-tile strong { color:inherit; display:block; font-size:.85em; font-weight:500; margin-top:.13rem; }
+.btn.puzzle-pin {
+  position:absolute; transform:translate(-50%,-50%); border-radius:50%; min-height:0;
+  width:clamp(1.95rem,3.35vw,2.65rem); aspect-ratio:1; padding:0; font-weight:bold;
+  border:2px solid #f6cc83; background:#16152aec; box-shadow:0 2px 6px #050214;
+}
+.btn.puzzle-dial { cursor:ew-resize; touch-action:none; user-select:none; }
+.puzzle-dial::after {
+  content:''; position:absolute; inset:-5px; border-radius:50%; pointer-events:none;
+  background:conic-gradient(white var(--turn),#18152d99 0);
+  mask:radial-gradient(closest-side,transparent calc(100% - 3px),black calc(100% - 2px));
+}
+.puzzle-board .btn.puzzle-pin:active { transform:translate(-50%,-50%) scale(.94); }
+.puzzle-board .btn:is(:hover,:focus-visible) { outline:2px solid var(--light); outline-offset:2px; }
+.puzzle-board .btn:is(.puzzle-key[aria-pressed=true],.puzzle-tile[data-state="1"],.puzzle-pin.active) {
+  color:#141220; background:var(--light); border-color:var(--light); box-shadow:0 0 12px #fff1ae40;
+}
+.btn.puzzle-tile[data-state="2"] { background:#344876; border-color:#a1cfff; }
+.btn.puzzle-tile[data-state="3"] { background:#7b405a; border-color:#ffa5a1; }
+.puzzle-board [role=status] { color:var(--light); }
+.puzzle-actions { margin-top:1rem; }
+@media (prefers-reduced-motion:no-preference) {
+  .puzzle-pin.active { animation:puzzle-flare .4s ease-out; }
+  .solved .puzzle-machine { animation:puzzle-flare 1.2s ease-out; }
+  @keyframes puzzle-flare { from { filter:brightness(1.9) drop-shadow(0 0 10px var(--light)); } to { filter:none; } }
+}
+@media (max-width:760px) {
+  .puzzle-board { grid-template-columns:1fr; gap:1rem; align-content:safe center; }
+  .puzzle-view { width:min(100%,23rem); justify-self:center; }
+  .puzzle-reading { margin-top:.65rem; }
+  .puzzle-intro { padding:.8rem; gap:.5rem; }
+  .puzzle-intro .duel-portrait { width:20vw; }
+  .puzzle-actions .btn { padding:.6rem .5rem; }
+}
 @media (max-width:680px) {
   .world-stage.in-chamber { height:90dvh; }
   .chamber-label { top:.6rem; left:.6rem; padding:.35rem .5rem; }

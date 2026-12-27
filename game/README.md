@@ -67,9 +67,15 @@ and [campaign checklist](docs/sea/coverage.md).
   carry forward. Approach the glowing doorway or use **Enter boss room**
   to return to a charted entrance. Walk up the aisle with the arrow keys or WASD, then press Enter
   or Space to challenge the boss. You can also tap the boss to walk over.
-  Escape steps back from the riddle. Walk down the centre aisle to leave,
+  Choose **Start puzzle** in the dialogue. Each of the 16 bosses has a
+  different mechanism. Tap the fittings on the artwork or use the controls
+  beside it, then choose **Test mechanism**. A miss gives a hint.
+  **Return later** or Escape leaves the settings saved. Talk to that boss
+  to resume. Each island has one active puzzle at a time, so you can work
+  on a different island while a puzzle is unfinished.
+  Walk down the centre aisle to leave,
   or use **Leave room**. You return to your original spot on the island.
-  A wrong answer gives a hint and leaves review unchanged.
+  Puzzle attempts leave review unchanged.
 - **Field riddles.** Ask a local commission keeper for **Field riddles** or
   visit a keeper marked **!**. Linked commissions belong to another island.
   Each fresh correct answer adds one solve for the current boss. Mistakes
