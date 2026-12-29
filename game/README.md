@@ -228,6 +228,10 @@ The research behind this is in `docs/exploration-research.md`.
 
 ## Build and check the web edition
 
+Push to `game` to update the [live game](https://octopi.resoluteberry256.chatgpt.site/). The [Publish Octopi workflow](https://github.com/RafailTn/octopi/actions/workflows/game-web.yml) tests the pushed commit and publishes the browser build to GitHub Pages. The existing Sites address serves those files on its own origin so browser saves stay available. Keep playing at the same address. Opening GitHub Pages directly uses separate browser storage.
+
+Only the `game` branch can deploy to the `github-pages` environment. A failed test or build leaves the last published version in place. Check [the live commit](https://octopi.resoluteberry256.chatgpt.site/octopi/version.txt) after a release. To undo a release, revert the change on `game` and push the revert.
+
 From the repository root, run the following commands to create and preview the static site.
 
 ```sh
@@ -235,7 +239,7 @@ node game/tools/build-web.mjs
 python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 ```
 
-Open [the preview](http://127.0.0.1:8080/). For public hosting, serve only the contents of `dist/` at the root of an HTTPS origin. Keep `/octopi/` intact and serve `.js` and `.mjs` as JavaScript. Rebuild and redeploy after changing the game. Keep the same origin so returning players can access their saves. The local Node server is for one player's desktop. Exposing it would share save files among visitors.
+Open [the preview](http://127.0.0.1:8080/). For separate hosting, serve only the contents of `dist/` at the root of an HTTPS origin. Keep `/octopi/` intact and serve `.js` and `.mjs` as JavaScript. The local Node server is for one player's desktop. Exposing it would share save files among visitors.
 
 With Playwright and Chromium installed, run the following after building. Both checks start temporary servers and use disposable browser profiles.
 

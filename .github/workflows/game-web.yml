@@ -1,0 +1,61 @@
+name: Publish Octopi
+
+on:
+  push:
+    branches: [game]
+
+permissions:
+  contents: read
+
+# Let a deployment finish. If several pushes arrive, keep the newest pending run.
+concurrency:
+  group: octopi-web
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/game' && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - name: Test the game, lessons and engine
+        run: node --test --test-isolation=none game/test/*.test.mjs test/engine/*.test.mjs test/content/*.test.mjs
+      - name: Build the browser game
+        run: |
+          node game/tools/build-web.mjs
+          # Pages serves the project at /octopi/. Keep the same asset URLs as the desktop game.
+          cp dist/index.html dist/octopi/index.html
+          printf '%s\n' "$GITHUB_SHA" > dist/octopi/version.txt
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist/octopi
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Skip superseded commits and stale reruns
+        id: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/game" --jq .object.sha)
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+      - name: Publish the tested build
+        if: steps.branch.outputs.head == github.sha
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
