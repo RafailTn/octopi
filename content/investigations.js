@@ -54,7 +54,7 @@ function scenario(id, run, rng) {
       solution: `${zeros(counts)} of 12 shifts were idle. We drew 500 schedules of 12 shifts from the posterior predictive distribution using a Gamma(1, 1) prior on the rate. **${extreme}** schedules had ${zeros(counts)} ${run % 2 ? 'or fewer' : 'or more'} idle shifts.`,
       evidence: `Observed idle shifts: ${zeros(counts)}. Of 500 replicated schedules, ${extreme} had ${zeros(counts)} ${run % 2 ? 'or fewer' : 'or more'}.`,
       report: 'Which feature of the schedule does the model struggle with? Propose a follow-up check.',
-      model: `The observed schedule has unusually ${run % 2 ? 'few' : 'many'} idle shifts relative to these replications. Matching the average misses this staffing risk. Compare variability and weekday patterns in new shifts before attributing the discrepancy to a particular cause. This is a model check, not a probability that the model is true.`,
+      model: `The observed schedule has unusually ${run % 2 ? 'few' : 'many'} idle shifts relative to these replications. Check staffing risk beyond the average, though comparable schedules can occur under the model. Compare variability and weekday patterns in new shifts before attributing the discrepancy to a particular cause. This is a model check, not a probability that the model is true.`,
     };
   }
   if (id === 'c08-chains-forks-colliders') {

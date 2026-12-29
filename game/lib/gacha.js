@@ -1,18 +1,14 @@
-// Ink, the Tide Pool and the party. Pure: the random source and the date are
-// passed in. Ink is only ever earned by studying; there is nothing to buy.
+// Direct recruitment. The historical save field is still named gacha,
+// and earned duplicate charges from earlier versions stay with their owner.
+import { RARITIES, COMPANIONS, byId } from './companions.js';
 
-import { COMPANIONS, RARITIES, byId } from './companions.js';
+export const GACHA = {starterInk: RARITIES.common.cost, dupeMax: 2, party: 3};
 
-export const GACHA = {
-  cost: 10,
-  starterInk: 10,          // finishing the first lesson guarantees one pull
-  first: 'bernoulli',      // the first pull is always this rare companion of the first unit's type
-  rates: { legendary: 0.05, rare: 0.25 },   // the rest are common
-  pity: 30,                // a legendary at least once in this many pulls
-  dupeMax: 2,              // extra daily charges from duplicates
-  dupeRefund: 3,           // ink back for a duplicate past that
-  party: 3,
-};
+export const price = c => RARITIES[c.rarity].cost;
+export function nextCost(owned) {
+  const available = COMPANIONS.filter(c => !owned[c.id]);
+  return available.length ? Math.min(...available.map(price)) : null;
+}
 
 export function fresh() {
   return { ink: 0, earned: 0, starter: false, pulls: 0, sinceLegendary: 0, owned: {}, party: [], charges: { date: '', used: {} } };
@@ -31,7 +27,7 @@ export function earn(g, n) {
   return n;
 }
 
-// The first lesson ever finished tops ink up to one pull.
+// The first lesson ever finished tops ink up to one recruit.
 export function starter(g) {
   if (g.starter || g.pulls > 0) { g.starter = true; return 0; }
   g.starter = true;
@@ -39,38 +35,16 @@ export function starter(g) {
   return earn(g, add);
 }
 
-const pool = rarity => COMPANIONS.filter(c => c.rarity === rarity);
-
-function roll(g, rng) {
-  if (g.sinceLegendary >= GACHA.pity - 1) return 'legendary';
-  const u = rng.uniform();
-  return u < GACHA.rates.legendary ? 'legendary' : u < GACHA.rates.legendary + GACHA.rates.rare ? 'rare' : 'common';
-}
-
-// One pull. Returns null without enough ink, else
-// { companion, rarity, duplicate, extraCharge, refund, joined }.
-export function pull(g, rng) {
-  if (g.ink < GACHA.cost) return null;
-  g.ink -= GACHA.cost;
-  let c;
-  if (g.pulls === 0) c = byId(GACHA.first);
-  else {
-    const list = pool(roll(g, rng));
-    c = list[rng.int(list.length)];
-  }
+// Recruitment is deliberate and duplicate purchases are impossible.
+export function recruit(g, id) {
+  const c = byId(id);
+  if (!c || g.owned[id] || g.ink < price(c)) return null;
+  g.ink -= price(c);
   g.pulls++;
-  g.sinceLegendary = c.rarity === 'legendary' ? 0 : g.sinceLegendary + 1;
-  const had = g.owned[c.id];
-  let extraCharge = false, refund = 0, joined = false;
-  if (!had) {
-    g.owned[c.id] = { n: 1 };
-    if (g.party.length < GACHA.party) { g.party.push(c.id); joined = true; }
-  } else {
-    had.n++;
-    if (had.n - 1 <= GACHA.dupeMax) extraCharge = true;
-    else refund = earn(g, GACHA.dupeRefund);
-  }
-  return { companion: c, rarity: c.rarity, duplicate: Boolean(had), extraCharge, refund, joined };
+  g.owned[id] = {n: 1};
+  const joined = g.party.length < GACHA.party;
+  if (joined) g.party.push(id);
+  return {companion: c, rarity: c.rarity, joined};
 }
 
 export function setParty(g, ids) {

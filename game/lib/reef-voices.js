@@ -1,0 +1,39 @@
+// The order stamp, the nursery and the name are separate discoveries.
+// A defeated monster alone never completes a repair or wakes the Foundry.
+export function reefReply(id,story,done) {
+  const passed=story.passed || [];
+  switch(id) {
+    case 'name':
+      if(story.complete) return 'I waited by the water all morning. No order came. I went on waiting until I realised I could leave.';
+      if(passed[2]) return 'They found the bell that signs for my village. I can feel the stamp go down through the glaze on my back.';
+      if(passed[0]) return 'That order in the margin has my village on it. Carry it to the Gauge House. The clerk keeps the dates.';
+      break;
+    case 'mould':
+      if(passed[0]) return 'Three slips beside the old light. Leave them all there, even the one the last watch made hard to believe.';
+      break;
+    case 'shepherd':
+      if(passed[1]) return 'I put the twelve new readings under a dry cap at the Gauge House. Try your forecast before you look.';
+      break;
+    case 'counter':
+      if(passed[2]) return 'The same torn loop on every request. I used to count each one as a new hand. That would make a whole village of one bell.';
+      break;
+    case 'student':
+      if(done['children/forecast'] && !done['children/bed']) return 'I gave you last summer again, didn’t I? Take the empty log to Little Pearl. She keeps it in Pearlwood Cradle.';
+      if(passed[3]) return 'In the Testing Beds I could name every house. Then they covered a whole village and my tongue went cold.';
+      break;
+    case 'tender':
+      if(passed[4]) return 'That split heel in the runner’s book belongs to the Pilgrim. I’d know it anywhere.';
+      break;
+    case 'tired':
+      if(passed[5]) return 'At the rack I put a finger in the mouth of a pot. Something tugged a thread under my nail. Follow it to the Rootbound Kilns.';
+      break;
+    case 'nurse':
+      if(passed[6]) return 'The threads all lead to Pearlwood Cradle. I used to hum down one and feel the others trembling against my cheek.';
+      break;
+    case 'pearl':
+      if(story.complete) return 'Mother asked me what I’d like for breakfast. I said I’d tell her when I got there. She laughed.';
+      if(story.count>=4 && !passed[7]) return 'Midnight? I can hear the clock striking in the roots. Ask the guardian of Pearlwood Cradle what belongs down there.';
+      if(passed[7]) return 'There’s a clasp beneath my bed with nothing in it. A clerk at the Sunken Forge used to bring Mother a slip each night.';
+      break;
+  }
+}

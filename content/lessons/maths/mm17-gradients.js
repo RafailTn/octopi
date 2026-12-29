@@ -177,7 +177,7 @@ The [[a:gradient]] collects the partial derivatives into one vector:
 
 $$\qa{\nabla f} = \left( \frac{\partial f}{\partial x},\ \frac{\partial f}{\partial y} \right)$$
 
-Convention: following the book, the gradient is a **row** vector ($1 \times n$), which is what lets the next lesson stack gradients into a Jacobian. Many other texts write it as a column, which is its transpose; the numbers are identical, and below we write it as a plain list of components.
+We use the book’s **row** gradient ($1 \times n$). Some texts transpose it into a column.
 
 It is the dashed arrow in the figure. For the hill at $${vec(c.p0)}$ it is $${vec(c.g0)}$.
 
@@ -185,11 +185,13 @@ The slope of $f$ in any direction, given by a unit vector $\qb{u}$, is the **dir
 
 $$\qa{\nabla f} \cdot \qb{u} = |\qa{\nabla f}| \cos\theta$$
 
-where $\theta$ is the angle between $\qb{u}$ and the gradient. Three consequences:
+where $\theta$ is the angle between $\qb{u}$ and the gradient. For a nonzero gradient:
 
-- The slope is largest when $\theta = 0$: the gradient points in the direction of steepest **increase**, and its length is that steepest slope.
-- The slope is zero when $\qb{u}$ is at right angles to the gradient. That direction runs along the level curve, where $f$ does not change.
-- Directly against the gradient the slope is $-|\qa{\nabla f}|$: the steepest way down.`,
+- Facing it gives the steepest **increase**, with slope $|\qa{\nabla f}|$.
+- A perpendicular direction is tangent to the level curve. Its slope is zero, though a straight step may leave the curve.
+- Facing away gives the steepest decrease.
+
+At a zero gradient every directional derivative is zero.`,
     },
     {
       kind: 'example', phase: 'example',
@@ -204,7 +206,7 @@ where $\theta$ is the angle between $\qb{u}$ and the gradient. Three consequence
       ],
       ask: c => md`Why is the slope along $${vec(c.dirs.across)}$ exactly zero?`,
       options: c => [
-        { text: md`That direction is at right angles to the gradient, so it runs along the level curve through the point, where $f$ keeps the value ${c.exVal}`, correct: true, why: md`$${vec(c.exG)} \cdot ${vec(c.dirs.across)} = 0$ means the two are orthogonal. Moving along a level curve does not change $f$, so the slope in that direction has to vanish.` },
+        { text: md`That direction is at right angles to the gradient, so it is tangent to the level curve through the point`, correct: true, why: md`$${vec(c.exG)} \cdot ${vec(c.dirs.across)} = 0$ means the two are orthogonal. Moving along a level curve does not change $f$, so the slope in that direction has to vanish.` },
         { text: md`Because the point $${vec(c.exP)}$ is a flat spot of $f$`, why: md`A flat spot would have gradient $(0, 0)$ and zero slope in every direction. Here the slope is ${t(c.exSlopes.along)} along the gradient.` },
         { text: md`Because the direction has a negative component, which cancels the slope`, why: md`The sign of one component decides nothing by itself. $${vec(c.dirs.against)}$ has two negative components and a slope of ${t(c.exSlopes.against)}. What matters is the angle to the gradient.` },
       ],
@@ -285,7 +287,7 @@ Drag the marker to a direction in which $f$ is momentarily **not changing**.`,
       hints: [md`The slope is $|\nabla f| \cos\theta$, where $\theta$ is the angle between your direction and the gradient. When is a cosine zero?`, c => md`The gradient $${vec(c.s4G)}$ points at ${t(c.s4Angle)}°. Turn a quarter turn from there.`],
       feedback: {
         right: (c, w) => md`
-At ${w.theta}° you face at right angles to the gradient, which points at ${t(c.s4Angle)}°. That is the direction of the level curve, so $f$ does not change. The other flat direction is the opposite one (${c.s4Flat.join('° and ')}° are both a quarter turn from the gradient).
+At ${w.theta}° you face at right angles to the gradient, which points at ${t(c.s4Angle)}°. That direction is tangent to the level curve, so the first-order change is zero. The other flat direction is the opposite one (${c.s4Flat.join('° and ')}° are both a quarter turn from the gradient).
 
 The curve is a cosine wave: it peaks at $|\nabla f| = ${fmt(c.s4Norm, 2)}$ facing along the gradient and reaches $-${fmt(c.s4Norm, 2)}$ facing against it.`,
         wrong: md`Look for where the curve crosses the horizontal line at zero.`,

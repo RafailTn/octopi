@@ -177,7 +177,7 @@ Drag it to the right and watch the two vertical lines: the mean (solid) and the 
           },
         },
       }),
-      goal: c => `Drag your value beyond ${c.goalAt}.`,
+      goal: c => `Drag your value to ${c.goalAt} or beyond.`,
       done: (c, w) => w.outlier >= c.goalAt,
       solution: c => ({ points: [{ x: c.far, y: 0.3 }] }),
       hints: [md`Press on the dot on the upper row and pull it to the right.`],

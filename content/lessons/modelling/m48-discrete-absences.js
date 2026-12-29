@@ -5,7 +5,7 @@ export default {
   title: 'Discrete absences and categorical errors',
   track: 'modelling',
   minutes: 14,
-  question: 'In some rows you do not know whether a yes-or-no variable is true. A sampler cannot move through "yes" and "no", so how does the model use those rows?',
+  question: 'In some rows you do not know whether a yes-or-no variable is true. Hamiltonian Monte Carlo needs continuous coordinates. How can the model use those rows?',
   summary: 'Sum an unknown yes-or-no variable out of a likelihood, recover the probability of each unknown afterwards with Bayes\' rule, and carry the same idea over to categories that were recorded with error.',
   prereqs: ['m36-zero-inflation', 'm42-measurement-missing', 'm05-quap'],
   sources: [

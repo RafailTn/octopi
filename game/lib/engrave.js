@@ -8,7 +8,7 @@
 // engraveGround(map, T, col, makeCanvas, art, rows) -> canvas of map.width*T by
 // the rows' height. rows = { y0, y1 } (inclusive) engraves one strip of the
 // map, the whole of it by default; tiles just outside the strip are drawn too,
-// so shores, crowns and shadows that cross its edge meet the next strip exactly.
+// so shores and planks that cross its edge meet the next strip exactly.
 
 import { TILE } from './worldgen.js';
 
@@ -27,9 +27,8 @@ function vnoise(x, y, k = 0) {
   return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf;
 }
 
-// art(name, x, y): an optional tinted sprite canvas for 'tree', 'crag' or
-// 'reeds' at that tile, or null to engrave the shape in code
-export function engraveGround(map, T, col, makeCanvas, art = () => null, { x0 = 0, x1 = map.width - 1, y0 = 0, y1 = map.height - 1 } = {}) {
+// Keep the original argument order for callers that request a strip.
+export function engraveGround(map, T, col, makeCanvas, _art, { x0 = 0, x1 = map.width - 1, y0 = 0, y1 = map.height - 1 } = {}) {
   const W = (x1 - x0 + 1) * T, H = (y1 - y0 + 1) * T;
   const canvas = makeCanvas(W, H);
   const g = canvas.getContext('2d');
@@ -227,12 +226,10 @@ export function engraveGround(map, T, col, makeCanvas, art = () => null, { x0 = 
     }
   }
 
-  // ---- planks, and the shadows of what stands up (the things themselves are
-  // drawn each frame by the world, back to front with everyone on the island)
+  // ---- planks. Scenery and its contact pixels are drawn together.
   for (let y = ya; y < yb; y++) for (let x = xa; x < xb; x++) {
     const t = at(x, y), X = x * T, Y = y * T;
-    if (t === ROCK || t === TREE || t === REED) standing(g, t, x, y, T, col, art(t === ROCK ? 'crag' : t === TREE ? 'tree' : 'reeds', x, y), 'shadow');
-    else if (t === PLANK) {
+    if (t === PLANK) {
       // a bridge: planks across the way you walk, with grain and pegs
       const across = wet(at(x - 1, y)) && wet(at(x + 1, y)) ? false : true;   // water left and right: walking up and down
       for (let k = 0; k < 4; k++) {
@@ -251,13 +248,10 @@ export function engraveGround(map, T, col, makeCanvas, art = () => null, { x0 = 
   return canvas;
 }
 
-// One thing that stands on a tile: a crag, a tree or a clump of reeds. mode
-// 'shadow' draws only its hatched shadow (into the engraved ground), 'body'
-// only the thing (each frame, so the traveller can pass behind it). sp is its
-// sprite, or null to engrave the shape in code.
-export function standing(g, t, x, y, T, col, sp, mode = 'body') {
-  const X = x * T, Y = y * T, lw = Math.max(0.8, T / 34);
-  const want = part => mode === part;
+// Draw a fallback sprite at the origin. x and y seed its variations.
+// The world fits the result to the same footprint as the loaded artwork.
+export function standing(g, t, x, y, T, col) {
+  const X = 0, Y = 0, lw = Math.max(0.8, T / 34);
   g.lineCap = 'round'; g.lineJoin = 'round';
   const hatchIn = (clip, angle, step) => {
     g.save(); clip(); g.clip();
@@ -266,20 +260,6 @@ export function standing(g, t, x, y, T, col, sp, mode = 'body') {
     for (let k = -2 * T; k < 2 * T; k += step) { g.moveTo(-2 * T * c - k * s, -2 * T * s + k * c); g.lineTo(2 * T * c - k * s, 2 * T * s + k * c); }
     g.stroke(); g.restore();
   };
-  const shadow = (cx, cy, rx, ry) => {
-    if (!want('shadow')) return;
-    g.save(); g.translate(cx, cy);
-    g.strokeStyle = col.ink; g.lineWidth = lw * 0.6; g.globalAlpha = 0.7;
-    hatchIn(() => { g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); }, -0.75, Math.max(2.5, T / 12));
-    g.restore();
-  };
-  // a sprite stands on the tile's lower edge, centred, larger than the tile
-  const stand = (sp, X, Y, size, sw) => {
-    shadow(X + T * 0.55, Y + T * 0.94, T * sw, T * 0.11);
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(sp, X + (T - size) / 2, Y + T * 0.98 - size * 0.97, size, size);
-  };
-  if (mode === 'shadow') { shadow(X + T * 0.55, Y + T * 0.94, T * (t === TREE ? 0.36 : t === ROCK ? 0.55 : 0.3), T * 0.11); return; }
   // What the climate grows in place of some of the broadleaves: firs under
   // snow on the heights, palms in the wet forest, cactus on the dry keys. Drawn
   // in the three tones the sprites are printed in (shadow, body, highlight).
@@ -352,16 +332,11 @@ export function standing(g, t, x, y, T, col, sp, mode = 'body') {
     return;
   }
   {
-    if (sp) {
-      if (t === TREE) stand(sp, X, Y, T * (1.3 + hash(x, y, 2) * 0.15), 0.36);
-      else if (t === ROCK) stand(sp, X, Y, T * 1.25, 0.55);
-      else stand(sp, X, Y, T * 0.95, 0.3);
-    } else if (t === ROCK) {
+    if (t === ROCK) {
       // a crag, wider than its tile so a ridge reads as one range: two peaks lit
       // from the upper left, the shadowed faces hatched
       const h1 = 0.05 + hash(x, y, 3) * 0.2, h2 = 0.3 + hash(x, y, 4) * 0.2, sx = hash(x, y, 1) * 0.12;
       const pts = [[-0.18, 1], [0.02 + sx, 0.5], [0.3 + sx, h1], [0.55, 0.45], [0.75, h2], [1.18, 1]].map(([a, b]) => [X + a * T, Y + b * T]);
-      shadow(X + T * 0.6, Y + T * 0.98, T * 0.6, T * 0.12);
       g.fillStyle = col.rock;
       g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.closePath(); g.fill();
       g.strokeStyle = col.ink; g.lineWidth = lw * 0.8;
@@ -374,8 +349,8 @@ export function standing(g, t, x, y, T, col, sp, mode = 'body') {
       for (const p of [pts[2], pts[4]]) { g.beginPath(); g.moveTo(...p); g.quadraticCurveTo(p[0] - T * 0.02, p[1] + T * 0.3, p[0] + T * 0.05, Y + T * 0.97); g.stroke(); }
     } else if (t === TREE) {
       // an engraved tree: a scalloped crown, shaded below right, on a hatched trunk
-      const cx = X + T * (0.46 + hash(x, y, 1) * 0.08), cy = Y + T * 0.3, R = T * (0.5 + hash(x, y, 2) * 0.08);
-      shadow(cx + T * 0.12, Y + T * 0.92, T * 0.36, T * 0.1);
+      // Leave exposed trunk below even the lowest of the seven lobes.
+      const cx = X + T * (0.46 + hash(x, y, 1) * 0.08), cy = Y + T * 0.08, R = T * (0.5 + hash(x, y, 2) * 0.08);
       g.fillStyle = col.trunk; g.strokeStyle = col.ink; g.lineWidth = lw;
       g.beginPath(); g.moveTo(cx - T * 0.06, Y + T * 0.92); g.lineTo(cx - T * 0.04, cy + R * 0.3); g.lineTo(cx + T * 0.04, cy + R * 0.3); g.lineTo(cx + T * 0.07, Y + T * 0.92); g.closePath(); g.fill(); g.stroke();
       const lobes = 7, crown = [];

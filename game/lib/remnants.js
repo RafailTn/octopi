@@ -1,52 +1,57 @@
+import { keysReply } from './keys-watch.js';
+import { reefReply } from './reef-voices.js';
 import { ROSTERS } from './battle.js';
+import { positions } from './pilot-evidence.js';
+import { afterBoss, witnessNotes } from './quest-voices.js';
+import { storyState } from './quests.js';
 
 // Sheet order. Room keys are stable across gate states. Territory is a local
 // trace of a foe, independent of the current fight.
 const rows = [
-['fen','Old Fen','x0',0,'My brother used to knock twice, then once with his elbow. Listen to the lamp. He always had his hands full.','If you see a flash, mind the kettle. I’ll be up all night.','I slept right through the quiet. First time in years. The kettle boiled dry.'],
-['pip','Pip','x0',0,'A shell with a hole keeps away Tuesdays. Two holes and you owe it a favour.','This one sounds like soup. Want a listen?','Tuesday came after all. Quite nice, actually.'],
-['orra','Captain Orra','x1',1,'They put my impossible voyage in the sailing handbook. Nobody seemed particularly interested when I told them I was lucky.','The Thimble expedition? I brought her back with one red sail.','They’ve taken my route out of the handbook. Good. Put in a recipe for hardtack.'],
+['fen','Old Fen','x0',0,'My brother used to knock twice, then once with his elbow. Listen to the lamp. He always had his hands full.','If you see a flash, mind the kettle. I’ll be up all night.','I could see the steam from the kettle in the light last night. First time in years.'],
+['pip','Pip','x0',0,'I found a shell with a hole where a sounding line had worn clean through. Put it to your ear. Someone knocks back.','This one sounds like soup. Want a listen?','Now the light turns regularly I can time the knocks. They fall between the flashes.'],
+['orra','Captain Orra','x1',1,'They put my impossible voyage in the sailing handbook. Nobody seemed particularly interested when I told them I was lucky.','The Thimble expedition? I brought her back with one red sail.','The net came up with a catalogue tag. Ask the mender how long that little slip of brass was down there.'],
 ['net','The Net Mender','x1',1,'Same hole in the same net every night. I know this crab by his first name.','Sidney. Don’t make him a fuss.','The patch held. Sidney has taken up burglary elsewhere.'],
-['sella','Sella','0',2,'The inspection light turned my husband to stone. He’d hate to be seen with salt on his boots.','I do the left one first. It’s nearer home.','He stepped down from his plinth in beautifully polished boots. Straight into a puddle. I could have kissed that puddle.'],
+['sella','Sella','0',2,'The inspector held a light to my husband’s boots and wrote one word. He never let me see the page.','I do the left one first. It’s nearer home.','The inspector stepped down from his plinth in beautifully polished boots. Straight into a puddle. I could have kissed that puddle.'],
 ['bottle','The Bottle Merchant','x0',2,'I know everyone who passed inspection. An occupied bottle chooses its owner, so keep your hands in your pockets.','That green one’s been following you.','The customs desk is selling lemonade. I supply the empties.'],
-['widow','The Widow of Nine Conclusions','1',3,'Nine impeccable reports on one death. I’d give them all for the sound of him clearing his throat.','The ninth man even got the curtains right.','The court let me file a tenth page. Just his name.'],
+['widow','The Widow of Nine Conclusions','1',3,'Nine impeccable reports on one death. I’d give them all for the sound of him clearing his throat.','Every report mentions the curtains. I took them down the week before he died.','The court let me file a tenth page. Just his name.'],
 ['post','The Drowned Postman','x2',3,'The houses went under before I finished my round. Could you take this blue envelope to the old Window Keeper on the Lattice?','Mind the stamp. It’s the last dry bit.','The mail boat has a bell again. I can hear where to land.'],
 ['passenger','The Nameless Passenger','h',0,'We shared a bench on the crossing. You were much quieter on the journey this time.','You left a wet ring where the lantern stood.','I remembered the name of the boat today. Give me another night for mine.'],
-['apprentice','The Clockmaker’s Apprentice','0',0,'I wound it and then set it. Master said I’d got them backwards. By then his chair was empty.','I still lay out both sets of tools.','There’s a note in the escapement. “Gone to lunch.” I can wait for lunch.'],
+['apprentice','The Clockmaker’s Apprentice','0',0,'I set the angle, then wound the frame. Master tapped the scratches and said I’d got them backwards. By morning his chair was empty.','I still lay out both sets of tools.','The brass pin fits the socket where Master used to rest his thumb. I’ll leave his tools beside it.'],
 ['prism','A Prism Polisher','1',0,'There was a colour between the blue and the green. I had a scarf that colour.','I polish with the sleeve I like least.','There it is on the wall. I’ll need more wool.'],
 ['choir','A Choir Leader','0',0,'The instruments come to pitch when we sing. You may hum if you have no words.','The altos are still on the ferry.','The frame held a note all by itself. A little flat.'],
 ['brother1','The First Brother','2',1,'I remember sitting alone on the stair, peeling a pear with a silver knife.','There was a nick in the blade.','My brothers remember the pear. I’m beginning to remember sharing it.'],
 ['brother2','The Second Brother','3',1,'I remember sitting alone on the stair, peeling a pear with a silver knife.','There was a nick in the blade.','Wait. I was downstairs. I heard the knife drop. That memory’s mine.'],
-['brother3','The Third Brother','4',1,'I remember sitting alone on the stair, peeling a pear with a silver knife.','There was a nick in the blade.','My brother told me something I didn’t know. I made him tell it twice.'],
-['miner','A Miner','2',1,'I hit that same staircase at three different depths. Someone has been eating fruit down here.','I mark the steps in chalk. Chalk remembers.','The lower stair leads to a pantry. I’m claiming it.'],
+['brother3','The Third Brother','3',1,'I remember sitting alone on the stair, peeling a pear with a silver knife.','There was a nick in the blade.','My brother told me something I didn’t know. I made him tell it twice.'],
+['miner','A Miner','2',1,'I hit that same staircase at three different depths. Someone has been eating fruit down here.','I mark the steps in chalk. Chalk remembers.','The shadow on the wall never budged. The chalk on my boots says I went down three flights.'],
 ['neris','Neris','5',2,'I built this house before the fog lifted. Turns out there’s quite a bit of mountain left.','The Thimble expedition camped here. Two blue sails made a handsome tent.','I’m packed for another climb. The house can come next year.'],
-['pilgrim','A Pilgrim','4',2,'My destination moved overnight. Very considerate. I’d nearly run out of pilgrimage.','The view is always better from the next pass.','The shrine stayed put. I went round it twice.'],
+['pilgrim','A Pilgrim','4',2,'My destination moved overnight. Very considerate. I’d nearly run out of pilgrimage.','The view is always better from the next pass.','The scale reads from the shore. Our surveyors used to start again at every camp.'],
 ['hermit','A Mountain Hermit','6',2,'I came here for solitude.','Yes, still.','The mountain is quiet again. Almost.'],
-['pockets','The Woman with Too Many Pockets','7',3,'I have everything I need. Getting any of it back is another matter.','I’ve misplaced my inventory.','Found my door key. Lost the house.'],
-['cartographer','The Last Cartographer','8',3,'It takes all winter to unfold this map. Stand on that corner, would you?','There’s a village under my thumb.','A small chart fits in my coat now. I keep the big one for picnics.'],
-['astronomer','An Astronomer','h',0,'I refuse to look up. The last time I did, someone moved the floor.','Tell me if the moon blinks.','I looked up. A gull took my lunch.'],
+['pockets','The Woman with Too Many Pockets','7',3,'I have everything I need. Getting any of it back is another matter.','I’ve misplaced my inventory.','The Academy let me keep a scrap from the edge of the plate. It’s the size of the pocket I sewed shut.'],
+['cartographer','The Last Cartographer','8',3,'It takes all winter to unfold this map. Stand on that corner, would you?','There’s a village under my thumb.','The transparent leaf fits inside my coat. I can feel the edge of the old plate through the lining.'],
+['astronomer','An Astronomer','h',0,'I used to take my bearings by that nail. Last night I had to stand on a book to make the star sit on it.','Tell me if the moon blinks.','I put the pin against my nail. Same brass. Both are worn on the side that faces the Mirror Stair.'],
 ['snow','A Snow Sculptor','9',3,'I trust my statues more than my memories. I take a rubbing before the thaw.','That one is me remembering this one.','I’ve carved tomorrow. Left the face blank.'],
 ['window','The Former Window Keeper','x0',3,'The old dome had one pane that opened. My sister sent weather reports through it on paper wings.','I keep a latch in my pocket for luck.','The dome turns freely. A draught at last.'],
 ['blank','Blank','0',0,'I’m unfinished. Why did they give me a human shape before they knew what I was for?','My fingers are still soft.','I made myself a thumbprint.'],
-['mould','The Mould Maker','0',0,'I chose the human mould for Blank. It was the only one small enough to sit on my knee.','Don’t tell the kiln inspector.','Blank has signed the bottom of the mould.'],
+['mould','The Mould Maker','0',0,'I chose the human mould for Blank. It was the only one small enough to sit on my knee.','Don’t tell the kiln inspector.','The kiln is cool enough to open. I can feel the mark on the lintel with my eyes shut.'],
 ['shepherd','The Mushroom Shepherd','1',1,'I meant to grow a shed. By Thursday it had a nave and two transepts.','Please wipe your feet before entering the mushroom.','The cathedral has stopped growing. We can put a roof on the choir.'],
 ['counter','A Spore Counter','x0',1,'One harvest fits in my apron. The next needs a barge. They issue me one identical sack per harvest.','I use the sack as a hat.','The storekeeper sent a nesting set of baskets.'],
 ['tired','The Exhausted Pilgrim','3',2,'I’ve walked through this clearing for centuries. I know where every leaf will fall.','There goes the yellow one.','Another clearing. Look. I have never seen that tree before.'],
-['tender','A Trail Tender','4',2,'I sweep the path beyond the clearing. Just once I’d like to find a footprint there.','The Thimble party went inland carrying a mast. I saw no sails.','Two muddy boots have utterly ruined my work. Wonderful.'],
+['tender','A Trail Tender','4',2,'I sweep the path beyond the clearing. There are marks there that no boot could make.','The Thimble party went inland carrying a mast. I saw no sails.','Two bare feet have utterly ruined my work. Wonderful.'],
 ['student','The Perfect Student','6',3,'I can recite every answer I’ve ever heard. Ask me yesterday’s questions.','I know what you said last time.','Where does a shadow go when its tree is cut down? Oh. I made that one up.'],
 ['garden','The Gardener of Yesterday','7',3,'I water at exactly the hour I did in my one perfect summer. Even in the rain.','Yesterday’s beans were magnificent.','This year I planted peas. No idea how they’ll do.'],
-['pearl','Little Pearl','7',3,'I’m a chip of Mother-of-Pearl. I dream of seventeen tomorrows and wake up hungry in all of them.','In one I had toast.','Mother is dreaming for herself now.'],
+['pearl','Little Pearl','7',3,'I’m a chip of Mother-of-Pearl. I dream of seventeen tomorrows and wake up hungry in all of them.','In one I had toast.','The great jaws have let go of the paper. I can hear the clock in the roots again.'],
 ['name','The Golem Seeking a Name','h',0,'I want a name that sounds kind in a hurry. Will you ask the Kiln Nurse what she calls us?','Have you met the Kiln Nurse in the Rootbound Kilns?','I can write on my own glaze now. I’m saving a space.'],
 ['fern','A Tiny Fern Custodian','x0',1,'Please lower your voice. The fronds are uncurling.','I dust each one separately.','A new leaf. My jurisdiction expands.'],
 ['crier','The Empty Village Crier','4',2,'Hear ye. The square is empty. Again.','I do private announcements too.','Hear ye. Someone came.'],
-['nurse','A Retired Kiln Nurse','6',3,'I used to call the little ones Ember. A short warm word carries well across a cold room.','Some still fit in a teacup.','I get letters now. Mostly thumbprints.'],
+['nurse','A Retired Kiln Nurse','6',3,'I used to call the little ones by the same name. Two syllables. A short warm word carries well across a cold room.','Some still fit in a teacup.','I get letters now. Mostly thumbprints.'],
 ['frog','The Frog Pond Attendant','x0',1,'The frogs have elected me attendant. The vote was very loud.','I’m negotiating a lunch break.','They’ve elected a second attendant. Also me.'],
 ['maro','Maro','0',0,'They dismissed me because the water rose whenever I rang the warning bell. I still wake with the rope in my hands.','There’s a groove in my wedding ring.','They asked me back. I asked for a thicker rope.'],
 ['rain','A Reservoir Tender','0',0,'I remember the rain before the bell. I’d already put my boots on the mantelpiece.','They shrank in the heat.','Maro and I take turns on watch.'],
 ['courier','The Courier','1',1,'I carried the minister’s instructions inside my shirt. The wax left a little red sun on my ribs.','I ran all the way.','I walk the route now. I never noticed the palms.'],
 ['scribe','A Retired Council Scribe','h',1,'The minister never personally touched a gate. I have polished every handle in this building.','My pension is paid in sealing wax.','I’ve entered the courier’s name beside the minister’s.'],
-['clerk','The Admissions Clerk','2',2,'The academy took extraordinary talent or extraordinary wealth. I remember a girl who paid in pearls.','We never kept the rejected forms.','We’ve opened the side door for testimony.'],
-['engineer','A Rejected Engineer','2',2,'The people outside drew their own plans on the pavement. I wish we’d used waterproof chalk.','I still know where the outlets were.','They invited us inside. We brought the pavement.'],
+['clerk','The Admissions Clerk','2',2,'The court heard applicants of extraordinary talent or extraordinary wealth. I remember a girl who paid in pearls.','We never kept the rejected forms.','We’ve opened the side door for testimony.'],
+['engineer','A Rejected Engineer','2',2,'The people outside drew their own plans on the pavement. I wish we’d used waterproof chalk.','I still know where the outlets were.','We can speak at the second desk now. Rain can’t wash a voice away.'],
 ['village','The Village Physician','3',3,'When a case gets difficult I send the patient across the water. I wish I knew how they fared.','I send a blanket on the boat.','A letter from the hospital. They know every patient by name. I’ve written back.'],
 ['hospital','The Hospital Physician','4',3,'The boats bring the hardest cases here. Some arrive wrapped in the same striped blanket.','I wish I knew who wove them.','The village doctor and I exchange letters now. The blankets are her father’s work.'],
 ['operator','The Former Gate Operator','x0',0,'I can still feel the weight of the key. Sometimes I put a stone in my pocket to sleep.','My coat hangs crooked without it.','I put down the key. My hand stayed closed.'],
@@ -109,22 +114,130 @@ export const residents = rows.map(([id,name,room,index,first,again,changed],cell
   return {kind:'resident',id,name,room,cell,island,index,station:stations.has(id),boss:ROSTERS[island][index].id,first,again,changed};
 });
 export const expedition = ['orra','neris','tender','ferry'];
-export function conversation(person, story, memory, party) {
+// Read the actual case and quest flags on each visit. Neither finding the
+// wreck nor learning about the bell tells us the identity of the caller.
+function fenReply(done,lit) {
+  const answer=done['knocking/answer'];
+  if (answer==='name') return lit
+    ? 'The light came back. I could read his name across the table. The hatch falls quiet between waves. That bell keeps ringing. Leave the other cup.'
+    : 'I’ve set your rubbing by the second cup. When the light comes back, I’ll read his name from my chair.';
+  if (answer==='hatch') return lit
+    ? 'I set the shell between the cups. Listen when the wave goes out. The hatch stops. There’s the bell, all the way beyond the reef. Leave the other cup.'
+    : 'I’ve set the shell between the cups. When I shut my eyes I can still see that hinge turning.';
+  if (done['knocking/wreck']) return lit
+    ? 'The hatch goes quiet between waves. A bell answers from beyond the reef. Did you bring anything up from the wreck?'
+    : 'That’s fresh ink on your fingers. What did you find down there?';
+  if (!lit) return null;
+  if (done['knocking/crossing']) return 'The beacon’s steady now. Take your line to the lighthouse well. The knocking’s coming from below.';
+  if (done['knocking/code']) return 'That bell wasn’t there before. Take the shell to the Passenger at the harbour. Ask about the last crossing.';
+  if (done['knocking/shell']) return 'The lamp has stopped stuttering. Let me put an ear to that shell of yours.';
+  return 'The lamp has stopped stuttering. I still hear the knocks below it. Ask Pip for a listening shell.';
+}
+
+export function conversation(person, story, memory, party, ledger, isDone=()=>false, harbour) {
   const {id,first,again,changed,index} = person, v=memory.voices, count=v[id]?.count || 0;
-  if (id==='operator' && memory.council>0) return ['I remember your voice now.','You told me I was doing the right thing. Was I?'];
+  const {done}=ledger || storyState({},v);
   const lines = count ? [] : [first];
   if (id==='tired' && person.moved===false && story.count>index) lines.push('The path goes on now. I’m waiting for the gate to open.');
   else if (story.count>index) {
-    lines.push(changed);
+    const news=ledger?afterBoss(id,changed,done):changed;
+    if(news) lines.push(news);
     if(count && count%2===0) lines.push(returns[id]);
   }
   else if (count) lines.push(count%2 ? again : returns[id]);
-  if (id==='window' && v.post) lines.push('My sister’s blue envelope. It says “Leave the window open. I know the way.” Tell the postman it arrived.');
-  if (id==='post' && v.window?.lines.some(l=>l.includes('blue envelope'))) lines.push('Delivered. I can finally take that street off my round.');
-  if (id==='name' && v.nurse) return [v.name?.lines.some(l=>l.includes('Ember'))?'Ember reporting for breakfast. I like how that sounds.':'Ember. Say it quickly. Yes, that’s me. Ember.'];
+  if (id==='window' && done['envelope/take']) lines.push(done['envelope/open']?'I have put the blue envelope on the sill.':'My sister’s blue envelope. I know that seal.');
+  if (id==='post' && (done['envelope/reply'] || (!ledger && done['envelope/open']))) lines.push('Delivered. I can finally take that street off my round.');
+  if (id==='name' && done['ember/offer']) {
+    lines.length=0;
+    lines.push('Ember reporting for breakfast. I like how that sounds.');
+  } else if (id==='name' && ledger && done['ember/nurse']) {
+    lines.length=0;
+    lines.push('Two beats came through the tube. Will you try them here, across the water?');
+  }
+  if (person.island==='modelling' && ledger) {
+    const reply=reefReply(id,story,done);
+    if(reply) lines.push(reply);
+  }
+  if (id==='name' && !ledger && done['ember/nurse']) return ['Ember. Say it quickly. Yes, that’s me. Ember.'];
+  if (id==='fen') {
+    const reply=fenReply(done,story.count>0);
+    if(reply) lines.push(reply);
+    else if (!count && memory.portClues?.fenCups)
+      lines.push('The second cup? Leave it there, please. If I put it away I’ll spend all night listening for the cupboard door.');
+  }
+  if (id==='pip' && done['knocking/shell']) {
+    lines.push(done['knocking/answer']?'Fen fitted a brass tube at the lighthouse. Now I can take a watch while he sleeps.':
+      done['knocking/wreck']?'That line’s still dripping. Go on, Fen’s got his chair turned to the door.':
+      done['knocking/crossing']?'Tie a knot above the shell. I’ll hold the line while you sound the lighthouse well.':
+      done['knocking/code']?'The Passenger at the harbour kept asking where I found it. Show them the scratches.':
+      'Fen knows the knocks. Let him listen before the tide turns.');
+  }
+  if (id==='passenger') {
+    if(done['knocking/crossing']) lines.push(done['knocking/wreck']
+      ? 'I kept my promise this time. The line went down. You stayed above the water.'
+      : 'We can lower the shell from the lighthouse. Last time I let you climb over the rail.');
+    else if(done['knocking/code']) lines.push('That scratch inside the shell. You used to carve your name into everything you were afraid of losing.');
+    if(isDone('f01-randomness')) lines.push('I crossed out “empty sea” on my copy of the watch. I wrote “no hull visible”. There was fog right up to the wall.');
+    if(story.complete) lines.push('The Heron opened the new register. This time I signed before the boat left. Will you sign beside me?');
+    else if(isDone('f02-conditional')) lines.push('“Returns”. You got that much out of the salt. What did they write over the other column?');
+  }
+  if (id==='orra') {
+    if (isDone('f03-discrete')) lines.push('A pilot’s licence says somebody passed an examination. Where on the seal does it say tomorrow’s sea will let us through?');
+    if (done['voyage/pins']) lines.push('I struck “safe passage” from my copy of the handbook. You found two keels. We still don’t know how many tried that channel, or what tomorrow’s tide will do.');
+  }
+  if (id==='sella') {
+    const amendment=story.count>=2 && story.passed?.[0] && Object.hasOwn(positions,harbour?.stance);
+    if (!done['boots/appeal']) {
+      if(amendment) lines.push('The Heron changed a line in the harbour book. Can a correction in a book change a sentence?');
+      else if(!done['boots/cloth']) lines.push('Will you stand witness for me? There’s a mark under all that salt. I’m frightened I’ll rub it away.');
+      if(done['boots/clean']) lines.push('Those two little holes. I used to hold the leather while he struck them. Let me put the two rubbings before the court.');
+      else if(done['boots/glass']) lines.push('I’ve left his boots on the customs stones by the harbour page. Use the rain before you touch the cloth to them.');
+      else if(done['boots/cloth']) lines.push('The Bottle Merchant catches rain at Lantern Point. There’s salt even in the well here.');
+    } else lines.push('They took the rubbings. I made the awning wide enough for the next family.');
+    if (isDone('f08-pvalue') && !done['boots/appeal'])
+      lines.push('The Copyist made them write down what they assumed. I want that in our file, too. Unusual isn’t a verdict.');
+  }
+  if (id==='bottle' && done['boots/cloth']) {
+    lines.push(done['boots/glass']?'A single inspection, whichever way you turn the label. Don’t let them count it twice.':'For Sella? Take the clear one. I caught that rain before the wind turned.');
+  }
+  if (id==='post' && done['nine/bundle'] && !done['nine/carbon'])
+    lines.push('That blot on the Widow’s papers looks like a tear in my copying pad. Give me a moment with the dispatch book.');
+  if (id==='widow' && !done['nine/page']) {
+    if(done['nine/carbon']) lines.push('One dispatch for all nine. I left my pen at the well here in the Court. Will you put something of his into their book?');
+    else if(done['nine/bundle']) lines.push('Take the bundle to the Drowned Postman at the Weather Station. He kept a slip for every sender.');
+  }
+  if (id==='widow' && isDone('f07-clt'))
+    lines.push('The Crab drew a bell with each dot standing for an average. Does that mean the voyages themselves were alike? Show me the page where one dot is one voyage.');
+  if (id==='net') {
+    if (isDone('f06-sampling-variation'))
+      lines.push('Follow this rope from the drying stage. See where it ends? I could haul two hundred fish from here and never touch the deep water. Draw lots across the bay and I’ll row you out.');
+    if (done['voyage/wreckage'] && isDone('f04-continuous')) lines.push('Your Turtle’s band fits the tide mark, but plenty of keels could have floated here. The stamp on the wood gives us the date.');
+    if(done['voyage/pins']) lines.push('Look for the red pennant at the drying stage. The skiff runs both ways between the Flats and Lantern Point.');
+    if (story.count>1) {
+      lines.push('A split hook can give a false reading. A great catch can give a true one. Check the hook before you throw away the fish.');
+      if (done['voyage/pins']) lines.push('Seventeen and twenty-three. The same numbers on the keels and in the index. Put a finger on each one, there on your page.');
+      else if (isDone('f05-summaries')) lines.push('See the hook on that catalogue tag? I’ve seen its twin in the margin of the Eel’s ledger.');
+    }
+  }
+  if (person.island==='causal' && ledger) {
+    const reply=keysReply(id,story,done);
+    if(reply) lines.push(reply);
+  }
+  if (id==='pearl' && done['children/bed']) lines.push(done['children/bed']==='split'?'Look, I gave the peas and the beans a page each.':'The peas are in the earth. The beans rattle in their packet. I’m listening for rain.');
   if (id==='pip' && party.length) lines.push('Does your friend need a shell too?');
   if (id==='pearl' && v.fen) lines.push('Tell the signalman I hear the knocking too.');
   if (id==='fen' && memory.sunrise) lines.push('The sun woke me. I’d forgotten it could.');
   if (expedition.includes(id) && count===0) lines.push(again);
+  lines.push(...witnessNotes(id,done,isDone));
+  if(id==='widow' && done['nine/carbon'] && story.count>=4)
+    lines.push('Twenty separate chances for a bell to ring. I have nine copies of one voice, and a dispatch slip. Leave that bell out of my husband’s case.');
+  if(id==='cartographer' && story.passed?.[8])
+    lines.push('The buoy’s surge gives me a reason to check the faint arrow. One storm alone can’t settle it.');
+  if(id==='operator' && (memory.sunrise || memory.council>=6))
+    lines.push(done['sounder/key']==='admit'?'The register bears two marks now. I can recognise yours without holding it to the lamp.':
+      done['sounder/key']==='listen'?'I heard you say the promise back to me. That was the last time I wound the clock.':
+      'The testimony is in. I still feel the turn of the key when I close my hand.');
+  else if(id==='operator' && memory.council>0)
+    lines.push('I remember your voice now.',done['sounder/key']==='admit'?'I kept your chair. Will you stand beside me?':'You told me I was doing the right thing. Was I?');
   return lines;
 }

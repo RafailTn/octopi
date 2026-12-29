@@ -47,7 +47,7 @@ Use `game/bin/octopi-game --url` to print the address without opening a window. 
 
 ## Your first voyage
 
-Choose a traveller and open the **Field Journal** with **J** to read the letter. You can visit the islands in any order. If you're new to statistics, start on Driftwood Isle and follow the guide arrow to your first keeper.
+Choose **New Voyage**, pick one of three slots, then choose a traveller. Read the opening letter or open the **Field Journal** with **J** to read the letter. You can visit the islands in any order. If you're new to statistics, start on Driftwood Isle and follow the guide arrow to your first keeper.
 
 | Island | What you'll investigate |
 | --- | --- |
@@ -56,7 +56,7 @@ Choose a traveller and open the **Field Journal** with **J** to read the letter.
 | Golem Reef | Statistical models and competing forecasts |
 | Arrowhead Keys | Cause and effect, and what might have happened if the gates had stayed shut |
 
-The four islands contain **140 interactive lessons** and **16 boss rooms**. Keepers offer lessons called commissions. First-try answers help open the local boss room, and field riddles let you make up missed answers. Explore at least two different places in the boss's territory and look for the entrance. Defeat the island's four bosses to recover its document, then use what you learn from the district guardians to interpret it.
+The four islands contain **140 interactive lessons** and **16 boss rooms**. Keepers offer lessons called commissions. Finish two local commissions for a first victory or meet the riddle target. Field riddles let you make up missed answers. Explore at least two different places in the boss's territory and look for the entrance. Defeat the island's four bosses to recover its document, then use what you learn from the district guardians to interpret it.
 
 | Action | Controls |
 | --- | --- |
@@ -64,12 +64,12 @@ The four islands contain **140 interactive lessons** and **16 boss rooms**. Keep
 | Talk or inspect | **Enter** or **Space** nearby, or click or tap the target |
 | Open the map | **M** |
 | Open the Field Journal | **J** |
-| Close a conversation or menu | **Esc** |
+| Open the Sounder’s Desk or close the current window | **Esc** |
 
 ## Save and resume
 
-The game autosaves. Use **Save** for a manual save or **Save & Quit** before closing the window. Launch the game again to resume.
+The game autosaves. Press **Esc** while exploring to save, return to the title, recruit companions, review or adjust settings. **Continue** resumes the most recent voyage. **Load Voyage** lets you choose any occupied slot. Each slot has a separate backup. A failed manual save keeps the game open.
 
-On Linux, the default save file is `~/.local/state/octopi-game/progress.json`. If you set `XDG_STATE_HOME`, look under `$XDG_STATE_HOME/octopi-game/`. Set `OCTOPI_GAME_STATE_DIR` before starting the server to choose another save directory. The game and the original Octopi study app keep separate saves.
+Slots two and three use `progress-2.json` and `progress-3.json` alongside the original. On Linux, the first save file is `~/.local/state/octopi-game/progress.json`. If you set `XDG_STATE_HOME`, look under `$XDG_STATE_HOME/octopi-game/`. Set `OCTOPI_GAME_STATE_DIR` before starting the server to choose another save directory. The game and the original Octopi study app keep separate saves.
 
 For more on companions, checkpoints, reviews and boss fights, see the [game guide](game/README.md). Contributors can also read the [campaign guide](game/docs/sea/README.md) and [lesson authoring guide](docs/AUTHORING.md).

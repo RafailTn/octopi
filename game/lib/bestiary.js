@@ -4,7 +4,7 @@
 //
 // Every district's checkpoint has its own guardian. Each island has three mobs;
 // the one standing by a keeper whose riddles are due depends on the lesson's
-// district, so a district always shows the same mob. Review sessions keep their
+// district, with a second species in late Sampling. Review sessions keep their
 // generic creatures (story.js): naming the mob there would give away the topic.
 
 import { tracks } from '../../content/course.js';
@@ -66,6 +66,8 @@ export const guardianOf = (trackId, unit) => ({
 export function mobFor(lessonId) {
   const at = home(tracks, lessonId);
   if (!at) return null;
-  const k = at.unit % 3, name = MOBS[at.track.id][k];
+  // The final four Sampling commissions tow a tally. This lookup is purely
+  // visual and is shared by the map, the interaction prompt and the speaker.
+  const k = at.track.id==='foundations' && /^f(09|1[012])-/.test(lessonId) ? 2 : at.unit % 3, name = MOBS[at.track.id][k];
   return { id: `${at.track.id}-${k}`, island:at.track.id, cell:k, name, painted: PAINTED.has(`mob-${at.track.id}-${k}`), img: `/octopi/game/img/mobs/${at.track.id}-${k}.png` };
 }

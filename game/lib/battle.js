@@ -1,23 +1,17 @@
 import { validBoard, puzzles } from './puzzles.js';
 import { needsChange } from './territories.js';
-// The monster fight that stands in for a streak. Pure rules: no DOM, no clock,
-// no storage. `today` is always passed in as a local 'YYYY-MM-DD' string, and
-// every function changes the battle object it is given.
-//
-// First-try solves and island visits unlock the boss room. A missed day uses up a
-// shield if there is one; an absence with no shield left lets the monster hit
-// once, which costs a heart and the combo and brings a curse (redo one weak
-// lesson). The game never touches lesson progress, mastery or review schedules.
-
+import { findLesson } from '../../content/course.js';
+// A first chamber accepts either two completed local commissions or its
+// riddle quota, with two distinct visits. Later laps use the riddle quota.
+// Calendar gaps are neutral. Old save fields remain readable.
 export const TUNING = {
   hearts: 3,
   shieldEvery: 4,        // active days per shield
   shieldMax: 2,
-  comboStep: 0.1,        // score multiplier gained per consecutive active day
+  comboStep: 0.1,        // score multiplier gained per active day
   comboMax: 2,
-  curseFactor: 0.5,      // score while cursed
   lapGrowth: 0.5,        // extra riddles per loop of the roster, as a share of the base
-  lessonAnswer: 10,      // graded lesson step right on the first try
+  lessonAnswer: 10,      // graded lesson step solved without reveal
   lessonFirstDone: 30,   // finishing a lesson for the first time
   reviewBase: 10,        // times (1 + Leitner box before the answer)
   recallFlat: 10,        // self-rated recall in review, whatever the rating
@@ -25,12 +19,10 @@ export const TUNING = {
   caseSolved: 50,        // investigation calculated unaided
   trialAnswer: 10,
   assist: { common: 5, rare: 10, legendary: 15 },
-  curseOptions: 3,
-  maxWalk: 3660,         // days settled at most in one go
 };
 
 // Each island (track) has its own monsters and its own fight. Hearts, shields,
-// the combo and the curse are shared; a right answer counts towards the door on the
+// the study bonus is shared; a right answer counts towards the door on the
 // island its lesson belongs to. Each roster loops, a little tougher each round.
 export const ISLAND_IDS = ['foundations', 'maths', 'modelling', 'causal'];
 const LEGACY_HP = [400, 650, 950, 1300];
@@ -88,7 +80,36 @@ export function monsterAt(island, index) {
   const m = list[index % list.length];
   return { ...m, island: islandOf(island), lap, required: Math.round(m.riddles * (1 + TUNING.lapGrowth * lap)) };
 }
-const VISITS = 2;
+const VISITS = 2, COMMISSIONS = 2;
+// Districts are contiguous within a territory, except for Driftwood's
+// two outposts. The generated map's actual keeper positions are tested
+// against these boundaries for every home commission.
+const territoriesByUnit = {
+  maths: [0,0,1,1,2,2,2,3,3,3],
+  modelling: [0,1,1,2,2,2,3,3],
+  causal: [0,1,2,2,3],
+};
+export function commissionTerritory(island, id) {
+  const meta = findLesson(id);
+  if (!meta || meta.track !== island) return -1;
+  if (island === 'foundations') {
+    const n = Number(id.slice(1,3));
+    return n <= 2 ? 0 : n <= 5 ? 1 : n <= 8 ? 2 : 3;
+  }
+  return territoriesByUnit[island][Number(meta.unitKey.split('/')[1])] ?? -1;
+}
+export function creditCommission(b, island, id) {
+  const index = commissionTerritory(island, id);
+  if (index < 0 || !b.foes[island] || index < b.foes[island].monster) return false;
+  const list = (b.commissions[island + '/' + index] ||= []);
+  if (list.includes(id) || list.length >= COMMISSIONS) return false;
+  list.push(id);
+  return true;
+}
+const count = (b,island) => b.commissions[island + '/' + b.foes[island].monster]?.length || 0;
+const qualifies = (b, island, required) => b.foes[island].solved >= required ||
+  (b.foes[island].monster < ROSTERS[island].length && count(b,island) >= COMMISSIONS);
+
 const explored = (f, required) => f.visits.length >= VISITS || f.legacyCredit >= required;
 const newField = () => ({attempt:0, last:null, run:0});
 const freshFoes = () => Object.fromEntries(ISLAND_IDS.map(i => [i, { monster: 0, solved: 0, defeated: 0, visits: [], legacyCredit: 0, field:newField() }]));
@@ -96,7 +117,7 @@ const freshFoes = () => Object.fromEntries(ISLAND_IDS.map(i => [i, { monster: 0,
 export function fresh(today) {
   return {
     since: today, settled: addDays(today, -1), engaged: false,
-    foes: freshFoes(),
+    foes: freshFoes(), commissions: {},
     hearts: TUNING.hearts, shields: 0, shieldDays: 0, combo: 0, absent: false,
     curse: null, report: null,
     day: { date: today, dealt: 0, paid: {} },
@@ -109,7 +130,7 @@ export function fresh(today) {
 export function normalise(b, today) {
   const f = fresh(today);
   if (!b || typeof b !== 'object') return f;
-  const out = { ...f, ...b };
+  const out = { ...f, ...b, commissions: {}, curse: null, report: null, absent: false, hearts: TUNING.hearts };
   out.day = b.day && typeof b.day === 'object' ? { ...f.day, ...b.day, paid: { ...(b.day.paid || {}) } } : f.day;
   out.paid = b.paid && typeof b.paid === 'object' ? b.paid : {};
   const foes = freshFoes();
@@ -160,69 +181,31 @@ export function normalise(b, today) {
     f.legacyCredit = f.solved;
   }
   out.foes = foes;
+  for (const [key, ids] of Object.entries(b.commissions || {})) {
+    if (Array.isArray(ids)) for (const id of ids) creditCommission(out, key.split('/')[0], id);
+  }
   delete out.monster;
   delete out.hp;
   return out;
 }
 
 export function multiplier(b) {
-  const combo = Math.min(TUNING.comboMax, 1 + TUNING.comboStep * b.combo);
-  return combo * (b.curse ? TUNING.curseFactor : 1);
+  return Math.min(TUNING.comboMax, 1 + TUNING.comboStep * b.combo);
 }
 
-function mergeReport(old, r) {
-  if (!old) return r;
-  return {
-    from: old.from < r.from ? old.from : r.from, to: r.to,
-    shieldsUsed: old.shieldsUsed + r.shieldsUsed, shieldsEarned: old.shieldsEarned + r.shieldsEarned,
-    hit: old.hit || r.hit, healed: old.healed || r.healed,
-    comboLost: Math.max(old.comboLost, r.comboLost), hearts: r.hearts, cursed: old.cursed || r.cursed,
-  };
-}
-
-// Judge every day after the last settled one, up to yesterday. `days` is the
-// map of active days ({ 'YYYY-MM-DD': 1 }). Returns what happened, or null when
-// there was nothing to judge (including a clock that has gone backwards).
-// A report worth showing (a shield used or a hit) is also kept in b.report
-// until dismissed.
+// Award each study day once. No elapsed time can take away progress,
+// points, charges, shields or access to a commission.
 export function settle(b, days, today) {
   const yesterday = addDays(today, -1);
   if (yesterday <= b.settled) return null;
-  let d = addDays(b.settled, 1);
-  const floor = addDays(today, -TUNING.maxWalk);
-  if (d < floor) d = floor;
-  const r = { from: d, to: yesterday, active: 0, missed: 0, shieldsUsed: 0, shieldsEarned: 0, hit: false, healed: false, comboLost: 0, hearts: b.hearts, cursed: false };
-  for (; d <= yesterday; d = addDays(d, 1)) {
-    if (days[d]) {
-      r.active++;
-      b.engaged = true;
-      b.absent = false;
-      b.combo++;
-      if (++b.shieldDays >= TUNING.shieldEvery) {
-        b.shieldDays = 0;
-        if (b.shields < TUNING.shieldMax) { b.shields++; r.shieldsEarned++; }
-      }
-      continue;
-    }
-    r.missed++;
-    if (!b.engaged || b.absent) continue;
-    if (b.shields > 0) { b.shields--; r.shieldsUsed++; continue; }
-    // One hit for the whole absence, however long it runs.
-    r.hit = true;
-    r.comboLost = Math.max(r.comboLost, b.combo);
-    b.combo = 0;
-    b.absent = true;
-    b.hearts--;
-    if (!b.curse) { b.curse = { since: today, options: null }; r.cursed = true; }
-    if (b.hearts <= 0) {
-      b.hearts = TUNING.hearts;
-      r.healed = true;
-    }
+  let active = 0;
+  for (const date of Object.keys(days)) {
+    if (date > b.settled && date <= yesterday && days[date]) active++;
   }
+  b.combo += active;
+  b.engaged ||= active > 0;
   b.settled = yesterday;
-  r.hearts = b.hearts;
-  if (r.shieldsUsed || r.hit) b.report = mergeReport(b.report, r);
-  return r;
+  return {active, hit: false};
 }
 
 function rollDay(b, today) {
@@ -271,7 +254,7 @@ export function setPuzzle(b, island, position, values) {
   const f = b.foes[island];
   if (!f || f.monster !== position) return false;
   const { id, required } = monsterAt(island, position);
-  if (f.solved < required || !explored(f, required) || !validBoard(id, values)) return false;
+  if (!qualifies(b, island, required) || !explored(f, required) || !validBoard(id, values)) return false;
   f.puzzle = {position, values:[...values]};
   return true;
 }
@@ -287,12 +270,13 @@ export function defeat(b, island, index) {
   const f = b.foes[island];
   if (!f || f.monster !== index) return false;
   const { required } = monsterAt(island, index);
-  if (f.solved < required || !explored(f, required)) return false;
+  if (!qualifies(b, island, required) || !explored(f, required)) return false;
   delete f.puzzle;
   f.visits = [];
   f.field = newField();
   f.legacyCredit = Math.max(0, f.legacyCredit - required);
-  f.solved -= required;
+  f.solved = Math.max(0, f.solved - required);
+  delete b.commissions[island + '/' + index];
   f.monster++;
   f.defeated++;
   b.defeated++;
@@ -313,7 +297,7 @@ export function lessonDone(b, lessonId) { delete b.paid[lessonId]; }
 // The weakest finished lessons: lowest best first-try score, then lowest mean
 // review box, then most overdue items, then longest since last run.
 // lessons: state.lessons; review: state.review ('lesson#step' -> { box, due }).
-export function weakest(lessons, review, today, n = TUNING.curseOptions, eligible = () => true) {
+export function weakest(lessons, review, today, n = 3, eligible = () => true) {
   const items = {};
   for (const [key, v] of Object.entries(review)) {
     const id = key.slice(0, key.indexOf('#'));
@@ -331,24 +315,6 @@ export function weakest(lessons, review, today, n = TUNING.curseOptions, eligibl
   return rows.slice(0, n).map(r => r.id);
 }
 
-// Keep the curse's offered lessons valid. `ids` is a fresh weakest() list,
-// already limited to lessons that can be opened. Returns the offered ids, or
-// null when the curse has been dropped because nothing can be redone.
-export function ensureCurseOptions(b, ids, eligible = () => true) {
-  if (!b.curse) return null;
-  const still = (b.curse.options || []).filter(eligible);
-  b.curse.options = still.length ? still : ids.slice(0, TUNING.curseOptions);
-  if (!b.curse.options.length) { b.curse = null; return null; }
-  return b.curse.options;
-}
-
-// Finishing any offered lesson lifts the curse. Returns true if it did.
-export function completeForCurse(b, lessonId) {
-  if (!b.curse?.options?.includes(lessonId)) return false;
-  b.curse = null;
-  return true;
-}
-
 // The fight as seen from one island.
 export function view(b, today, island = ISLAND_IDS[0]) {
   island = islandOf(island);
@@ -358,7 +324,10 @@ export function view(b, today, island = ISLAND_IDS[0]) {
     rosterSize: ROSTERS[island].length,
     hall: HALLS[island][f.monster % ROSTERS[island].length][1], solved: Math.min(f.solved, m.required), required: m.required, position: f.monster,
     puzzle:f.puzzle ? [...f.puzzle.values] : null,
-    field: {...f.field}, visits: [...f.visits], visitsRequired: VISITS, pending: f.solved >= m.required && explored(f, m.required),
+    field: {...f.field}, visits: [...f.visits], visitsRequired: VISITS,
+    commissions: count(b, island), commissionsRequired: m.lap ? 0 : COMMISSIONS,
+    readyForVisits: qualifies(b, island, m.required),
+    pending: qualifies(b, island, m.required) && explored(f, m.required),
     hearts: b.hearts, maxHearts: TUNING.hearts,
     shields: b.shields, maxShields: TUNING.shieldMax, shieldDays: b.shieldDays, shieldEvery: TUNING.shieldEvery,
     combo: b.combo, multiplier: multiplier(b),

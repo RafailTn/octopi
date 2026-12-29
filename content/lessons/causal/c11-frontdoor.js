@@ -116,11 +116,11 @@ One more piece of knowledge: GPS use is thought to act on memory by changing the
       body: md`
 You have three measured columns: GPS use $X$, hippocampal volume $M$ and spatial memory $Y$. Motivation $U$ causes both $X$ and $Y$ and is not in the data. The effect of $X$ on $Y$ travels only through $M$.
 
-Can the causal effect of $X$ on $Y$ be recovered from these three columns?`,
-      widget: c => ({ type: 'dag', params: { graph: c.graph, pos: c.pos, exposure: 'X', outcome: 'Y', unobserved: ['U'], mode: 'condition' } }),
+Assume the linear model in the diagram, independent disturbances and sufficient overlap. Can the causal effect of $X$ on $Y$ be recovered from these three columns?`,
+      widget: c => ({ type: 'dag', params: { graph: c.graph, pos: c.pos, exposure: 'X', outcome: 'Y', unobserved: ['U'], mode: 'view', showPaths: false, showVerdict: false } }),
       options: [
         { text: 'No. Without U the backdoor path cannot be blocked, so nothing can be done', why: md`The first half is right: no measured variable blocks $X \leftarrow U \rightarrow Y$, so the backdoor criterion offers nothing. But the backdoor criterion is not the only route to an effect.` },
-        { text: 'Yes: regress Y on X and M, and read the coefficient of X', misconception: 'mediator-as-confounder', why: md`$M$ is not on the backdoor path, so it blocks nothing there. It is on the causal path, so holding it fixed removes the effect you are after. Click $M$ on the diagram to see both.` },
+        { text: 'Yes: regress Y on X and M, and read the coefficient of X', misconception: 'mediator-as-confounder', why: md`$M$ is not on the backdoor path, so it blocks nothing there. It is on the causal path, so holding it fixed removes the effect you are after.` },
         { text: 'Yes, but it takes two regressions, not one', correct: true, why: md`The effect travels $X \rightarrow M \rightarrow Y$. Each of the two arrows can be estimated cleanly, and the two pieces combine.` },
       ],
       reveal: md`
@@ -137,7 +137,7 @@ A **simulated** study follows the diagram, so the truth is known: the effect of 
 - **naive**: the slope of $Y$ on $X$;
 - **frontdoor**: (slope of $M$ on $X$) × (coefficient of $M$ in a regression of $Y$ on $M$ and $X$).
 
-At zero there is no confounding and the two agree.`,
+At zero there is no confounding. The two estimates can still differ by sampling error.`,
       widget: c => ({
         type: 'fnplot',
         params: {
@@ -159,10 +159,10 @@ At zero there is no confounding and the two agree.`,
           },
         },
       }),
-      goal: 'Make the confounding strong enough that the naive estimate is more than twice the true effect.',
+      goal: 'Make the confounding strong enough that the naive estimate falls below twice the true effect (more than twice as negative).',
       done: (c, w) => w.naive < 2 * c.main.truth,
       solution: () => ({ cU: 1.2 }),
-      feedback: { right: (c, w) => md`Naive ${fmt(w.naive, 2)} against a truth of ${fmt(c.main.truth, 2)}, while the frontdoor estimate sits at ${fmt(w.fd, 2)}. The frontdoor estimate never used $U$ and does not depend on how strong it is, as long as the diagram is right.` },
+      feedback: { right: (c, w) => md`Naive ${fmt(w.naive, 2)} against a truth of ${fmt(c.main.truth, 2)}, while the frontdoor estimate sits at ${fmt(w.fd, 2)}. The frontdoor calculation uses only measured columns. Under this model its population target stays fixed. Finite-sample estimates can still vary.` },
     },
     {
       kind: 'read', phase: 'name',

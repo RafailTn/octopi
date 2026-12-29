@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tracks, unitEntries } from '../../content/course.js';
 import { cases } from '../../content/investigations.js';
-import { generate, findPath, blockedFn, walkable, around, roomAt, TILE } from '../lib/worldgen.js';
+import { footprintsOverlap, generate, findPath, blockedFn, walkable, around, roomAt, TILE } from '../lib/worldgen.js';
 import { fresh, view, ROSTERS } from '../lib/battle.js';
 import { islandInput } from '../lib/world-data.js';
 import { hitsGate } from '../lib/gatehouse.js';
@@ -196,5 +196,55 @@ test('each district keeps a guide on the road and most keepers are off the road'
       assert.ok(onRoad.some(k=>roomAt(map,k.x,k.y).index===district.room));
     }
     assert.ok(keepers.some(k=>roomAt(map,k.x,k.y).kind!=='district'));
+  }
+});
+
+import { berth, aboard } from '../lib/berth.js';
+test('each ferry floats clear of the pier, with its boarding point reachable from land',()=>{
+  for(const map of maps){
+    const dock=map.objects.find(o=>o.kind==='dock');
+    const boat=berth(dock,map.spawn);
+    assert.ok(boat.size>=4);
+    assert.ok(boat.x+boat.size/2<dock.x);
+    assert.equal(map.tiles[dock.y][dock.x],TILE.PLANK);
+    for(let i=-2;i<=2;i++){
+      const x=boat.x+i*.66;
+      assert.equal(map.tiles[Math.floor(boat.y)][Math.floor(x)],TILE.WATER,map.track);
+      assert.ok(aboard(boat,x,boat.y-.4));
+    }
+    assert.ok(!aboard(boat,map.spawn.x+.5,map.spawn.y+.5));
+    const {x,y}=map.lodge;
+    for(const offset of [-1.5,-.5,.5,1.5]){
+      assert.notEqual(map.tiles[Math.floor(y)][Math.floor(x+offset)],TILE.WATER,map.track);
+    }
+    assert.ok(findPath(map,map.spawn,(x,y)=>Math.abs(x-dock.x)+Math.abs(y-dock.y)===1,blockedFn(map,[])));
+  }
+});
+
+import {wrecksFor} from '../lib/wrecks.js';
+import {districtLandmark} from '../lib/landmarks.js';
+test('the four wrecks sit in deep water, clear of the shore and crossings',()=>{
+  for(const map of maps){
+    const wrecks=wrecksFor(map);
+    assert.equal(wrecks.length,map.track==='foundations'?4:0);
+    for(const room of map.rooms) assert.notDeepEqual(districtLandmark(map.track,room.key)?.sprite,['relics',0]);
+    for(const {x,y,size,exposed} of wrecks){
+      assert.ok(size>5 && exposed<.9);
+      for(let j=Math.floor(y-size*exposed);j<=Math.floor(y+.8);j++)
+        for(let i=Math.floor(x-size/2);i<=Math.floor(x+size/2);i++)
+          assert.equal(map.tiles[j][i],TILE.WATER);
+    }
+  }
+});
+
+test('buildings, gates, instruments and road lights have separate visible footprints',()=>{
+  for(const map of maps) {
+    const boxes=[...map.structures,
+      ...map.props.filter(p=>p.lamp).map(p=>({x:p.x+.5,y:p.y+.95,size:LAMPS[p.kind][2]})),
+      ...map.objects.filter(o=>['sign','pool','scout','find'].includes(o.kind))
+        .map(o=>({x:o.x+.5,y:o.y+.86,size:({pool:1.85,sign:1.05,scout:1.2,find:.85})[o.kind]}))];
+    for(const [i,a] of boxes.entries()) for(const b of boxes.slice(0,i)){
+      assert.ok(!footprintsOverlap(a,b),map.track+' '+JSON.stringify([a,b]));
+    }
   }
 });

@@ -1,0 +1,56 @@
+.harbour-folio {
+  background:linear-gradient(130deg,#142837,#121925 55%,#1b202c);
+  color:#e7e2d5; border:1px solid #967549; padding:clamp(.65rem,2vw,1.15rem);
+  margin:.75rem 0; line-height:1.45; text-align:left; overflow-wrap:anywhere;
+  border-radius:.35rem; box-shadow:inset 0 0 2rem #080c1659;
+}
+.harbour-folio .harbour-paper {
+  color:#38271b; padding:1rem 1rem 1rem 2rem; position:relative;
+  background:radial-gradient(ellipse at 87% 68%,#66584066,transparent 30%),
+    repeating-linear-gradient(3deg,#6c471307 0 1px,transparent 1px 5px),
+    linear-gradient(105deg,#bd9257,#f1dba8 14%,#dfc392 80%,#be975e);
+  font-family:Georgia,serif; box-shadow:inset 0 0 .85rem #6d461f8c,0 .2rem .4rem #02071088;
+  border-left:5px solid #52372c;
+}
+.harbour-paper::before,.harbour-paper::after {
+  content:""; position:absolute; width:.55rem; height:.55rem; left:.6rem;
+  top:25%; background:#261b17; border-radius:50%;box-shadow:0 1px 0 #f6d79e,0 -2px 3px #55320e;
+}
+.harbour-paper::after {top:70%}
+.harbour-caption {font:600 .79rem/1.35 system-ui;letter-spacing:.13em;text-transform:uppercase}
+.harbour-columns {display:grid;grid-template-columns:1fr 1fr;border-block:1px solid #745830;margin:.6rem 0}
+.harbour-columns div {padding:.4rem 0;min-width:0}
+.harbour-columns div+div {border-left:1px solid #84563c;padding-left:.8rem}
+.harbour-columns b {display:block;font-weight:600}
+.harbour-columns i {font-size:1.45em}
+.harbour-columns span {display:block;padding:.28rem 0;font-style:italic}
+.harbour-binding {font-size:.92em}
+.harbour-folio .harbour-sources,.harbour-choices {display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.85rem}
+.harbour-folio .btn.ghost {flex:1 1 5.4rem;min-height:44px;margin:0;padding:.48rem .6rem;line-height:1.25;white-space:normal;
+  color:#eee0be;background:#121c29;border:1px solid #827055;text-align:center;overflow-wrap:anywhere;height:auto}
+.harbour-folio .btn.ghost:is(:hover,[aria-pressed=true]) {border-color:#e8bc78;background:#3e342b;color:#ffdf9e}
+.harbour-folio .btn[aria-pressed=true] {box-shadow:inset 0 -3px #ecc07a;text-decoration:underline;text-underline-offset:.2em}
+.harbour-sources i {display:block;font:italic 1.05rem/1.4 Georgia,serif;letter-spacing:.04em}
+.harbour-folio :is(summary,.btn):focus-visible {outline:3px solid #9deee3;outline-offset:2px}
+.harbour-folio .harbour-reading,.harbour-folio .harbour-margin:not(:empty) {padding:.7rem 0;color:#ffde9e}
+.harbour-folio .harbour-lead,.harbour-folio .harbour-correction {padding:.7rem .8rem;border-left:3px solid #86c3b9;background:#07141e88;margin:.4rem 0}
+.harbour-folio .harbour-correction {font:italic 1.07rem/1.5 Georgia,serif;color:#f5dcad}
+.harbour-folio :is(.harbour-lead,li) p {margin:.2em 0}
+.harbour-folio strong {color:#ade0d4}
+.harbour-folio ul {padding-left:1.25rem}
+.harbour-folio li {margin:.75rem 0}
+.harbour-folio>details {border-bottom:1px solid #52616a;padding:.7rem 0}
+.harbour-folio>details>summary {cursor:pointer;font-weight:600;color:#f9da9e}
+.world-dialog.vn .vn-box:has(.pilot-debrief) {max-height:calc(100% - 1.9rem);overflow:auto;overscroll-behavior:contain}
+html.game-contrast .harbour-folio {background:#080d14;color:white}
+html.game-contrast .harbour-paper {background:#ffeac4;color:#140e04}
+.harbour-folio [data-sheet="spine"] {
+  border-left:1rem double #927648;
+  background:linear-gradient(100deg,#18171a,#383439 75%,#1a1620);color:#f5dc9e;
+}
+.harbour-folio [data-sheet="spine"]::before,.harbour-folio [data-sheet="spine"]::after {
+  border:3px solid #ddb972;background:#54422c;left:.3rem;
+}
+.harbour-folio [data-sheet="leaves"] {box-shadow:3px 4px #927756,5px 6px #d5bb86}
+.harbour-folio [data-sheet="calls"] {border-left-color:#873623}
+.harbour-folio [data-sheet="index"] :is(i,span) {font:600 1.25rem/1.6 Georgia,serif;color:#772f21;padding:0}

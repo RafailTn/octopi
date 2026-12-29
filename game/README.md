@@ -22,7 +22,25 @@ mkdir -p ~/.local/state/octopi-game
 cp ~/.local/state/octopi/progress.json ~/.local/state/octopi-game/
 ```
 
+See the [four-island continuity review](docs/lore-review.md) for the connections between commissions, witnesses, chambers and the council. Contains spoilers.
+
 ## How it plays
+
+### Playing the campaign
+
+After the Passenger’s welcome, follow the Index Ray to the first commission or visit Pip at Lantern Point. The two leads are independent. Open **Journal → Investigations → Harbour register** to compare the rubbing with your discoveries. The [register guide](docs/pilot-mystery-plan.md) covers the lesson comparisons, testimony and the Heron’s desk. Look for Captain Orra on the Flats for a second investigation. [Pilot walkthrough and returning saves](docs/side-stories.md) · [Puzzle design and scope](docs/world-puzzle-plan.md)
+
+**Saltstone Customs** continues the mystery after the Net Loft. Meet Sella on the Strand anytime. To reach the next three keepers, pass the Strand guardian and follow the road into the Court of a Hundred Witnesses. At the customs stones, open the inspection register to see how each new record changes your reading of the harbour page. You can also use **Journal → Investigations → Harbour register → Saltstone Customs**. [Learning review](docs/saltstone-learning.md) · [Playtest routes](docs/saltstone-playtest.md)
+
+**Wrecklight Keep** follows Saltstone. Compare the Postman’s slips with the Weather Station strip, then return to the Court’s register. You can earn the guardian’s catalogue entry and the Hydra’s fragment in either order. The other three islands each have their own record desk. Open a district in **Journal → Investigations** after collecting two records to try its exhibit. [Campaign playthrough](docs/campaign-playthrough.md) · [Lesson comparisons](docs/campaign-learning.md) · [Chamber controls](docs/chamber-optics.md)
+
+After resolving any two islands, open **Journal → Investigations → Across the water**. Unfold a pair of documents to read the original guardian entries side by side. If you have investigated a related local story, expand its title for your latest note. These comparisons are optional and award no grades or ink. See the [campaign plan](docs/campaign-mystery-plan.md) and [regression checks](docs/wave-zero-baseline.md).
+
+Select **New Voyage** to choose a slot, traveller and opening letter. **Load Voyage** shows all three slots. **Continue** returns to the most recently saved voyage. The first slot uses the original file. The others use `progress-2.json` and `progress-3.json`. Each has a separate `.bak`. Explicit replacement keeps a `.previous` copy of the old campaign. Keep both windows open if a save fails, then resolve any conflict using the latest disk copy. Settings are local to the browser. Onboarding hints belong to each voyage.
+
+The Nameless Passenger meets you at the Driftwood jetty. Ask about your lantern and the Concordance, then choose **Step ashore**. Each new port has its own welcome. On an existing voyage, use **Recall the crossing** with the harbour resident or read the port account in the Journal under **Investigations**. A welcome grants no testimony, academic credit or visit progress.
+
+**Escape** opens the Sounder’s Desk during exploration. The map, Journal and settings return to the desk when opened there. **Save & Quit** waits for disk confirmation and shows a safe exit screen if the browser blocks closing the tab.
 
 Choose either traveller and visit the four institutions in any order. Read
 the letter in the Field Journal with **J**. Each district has keepers and a
@@ -30,7 +48,7 @@ guardian. Commissions use game-specific incidents, predictions and outcomes
 with the study app’s original setups, widgets, sources and grading.
 
 - **Voices of the Concordance.** Three dots mark an ordinary resident.
-  Talking is optional and gives no points, reviews or door credit. Leave with
+  A diamond marks a [side story](docs/side-stories.md). Talking is optional and gives no points, reviews or door credit. Leave with
   Escape or the Leave button. Conversations are kept in the Journal.
 - **The Last Forecast.** A first victory over each of the four bosses on
   an island recovers its document. Pass all guardians on that island to
@@ -52,7 +70,7 @@ and [campaign checklist](docs/sea/coverage.md).
   harbour. Use **Boss clue** to learn which region to search. Walk within
   three tiles of a door to chart it. A star then marks it on the map.
   Previously discovered rooms stay charted on later laps. Only the current
-  boss can be challenged. Driftwood’s first four fights take 10, 15, 15 and 20
+  boss can be challenged. Before its first defeat, two different completed local commissions satisfy the riddle requirement. For the riddle route, Driftwood’s first four fights take 10, 15, 15 and 20
   solves. The other islands require 10, 15, 20 and 25. Each territory has
   enough ordinary lessons for a first victory even on the fast path.
   Driftwood keeps guided practice in its short course. Use field riddles
@@ -62,8 +80,8 @@ and [campaign checklist](docs/sea/coverage.md).
   Talk to keepers or guardians, inspect finds, or visit fieldwork or
   investigation sites. The door can mark a keeper on the map. Returning
   to the same place counts once per boss. Visit progress resets at victory.
-  New lesson riddles, reviews, checkpoints and trials count on the first
-  correct attempt. An unaided investigation also counts. Extra solves
+  Graded lesson riddles, reviews, checkpoints and trials count when solved
+  unaided on the first attempt. Self-rated recall schedules review without adding a solve. An unaided investigation also counts. Extra solves
   carry forward. Approach the glowing doorway or use **Enter boss room**
   to return to a charted entrance. Walk up the aisle with the arrow keys or WASD, then press Enter
   or Space to challenge the boss. You can also tap the boss to walk over.
@@ -77,22 +95,15 @@ and [campaign checklist](docs/sea/coverage.md).
   or use **Leave room**. You return to your original spot on the island.
   Puzzle attempts leave review unchanged.
 - **Field riddles.** Ask a local commission keeper for **Field riddles** or
-  visit a keeper marked **!**. Linked commissions belong to another island.
+  visit a speaking tube marked **!**. Each keeper has a single home and answers remote requests at correspondence desks. Linked commissions belong to another island.
   Each fresh correct answer adds one solve for the current boss. Mistakes
   show the solution and leave your total intact. More questions are available
   even after completing all the lessons. After three attempts with one keeper,
   answer a question with another before returning. Your place in the sequence
   survives a reload. Field riddles give no ink and leave lesson grades and
   review dates alone.
-- **Missed days.** Consecutive study days build a points multiplier and
-  four study days earn a shield. Missing a day without a shield costs a
-  heart and halves points until you redo an offered lesson. Running out
-  of hearts restores them. Solved riddles and open doors are preserved.
-- **Companions.** Right answers earn ink; ten ink uncorks a bottle at the Tide
-  Pool, releasing the echo of a historical scientist. Companions give a few
-  hints a day on riddles of their own type (the rarer, the stronger) and jokes
-  on any other. If the answer after a useful hint is right, the companion joins
-  the attack.
+- **Study days.** A day away costs nothing. Corrections can earn ink while the learning record keeps independent first attempts separate from help and retries.
+- **Companions.** At the Tide Pool, choose a Common scientist for 8 ink, a Rare one for 12 or a Legendary one for 20. The first completed commission tops up a smaller balance to 8. The recap separates that gift from earnings and shows the available balance. Camp lets you equip up to three companions. Old duplicate bonuses survive migration.
 - **Trials.** Finished lessons with a problem bank offer extra problems, with
   fresh numbers each time, outside spaced review. A lesson's trial is passed
   when each problem has been right first time on two different days.
@@ -146,7 +157,7 @@ way, by the keeper or the gate guardian, in a small speech box.
   Golem Reef a wet forest with passing showers, Arrowhead Keys dry
   ground with palms and blowing dust. Each has a night palette, a tree
   silhouette and a harbour building. Weather respects reduced motion.
-- **The traveller** can be male or female. Choose on first arrival or change at camp. Your traveller carries a lantern. The octopus lives inside it. The equipped scientist walks beside you. Each completed lesson lights a pane at
+- **The traveller** can be male or female. Choose on first arrival or change at camp. Your traveller carries a lantern. The octopus lives inside it. The lead scientist appears as a still echo beside you. Each completed lesson lights a pane at
   the harbour lodge. Completed fieldwork gives the telescope a blue glow.
   The game derives these changes from the same save as the lessons.
 - **Map and journal.** M opens a map that fills in as you walk and travels to
@@ -157,12 +168,25 @@ way, by the keeper or the gate guardian, in a small speech box.
   from memory and, once the related lesson is done, one that applies the idea
   elsewhere. Visiting a fieldwork site counts for exploration.
   The experiment itself gives no ink or points.
-- **Quiet** stops mobs and reeds from stopping you; **Guide** toggles the
+- **Quiet exploration** in Settings lets you walk past mobs and reeds. **Guidance** toggles the
   pointer to the next lesson. Everything can still be reached without walking,
   from the list of places under the island.
 - The journal is saved in `game.journal`. Dialogue and council progress live in `game.memories`. Boss visits are saved separately for each island in `game.battle.foes`.
 
 The research behind this is in `docs/exploration-research.md`.
+
+## Production references
+- [Offline animation gallery](docs/animation-gallery/index.html), [editable drawing sources](art/production/README.md) and [campaign checks](docs/animation-release.md)
+- [Campaign playtest findings and coverage](docs/campaign-playtest.md)
+- [Four-island visual review](docs/visual-review.md), [harbour conversations](docs/sea/harbour-views.jpg) and [walking views](docs/sea/landscapes.jpg)
+- [World puzzle implementation plan](docs/world-puzzle-plan.md)
+- [Title screen](docs/sea/title.png), [first arrival](docs/sea/arrival.png), [harbour](docs/sea/harbour.png), [Lantern Point wreck](docs/sea/lantern-point.png) and [Broken Beacon](docs/sea/beacon.jpg)
+
+- [Character bible](docs/character-bible.md), [comparison sheet](docs/sea/cast-review.jpg) and [head details](docs/sea/heads-review.jpg)
+- [Canvas and PixiJS comparison](docs/beacon-rendering.md). Open the game with `?slot=1&perf#/world` for the walking frame meter.
+- [Teaching review of all 151 lesson appearances and puzzle checks](docs/teaching-review.md)
+- [District exhibits and source checks](docs/district-review.md)
+- [Local riddle supply for all 16 boss rooms](docs/door-audit.md)
 
 ## What is here
 
@@ -191,7 +215,13 @@ The research behind this is in `docs/exploration-research.md`.
 ## Checks
 
 ```
-node --test --test-isolation=none game/test/*.test.mjs test/engine/*.test.mjs
+node --test --test-isolation=none game/test/*.test.mjs test/engine/*.test.mjs test/content/*.test.mjs
+.pixi/envs/default/bin/python game/tools/check-voyages.py
+.pixi/envs/default/bin/python game/tools/check-onboarding.py
+.pixi/envs/default/bin/python game/tools/check-memory.py
+.pixi/envs/default/bin/python game/tools/check-register.py
+.pixi/envs/default/bin/python game/tools/check-quests.py
+OCTOPI_ALL_INSTRUMENTS=1 .pixi/envs/default/bin/python game/tools/check-instruments.py
 node game/tools/coverage.mjs > game/docs/sea/coverage.md
 node game/tools/validate.mjs                           # every lesson, then the problem bank; writes game/problems/index.json
 .pixi/envs/default/bin/python game/tools/check-game.py           # end to end: review, guardians, lesson, checkpoint, world
@@ -200,6 +230,9 @@ node game/tools/validate.mjs                           # every lesson, then the 
 .pixi/envs/default/bin/python game/tools/check-idles.py          # sprite motion, loops and foot placement
 .pixi/envs/default/bin/python game/tools/check-finals.py         # travellers, deferred riddles, overflow
 .pixi/envs/default/bin/python game/tools/check-scene.py         # in-world sessions
+.pixi/envs/default/bin/python game/tools/check-guidance.py      # map, dock and guardian directions
+.pixi/envs/default/bin/python game/tools/check-full-voyage.py   # fresh slot, all 140 commissions, dawn and reload
+.pixi/envs/default/bin/python game/tools/check-full-voyage.py --short  # reverse route and failed checkpoint
 .pixi/envs/default/bin/python game/tools/check-concordance.py   # all voices, council, dawn, four commissions
 .pixi/envs/default/bin/python game/tools/check-world.py          # walking: speeds, camera, every island, gates, fieldwork, journal, sizes
 ```
@@ -254,23 +287,6 @@ export default {
   writes `game/problems/index.json`, which tells the game which lessons have a
   bank. Run it after adding or removing a bank.
 
-## A departure from the research notes
+## Learning record
 
-The game frames study as a monster fight with a daily combo, hearts, ink and a
-gacha of historical companions. This goes against the advice in
-[docs/research/teaching-practice.md](../docs/research/teaching-practice.md),
-by the owner's choice. What it keeps from that report: no leaderboards and no
-competition; no reward for speed or for confidence; self-rated recall pays a
-flat amount whatever the rating; missed days are softened by shields earned
-through study, and a broken run is repaired by redoing one weak lesson rather
-than starting over; ink is earned only by studying, never bought; the game
-never changes mastery, lesson status or the review schedule, which stay the
-record of learning. Companion hints are free and still count as right first
-time, a known cost to the accuracy of that record, limited by a few hints a
-day per companion. Copy stays plain, without exclamation marks, and every
-state is said in words as well as shown.
-
-Also by the owner's choice, districts within a track are gated: a checkpoint
-passed at 80% (the same bar as "learned") opens the next district, and
-lessons beyond are locked even if finished before, while their review items
-keep coming back. This is a mastery-learning rule, not a reward.
+See the [teaching research](../docs/research/teaching-practice.md) and [authoring guide](../docs/AUTHORING.md). The Journal’s district exhibits are ungraded applications. They cannot change mastery, review timing or access to a district. The same applies to residents’ requests and testimony. A district still requires an 80% checkpoint and the final guardian riddle to open the next one.

@@ -2,6 +2,8 @@
 
 Launch with `game/bin/octopi-game`. Press **J** for the letter, discoveries and current leads. Select the institution below the world to hear its current witness. Look for three dots to meet a resident. Each boss has a permanent door beyond the harbour. **Boss clue** names the region to explore. [All 16 chambers in roster order](boss-rooms.jpg).
 
+See the [current visual review](../visual-review.md) for updated harbours, roads, planting, landmarks, character sheets and movement checks.
+
 ## Island comparisons
 
 These historical comparisons show the story update before the keeper and boss relocation. The traveller is at the same coordinate, at normal zoom, in a 1280 × 900 browser with reduced motion and a disposable unlocked save. The map pairs show the island as a whole. [Walking distances and the full commission checklist](coverage.md) include the first landing, intermediate gate states and open islands.

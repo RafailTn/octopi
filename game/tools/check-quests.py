@@ -1,0 +1,361 @@
+"""Play all optional stories through the world with disposable gate and battle records."""
+from pathlib import Path
+import tempfile, os, json, subprocess
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[2]
+islands = ['foundations','maths','modelling','causal']
+with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
+    path = Path(state) / 'progress.json'
+    passes = {f'{t}/{i}':{'best':.8} for t,n in zip(islands,[2,10,8,5]) for i in range(n)}
+    path.write_text(json.dumps({'version':2,'checkpoints':passes,'game':{'traveller':'female',
+        'battle':{'foes':{t:{'monster':4,'solved':0,'visits':[]} for t in islands}}}}))
+    server = subprocess.Popen(['node', str(root/'game/server.mjs'), '--ready-file', '-', '--port', '0',
+                               '--no-runtime-file', '--no-idle-exit'], stdout=subprocess.PIPE,
+                              text=True, env={**os.environ,'OCTOPI_GAME_STATE_DIR':state})
+    try:
+        base = json.loads(server.stdout.readline())['url']
+        browser = pw.chromium.launch()
+        page = browser.new_page(viewport={'width':1280,'height':900},has_touch=True,reduced_motion='reduce')
+        page.set_default_timeout(7000)
+        errors=[]
+        page.on('pageerror',lambda e: errors.append(str(e)))
+        page.on('console',lambda msg: print(msg.text,flush=True) if msg.type=='error' else None)
+        page.goto(base+'#/world')
+        page.wait_for_selector('.world-canvas')
+        def screen(file):
+            if os.environ.get('OCTOPI_TEST_SHOTS'):
+                shots=Path(os.environ['OCTOPI_TEST_SHOTS'])
+                shots.mkdir(exist_ok=True,parents=True)
+                page.screenshot(path=str(shots/(file+'.png')))
+        def save():
+            assert page.evaluate("import('/octopi/game/runtime/progress.js').then(P=>P.saveNow())")
+            return json.loads(path.read_text())
+        def advance():
+            page.wait_for_selector('.world-dialog:visible')
+            for _ in range(12):
+                if page.locator('.vn-choices').is_visible(): break
+                page.locator('.vn-box').press('Enter')
+            page.wait_for_selector('.vn-choices:visible')
+        def visit(at):
+            if '/' in at:
+                key=at.split('/')[1]
+                page.evaluate("""key=>{
+                    const w=window.__octopi.world;
+                    const marker=w.map.props.find(p=>p.landmark&&w.map.rooms[p.room].key===key);
+                    const place={...marker,kind:'landmark',prop:marker.kind};
+                    w.travel(place);
+                }""",key)
+            else:
+                page.evaluate("id=>{const w=window.__octopi.world;w.travel(w.find('resident',id))}",at)
+            advance()
+        stories=page.evaluate("import('/octopi/game/lib/quests.js').then(m=>m.tales)")
+        people=page.evaluate("import('/octopi/game/lib/remnants.js').then(m=>Object.fromEntries(m.residents.map(p=>[p.id,p.island])))")
+        # A player who closes Fen's first line should not receive any of the later dialogue.
+        page.evaluate("()=>{const w=window.__octopi.world;w.travel(w.find('resident','fen'))}")
+        page.keyboard.press('Escape')
+        assert len(save()['game']['memories']['voices']['fen']['lines'])==1
+        visit('passenger')
+        page.locator('.open-register').click()
+        assert 'All home' in page.locator('.harbour-paper').inner_text()
+        assert not page.locator('.harbour-folio .pilot-debrief').count()
+        page.keyboard.press('Escape')
+        visit('foundations/0')
+        page.locator('.open-register').click()
+        assert 'Collect two records' in page.locator('.quest-desk').inner_text()
+        folio=page.locator('.harbour-folio')
+        assert not folio.locator('[data-evidence="match"]').count()
+        folio.locator('[data-source="index"]').click()
+        folio.get_by_text('At the Heron’s desk',exact=False).click()
+        folio.locator('[data-stance="defer"]').press('Enter')
+        assert save()['game']['quests']['harbour']['stance']=='defer'
+        page.locator('.quest-desk [data-close]').click()
+        for story in stories:
+            for step in story['steps']:
+                at=step['at']
+                island=people.get(at,at.split('/')[0])
+                if page.evaluate('window.__octopi.world.island')!=island:
+                    page.evaluate("id=>import('/octopi/game/runtime/progress.js').then(P=>P.setWorldPos({island:id,x:-1,y:-1}))",island)
+                    page.goto(base+'#/journal')
+                    page.wait_for_selector('#side-stories')
+                    page.goto(base+'#/world')
+                    page.wait_for_selector('.world-canvas')
+                key=story['id']+'/'+step['id']
+                if key=='knocking/wreck':
+                    page.set_viewport_size({'width':390,'height':820})
+                    page.locator('.world-places summary').click()
+                    page.locator('.world-places button').filter(has_text=step['verb']).click()
+                    advance()
+                else: visit(at)
+                action=page.locator(f'button.quest-action[data-beat="{key}"]')
+                action.click()
+                page.wait_for_selector('.quest-desk')
+                if key=='boots/glass':
+                    label=page.locator('.salt-label')
+                    label.locator('button').press('Enter')
+                    assert 'Back' in label.inner_text()
+                device=page.locator('.quest-device')
+                has_device=bool(device.count())
+                if has_device:
+                    page.set_viewport_size({'width':390,'height':844})
+                    assert device.locator('.quest-fasten button').first.is_disabled(),key
+                    assert device.evaluate('e=>e.scrollWidth<=e.clientWidth+1'),key
+                    slide=device.locator('input')
+                    pieces=device.locator('button.quest-piece')
+                    if slide.count():
+                        slide.press('ArrowRight')
+                        if key=='nine/bundle':
+                            save()
+                            page.reload()
+                            page.wait_for_selector('.world-canvas')
+                            visit(at)
+                            action.click()
+                            assert slide.input_value()=='1'
+                        slide.press('End')
+                    elif 'choices' in step:
+                        for i in reversed(range(pieces.count())): pieces.nth(i).tap()
+                    else:
+                        wrong=next(i for i in range(len(step['pieces'])) if i not in step['order'][:1])
+                        pieces.nth(wrong).tap()
+                        device.locator('.quest-reset').tap()
+                        assert not device.locator('[aria-pressed=true]').count()
+                        for i in step['order']: pieces.nth(i).tap()
+                    assert device.locator('.quest-fasten button').first.is_enabled(),key
+                    assert device.evaluate('e=>e.scrollWidth<=e.clientWidth+1'),key
+                    device.locator('.quest-plate').scroll_into_view_if_needed()
+                    screen(key.replace('/','-'))
+                    if 'choices' not in step:
+                        device.locator('.quest-fasten .primary').press('Enter')
+                    page.set_viewport_size({'width':1280,'height':900})
+                elif 'order' in step:
+                    parts=page.locator('button.quest-piece')
+                    if key=='knocking/wreck':
+                        for control in ['pier','pump','pump','bridge','cross']:
+                            page.locator(f'[data-well="{control}"]').tap()
+                        line=page.locator('.quest-sounding input')
+                        line.press('End')
+                        assert 'silt' in page.locator('.quest-sounding output').inner_text()
+                        line.press('ArrowLeft')
+                        line.press('ArrowLeft')
+                        assert 'touches the hatch' in page.locator('.quest-sounding output').inner_text()
+                        for i in [0,1,2]: parts.nth(i).tap()
+                        page.locator('.quest-scene .primary').click()
+                        assert step['hint'] in page.locator('.quest-result').inner_text()
+                        page.get_by_text('Start over',exact=True).click()
+                        parts.nth(1).tap()
+                        screen('wreck-puzzle')
+                        save()
+                        page.reload()
+                        page.wait_for_selector('.world-canvas')
+                        visit(at)
+                        action.click()
+                        assert 'First knuckle' in page.locator('.quest-slots li').first.inner_text()
+                        assert line.input_value()=='6'
+                        page.locator('[data-well="undo"]').tap()
+                    if key=='voyage/pins':
+                        page.set_viewport_size({'width':390,'height':820})
+                        for n in [0,1,2,3]:
+                            page.locator(f'.chart-evidence[data-record="{n}"]').tap()
+                            if n==1:
+                                page.locator('.chart-light').tap()
+                                page.locator('.chart-link').tap()
+                            else: page.locator('.chart-pin').tap()
+                        page.locator('.chart-check').tap()
+                        def buoy(mark,lane):
+                            page.locator(f'.chart-buoy[data-buoy="{mark}"][data-lane="{lane}"]').tap()
+                        buoy(0,0)
+                        buoy(1,0)
+                        page.locator('.chart-sail').tap()
+                        page.get_by_text('Grounded at keel',exact=False).wait_for()
+                        screen('channel-grounded')
+                        save()
+                        page.reload()
+                        page.wait_for_selector('.world-canvas')
+                        visit(at)
+                        action.click()
+                        buoy(0,2)
+                        page.locator('.chart-sail').press('Enter')
+                        page.set_viewport_size({'width':1280,'height':900})
+                    elif key=='boots/clean':
+                        page.set_viewport_size({'width':390,'height':820})
+                        bench=page.locator('.salt-workbench')
+                        def tool(i):
+                            return bench.locator(f'[data-tool="{i}"]')
+                        tool(0).tap()
+                        assert step['hint'] in bench.inner_text()
+                        tool(1).tap()
+                        assert 'Oil traps salt' in bench.inner_text()
+                        assert key not in save()['game']['quests']['stories']['drafts']
+                        tool(2).tap()
+                        bench.locator('.salt-reset').tap()
+                        assert 'Dry salt' in bench.inner_text()
+                        tool(2).tap()
+                        screen('salt-rinse')
+                        assert save()['game']['quests']['stories']['drafts'][key]==[2]
+                        page.reload()
+                        page.wait_for_selector('.world-canvas')
+                        visit(at)
+                        action.click()
+                        assert tool(2).is_disabled()
+                        tool(0).press('Enter')
+                        tool(1).tap()
+                        assert not bench.locator('.salt-keep').is_visible()
+                        bench.locator('.salt-align').tap()
+                        assert 'The outer circles line up' in bench.inner_text()
+                        assert bench.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+                        screen('salt-marks')
+                        assert save()['game']['quests']['stories']['drafts'][key]['overlay']
+                        page.reload()
+                        page.wait_for_selector('.world-canvas')
+                        visit(at)
+                        action.click()
+                        bench.locator('.salt-keep').press('Enter')
+                        page.set_viewport_size({'width':1280,'height':900})
+                    else:
+                        for i in step['order']: parts.nth(i).click()
+                        page.locator('.quest-scene .primary').click()
+                if 'choices' in step:
+                    if key=='knocking/answer':
+                        page.locator('.quest-answer').last.click()
+                        assert key not in save()['game']['quests']['stories']['done']
+                    page.locator('.quest-answer').first.click()
+                    if key=='knocking/answer': page.locator('.tell-fen').click()
+                page.locator('.quest-result .primary').wait_for()
+                assert page.locator('.quest-desk').evaluate('el=>el.scrollWidth<=el.clientWidth+1'),key
+                if key=='knocking/answer':
+                    screen('fen-letter')
+                    page.set_viewport_size({'width':1280,'height':900})
+                page.locator('.quest-result .primary').click()
+                if has_device:
+                    before=save()['game']['quests']['stories']
+                    visit(at)
+                    page.locator(f'button[data-replay="{key}"]').click()
+                    if slide.count(): slide.press('End')
+                    else:
+                        ids=step.get('order',list(range(pieces.count())))
+                        for i in ids: pieces.nth(i).press('Enter')
+                    # The letter can be reread but an inscription cannot be
+                    # changed by replaying the old desk on a later voyage.
+                    assert device.locator('.quest-fasten button').count()==1,key
+                    device.locator('.quest-fasten button').press('Enter')
+                    assert 'original account' in page.locator('.quest-scene').inner_text()
+                    page.locator('.quest-result .primary').click()
+                    assert save()['game']['quests']['stories']==before,key
+            if story['id'] in ['knocking','voyage','boots']:
+                before=save()['game']['quests']['stories']
+                visit(story['landmark'])
+                page.locator('.quest-replay').click()
+                page.locator({'knocking':'.well-panel','voyage':'.voyage-chart','boots':'.salt-workbench'}[story['id']]).wait_for()
+                if story['id']=='knocking':
+                    line.press('End')
+                    line.press('ArrowLeft')
+                    line.press('ArrowLeft')
+                    for i in [1,2,0]: page.locator(f'[data-strike="{i}"]').click()
+                    page.locator('[data-well="answer"]').click()
+                elif story['id']=='boots':
+                    for i in [2,0,1]: tool(i).click()
+                    bench.locator('.salt-align').click()
+                    bench.locator('.salt-keep').click()
+                else:
+                    buoy(0,2)
+                    buoy(1,0)
+                    page.locator('.chart-sail').click()
+                page.locator('.quest-result .primary').click()
+                assert save()['game']['quests']['stories']==before
+            if story.get('shortcut'):
+                a,b,_=story['shortcut']
+                visit(story['island']+'/'+a)
+                page.locator('.quest-route').click()
+                advance()
+                assert page.evaluate('window.__octopi.world.state().room')==b
+                page.keyboard.press('Escape')
+            print(story['title'],'OK',flush=True)
+        visit('village')
+        page.locator('.ward-letter').press('Enter')
+        assert '41' in page.locator('.quest-desk blockquote').inner_text()
+        page.locator('.quest-desk [data-close]').click()
+        assert save()['game']['quests']['stories']['wardReply'] is True
+        page.reload()
+        page.wait_for_selector('.world-canvas')
+        visit('village')
+        assert not page.locator('.ward-letter').count()
+        page.keyboard.press('Escape')
+        record=save()
+        q=record['game']['quests']['stories']
+        assert len(q['done'])==sum(len(t['steps']) for t in stories)
+        assert not q['drafts'] and not record['review'] and not record['lessons']
+        assert record['checkpoints']==passes
+        assert all(not f['solved'] and not f['visits'] and f['monster']==4 for f in record['game']['battle']['foes'].values())
+        page.goto(base+'#/journal&quests')
+        page.wait_for_selector('#side-stories')
+        assert page.locator('#side-stories details').count()==20
+        assert '41' in page.locator('[data-story="ember"]').text_content()
+        assert 'four ships' in page.locator('[data-story="thimble"]').text_content()
+        page.get_by_text('Harbour signal strip · Driftwood',exact=True).click()
+        page.get_by_text('After the repair',exact=False).wait_for()
+        page.set_viewport_size({'width':390,'height':844})
+        page.get_by_text('Harbour register · Driftwood',exact=True).tap()
+        assert folio.locator('[data-source="index"]').get_attribute('aria-pressed')=='true'
+        assert '17' in folio.locator('.harbour-paper').inner_text()
+        assert 'Both keel stamps' in folio.locator('.harbour-reading').inner_text()
+        assert folio.locator('[data-evidence="match"]').count()==1
+        assert folio.locator('[data-evidence="echo"]').count()==1
+        folio.get_by_text('At the Heron’s desk',exact=False).tap()
+        assert folio.locator('[data-stance="defer"]').get_attribute('aria-pressed')=='true'
+        folio.locator('[data-stance="question"]').tap()
+        assert folio.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+        screen('harbour-desk')
+        pin=save()['game']['quests']['harbour']
+        assert pin=={'pin':'index','stance':'question','deskSeen':True},pin
+        assert save()['game']['quests']['tables']['register']['original']=='defer'
+        page.set_viewport_size({'width':1280,'height':900})
+        page.goto(base+'#/observatory')
+        page.get_by_text('Witnesses at the table',exact=False).click()
+        assert page.locator('.council-letter').count()==4
+        screen('council-witnesses')
+        assert not page.evaluate('window.__octopi.errors')
+        assert not errors,errors
+        print('All 20 stories, four shortcuts, transcript interruption, persistence and witness table OK')
+
+        # Repeat on the near side of the Strand gate and with a pilot amendment.
+        # Neither path earns a solve or needs a lesson to witness the appeal.
+        page.close()
+        boots=next(t for t in stories if t['id']=='boots')
+        for slot,amended in [(2,False),(3,True)]:
+            path=Path(state)/f'progress-{slot}.json'
+            initial={'version':2,'checkpoints':{},'game':{'traveller':'female','battle':{'foes':{
+                'foundations':{'monster':2 if amended else 0,'solved':0,'visits':[]}}}}}
+            if amended:
+                initial['checkpoints']['foundations/0']={'best':.8}
+                initial['game']['quests']={'harbour':pin}
+            path.write_text(json.dumps(initial))
+            page=browser.new_page(viewport={'width':390,'height':844},has_touch=True,reduced_motion='reduce')
+            page.set_default_timeout(7000)
+            page.on('pageerror',lambda e: errors.append(str(e)))
+            page.goto(f'{base}?slot={slot}#/world')
+            page.wait_for_selector('.world-canvas')
+            for step in boots['steps']:
+                visit(step['at'])
+                if step['id']=='cloth':
+                    lines=' '.join(save()['game']['memories']['voices']['sella']['lines'])
+                    assert ('correction in a book' in lines)==amended,lines
+                    assert ('stand witness' in lines)!=amended,lines
+                    assert 'stepped down' not in lines
+                    screen('sella-amendment' if amended else 'sella-prepass')
+                page.locator('button.quest-action[data-beat="boots/'+step['id']+'"]').tap()
+                if step['id']=='clean':
+                    for i in [2,0,1]: page.locator(f'.salt-tools [data-tool="{i}"]').tap()
+                    page.locator('.salt-align').tap()
+                    page.locator('.salt-keep').tap()
+                page.locator('.quest-result .primary').tap()
+            end=save()
+            assert end['checkpoints']==initial['checkpoints'] and not end['lessons'] and not end['review']
+            assert end['game']['quests'].get('harbour')==(pin if amended else None)
+            assert end['game']['quests']['stories']['done']=={'boots/'+step['id']:True for step in boots['steps']}
+            foe=end['game']['battle']['foes']['foundations']
+            assert not foe['visits'] and not foe['solved'] and foe['monster']==(2 if amended else 0)
+            page.close()
+        assert not errors,errors
+        print('Sella pre-pass and post-amendment appeals preserved all teaching records, boss and desk progress')
+    finally:
+        server.terminate()

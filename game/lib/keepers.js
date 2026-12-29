@@ -44,3 +44,19 @@ export function keeperFor(id, island = home.get(id) || 'foundations') {
     : { src: `/octopi/game/img/keepers/${island}-${cell}.png`, fill };
   return { name, description, cell, island, art };
 }
+
+// Assignment follows the printed course, independent of discovery order or save.
+// Only one desk per keeper has a resident operator.
+export const keeperHomes = new Map();
+for (const track of tracks) {
+  const local = shelves.get(track.id);
+  const own = new Set(track.units.flatMap(u=>u.lessons.map(l=>l.id)));
+  for (const [id,cell] of [...local].sort(([a],[b])=>Number(own.has(b))-Number(own.has(a)))) {
+    const key=track.id+'/'+cell;
+    if(!keeperHomes.has(key))keeperHomes.set(key,id);
+  }
+}
+export function isStation(id,island) {
+  const cell=shelves.get(island)?.get(id);
+  return cell!==undefined && keeperHomes.get(island+'/'+cell)!==id;
+}

@@ -1,0 +1,157 @@
+/* A restrained brass rail around the existing, palette-aware figures. */
+.bench-instrument, .case-brief {
+  --rail: color-mix(in srgb, var(--text-strong) 28%, var(--line));
+  min-width: 0;
+  display: grid;
+  gap: .38rem;
+  padding: .6rem .78rem;
+  margin: 0 0 .58rem;
+  border-block: 1px solid var(--rail);
+  border-inline-start: .2rem solid var(--accent-mark);
+  background: color-mix(in srgb, var(--well) 85%, var(--text-strong) 3%);
+  font-size: .88rem;
+  line-height: 1.4;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.bench-instrument > .bench-keys:first-child strong, .case-brief b {
+  font: 600 1rem/1.3 Georgia, serif;
+  margin-inline-end: auto;
+  color: var(--text-strong);
+}
+.bench-keys { display: flex; flex-wrap: wrap; align-items: center; gap: .32rem; }
+.bench-keys .btn, .pool-choices .btn { min-height: 2.2rem; white-space: normal; max-width: 100%; }
+.bench-keys button[aria-pressed=true] { border-color: var(--accent-mark); box-shadow: inset 0 -3px var(--accent-mark); font-weight: 700; }
+.bench-keys button[aria-pressed=true]::before { content: '✓ '; }
+.bench-status:empty, .kiln-log:empty { display: none; }
+.bench-reading, .kiln-log, .bench-status { font-variant-numeric: tabular-nums; color: var(--text-strong); }
+input.beam-column { outline: 1px dashed var(--accent-mark); outline-offset: 2px; }
+.pool-choices { grid-template-columns: repeat(auto-fit,minmax(min(100%,19rem),1fr)); }
+.pool-choices .companion-actions { flex-wrap: wrap; }
+.pool-choices .companion-actions p { flex: 1 0 100%; }
+.district-report { margin-block: 1rem; padding: .2rem .9rem .65rem; border-inline-start: .2rem solid var(--accent-mark); background: var(--well); }
+.district-report .report-choices { display: grid; gap: .45rem; }
+.district-report .report-choices .btn { text-align: left; min-height: 2.75rem; white-space: normal; line-height: 1.4; }
+.district-report [role=status]:not(:empty) { margin-top: .75rem; }
+@media (max-width: 540px) {
+  .bench-instrument { padding: .52rem; }
+  .bench-instrument > .bench-keys:first-child strong { flex-basis:100%; }
+  .bench-keys .btn { min-height: 2.65rem; }
+}
+
+/* Fitted Driftwood devices share a dark enamel plate and brass edge. */
+.harbour-plate, .watch-roll.btn, .inspection-tray, .wave-register {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  background: radial-gradient(ellipse at 50% 0, #354353, transparent 80%), #101721;
+  border: 1px solid #97714c;
+  box-shadow: inset 0 0 0 3px #151b26, inset 0 0 0 4px #695440;
+  color: #ffe4ab;
+  font: 14px Georgia,serif;
+}
+.harbour-plate { display:block; max-width:32rem; margin:auto; }
+.watch-roll.btn {
+  display:grid;
+  grid-template-columns: 1em minmax(0,1fr) 2.8em;
+  gap:.35rem;
+  padding:.62rem;
+  min-height:44px;
+  align-items:center;
+  font-variant-numeric:tabular-nums;
+}
+.watch-slots { display:grid; grid-template-columns:repeat(16,1fr); gap:1px; min-width:0; }
+.watch-slots i {
+  display:block;
+  padding-block:.25rem;
+  background:#10141e;
+  color:#bcd3da;
+  font:normal clamp(10px,2.4vw,14px)/1 monospace;
+  border-block:1px solid #4d606e;
+}
+.watch-roll[aria-pressed=true], .watch-roll.btn:hover { background:#433225; color:#ffe4ab; border-color:#ffdc95; }
+.watch-roll[aria-pressed=true] b { text-decoration:underline double; }
+.watch-slots i[data-head] { background:#e9ba73; color:#231a14; }
+.inspection-tray { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; padding:8px; }
+.inspection-tray .btn {
+  height:auto;
+  color:#d5e0e5;
+  white-space:normal;
+  padding:.4rem;
+  line-height:1.3;
+}
+.lamp-bundle { display:grid; justify-items:center; gap:4px; }
+.lamp-bundle i {
+  width:40px;
+  height:24px;
+  background:linear-gradient(90deg,transparent 45%,#934834 45% 55%,transparent 55%),
+    repeating-linear-gradient(#cdac78 0 3px,#564434 4px);
+  transform:skew(-9deg) translateX(-8px);
+  box-shadow:0 3px #382921;
+}
+.inspection-tray .btn[aria-pressed=true] {
+  border-color:#efc674;
+  color:#ffebb9;
+  background:radial-gradient(ellipse at 50% 0,#986a32,#2b211b 80%);
+}
+.inspection-tray [aria-pressed=true] i { transform:skew(-9deg) translateX(0); filter:brightness(1.3); }
+.inspection-tray [aria-pressed=true] i::after { content:'✓'; color:white; background:#392b1e; padding:1px 3px; }
+@media (prefers-reduced-motion:no-preference) {
+  :root:not(.game-reduced) .lamp-bundle i { transition:transform .18s ease-out; }
+}
+.wave-register { padding: .8rem 1rem; font: 1rem Georgia,serif; font-variant-numeric:tabular-nums; }
+.wave-register > div { display:grid; grid-template-columns: 3em 1fr 3em; align-items:center; gap:.45rem; }
+.wave-register meter { width:100%; min-width:0; height:1.55rem; }
+.wave-register meter::-webkit-meter-bar { background:#0b141f; border:1px solid #6c6454; }
+.wave-register meter::-webkit-meter-optimum-value { background:linear-gradient(#ffe8b1,#b67c40); }
+.wave-register .wave-shells { display:flex; justify-content:space-around; gap:0; }
+.wave-shells i {
+  margin-top:.4rem;
+  width:8%;
+  max-width:1.6rem;
+  aspect-ratio:1.25;
+  border:2px solid #bcae91;
+  border-radius:55% 55% 35% 35%;
+  background:repeating-conic-gradient(from 2deg at 50% 105%,#826953 0 9deg,#e3cc99 10deg 18deg);
+}
+.wave-shells [data-hollow] { background:#141c29; box-shadow:inset 0 0 0 2px #866957; border-color:#ffdd91; }
+.net-rack {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  width:100%;
+  gap:.5rem;
+  border-top:3px double #b5925d;
+  padding-top:.35rem;
+}
+.net-rack .btn { white-space:normal; line-height:1.35; min-height:2.9rem; }
+.net-rack .btn:disabled {
+  opacity:1;
+  background:repeating-linear-gradient(45deg,#202c39 0 9px,#293642 9px 10px);
+  border:1px solid #997853;
+  color:#ffe4ab;
+}
+
+/* Saltstone's two leaves and the ruler on the copy press. */
+.salt-register, .salt-press {
+  display:grid;
+  min-width:0;
+  gap:.5rem;
+  padding:.55rem;
+  color:#ffe4ab;
+  background:linear-gradient(115deg,#263340,#141b24);
+  border:1px solid #aa8251;
+  box-shadow:inset 0 0 0 3px #111922, inset 0 0 0 4px #695440;
+  font-variant-numeric:tabular-nums;
+}
+.salt-register { grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr)); }
+.salt-register > div { display:grid; gap:.3rem; text-align:center; }
+.salt-register .btn { min-height:2.75rem; white-space:normal; color:#ffe4ab; border-color:#ac8a5c; }
+.salt-register .btn[aria-pressed=true] { color:#231a14; background:#e9ba73; font-weight:bold; }
+.salt-register .btn[aria-pressed=true]::before { content:'✓ '; }
+.salt-press { grid-template-columns:auto 1fr auto; align-items:center; }
+.salt-press > div { position:relative; height:2.25rem; background:repeating-linear-gradient(90deg,#bd9860 0 1px,transparent 1px 5%) left center/100% .55rem no-repeat; }
+.salt-press b, .salt-press i { position:absolute; transform:translateX(-50%); font: bold 1.1rem/1 serif; }
+.salt-press b { bottom:0; }
+.salt-press b::before { content:'◆'; }
+.salt-press i { top:0; color:#b5edff; }
+.salt-press i::before { content:'↓'; }

@@ -1,3 +1,4 @@
+import { readingCheck } from './reading-checks.js';
 import { openings,predictions } from './incidents.js';
 import { pct,fmt } from '../../app/runtime/md.js';
 import { stepKey,val } from '../../app/runtime/steps.js';
@@ -30,7 +31,7 @@ Among all flagged manuscripts, what share are corrupt?`,
     feedback:{right:c=>`Only ${c.t.tp}/${c.t.flagged} = ${fmt(c.t.ppv,3)} are corrupt. Even a ${pct(1-c.spec)} error rate flags ${c.t.fp} intact manuscripts because there are so many more of them. The Archivist stays the burning order.`,
       wrong:c=>`Start with all ${c.t.tp} + ${c.t.fp} flags. Only ${c.t.tp} of those are corrupt. The whole register of ${number(c.total)} is a different denominator.`}},
   s3:{title:'Recalibrate the lamp',body:c=>`Try the lamp on batches of ${number(c.total)} manuscripts. Vary the corruption rate and specificity. Sensitivity stays at ${pct(c.sens)}. Watch the two flagged groups change.`,
-    goal:'Make at least half the flagged manuscripts corrupt.',feedback:{right:(c,w)=>`The share is now ${pct(w.ppv)}. At the original specificity the base rate needs to reach ${c.prevNeeded}%. At the original base rate the lamp needs ${c.specNeeded}% specificity. Even perfect sensitivity alone would only give ${pct(c.ppvPerfectSens)}.`}},
+    goal:'Make at least half the flagged manuscripts corrupt.',feedback:{right:(c,w)=>`The share is now ${pct(w.ppv)}. On the whole-percent dials, at the original specificity the base rate needs to reach ${c.prevNeeded}%. At the original base rate the lamp needs ${c.specNeeded}% specificity. Even perfect sensitivity alone would only give ${pct(c.ppvPerfectSens)}.`}},
   s4:{body:c=>`Call corruption $D$ and a flag $+$. The highlighted groups contain ${c.t.tp} corrupt flags and ${c.t.fp} intact flags.
 
 - **Joint probability** of corruption and a flag, $P(D,+)=${c.t.tp}/${c.total}=${fmt(c.joint,3)}$.
@@ -85,7 +86,8 @@ export function present(lesson,island=lesson.track,mixed=false) {
     const body=lesson.id==='f02-conditional' && key==='s0' && island!==lesson.track
       ? c=>out.body(c).replace('The Seahorse Cartographer unrolls','The '+keeperFor(lesson.id,island).name+' unrolls a copy of')
       : out.body;
-    return {...out,title:mixed?'':i===0?title:out.title,
+    const reflection = !mixed && readingCheck(lesson.id,step);
+    return {...out,...(reflection ? {reflection} : {}),title:mixed?'':i===0?title:out.title,
       body:typeof body==='function'?c=>fieldText(body(c)):fieldText(body)};
   });
   return {...lesson,title,question:island===lesson.track?brief:local.house+' requests a copy of this field record. '+brief,steps};
@@ -128,5 +130,5 @@ const caseData={
 };
 export function fieldCase(lesson,id) {
   const title=caseTitle(id),[from,to]=caseData[id];
-  return {...lesson,title,steps:lesson.steps.map((s,i)=>({...s,title:i?s.title:title,body:s.body.replace(from,to)}))};
+  return {...lesson,sourceId:id==='tutoring'?'c10-backdoor':id,title,steps:lesson.steps.map((s,i)=>({...s,title:i?s.title:title,body:s.body.replace(from,to)}))};
 }

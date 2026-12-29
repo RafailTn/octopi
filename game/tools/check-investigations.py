@@ -35,9 +35,26 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             main.click()
             if i == 0:
                 page.get_by_role('button', name='Hint', exact=True).click()
+                page.wait_for_timeout(500)
+                assert 'Private' not in path.read_text()
+                page.reload()
+                page.locator('.plan textarea').fill('Private plan')
+                main.click()
+                assert not page.evaluate('window.__octopi.view().firstTry')
+            assert page.evaluate('window.__octopi.view().lesson.sourceId') == ('c10-backdoor' if key=='tutoring' else key)
             for _ in range(2 if key == 'tutoring' else 1):
                 page.locator('.numeric').wait_for()
                 answer = page.evaluate('window.__octopi.view().step.answer.value')
+                page.locator('.numeric').fill(str(answer))
+                main.click()
+                main.click()
+            if i == 0:
+                # The hint was consumed on the calculation. Resuming at the
+                # same scenario must preserve the mark even after passing it.
+                page.wait_for_timeout(500)
+                page.reload()
+                page.locator('.plan textarea').fill('Private plan')
+                main.click()
                 page.locator('.numeric').fill(str(answer))
                 main.click()
                 main.click()

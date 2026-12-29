@@ -40,10 +40,37 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             const draw=idleFrame(source,x*n,y*n,n,rig);
             const outlines=new Set();
             let rest, maxChange=0;
+            // Keep scenery fixed even when a creature moves directly above it.
+            const regions=rig.kind!=='creature'?[]:
+              rig.island==='modelling' && rig.cell===1 ? [[1,42,16,10],[44,42,17,10]]:
+              rig.island==='foundations' && rig.cell===2 ? [[41,32,18,6]]:[];
+            const scenery=[];
             const label=rig.kind+' '+(rig.id||rig.island+'-'+rig.cell);
-            for(let f=0;f<=36;f++) {
+            let previous, maxDelta=0;
+            const etched=['keeper','guardian','creature'].includes(rig.kind);
+            // Exercise the real render path. A pose-only assertion missed
+            // the renderer silently discarding every joint translation.
+            const stationary=etched && idleFrame(source,x*n,y*n,n,{
+              ...rig,score:{...rig.score,travel:rig.score.travel.map(()=>0)}
+            });
+            let movedByTravel=false;
+            for(let f=0;f<=36;f+=(etched || rig.kind==='boss' ? .5 : 1)) {
               g.clearRect(0,0,56,56);
-              g.drawImage(draw(f*rig.step-rig.phase+1),0,0,56,56);
+              const frame=draw(f*rig.step-rig.phase+1);
+              if(stationary && !movedByTravel && f>=5) {
+                const control=stationary(f*rig.step-rig.phase+1);
+                const alpha=control.getContext('2d').getImageData(0,0,n,n).data;
+                const ink=frame.getContext('2d').getImageData(0,0,n,n).data;
+                let delta=0;
+                for(let i=3;i<ink.length;i+=4)delta+=Math.abs(ink[i]-alpha[i]);
+                movedByTravel=delta>12*255;
+              }
+              regions.forEach((rect,i)=>{
+                const pixels=frame.getContext('2d').getImageData(...rect).data;
+                scenery[i] ??= pixels;
+                if(pixels.some((v,j)=>v!==scenery[i][j]))throw Error(label+' moved its scenery');
+              });
+              g.drawImage(frame,0,0,56,56);
               const pixels=g.getImageData(0,0,56,56).data;
               if(!rest) rest=pixels;
               let changed=0, outline='';
@@ -52,7 +79,15 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                 outline+=pixels[i]>=128?'1':'0';
               }
               if(f===36 && changed) throw Error(label+' did not loop');
-              if(['resident','companion'].includes(rig.kind)) {
+              if(etched && previous) {
+                // How much ink disappeared or appeared in one exposure?
+                // Counts both internal holes and clipping at the edge.
+                let delta=0;
+                for(let i=3;i<pixels.length;i+=4) delta+=Math.abs(previous[i]-pixels[i]);
+                maxDelta=Math.max(maxDelta,delta/255);
+              }
+              previous=pixels;
+              if(etched || rig.kind==='resident') {
                 // Check the bottom three rows of the feet, clear of handheld props.
                 const foot=53*56*4;
                 if(!pixels.subarray(foot).every((v,i)=>rest[foot+i]===v))
@@ -61,16 +96,93 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
               maxChange=Math.max(maxChange,changed);
               outlines.add(outline);
             }
+            if(etched && !movedByTravel) throw Error(label+' ignored its joint travel');
             if(outlines.size<8 || maxChange<40) throw Error(label+' barely moves');
+            // Even the largest wing sweep should replace less than 3%
+            // of the 56 × 56 cell in a single exposure.
+            if(etched && maxDelta>56*56*.03) throw Error(label+' jumped '+maxDelta+' pixels');
             count++;
           }
           const locals=await image('night/remnants'), party=await image('night/companions');
           const bosses=await image('night/bosses');
           for(const o of residents)
             check(locals,96,o.cell%8,Math.floor(o.cell/8),rigFor(o.kind,o.island,o.cell,o.id));
-          ROSTER.forEach((o,i)=>check(bosses,128,i%4,i>>2,rigFor('boss',o.island,i%4,o.id)));
+          const {bossFields}=await import(lib+'boss-motion.js');
+          const {layersFor}=await import(lib+'idle-parts.js');
+          const {detents}=await import(lib+'chamber-motion.js');
+          const {campaignCels}=await import(lib+'pilot-cels.js');
+          const {enterChamber}=await import(lib+'chamber.js');
+          // Compare the actual chamber canvas at the same ticks used by
+          // capture-originals.py, including the rig's initial phase.
+          for(const [i,o] of ROSTER.entries()) {
+            if(!campaignCels['boss/'+o.id].originalRig)continue;
+            const archive=new Image();
+            archive.src='/octopi/game/art/originals/boss-'+o.id+'.png';
+            await archive.decode();
+            const ref=document.createElement('canvas');
+            ref.width=ref.height=768;
+            const g=ref.getContext('2d',{willReadFrequently:true});
+            g.drawImage(archive,0,0);
+            const stage=document.createElement('div');
+            document.body.append(stage);
+            const index=i%4,rig=rigFor('boss',o.island,index,o.id);
+            const room=enterChamber(stage,{island:o.island,index,monsterId:o.id,monster:o.name,hall:o.name},
+              null,()=>{},()=>{},()=>{});
+            const selector='.chamber-boss canvas[data-motion="rig"]';
+            for(let j=0;j<90 && !stage.querySelector(selector);j++)await new Promise(requestAnimationFrame);
+            const actor=stage.querySelector(selector);
+            if(!actor)throw Error('Missing original rig for '+o.id);
+            for(let f=0;f<36;f++){
+              room.tick(f?rig.step:72*rig.step-rig.phase);
+              const actual=actor.getContext('2d').getImageData(0,0,128,128).data;
+              const saved=g.getImageData(f%6*128,Math.floor(f/6)*128,128,128).data;
+              if(actual.some((v,j)=>v!==saved[j]))throw Error(o.id+' differs from original at tick '+f);
+            }
+            room.destroy();
+            stage.remove();
+          }
+          ROSTER.forEach((o,i)=>{
+            const rig=rigFor('boss',o.island,i%4,o.id);
+            check(bosses,128,i%4,i>>2,rig);
+            // Stress the skin beyond the idle poses. Adjacent texels
+            // must keep their winding even with opposing control pulls.
+            const field=bossFields(128,layersFor(rig).parts);
+            for(const a of [-1,1])for(const b of [-1,1])for(const c of [-1,1]) {
+              const shift=k=>a*field[k]+b*field[k+2]+c*field[k+4];
+              for(let y=0;y<127;y++)for(let x=0;x<127;x++) {
+                const k=6*(y*128+x),right=k+6,below=k+6*128;
+                const u=shift(k),v=shift(k+1);
+                const area=(1+shift(right)-u)*(1+shift(below+1)-v)
+                  -(shift(right+1)-v)*(shift(below)-u);
+                if(!(area>0))throw Error(o.id+' folded skin at '+x+','+y);
+              }
+            }
+            // Compare both stroke directions at one identical idle phase.
+            // The Gremlin's shutter reactions belong to the Beacon renderer.
+            const draw=idleFrame(bosses,(i%4)*128,(i>>2)*128,128,rig);
+            if(o.id==='overdispersion-ogre') {
+              const top=draw(0).getContext('2d').getImageData(0,0,128,1).data;
+              if(top.some((v,i)=>i%4===3 && v))throw Error('Shade fragment above the Ogre');
+            }
+            let ms=7*rig.step-rig.phase+1;
+            for(const index of (detents[o.id]||[]).keys()) {
+              const frames=[-1,1].map(direction=>{
+                const stroke={index,direction};
+                draw(ms);
+                draw(ms+5,stroke);
+                const held=draw(ms+210,stroke).getContext('2d').getImageData(0,0,128,128);
+                ms+=36*rig.step;
+                return held.data;
+              });
+              if(frames[0].every((v,k)=>v===frames[1][k]))throw Error(o.id+' ignored control '+index);
+            }
+          });
           AVATARS.forEach((id,i)=>{
-            for(const x of [0,2,4]) check(party,72,x,i,rigFor('companion','',i,id));
+            if(rigFor('companion','',i,id)) throw Error(id+' has an animated historical likeness');
+            g.clearRect(0,0,56,56);
+            g.drawImage(party,0,i*72,72,72,0,0,56,56);
+            if(!g.getImageData(0,0,56,56).data.some((v,i)=>i%4===3 && v))
+              throw Error(id+' is missing its still image');
           });
 
           // Combine the three ink masks at the renderer's working size.
@@ -78,7 +190,21 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             const im=await image(path), sprite=document.createElement('canvas');
             sprite.width=sprite.height=64;
             const ctx=sprite.getContext('2d');
-            for(let k=0;k<3;k++) ctx.drawImage(im,k*im.height,0,im.height,im.height,0,0,64,64);
+            // Composite the full-sized masks before downsampling, as in world.js.
+            // Scaling each one independently can conceal a cracked fine edge.
+            const full=document.createElement('canvas'),layer=document.createElement('canvas');
+            const n=im.height;
+            full.width=full.height=layer.width=layer.height=n;
+            const target=full.getContext('2d'),ink=layer.getContext('2d');
+            ['#19152e','#968caa','#ffdf9a'].forEach((colour,k)=>{
+              ink.globalCompositeOperation='copy';
+              ink.drawImage(im,k*n,0,n,n,0,0,n,n);
+              ink.globalCompositeOperation='source-in';
+              ink.fillStyle=colour;
+              ink.fillRect(0,0,n,n);
+              target.drawImage(layer,0,0);
+            });
+            ctx.drawImage(full,0,0,64,64);
             check(sprite,64,0,0,rigFor(kind,island,cell,path));
           }
           const coast=['heron','crab','turtle','cuttlefish','eel','seahorse','barnacle','ray'];

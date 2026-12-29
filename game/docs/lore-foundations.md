@@ -1,0 +1,16 @@
+# Driftwood continuity review
+
+The opening question is why the Archive can say “All home” while a family waits for a second cup to be used. The four chambers recover the binding, the index, a catalogue punch and a distress strip. Neither the name of the caller nor the number of ships that sailed can be read from those objects alone.
+
+| Territory and lessons | What the player can connect | What still needs a witness |
+| --- | --- | --- |
+| Harbour and Lantern Point · F01–02 | The Index Ray’s coin is a practice lamp. Compare it with the first watch and, after fieldwork, the shell drum. The Cartographer’s inspection lamp asks which marks qualify. The Broken Beacon’s shutters restore a regular light. | Pip’s shell, Fen’s code and the Passenger’s earlier crossing lead to the hatch. Living Ink travels up the line with the plate’s impression. The bell still rings when the hatch falls quiet. |
+| Strand and Flats · F03–05 | A licence records a pass. A tide band gives a range. A large catch merits inspection. The Net Loft’s tag joins the Archive spine. The Strand guardian can independently authenticate the leaves and show a discrepancy with the old call log. | Orra admits luck. The mender supplies dated timbers. Pinning the chart opens the skiff and allows the two keel numbers to be compared with the recovered index. |
+| Weather Station · F06–08 | The Librarian’s sample sizes and the two nets expose the reach of a sample. The Crab separates averages from individual crossings. The Copyist seals a test with its assumption. The Basilisk’s inspection pools recall F02. | Sella and the Bottle Merchant reveal the maker’s mark through a comparison with the seal. The appeal requires her identification. The separate accession punch can be examined with an Archive specimen even without the appeal. |
+| Court · F09–12 | Fen weighs missed calls, Orra asks who entered a survey, the Postman checks a projection and the Widow asks which papers went missing. The Hydra exposes twenty independent chances for an alarm. The Court guardian identifies the source of the Weather Station log. | The Widow’s matched blots prompt an inquiry. Only the Postman’s dispatch establishes the single source. The player can enter Iven’s name or bind the slip at the well. The Blue Envelope remains separate. |
+
+## Repairs and verification
+
+The register now distinguishes the Weather Station keepers from the Strand comparison desk and the later Court chamber. It follows either order of the last guardian and the Hydra. The Passenger owns the promise about the well. The appeal no longer uncovers a physical awl. F12 no longer gives away the Postman’s answer. Completed field experiments and supported late comparisons appear in the harbour register.
+
+The [route tests](../test/lore-foundations.test.mjs) check generated locations, evidence arriving in either order, optional stories before boss encounters and the cleaned leather. The existing pilot, Saltstone and quest suites cover branching and saved progress. The disposable Chromium checks are [Saltstone desk](../tools/check-salt-desk.py), [pilot debrief](../tools/check-pilot-debrief.py) and [Hydra dispatch](../tools/check-hydra-dispatch.py). These checks establish reachable evidence and consistent gating. Unfamiliar players still need to judge whether they can follow the trail without guidance.

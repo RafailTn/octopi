@@ -1,3 +1,4 @@
+import { guardianNote } from '../lib/guardian-notes.js';
 import { footPose, STEP_LENGTH } from '../lib/profile.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -67,5 +68,13 @@ for (const t of tracks) test(t.id + ' keeps encounters separated and crowns apar
     assert.ok(!overlapsStructure(map.structures,x,y), 'tree in front of a structure at ' + [x,y]);
     for (const dx of [-1,0,1]) for (const dy of [-1,0,1])
       if (dx || dy) assert.notEqual(map.tiles[y+dy]?.[x+dx],TILE.TREE);
+  }
+});
+
+test('each final has a method tied to a reachable local commission',()=>{
+  for(const track of tracks) for(const [i] of track.units.entries()){
+    const note=guardianNote(track.id,i);
+    assert.ok(note.method.length>70 && note.title.length>0,note.id);
+    assert.ok(track.units.slice(0,i+1).some(u=>u.lessons.some(l=>l.id===note.id)),note.id);
   }
 });

@@ -9,7 +9,7 @@ const choose = (n, k) => { let c = 1; for (let i = 1; i <= k; i++) c = (c * (n -
 
 const SCENARIOS = [
   { text: 'The number of faulty chips among **5 chosen at random, without putting any back**, from a tray of **30 chips that contains 4 faulty ones**.', answer: 'hyper' },
-  { text: 'The number of sixes in **20 rolls** of a fair die.', answer: 'binom' },
+  { text: 'The number of sixes in **20 independent rolls** of a fair die.', answer: 'binom' },
   { text: 'The number of emails arriving in an inbox in **one hour**, when they arrive independently at a steady average rate of **6 an hour**, with no fixed number that could arrive.', answer: 'pois' },
 ];
 const WHY = {
@@ -31,7 +31,7 @@ export default {
         const p = binomial(n, 1 / m).pdf(k), c = choose(n, k);
         return {
           kind: 'numeric', title: 'Exactly right by guessing',
-          body: md`The pilots’ exam has **${n} questions**, each with **${m} options** and one right answer. A student guesses every answer at random.
+          body: md`The pilots’ exam has **${n} questions**, each with **${m} options** and one right answer. A student guesses independently on each question, with all options equally likely.
 
 What is the probability of getting **exactly ${k}** right?`,
           answer: { value: p, tol: 0.003 }, digits: 3,
@@ -85,7 +85,7 @@ What is the probability of getting **exactly ${k}** right?`,
         const mu = rate * t, d = poisson(mu), p = d.pdf(0) + d.pdf(1);
         return {
           kind: 'numeric', title: 'A quiet spell',
-          body: md`Calls reach the harbour help desk at random, independently of one another, at an average rate of **${rate} an hour**. What is the probability of **at most one** call in a period of **${t === 1 ? 'one hour' : `${t} hours`}**?`,
+          body: md`Calls reach the harbour help desk as a Poisson process with a constant rate of **${rate} an hour**. What is the probability of **at most one** call in a period of **${t === 1 ? 'one hour' : `${t} hours`}**?`,
           answer: { value: p, tol: 0.005 }, digits: 3,
           hints: [md`Over ${t === 1 ? 'one hour' : `${t} hours`} the expected number of calls is ${fmt(mu, 1)}. Use a Poisson distribution with that mean.`, md`$P(X \le 1) = P(0) + P(1) = e^{-${fmt(mu, 1)}}\,(1 + ${fmt(mu, 1)})$.`],
           feedback: {

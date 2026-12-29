@@ -39,7 +39,11 @@ test('lesson answers pay once per step; the first completion pays a bonus and in
   P.onGame(ev => events.push(ev));
   assert.equal(P.lessonAnswer('f01', answer('s1')).dealt, TUNING.lessonAnswer);
   assert.equal(P.lessonAnswer('f01', answer('s1')), null);           // stepped back and answered again
-  assert.equal(P.lessonAnswer('f01', answer('s2', false)), null);    // missed first time
+  const correction = P.lessonAnswer('f01', answer('s2', false));
+  assert.equal(correction.ink, 1);
+  assert.equal(correction.solved, false);
+  assert.equal(P.lessonAnswer('f01', answer('s2', true)), null);
+  assert.equal(P.lessonAnswer('f01', answer('s3', false, {revealed:true})), null);
   assert.equal(P.lessonAnswer('f01', { id: 'r', kind: 'read', graded: false }), null);
   assert.ok(P.progress().days[TODAY]);
   const sum = P.completeLesson('f01', [answer('s1'), answer('s2', false)]);
@@ -47,9 +51,9 @@ test('lesson answers pay once per step; the first completion pays a bonus and in
   assert.equal(P.gameView().solved, 1, 'completion bonus is not an answer');
   assert.equal(sum.game.bonus.dealt, TUNING.lessonFirstDone);
   assert.ok(sum.game.starterInk > 0);
-  assert.equal(P.gameView().ink, 10);
-  assert.equal(P.gameView().dealtToday, TUNING.lessonAnswer + TUNING.lessonFirstDone);
-  assert.deepEqual(events.map(e => e.type), ['strike', 'strike']);
+  assert.equal(P.gameView().ink, 8);
+  assert.equal(P.gameView().dealtToday, 2 * TUNING.lessonAnswer + TUNING.lessonFirstDone);
+  assert.deepEqual(events.map(e => e.type), ['strike', 'strike', 'strike']);
   P.onGame(null);
 });
 
@@ -94,53 +98,37 @@ test('a companion assist adds its bonus only for an owned companion and a useful
   assert.equal(P.lessonAnswer('f01', answer('s3', true, { assist: { companion: 'euler', tier: 'legendary' } })).assist, null);
 });
 
-test('an absence brings one hit and a curse; redoing an offered lesson lifts it for no damage', async t => {
-  const file = {
-    version: 2,
-    lessons: { a: { done: true, best: 0.4 }, b: { done: true, best: 0.9 }, c: { done: true, best: 0.6 }, d: { done: true, best: 1 } },
-    days: { '2026-12-21': 1 },
-    game: { battle: { since: '2026-12-20', settled: '2026-12-20', engaged: false } },
-  };
-  const puts = await load(t, file);
+test('an absence never reduces earned points or requires a repeat commission', async t => {
+  await load(t, { version:2, days:{'2026-12-21':1}, game:{battle:{
+    since:'2026-12-20', settled:'2026-12-20', curse:{since:'2026-12-20'}, report:{hit:true}
+  }}});
   const v = P.gameView();
-  assert.equal(v.hearts, 2);
-  assert.equal(v.combo, 0);
-  assert.deepEqual(v.curse.options, ['a', 'c', 'b']);
-  assert.equal(v.report.hit, true);
-  await flush();
-  assert.equal(puts.length, 1);
-  // Cursed: damage halved.
-  assert.equal(P.checkpointAnswer('z#1', answer('1')).dealt, TUNING.checkpointAnswer * TUNING.curseFactor);
-  // A lesson that cannot be opened is not offered.
-  assert.deepEqual(P.curseChoices(id => id !== 'a'), ['c', 'b']);
-  const sum = P.completeLesson('c', [answer('s1')]);
-  assert.equal(sum.game.lifted, true);
-  assert.equal(sum.game.bonus, null);
-  assert.equal(P.gameView().curse, null);
-  P.dismissReport();
-  assert.equal(P.gameView().report, null);
+  assert.equal(v.combo, 1);
+  assert.equal(v.curse, null);
+  assert.equal(v.report, null);
+  assert.equal(P.checkpointAnswer('z#1', answer('1')).dealt, 11);
 });
 
 test('when the saved file cannot be read, nothing is saved on its own', async t => {
   await flush();   // let saves still pending from earlier tests go first
   const puts = await load(t, new Error('server down'));
   P.settle();
-  P.curseChoices();
+  P.quests();
   await flush();
   assert.equal(puts.length, 0);
 });
 
-test('pulling spends ink and the companion joins the party', async t => {
-  await load(t, { version: 2, game: { gacha: { ink: 25 } } });
-  const r = P.pullCompanion({ uniform: () => 0.5, int: n => 0 });
+test('recruitment spends ink and the companion joins the party', async t => {
+  await load(t, { version: 2, game: { gacha: { ink: 32 } } });
+  const r = P.recruit('bernoulli');
   assert.equal(r.companion.id, 'bernoulli');
-  assert.equal(P.gameView().ink, 15);
+  assert.equal(P.gameView().ink, 20);
   assert.deepEqual(P.gameView().party, ['bernoulli']);
   assert.equal(P.chargesLeft('bernoulli'), 2);
   assert.equal(P.spendHint('bernoulli'), true);
   assert.equal(P.chargesLeft('bernoulli'), 1);
-  assert.equal(P.pullCompanion().companion !== undefined, true);
-  assert.equal(P.pullCompanion(), null);
+  assert.equal(P.recruit('laplace').companion !== undefined, true);
+  assert.equal(P.recruit('cayley'), null);
 });
 
 test('an answer hits the monster of its own island; a passed checkpoint opens the next district', async t => {
@@ -195,12 +183,12 @@ test('a failed write warns and retries the latest snapshot', async t => {
   assert.deepEqual(Object.keys(puts.at(-1).game.journal.found), ['one','two']);
 });
 
-test('lesson completion and the first pull are sent without waiting for the timer', async t => {
+test('lesson completion and the first recruit are sent without waiting for the timer', async t => {
   const puts = await load(t, { version: 2 });
   P.completeLesson('f01-randomness', [answer('five-heads')]);
   assert.ok(puts.at(-1).lessons['f01-randomness'].done);
-  P.pullCompanion();
-  assert.deepEqual(puts.at(-1).game.gacha.party, ['bernoulli']);
+  P.recruit('pascal');
+  assert.deepEqual(puts.at(-1).game.gacha.party, ['pascal']);
   assert.ok(puts[1]._save.seq > puts[0]._save.seq);
 });
 

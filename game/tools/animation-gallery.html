@@ -1,0 +1,130 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Octopi · The moving register</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:clamp(12px,3vw,40px);max-width:1180px;background:#0d141e;color:#eff0e9;font:16px/1.5 system-ui}
+h1,h2{font:normal clamp(26px,4vw,48px)/1.1 Georgia;color:#ffe1a3;margin:10px 0} h2{font-size:30px}
+header,nav,footer,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #57616a;margin-bottom:20px}
+small,figcaption,output{font:12px/1.6 monospace;letter-spacing:.08em;text-transform:uppercase;color:#b8cacf}
+button,select{background:#1b2936;color:inherit;font:inherit;border:1px solid #52646f;border-radius:4px;padding:8px;max-width:100%;cursor:pointer}
+button:hover,select:hover{border-color:#f5ca85}#play{background:#e2bf81;color:#171c28;min-width:80px}
+main{display:grid;grid-template-columns:1fr 1fr .65fr;gap:12px;margin:18px 0}
+figure{margin:0;min-width:0}figure div{display:grid;place-items:center;aspect-ratio:1;border:1px solid #485961}
+canvas{image-rendering:pixelated;max-width:100%}main canvas{width:var(--zoom,88%)}figcaption{margin-bottom:5px}
+#track{width:100%;accent-color:#e4ba78}footer{margin-top:16px}output{margin-left:auto}
+.dark figure div{background:#202c3e}.light figure div{background:#dfd7c6}.clear figure div{background:repeating-conic-gradient(#657380 0 25%,#84919b 25% 50%) 0/24px 24px}
+.sil canvas{filter:brightness(0)}details{margin-top:25px}summary{cursor:pointer;color:#eccd94}
+#sheet{background:#abb7b5;width:100%}p{color:#bdced7;margin:5px 0}label{cursor:pointer}input{accent-color:#e1ba7d}
+@media(max-width:680px){main{grid-template-columns:1fr 1fr}figure:last-child{width:75%}nav>*{flex:1 1 40%}button,select{font-size:14px}output{margin-left:0}}
+</style>
+<header><div><small>Octopi &nbsp; / &nbsp; Animation archive</small><h1>The moving register</h1></div><small id="count"></small></header>
+<nav><select id="isle" aria-label="Island"></select><select id="kind" aria-label="Role"></select><select id="who" aria-label="Character"></select><button id="nextActor">Next character →</button></nav>
+<h2 id="name"></h2><p id="brief"></p>
+<main id="stage" class="light">
+<figure><figcaption id="beforeLabel">01 · Previous rig</figcaption><div><canvas id="before"></canvas></div></figure>
+<figure><figcaption id="afterLabel">02 · Revised cels</figcaption><div><canvas id="after"></canvas></div></figure>
+<figure><figcaption>03 · Dialogue art</figcaption><div><canvas id="face"></canvas></div></figure>
+</main>
+<div class="row"><select id="clip" aria-label="Action"></select><button id="play">Pause</button><button id="back" aria-label="Previous frame">◀</button><button id="next" aria-label="Next frame">▶</button>
+<select id="speed" aria-label="Speed"><option value="1">1×</option><option value="0.5">½×</option><option value="0.25">¼×</option><option value="-1">Reverse</option><option value="-0.25">Reverse ¼×</option></select><output id="frame"></output></div>
+<input type="range" min="0" value="0" id="track" aria-label="Frame">
+<footer><select id="bg" aria-label="Backdrop"><option value="light">Parchment</option><option value="dark">Night</option><option value="clear">Transparency grid</option></select>
+<select id="zoom" aria-label="Scale"><option value="88%">Enlarged</option><option>32px</option><option>48px</option><option>64px</option><option>128px</option><option>100%</option></select>
+<label><input type="checkbox" id="sil"> Silhouette</label></footer>
+<details><summary>Contact sheet · select a drawing</summary><canvas id="sheet"></canvas></details>
+<p>The left panel repeats the previous idle. The centre panel shows the current performance. In the game, movement follows distance and one-shot reactions can hold their final pose.</p>
+<script>
+const cast=/*ARCHIVE*/[];
+const $=id=>document.getElementById(id);
+function menu(id,entries){$(id).replaceChildren(...Object.entries(entries).map(([v,t])=>new Option(t,v)))}
+menu('isle',{'':'All islands',foundations:'Driftwood Isle',maths:'The Lattice',modelling:'Golem Reef',causal:'Arrowhead Keys'});
+menu('kind',{'':'All roles',keeper:'Keepers',guardian:'Guardians',creature:'Review creatures',boss:'Bosses'});
+let a,old,art,portrait,beacon,seq=[],idx=0,time=0,clock=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,stamp=0;
+function play(v){playing=v;$('play').textContent=v?'Pause':'Play'}
+function paint(id,img,n,cols,f){
+ const c=$(id);c.width=c.height=n;
+ c.getContext('2d').drawImage(img,f%cols*n,Math.floor(f/cols)*n,n,n,0,0,n,n);
+}
+function show(){
+ if(!seq.length)return;
+ const f=seq[idx].id,tower=$('clip').value.startsWith('beacon');
+ if(a.originalRig){
+   let age=clock%a.retiredIdle.duration;
+   const frame=a.retiredIdle.frames.find(f=>(age-=f.ms)<0);
+   paint('before',old,a.size,7,frame.id);
+ }else paint('before',old,a.size,6,Math.floor(clock/a.step)%36);
+ paint('after',tower?beacon:art,a.size,tower?4:a.cols,f);
+ $('frame').value='Frame '+(idx+1)+' / '+seq.length+' · Cel '+(f+1)+' · '+seq[idx].ms+' ms';
+ $('track').value=idx;
+}
+function seek(i){if(!seq.length)return;idx=(+i+seq.length)%seq.length;time=0;clock=seq.slice(0,idx).reduce((s,f)=>s+f.ms,0);show()}
+function action(){
+ if(!a)return;
+ const key=$('clip').value,tower=key.startsWith('beacon');
+ seq=a.clips[key]?.frames||Array.from({length:tower?8:a.cols*a.rows},(_,id)=>({id,ms:145}));
+ $('track').max=seq.length-1;
+ const c=$('sheet'),im=tower?beacon:art,n=a.size,w=n+6,h=n+19,cols=tower?4:a.cols;
+ c.width=w*cols;c.height=h*im.height/n;
+ const g=c.getContext('2d');
+ for(let i=0;i<cols*im.height/n;i++){
+  const x=i%cols*w,y=Math.floor(i/cols)*h;
+  g.drawImage(im,i%cols*n,Math.floor(i/cols)*n,n,n,x+3,y+1,n,n);g.fillText(i+1,x+4,y+n+13);
+ }
+ c.onclick=e=>{const f=Math.floor(e.offsetX*c.width/c.clientWidth/w)+cols*Math.floor(e.offsetY*c.height/c.clientHeight/h);
+  $('clip').value=tower?'beacon':'all';action();play(false);seek(f)};
+ seek(0);
+}
+async function load(){
+ const id=++stamp;seq=[];const actor=cast.find(c=>c.key===$('who').value);
+ const images=await Promise.all([actor.old,actor.art,actor.face,actor.beacon].map(async src=>{
+  if(!src)return;const im=new Image();im.src=src;await im.decode();return im
+ }));
+ if(id!==stamp)return;
+ a=actor;[old,art,portrait,beacon]=images;
+ $('beforeLabel').textContent=a.originalRig?'01 · Retired cels':'01 · Previous rig';
+ $('afterLabel').textContent=a.originalRig?'02 · Restored rig':'02 · Revised cels';
+ $('name').textContent=a.name;$('brief').textContent=a.action;
+ paint('face',portrait,portrait.width,1,0);
+ const names=Object.fromEntries(Object.keys(a.clips).map(k=>[k,k[0].toUpperCase()+k.slice(1)]));
+ if(beacon)names.beacon='Beacon close-up';
+ a.labels.forEach((label,i)=>{
+   const key=(beacon?'beacon':'control')+i;
+   names[key]='Control · '+label;
+   const limb=a.controls?.[i]??(i?2:1);
+   const base=a.clips[['','lift','dial','notice'][Math.abs(limb)]];
+   const start=base.frames[0].id;
+   a.clips[key]={frames:beacon?[{id:1,ms:80},{id:i%4<2?2:3,ms:380},{id:1,ms:140},{id:0,ms:460}]:
+     limb>0?base.frames:base.frames.slice(0,4).map(({id,ms})=>({id:start+3-(id-start),ms}))};
+ });
+ menu('clip',{...names,all:'All drawings'});action();document.body.dataset.ready=a.key;
+}
+function filter(){
+ const rows=cast.filter(c=>(!$('isle').value||c.island===$('isle').value)&&(!$('kind').value||c.kind===$('kind').value));
+ $('count').textContent=rows.length+' of '+cast.length+' identities';
+ menu('who',Object.fromEntries(rows.map(c=>[c.key,c.name])));load();
+}
+$('who').onchange=load;$('isle').onchange=$('kind').onchange=filter;
+$('nextActor').onclick=()=>{const s=$('who');s.selectedIndex=(s.selectedIndex+1)%s.length;load()};
+$('clip').onchange=action;$('play').onclick=()=>play(!playing);
+$('track').oninput=e=>{play(false);seek(e.target.value)};
+$('next').onclick=()=>{play(false);seek(idx+1)};$('back').onclick=()=>{play(false);seek(idx-1)};
+$('bg').onchange=()=>{$('stage').className=$('bg').value};
+$('sil').onchange=()=>document.body.classList.toggle('sil',$('sil').checked);
+$('zoom').onchange=()=>$('stage').style.setProperty('--zoom',$('zoom').value);
+let last=0;
+function advance(ms){
+ const dt=ms*Number($('speed').value);
+ if(playing&&seq.length){
+  const prev=idx,oldFrame=Math.floor(clock/a.step);
+  clock=(clock+dt+36*a.step)%(36*a.step);time+=dt;
+  while(time>=seq[idx].ms){time-=seq[idx].ms;idx=(idx+1)%seq.length}
+  while(time<0){idx=(idx+seq.length-1)%seq.length;time+=seq[idx].ms}
+  if(prev!==idx||oldFrame!==Math.floor(clock/a.step))show();
+ }
+}
+function tick(now){
+ advance(Math.min(100,now-last));last=now;
+ requestAnimationFrame(tick);
+}
+play(playing);filter();requestAnimationFrame(tick);
+</script></html>

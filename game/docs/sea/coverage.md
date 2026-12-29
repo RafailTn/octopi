@@ -4,28 +4,28 @@ Rebuild with `node game/tools/coverage.mjs > game/docs/sea/coverage.md`. The con
 
 | Island | Open districts | Residents | Tiles | Within six | P90 | Max | Crowded points |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|
-| foundations | 1 | absent | 1549 | 71.7% | 9 | 13 | 0 |
-| foundations | 1 | present | 1542 | 80.9% | 8 | 13 | 0 |
-| foundations | 2 | absent | 2572 | 73.0% | 9 | 16 | 0 |
-| foundations | 2 | present | 2563 | 81.4% | 8 | 16 | 0 |
-| maths | 1 | absent | 1185 | 76.1% | 8 | 13 | 0 |
-| maths | 1 | present | 1182 | 83.2% | 7 | 11 | 0 |
-| maths | 6 | absent | 3776 | 77.1% | 8 | 18 | 0 |
-| maths | 6 | present | 3766 | 85.2% | 7 | 14 | 0 |
-| maths | 10 | absent | 6084 | 75.1% | 8 | 17 | 0 |
-| maths | 10 | present | 6069 | 83.1% | 7 | 14 | 0 |
-| modelling | 1 | absent | 1293 | 64.2% | 10 | 17 | 1 |
-| modelling | 1 | present | 1290 | 74.2% | 8 | 15 | 3 |
-| modelling | 5 | absent | 4557 | 67.2% | 10 | 21 | 1 |
-| modelling | 5 | present | 4547 | 74.2% | 9 | 21 | 3 |
-| modelling | 8 | absent | 6776 | 69.4% | 10 | 21 | 1 |
-| modelling | 8 | present | 6762 | 75.8% | 9 | 21 | 3 |
-| causal | 1 | absent | 1593 | 62.2% | 10 | 17 | 0 |
-| causal | 1 | present | 1588 | 78.7% | 8 | 13 | 0 |
-| causal | 3 | absent | 2850 | 68.0% | 9 | 17 | 0 |
-| causal | 3 | present | 2842 | 80.8% | 8 | 13 | 0 |
-| causal | 5 | absent | 4096 | 75.3% | 8 | 17 | 0 |
-| causal | 5 | present | 4086 | 85.5% | 7 | 13 | 0 |
+| foundations | 1 | absent | 1551 | 72.2% | 8 | 13 | 0 |
+| foundations | 1 | present | 1544 | 81.0% | 8 | 13 | 0 |
+| foundations | 2 | absent | 2575 | 73.3% | 9 | 16 | 0 |
+| foundations | 2 | present | 2566 | 81.4% | 8 | 16 | 0 |
+| maths | 1 | absent | 1186 | 74.5% | 8 | 16 | 1 |
+| maths | 1 | present | 1183 | 83.3% | 7 | 11 | 1 |
+| maths | 6 | absent | 3776 | 76.3% | 9 | 18 | 1 |
+| maths | 6 | present | 3766 | 84.5% | 7 | 14 | 1 |
+| maths | 10 | absent | 6081 | 74.6% | 9 | 17 | 1 |
+| maths | 10 | present | 6066 | 82.8% | 8 | 14 | 1 |
+| modelling | 1 | absent | 1292 | 65.2% | 10 | 17 | 2 |
+| modelling | 1 | present | 1289 | 75.0% | 8 | 15 | 2 |
+| modelling | 5 | absent | 4564 | 68.0% | 10 | 21 | 2 |
+| modelling | 5 | present | 4554 | 74.9% | 9 | 21 | 2 |
+| modelling | 8 | absent | 6787 | 69.8% | 10 | 21 | 2 |
+| modelling | 8 | present | 6773 | 76.2% | 9 | 21 | 2 |
+| causal | 1 | absent | 1594 | 62.1% | 10 | 17 | 0 |
+| causal | 1 | present | 1589 | 78.7% | 8 | 13 | 0 |
+| causal | 3 | absent | 2850 | 67.8% | 9 | 17 | 0 |
+| causal | 3 | present | 2842 | 80.5% | 8 | 13 | 0 |
+| causal | 5 | absent | 4097 | 75.1% | 9 | 17 | 0 |
+| causal | 5 | present | 4087 | 85.2% | 7 | 13 | 0 |
 
 ## Boss territories
 
@@ -37,11 +37,11 @@ Home keepers stand in the region containing the door. Territory keepers include 
 | The Outlier | Strand of Lost Ledgers · The Flats | 2 | 5 | 3 | 18 | 15 | 20 | 5 |
 | Base Rate Basilisk | The Weather Station | 3 | 3 | 3 | 15 | 15 | 20 | 5 |
 | Forking Paths Hydra | Court of a Hundred Witnesses | 4 | 4 | 4 | 22 | 20 | 26 | 6 |
-| Commutator Imp | Harbour · Hall of Crossing Beams · Mirror Stair | 4 | 12 | 7 | 32 | 10 | 13 | 3 |
+| Commutator Imp | Harbour · Hall of Crossing Beams · Mirror Stair | 3 | 12 | 7 | 32 | 10 | 13 | 3 |
 | Singular Shade | Gallery of Frozen Axles · Windward Calculators | 6 | 11 | 11 | 49 | 15 | 20 | 5 |
 | Saddle Wyvern | Pass of Falling Stones · Snowblind Traverse · The Brass Meridian | 4 | 11 | 11 | 53 | 20 | 26 | 6 |
-| Dimension Leviathan | The Folded Sky · Winter Sorting House · Last Lens Ridge · The Observatory | 2 | 9 | 8 | 37 | 25 | 33 | 8 |
-| Flat Prior Phantom | Harbour · Wood of First Firing | 4 | 8 | 8 | 33 | 10 | 13 | 3 |
+| Dimension Leviathan | The Folded Sky · Winter Sorting House · Last Lens Ridge · Frost Observatory | 2 | 9 | 8 | 37 | 25 | 33 | 8 |
+| Flat Prior Phantom | Harbour · Wood of First Firing | 3 | 8 | 8 | 33 | 10 | 13 | 3 |
 | Overdispersion Ogre | Rain Ledger Hollow · The Gauge House · Orchard of Clay | 2 | 11 | 4 | 18 | 15 | 20 | 5 |
 | Divergence Djinn | The Testing Beds · Aisle of Wandering Feet · Vault of Many Moulds | 3 | 20 | 10 | 40 | 20 | 26 | 6 |
 | Overfit Kraken | The Rootbound Kilns · Pearlwood Cradle | 7 | 15 | 15 | 71 | 25 | 33 | 8 |
@@ -62,22 +62,22 @@ Includes linked commissions and dedicated field keepers. Off-road keepers have n
 | Driftwood Isle | Lantern Point | 2 | 2 | 3 | 0 | Broken Beacon · Noise Gremlin |
 | Driftwood Isle | The Flats | 2 | 2 | 2 | 0 | The Net Loft · The Outlier |
 | Driftwood Isle | The Weather Station | 3 | 3 | 1 | 0 | Saltstone Customs · Base Rate Basilisk |
-| The Lattice | Harbour | 3 | 3 | 1 | 0 | — |
-| The Lattice | Hall of Crossing Beams | 4 | 3 | 2 | 1 | Prism Vault · Commutator Imp |
+| The Lattice | Harbour | 4 | 4 | 1 | 0 | — |
+| The Lattice | Hall of Crossing Beams | 3 | 2 | 2 | 1 | Prism Vault · Commutator Imp |
 | The Lattice | Mirror Stair | 5 | 4 | 1 | 1 | — |
 | The Lattice | Gallery of Frozen Axles | 5 | 4 | 2 | 1 | — |
-| The Lattice | Windward Calculators | 6 | 5 | 1 | 1 | The Still Engine · Singular Shade |
-| The Lattice | Pass of Falling Stones | 4 | 3 | 2 | 1 | — |
+| The Lattice | Windward Calculators | 6 | 5 | 2 | 1 | The Still Engine · Singular Shade |
+| The Lattice | Pass of Falling Stones | 4 | 3 | 1 | 1 | — |
 | The Lattice | Snowblind Traverse | 4 | 3 | 1 | 1 | — |
-| The Lattice | The Brass Meridian | 9 | 6 | 1 | 1 | Meridian Spire · Saddle Wyvern |
+| The Lattice | The Brass Meridian | 9 | 5 | 1 | 1 | Meridian Spire · Saddle Wyvern |
 | The Lattice | The Folded Sky | 3 | 2 | 1 | 1 | — |
 | The Lattice | Winter Sorting House | 2 | 1 | 1 | 1 | — |
 | The Lattice | Last Lens Ridge | 2 | 1 | 1 | 1 | — |
-| The Lattice | The Observatory | 2 | 2 | 1 | 0 | Frost Observatory · Dimension Leviathan |
-| Golem Reef | Harbour | 4 | 4 | 1 | 0 | — |
-| Golem Reef | Wood of First Firing | 4 | 3 | 2 | 1 | The Hollow Kiln · Flat Prior Phantom |
+| The Lattice | Frost Observatory | 2 | 2 | 1 | 0 | Frost Observatory · Dimension Leviathan |
+| Golem Reef | Harbour | 5 | 5 | 1 | 0 | — |
+| Golem Reef | Wood of First Firing | 3 | 2 | 2 | 1 | The Hollow Kiln · Flat Prior Phantom |
 | Golem Reef | Rain Ledger Hollow | 3 | 2 | 1 | 1 | — |
-| Golem Reef | Orchard of Clay | 9 | 8 | 0 | 1 | — |
+| Golem Reef | Orchard of Clay | 9 | 5 | 0 | 1 | — |
 | Golem Reef | The Testing Beds | 7 | 6 | 1 | 1 | — |
 | Golem Reef | Aisle of Wandering Feet | 3 | 2 | 2 | 1 | The Spiral Cistern · Divergence Djinn |
 | Golem Reef | Vault of Many Moulds | 10 | 7 | 0 | 1 | — |

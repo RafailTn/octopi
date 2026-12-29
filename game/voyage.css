@@ -1,0 +1,104 @@
+/* The brass rule and the eight-point wind rose mark controls in both scenes. */
+.observatory-title,.sounding-desk {
+  --gold:#e6be80;--paper:#ffe6bb;--edge:#917149;
+  color:var(--paper);font:1.04rem/1.45 Georgia,serif;text-align:center;color-scheme:dark;
+}
+.observatory-title {
+  position:fixed;inset:0;isolation:isolate;overflow:auto;display:flex;
+  background:linear-gradient(90deg,#03091280,transparent 58%),url('img/night/title.webp') center / cover no-repeat,#060e18;
+}
+.observatory-title>i {position:absolute;pointer-events:none;z-index:-1}
+.lamp,.lantern {width:15%;height:28%;right:2%;top:42%;background:radial-gradient(ellipse,#ffad4360,transparent 70%);mix-blend-mode:screen;animation:flicker 3.4s ease-in-out infinite alternate}
+.lantern {right:13%;top:16%;opacity:var(--windows);animation:window 11s ease infinite}
+.mist {inset:41% 5% 37% 18%;background:radial-gradient(ellipse,#aec8da26,transparent 65%);animation:drift 18s ease-in-out infinite alternate}
+.wake {inset:53% 24% 31% 43%;background:repeating-linear-gradient(176deg,transparent 0 11px,#f1e7c150 12px,transparent 13px 22px);mask-image:radial-gradient(ellipse,black,transparent 66%);animation:drift 4s ease-in-out infinite alternate}
+.sound {top:63%;left:44%;width:30%;height:7%;background:radial-gradient(ellipse,#000c17d9,transparent 70%);animation:submerge 22s ease-in-out infinite}
+@keyframes submerge{0%,100%{opacity:0;transform:translateX(-70%)}55%{opacity:.9;transform:translateX(15%)}85%{opacity:0;transform:translateX(50%)}}
+@keyframes drift{from{transform:translate(-8%,3%);opacity:.25}to{transform:translate(8%,-4%);opacity:.95}}
+@keyframes window{30%,60%{opacity:.03}}
+@keyframes flicker{0%,60%{opacity:.4}50%,100%{opacity:.88}}
+.title-panel {width:min(48vw,43rem);margin:auto 0 auto 2vw;padding:2rem 1rem;box-sizing:border-box;text-shadow:0 2px 6px black}
+.observatory-title h1 {
+  font:normal clamp(3rem,7.3vw,7.6rem)/1.16 Georgia,serif;letter-spacing:.085em;padding-left:.085em;margin:0;
+  background:repeating-linear-gradient(119deg,#76523122 0 1px,transparent 1px 5px),linear-gradient(#c09152,#fff2ce 36%,#cf9e60 76%,#ffdea4);
+  background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 3px 1px #08080b)
+}
+.title-panel header p {font:small-caps clamp(1.05rem,2vw,2rem)/1.3 Georgia,serif;letter-spacing:.06em;margin:.2rem 0 0;color:var(--paper)}
+.title-panel header:after,.sounding-desk h2:before {display:block;content:'✧';font-size:1.7rem;color:var(--gold);margin:1rem auto;width:70%;background:linear-gradient(90deg,transparent,#be975c 40%,transparent 45% 55%,#be975c 60%,transparent) center/100% 1px no-repeat}
+.title-panel nav,.sounding-desk nav {display:grid;justify-items:center}
+.btn.brass {
+  border-radius:0;background:transparent;color:inherit;font:inherit;line-height:1.25;letter-spacing:.04em;
+  border:1px solid transparent;min-height:44px;padding:.45rem 1rem;justify-content:center;text-shadow:0 2px 5px #000;width:100%
+}
+.title-panel nav .btn {font-size:clamp(1.04rem,1.58vw,1.46rem);width:min(100%,19rem)}
+.btn.brass:disabled{opacity:.52}
+.btn.brass:is(:hover,:focus-visible):enabled {color:#fff3cc;outline:0;background:linear-gradient(90deg,transparent,#bb803943,transparent);border-image:linear-gradient(90deg,transparent,#d8ab64,transparent) 1}
+.btn.brass:is(:hover,:focus-visible):enabled:before,.btn.brass:is(:hover,:focus-visible):enabled:after {content:'✦';color:#edbd70;font-size:.68em;margin:0 .5em}
+.title-panel.folio,.sounding-desk {
+  max-height:92dvh;overflow:auto;width:min(92vw,36rem);margin:auto;box-sizing:border-box;
+  background:radial-gradient(ellipse at 50% 0%,#573a2459,transparent 45%),linear-gradient(115deg,#121d27fa,#08111bfa);
+  padding:1.3rem 1.65rem;border:4px double var(--edge);outline:1px solid #382f22;box-shadow:0 10px 60px #010811cf,inset 0 0 34px #0008;
+}
+.sounding-desk::backdrop {background:#020815ad}
+.sounding-desk h2:before{content:'';margin:0 auto .25rem;width:2.6rem;height:2.6rem;background:url('img/night/places.png') 66.667% 100% / 400% 400% no-repeat;filter:drop-shadow(0 0 .45rem #e19039a0);image-rendering:pixelated}
+.sounding-desk h2,.title-panel h2 {font:small-caps 1.8rem Georgia,serif;letter-spacing:.06em;color:var(--gold);margin:0 auto .6rem}
+.sounding-desk p,.folio p,.folio blockquote {color:inherit;margin:.5rem auto}
+.sounding-desk small,.folio small {display:block;line-height:1.5;color:#dbcbaf;letter-spacing:normal}
+.sounding-desk nav,.sounding-desk footer {margin:.75rem auto;padding-top:.45rem;border-top:1px solid #96754780}
+.sounding-desk nav {grid-template-columns:repeat(2,minmax(0,1fr))}
+.sounding-desk nav button:first-child {grid-column:1/-1;color:var(--gold)}
+.folio .slot {border-bottom:1px solid var(--edge);display:block;text-align:left}
+.voyager {display:inline-block;width:4rem;height:4rem;vertical-align:middle;object-fit:contain}
+.slot .voyager {float:left;margin-right:1rem}
+.btn.brass.slot:is(:hover,:focus-visible):enabled:before,.btn.brass.slot:is(:hover,:focus-visible):enabled:after{content:none}
+.slot small{overflow:hidden}
+.sounding-desk,.title-panel.folio {overflow-wrap:anywhere}
+.folio .slot {display:flow-root}
+.preferences select {max-width:55%}
+.preferences input {flex-shrink:0}
+.preferences label {display:flex;align-items:center;text-align:left;justify-content:space-between;gap:.5rem;min-height:44px}
+.preferences h3{color:var(--gold);font:small-caps 1.25rem Georgia,serif;letter-spacing:.07em;margin:1rem auto .5rem;border-bottom:1px solid #96754780}
+.preferences select,.preferences button {font:inherit;background:#131c25;color:inherit;border:1px solid #98774c;padding:.35rem}
+.preferences input {accent-color:#e4b574;width:1.25rem;height:1.25rem}
+.frame-meter {position:absolute;bottom:.4rem;right:.4rem;pointer-events:none;background:black;color:#afffe0;padding:.3rem}
+/* Filtering #app would anchor fixed lesson panels to the scrolling document. */
+html.game-contrast {filter:contrast(1.27)}
+.game-symbols :is(.hud-progress,.world-prompt,.world-where):before{content:'◆  '}
+.game-reduced * {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){.observatory-title>i{animation:none}}
+@media(max-aspect-ratio:1/1){
+  .observatory-title {background-position:72% center}
+  .title-panel {width:100%;margin:auto;background:linear-gradient(transparent,#030a13cf 23% 86%,transparent);padding-block:3rem}
+  .observatory-title h1{font-size:13vw}
+}
+@media(max-width:600px){
+  .sounding-desk,.title-panel.folio{padding:1rem}
+  .sounding-desk nav{grid-template-columns:1fr}
+  .world-hud{gap:.3rem;justify-content:space-between}
+  .world-hud .hud-foe{font-size:.77rem;flex:1;min-width:min(11rem,100%)}
+  .slot .voyager {width:clamp(44px,16vw,4rem);height:auto;margin-right:.5rem}
+  .btn.brass {padding-inline:.4rem}
+}
+@media(orientation:landscape) and (max-height:520px) {
+  .title-panel:has(nav) {
+    display:grid;grid-template-columns:1fr 1fr;align-items:center;
+    width:100%;margin:auto;padding:.5rem;background:#030a13b8;
+  }
+  .title-panel header:after {margin:.3rem auto}
+  .observatory-title h1 {font-size:7vw}
+}
+.traveller-picker button.male span {background:url('img/dialogue/sounder-male.webp') center / contain no-repeat}
+.traveller-picker button.female span {background:url('img/dialogue/sounder-female.webp') center / contain no-repeat}
+.title-panel:not(:has(.slot)) .voyager {width:min(26vw,8rem);height:min(26vw,8rem);margin-right:1rem}
+.attack .attack-hero {animation:none}
+.landing-scene .vn-more {margin-top:.4rem}
+.landing-scene .vn-more:not([hidden]):before {content:'Continue  ';letter-spacing:.04em}
+.world-dialog.landing-scene .vn-box {max-height:calc(100% - 4.5rem)}
+
+/* The harbour as seen from the ferry, including the south-facing Keys. */
+.landing-scene .vn-scrim {
+  z-index: -1;
+  background: linear-gradient(180deg,transparent 25%,#10142544 46%,#101425 68%),
+    var(--landfall) 62% top / auto max(50%, 34vw) no-repeat, #101425;
+  image-rendering: pixelated;
+}

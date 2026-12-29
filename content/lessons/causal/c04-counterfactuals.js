@@ -44,7 +44,7 @@ export default {
     const rr = new E.RNG('c04-people');
     const others = Array.from({ length: 12 }, () => { const u = { X: 0, M: rr.normal(0, 0.8), Y: rr.normal(0, 1.5) }; return x => lin.runUnit(u, { X: x }).Y; });
     const cupsFig = x => ({
-      x: [0, 3], y: [-6, 26], xLabel: 'cups of coffee in the evening (X)', yLabel: 'time to fall asleep (Y)',
+      x: [0, 3], y: [-6, 26], xLabel: 'cups of coffee in the evening (X)', yLabel: 'time relative to baseline (Y)',
       curves: [
         ...others.map(f => ({ fn: f, color: 'var(--muted)', width: 1, opacity: 0.55 })),
         { fn: meanY, color: 1, dash: true, width: 2.5, label: 'average person' },
@@ -56,7 +56,7 @@ export default {
         { x: obs.X, y: obs.Y, color: 'var(--foreground)', r: 4, text: 'what happened' },
       ],
       vlines: [{ x, dash: true, label: `${fmt(x, 1)} cup${x === 1 ? '' : 's'}` }],
-      readout: md`With **${fmt(x, 1)}** cup${x === 1 ? '' : 's'}: this person takes **${fmt(personY(x), 1)}** to fall asleep. The average person takes **${fmt(meanY(x), 1)}**.`,
+      readout: md`With **${fmt(x, 1)}** cup${x === 1 ? '' : 's'}: time relative to the no-coffee population mean is **${fmt(personY(x), 1)}** for this person and **${fmt(meanY(x), 1)}** on average. Negative means faster than baseline.`,
       out: { personY: personY(x), meanY: meanY(x) },
     });
     // A second person, for practice.
@@ -218,11 +218,11 @@ The **individual effect** is $\tau_i = Y_i(1) - Y_i(0)$. Only one of the two out
       kind: 'example', phase: 'example',
       title: 'Worked example: the three steps with numbers',
       body: c => md`
-The model, with $X$ cups of coffee, $M$ caffeine level and $Y$ time to fall asleep:
+The model, with $X$ cups of coffee, $M$ caffeine level and $Y$ time to fall asleep relative to the no-coffee population mean:
 
 $$M := ${c.b.xm}X + U_M \qquad Y := ${c.b.my}M + U_Y$$
 
-One person was observed with $X = ${c.obs.X}$, $M = ${c.obs.M}$, $Y = ${c.obs.Y}$. How long would this person have taken to fall asleep with no coffee?`,
+One person was observed with $X = ${c.obs.X}$, $M = ${c.obs.M}$, $Y = ${c.obs.Y}$. What would this person’s time relative to baseline have been with no coffee?`,
       widget: () => ({ type: 'dag', params: { graph: 'X -> M -> Y', pos: { X: [0.1, 0.5], M: [0.5, 0.5], Y: [0.9, 0.5] }, mode: 'view', height: 120, labels: { X: 'cups of coffee', M: 'caffeine level', Y: 'time to fall asleep' } } }),
       lines: [
         c => md`**Abduction, first equation.** Solve it for the noise: $U_M = M - ${c.b.xm}X = ${c.obs.M} - ${c.b.xm} \times ${c.obs.X} = ${c.uM}$. This person ends up with a bit more caffeine per cup than average.`,
@@ -242,7 +242,7 @@ One person was observed with $X = ${c.obs.X}$, $M = ${c.obs.M}$, $Y = ${c.obs.Y}
       kind: 'numeric', phase: 'practice', id: 'abduct-um', support: true,
       title: 'Abduction for another person',
       body: c => md`
-A structural model for cups of coffee $X$, caffeine level $M$ and time to fall asleep $Y$:
+A structural model for cups of coffee $X$, caffeine level $M$ and time to fall asleep $Y$ relative to the no-coffee population mean:
 
 $$M := ${c.b.xm}X + U_M \qquad Y := ${c.b.my}M + U_Y$$
 
@@ -260,13 +260,13 @@ Abduction means solving each equation for its noise term: $U_M = M - ${c.b.xm}X$
       kind: 'numeric', phase: 'practice', id: 'counterfactual-y',
       title: 'The whole computation',
       body: c => md`
-A structural model for cups of coffee $X$, caffeine level $M$ and time to fall asleep $Y$:
+A structural model for cups of coffee $X$, caffeine level $M$ and time to fall asleep $Y$ relative to the no-coffee population mean:
 
 $$M := ${c.b.xm}X + U_M \qquad Y := ${c.b.my}M + U_Y$$
 
 One person was observed with $X = ${c.obs2.X}$, $M = ${c.obs2.M}$, $Y = ${c.obs2.Y}$.
 
-How long would this person have taken to fall asleep with ${c.x2} cup instead of ${c.obs2.X}?`,
+What would this person’s time relative to baseline have been with ${c.x2} cup instead of ${c.obs2.X}?`,
       answer: c => ({ value: c.cfY2, tol: 0.01 }),
       hints: [
         c => md`Abduction: $U_M = ${c.obs2.M} - ${c.b.xm} \times ${c.obs2.X}$ and $U_Y = ${c.obs2.Y} - ${c.b.my} \times ${c.obs2.M}$.`,

@@ -66,10 +66,10 @@ What is the probability that this person has the condition?`,
           answer: { value: two, tol: 0.01 }, digits: 3,
           hints: [md`Treat the people who tested positive once as a new group. What share of them have the condition? That share is the starting point for the second test.`, md`After one positive, ${pct(one, 1)} have the condition. Repeat the same calculation with that as the base rate.`],
           feedback: {
-            right: md`After one positive the share is $\frac{${se} \times ${p}}{${se} \times ${p} + ${f} \times ${fmt(1 - p, 2)}} = ${fmt(one, 3)}$. The second positive starts from there: $\frac{${se} \times ${fmt(one, 3)}}{${se} \times ${fmt(one, 3)} + ${f} \times ${fmt(1 - one, 3)}} = ${fmt(two, 3)}$.`,
+            right: md`After one positive the share is $\frac{${se} \times ${p}}{${se} \times ${p} + ${f} \times ${fmt(1 - p, 2)}} = ${fmt(one, 3)}$. Use the unrounded share for the next update. Equivalently, conditional independence gives $\frac{${se}^2 \times ${p}}{${se}^2 \times ${p} + ${f}^2 \times ${fmt(1 - p, 2)}} \approx ${fmt(two, 3)}$.`,
             wrong: (_, x) => Math.abs(x - one) < 0.01
-              ? md`${fmt(one, 3)} is the probability after one positive. The second positive is new evidence: use ${fmt(one, 3)} as the base rate and update again, which gives ${fmt(two, 3)}.`
-              : md`Update twice. After the first positive the probability is ${fmt(one, 3)}; using that as the base rate for the second gives ${fmt(two, 3)}.`,
+              ? md`${fmt(one, 3)} is the probability after one positive. The second positive is new evidence: use the unrounded first probability as the new base rate and update again.`
+              : md`Update twice. Use the unrounded first probability as the base rate for the second test.`,
           },
         };
       },

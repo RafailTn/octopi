@@ -64,9 +64,16 @@ export function openSite(host, site, ctx) {
     }
     const out = await site.run(api, `${site.id}#${runs}`);
     if (!alive) return;
+    // Give the player time to read the explanation, then remove the worked
+    // comparison until they commit an answer. Keep the experiment available.
+    await api.press('Close the notes and try from memory');
+    if (!alive) return;
+    const notes = h('details', {class:'field-notes'}, h('summary', {}, 'Reopen the field notes'), h('div', {class:'field-transcript'}, ...body.childNodes));
+    body.replaceChildren();
     api.stage('From memory');
     const r = site.recall(out), ri = await api.ask(r.prompt, r.options);
     api.verdict(ri === r.answer, `Yes. ${r.why}`, `Not quite: ${r.options[r.answer]}. ${r.why}`);
+    body.append(notes);
     let applied = false;
     if (ctx.lessonDone(site.lesson)) {
       api.stage('Somewhere else');
@@ -107,11 +114,23 @@ export const SITES = [
     id: 'long-run', title: 'Shells at the tide pool', lesson: 'f01-randomness',
     async run(api, seed) {
       const { col } = api, r = M.longRun(seed);
-      api.say('Every wave that reaches this pool leaves a shell behind. Some land hollow side up, some do not, and nobody can say which way the next will fall.');
+      api.say('Every wave that reaches this pool leaves a shell behind. Some land hollow side up, some do not, and nobody can say which way the next will fall. In this model the waves are independent and every shell has the same chance of landing hollow side up.');
       api.stage('Say what you expect');
       const guess = await api.ask('You will watch 10 waves, then 100, then 1,000, and each time note the share of shells that landed hollow side up. What will that share do?', [
         'Jump about as much after 1,000 waves as after 10', 'Settle towards one value, with smaller and smaller jumps', 'Reach one value exactly and stay on it']);
-      api.stage('Watch');
+      api.stage('Turn the wave drum');
+      api.say('The keeper left three empty windows on the drum. Each turn continues the same count. Compare the lengths of the brass strips.');
+      const stops = [10,100,1000];
+      const register = h('div',{class:'wave-register','aria-live':'polite'});
+      const strips = stops.map(n => {
+        const bar = h('meter',{min:0,max:1,value:0,'aria-label':'Hollow share at '+n+' waves'});
+        const value = h('span',{},'—');
+        register.append(h('div',{},n.toLocaleString('en'),bar,value));
+        return {bar,value};
+      });
+      const shells = h('div',{class:'wave-shells'});
+      register.append(shells);
+      api.row(register);
       const p = api.canvas(560, 240, 'The share of shells hollow side up, against the number of waves watched');
       const draw = (n, reveal) => {
         const ticks = [1, 10, 100, 1000], { X, Y } = axes(p, { x0: 0, x1: 3, y0: 0, y1: 1, xl: 'waves watched', yl: 'share hollow side up', xt: [], yt: [0, 0.5, 1] }, col);
@@ -124,21 +143,27 @@ export const SITES = [
         dot(p.g, X(Math.log10(n)), Y(r.running[n - 1]), 4, col.accent, col.text);
       };
       const seen = {};
-      for (const n of [10, 100, 1000]) {
+      for (const [i,n] of stops.entries()) {
         await api.press(`Watch ${n === 10 ? 'ten' : n === 100 ? 'a hundred' : 'a thousand'} waves`);
         draw(n, false);
         seen[n] = r.running[n - 1];
+        strips[i].bar.value = seen[n];
+        strips[i].value.textContent = fmt(seen[n],3);
+        shells.replaceChildren(...r.draws.slice(n-10,n).map(bit=>
+          h('i',{'data-hollow':bit===1, 'aria-hidden':'true'})));
+        shells.setAttribute('role','img');
+        shells.setAttribute('aria-label','Last ten shells, '+r.draws.slice(n-10,n).map(bit=>bit?'hollow':'back').join(', '));
         api.say(`After ${n.toLocaleString('en')} waves: ${Math.round(seen[n] * n).toLocaleString('en')} hollow side up, a share of ${fmt(seen[n], 3)}.`);
       }
       draw(1000, true);
       api.stage('What happened');
-      api.verdict(guess === 1, 'As you expected, the share settled.', guess === 0 ? 'The share did not keep jumping: it settled.' : 'The share settled, but not onto one value exactly.');
-      api.say(`The dashed line is this pool's long-run share, ${fmt(r.p)}. No single shell could be predicted, and still the share closed in on it: ${fmt(seen[10], 3)}, then ${fmt(seen[100], 3)}, then ${fmt(seen[1000], 3)}.`);
-      api.say(`The typical gap between the share and ${fmt(r.p)} is √(0.3 × 0.7 ÷ n): about ${fmt(M.shareSd(r.p, 10), 3)} after 10 waves, ${fmt(M.shareSd(r.p, 100), 3)} after 100 and ${fmt(M.shareSd(r.p, 1000), 3)} after 1,000. A hundred times the waves, a tenth of the gap. It never has to land on ${fmt(r.p)} exactly.`);
+      api.verdict(guess === 1, 'Yes. As the count grows, each new shell has less influence.', 'Each new shell changes the share by at most 1 divided by the new count.');
+      api.say(`The dashed line is the long-run share, ${fmt(r.p)}. This run gave ${fmt(seen[10], 3)}, ${fmt(seen[100], 3)} and ${fmt(seen[1000], 3)}. The share can hit the line and move away again. It need not get closer at every stop.`);
+      api.say(`The standard deviation of the share around ${fmt(r.p)} is √(0.3 × 0.7 ÷ n): about ${fmt(M.shareSd(r.p, 10), 3)} after 10 waves, ${fmt(M.shareSd(r.p, 100), 3)} after 100 and ${fmt(M.shareSd(r.p, 1000), 3)} after 1,000. A hundred times the waves gives a tenth of the standard deviation. It never has to land on ${fmt(r.p)} exactly.`);
       return {};
     },
     recall: () => ({ prompt: 'To halve the typical gap between the share and its long-run value, how many times as many waves do you need?', options: ['Twice as many', 'Four times as many', 'Ten times as many'], answer: 1, why: 'The gap shrinks with the square root of the number of trials, and √4 = 2.' }),
-    apply: { prompt: 'A fair coin has come up heads six times running. What does the long-run share of one half say about the seventh flip?', options: ['Tails is due, to even things up', 'Nothing new: heads is still one half', 'Heads is on a run, so it is more likely'], answer: 1, why: 'The share settles because later flips swamp the early ones, not because the coin makes up for them.' },
+    apply: { prompt: 'Independent flips of a fair coin have given six heads running. What does the long-run share of one half say about the seventh flip?', options: ['Tails is due, to even things up', 'Nothing new: heads is still one half', 'Heads is on a run, so it is more likely'], answer: 1, why: 'The share settles because later flips swamp the early ones, not because the coin makes up for them.' },
     again: { prompt: 'Last time the share of shells settled as you watched more waves. Did it have to reach its long-run value exactly?', options: ['Yes, after enough waves', 'No: it only gets close, and closer on average'], answer: 1, why: 'The typical gap shrinks like one over the square root of n; it need never be zero.' },
   },
   {
@@ -149,7 +174,7 @@ export const SITES = [
       api.say('You can net from the stage, which is easy and reaches only the shallows. Or you can row out and net at spots drawn by lot over the whole bay.');
       api.stage('Say what you expect');
       const guess = await api.ask('Suppose 20 fish netted from the stage give a shaky answer. What will 200 fish from the stage give?', [
-        'An answer nearer the bay\'s true share', 'A steadier answer, as far from the truth as before', 'An answer further from the truth']);
+        'An answer nearer the bay\'s true share', 'Less scatter around the same biased average', 'An answer further from the truth']);
       api.stage('Cast the nets');
       const p = api.canvas(560, 230, 'Share of striped fish in each cast, for four ways of netting');
       const rows = [['stage', 20, 'Stage, 20 fish'], ['stage', 200, 'Stage, 200 fish'], ['lot', 20, 'By lot, 20 fish'], ['lot', 200, 'By lot, 200 fish']];
@@ -172,8 +197,25 @@ export const SITES = [
       };
       draw(false);
       const cast = round => rows.forEach(([how, n], i) => casts[i].push(M.castNet(`${seed}#${i}#${round}`, how, n).share));
-      await api.press('Cast each net once');
-      cast(0); draw(false);
+      api.say('The mender has hung four nets on the rail. Pick the order of the first casts. Each dot records one cast.');
+      // Seed by rig, not by click order. A revisit is a fresh experiment.
+      await new Promise(resolve => {
+        const nets = rows.map(([how,n,name],i) => {
+          const net = button(name,()=>{
+            const sample = M.castNet(`${seed}#${i}#0`,how,n);
+            casts[i].push(sample.share);
+            draw(false);
+            net.textContent = name+' · '+sample.striped+' striped ('+fmt(sample.share,3)+')';
+            net.disabled = true;
+            const next = nets.find(b=>!b.disabled);
+            if (next) next.focus({preventScroll:true});
+            else resolve();
+          },'primary');
+          return net;
+        });
+        api.row(h('div',{class:'net-rack'},nets));
+        nets[0].focus({preventScroll:true});
+      });
       await api.press('Cast each four more times');
       for (let round = 1; round < 5; round++) cast(round);
       draw(false);
@@ -182,13 +224,14 @@ export const SITES = [
       await api.press('Count the whole bay');
       draw(true);
       api.stage('What happened');
-      api.verdict(guess === 1, 'As you expected: steadier, and no nearer.', 'More fish from the stage made the answer steadier, not truer.');
+      api.verdict(guess === 1, 'Yes. More fish reduce scatter while the sampling bias stays fixed.', 'Look at the sampling rule. The stage still reaches only the shallows.');
+      api.say(`Over repeated casts the stage share has standard deviation ${fmt(M.netLaw('stage',20).sd,3)} with 20 fish and ${fmt(M.netLaw('stage',200).sd,3)} with 200. Five casts may look different by chance.`);
       api.say(`The dashed line is the true share, ${fmt(M.bayShare())}. Casts from the stage gather round ${fmt(M.netLaw('stage', 20).mean)}, the share in the shallows, however many fish are in the net: 200 fish only pack them tighter round the wrong value.`);
-      api.say(`Casts by lot gather round the truth. With 20 fish they scatter by about ${fmt(M.netLaw('lot', 20).sd)} either way, with 200 by about ${fmt(M.netLaw('lot', 200).sd, 3)}. A bigger sample cures scatter. It does nothing for a sample taken from the wrong place.`);
+      api.say(`Casts by lot gather round the truth. With 20 fish they scatter by about ${fmt(M.netLaw('lot', 20).sd)} either way, with 200 by about ${fmt(M.netLaw('lot', 200).sd, 3)}. A bigger independent sample reduces scatter. It does nothing for a sample taken from the wrong place.`);
       return {};
     },
-    recall: () => ({ prompt: 'Which of these does a larger sample shrink?', options: ['The scatter from one sample to the next', 'The error from sampling only part of the population', 'Both'], answer: 0, why: 'Scatter falls with the square root of the sample size. An error built into where the sample comes from stays the same size.' }),
-    apply: { prompt: 'One poll has 50,000 answers from people who chose to fill in a form online. Another asked 800 people picked at random. Which tells you more about the whole public?', options: ['The 50,000: far more people', 'The 800: nobody chose themselves into it', 'They are worth about the same'], answer: 1, why: 'The 50,000 are the stage net: a great many fish from one kind of water. The 800 scatter by a few points and centre on the truth.' },
+    recall: () => ({ prompt: 'Which of these does a larger sample shrink?', options: ['The scatter from one sample to the next', 'The bias from sampling only the shallows', 'Both'], answer: 0, why: 'Scatter falls with the square root of the sample size. An error built into where the sample comes from stays the same size.' }),
+    apply: { prompt: 'A poll has 50,000 online volunteers. Another draws 800 people at random from a complete public register. Everyone selected replies truthfully. Which design gives an unbiased estimate of the public share by taking the raw sample share?', options: ['The volunteers because there are more', 'The random draw because everyone has the same chance of selection', 'Both designs guarantee it'], answer: 1, why: 'Under these assumptions the random sample share is correct on average. Volunteers may differ systematically from other people. Either individual estimate could be closer by chance.' },
     again: { prompt: 'Last time, what did netting ten times as many fish from the stage do to the answer?', options: ['Moved it to the true share', 'Made it steadier round the same wrong value'], answer: 1, why: 'The stage reaches only the shallows, whatever the size of the net.' },
   },
   {
@@ -200,7 +243,7 @@ export const SITES = [
       api.stage('Say what you expect');
       const guess = await api.ask('Before opening the log: suppose a night reads "clear, lamp still lit". Which explanation does that count against most?', M.HYPOTHESES.map(q => q.name));
       api.stage('Read the log');
-      api.say('All three start equally plausible, one third each.');
+      api.say('Each explanation starts with probability ⅓. The weather follows the same law under all three. Given the weather and the explanation, lamp outcomes are independent across nights.');
       const p = api.canvas(560, 200, 'How plausible each explanation is after the nights read so far');
       const list = api.row(h('ol', { class: 'field-log' }));
       const ol = list.querySelector('ol');
@@ -229,10 +272,10 @@ export const SITES = [
       api.verdict(guess === 2, 'As you expected: the draught.', `It counts most against the draught. A clear night leaves the lamp lit with probability ${M.HYPOTHESES.map(q => fmt(1 - q.out.clear)).join(', ')} under the three explanations, and the draught's is the smallest.`);
       const last = post.at(-1), lead = last.indexOf(Math.max(...last));
       api.say(`After ${nights.length} nights the three stand at ${last.map(v => fmt(v)).join(', ')}: "${M.HYPOTHESES[lead].name}" leads.${lead === 1 ? '' : ' Twelve nights are few, and this log happens to favour it; a longer one would usually settle on the damp.'}`);
-      api.say('Each night multiplied every explanation by how probable that night was under it, and then the three were scaled to add to 1 again. Nothing was ever struck out, and a night that all three make about equally probable hardly moved the bars.');
+      api.say('Damp generated this simulated log. For each explanation we multiplied its previous weight by the probability of the lamp outcome given that night’s weather, then rescaled the weights to sum to 1. Nothing was ever struck out, and a night that all three make about equally probable hardly moved the bars.');
       return {};
     },
-    recall: () => ({ prompt: 'A night that every explanation makes equally probable does what to the three bars?', options: ['Leaves them as they were', 'Pulls them back towards equal', 'Favours whichever leads'], answer: 0, why: 'All three are multiplied by the same number, and rescaling to add to 1 undoes it.' }),
+    recall: () => ({ prompt: 'A night with the same positive probability under every explanation does what to the three bars?', options: ['Leaves them as they were', 'Pulls them back towards equal', 'Favours whichever leads'], answer: 0, why: 'All three are multiplied by the same number, and rescaling to add to 1 undoes it.' }),
     apply: { prompt: 'Two explanations stand at one half each. Then something is seen that is three times as probable under the first as under the second. Where does the first stand now?', options: ['0.60', '0.75', '0.90'], answer: 1, why: 'Three parts to one part: 3 ÷ (3 + 1) = 0.75.' },
     again: { prompt: 'Last time, how did one night in the log change the plausibility of an explanation?', options: ['It was multiplied by how probable that night was under it, then all were rescaled', 'It gained a point if the night agreed with it'], answer: 0, why: 'Multiply by the probability of what was seen, then rescale so the three add to 1.' },
   },
@@ -242,7 +285,8 @@ export const SITES = [
       const { col } = api, { old, fresh } = M.gauge(seed), best = M.leastSquares(old);
       api.say('The gauge house keeps two columns: how much rain fell upstream yesterday, and how high the water stood here today. Twelve readings are on the board.');
       const p = api.canvas(560, 300, 'Water level against rain upstream, with your line and the curve through every reading');
-      const mine = { level: 3, rise: 0.3 };
+      const mine = { level: 3, rise: 0.3 }, fittings = [];
+      api.say('Compare lines by root mean squared error (RMSE). Square each miss, average the squares, then take the square root. A smaller value means a closer fit.');
       let showNew = false;
       const draw = () => {
         const { X, Y } = axes(p, { x0: 0, x1: 10, y0: 0, y1: 10, xl: 'rain upstream yesterday', yl: 'water level today', xt: [0, 2, 4, 6, 8, 10], yt: [0, 2, 4, 6, 8, 10] }, col), g = p.g;
@@ -254,9 +298,10 @@ export const SITES = [
         if (showNew) for (const q of fresh) cross(g, X(q.x), Y(q.y), 4.5, col.note);
       };
       const readout = h('p', { class: 'field-say' });
-      const say = () => { readout.textContent = `Your line: level ${fmt(mine.level, 1)} with no rain, rising ${fmt(mine.rise)} for each unit of rain. It misses the twelve readings by ${fmt(M.miss(x => M.lineAt(mine, x), old))} on average; the thin curve through every reading misses them by 0.`; };
+      const say = () => { readout.textContent = `Your line: level ${fmt(mine.level, 1)} with no rain, rising ${fmt(mine.rise)} for each unit of rain. Training RMSE ${fmt(M.miss(x => M.lineAt(mine, x), old))}. The curve passes through every reading for an RMSE of 0.`; };
       const slider = (label, key, min, max, stepv) => {
         const input = h('input', { type: 'range', min, max, step: stepv, value: mine[key], 'aria-label': label });
+        fittings.push(input);
         input.addEventListener('input', () => { mine[key] = Number(input.value); draw(); say(); });
         return h('label', { class: 'field-slider' }, h('span', {}, label), input);
       };
@@ -265,21 +310,23 @@ export const SITES = [
       api.row(readout);
       draw(); say();
       await api.press('That is my line');
+      for (const control of fittings) control.disabled = true;
       api.stage('Say what you expect');
-      const guess = await api.ask('Twelve new readings come in tomorrow. Which will miss them by less: your straight line, or the curve that passes through every one of the old readings?', ['My straight line', 'The curve through every old reading', 'About the same']);
+      const guess = await api.ask(`Which fit will have lower RMSE on twelve new readings? Count differences of at most ${M.gaugeTolerance} units as a tie.`, ['My straight line', 'The curve through every old reading', 'About the same']);
       api.stage('The new readings');
       showNew = true; draw();
       const mMine = M.miss(x => M.lineAt(mine, x), fresh), mDots = M.miss(x => M.dotsAt(old, x), fresh), mBest = M.miss(x => M.lineAt(best, x), fresh);
-      api.say(`The crosses are the new readings. Your line misses them by ${fmt(mMine)}. The curve through every old reading misses them by ${fmt(mDots)}. The straight line that fits the old readings best (level ${fmt(best.level, 1)}, rise ${fmt(best.rise)}) misses them by ${fmt(mBest)}.`);
+      api.say(`Test RMSE on the new readings (crosses) · your line ${fmt(mMine,4)}, curve ${fmt(mDots,4)}. The least-squares line fitted to the old readings (level ${fmt(best.level,1)}, rise ${fmt(best.rise)}) scored ${fmt(mBest,4)}.`);
       api.stage('What happened');
-      const lineWon = mBest < mDots;
-      api.verdict(guess === 0 && mMine < mDots, 'As you expected, the line did better on readings it had not seen.', mMine < mDots ? 'The line did better on the new readings, though it fitted the old ones worse.' : lineWon ? 'Your line was set a little off, so the curve beat it this time; the best-fitting straight line still beat the curve.' : 'This time the curve happened to do better. On most days it does not.');
-      api.say(`The curve followed every wobble in the old readings, and the wobbles do not come back the same way. The line kept only the trend. The water here really does rise by ${fmt(M.GAUGE.rise)} for each unit of rain from a level of ${fmt(M.GAUGE.level, 1)}, with day-to-day noise of about ${fmt(M.GAUGE.noise, 1)}; no method can miss new readings by much less than that noise.`);
+      const winner = M.gaugeResult(mMine, mDots);
+      const outcome = ['Your line had lower test error.', 'The curve had lower test error.', 'The errors were within the stated tolerance.'][winner];
+      api.verdict(guess === winner, 'Your prediction matched this run. '+outcome, 'Check the two test errors. '+outcome);
+      api.say(`The curve fits noise as well as the trend. Here the mean level starts at ${fmt(M.GAUGE.level,1)} and rises by ${fmt(M.GAUGE.rise)} per unit of rain. Even the true line has population RMSE ${fmt(M.GAUGE.noise,1)} from fresh noise. Twelve readings can give a smaller or larger error by chance.`);
       return {};
     },
     recall: () => ({ prompt: 'What had the curve through every old reading learned that the straight line had not?', options: ['The noise in those twelve readings', 'The true trend', 'Nothing'], answer: 0, why: 'Fitting the old readings exactly means fitting their noise, which new readings do not share.' }),
-    apply: { prompt: 'One model has 3 parameters, another 30, and the second fits the data in hand far better. What do you need to know before preferring it?', options: ['How each does on data that was not used to fit it', 'Which has the smaller error on the data in hand', 'Nothing more: the better fit wins'], answer: 0, why: 'More parameters always fit the data in hand better. The test is data the model has not seen.' },
-    again: { prompt: 'Last time, which did better on the new readings on most days: a straight line, or the curve through every old reading?', options: ['The curve, since it fitted the old ones exactly', 'The line, since it kept only the trend'], answer: 1, why: 'The curve had fitted the noise as well as the trend.' },
+    apply: { prompt: 'One model has 3 parameters, another 30, and the second fits the data in hand far better. What do you need to know before preferring it?', options: ['How each does on data that was not used to fit it', 'Which has the smaller error on the data in hand', 'Nothing more: the better fit wins'], answer: 0, why: 'A more flexible model can fit training noise. For prediction, compare errors on fresh data from the intended setting using the same loss.' },
+    again: { prompt: 'Across many runs of this linear simulation, which fit usually predicts fresh readings better?', options: ['The curve, since it fitted the old ones exactly', 'The least-squares line, since the true mean is linear'], answer: 1, why: 'The curve had fitted the noise as well as the trend.' },
   },
   {
     id: 'sluices', title: 'Two channels below the works', lesson: 'c01-confounding',
@@ -308,15 +355,15 @@ export const SITES = [
       api.say(`The crosses are the days you set A by hand. With A held low, B averaged ${fmt(lowB)}. With A held high, B averaged ${fmt(highB)}.`);
       const hi = seen.filter(r => r.a > M.WORKS.a.base), lo = seen.filter(r => r.a <= M.WORKS.a.base);
       api.stage('What happened');
-      api.verdict(guess === 1, 'As you expected, B took no notice of A.', 'B took no notice of A.');
+      api.verdict(guess === 1, 'As you expected, setting A leaves B’s distribution unchanged in this model.', 'Setting A leaves B’s distribution unchanged in this model.');
       api.say('Above both channels is a reservoir that neither column of the log mentions. Rain fills it, and it feeds A and B alike.');
       api.say('This model has a common cause. It cannot settle what closing the historical tidal gates did on the night of the storm.');
-      api.say(`In the log, on days when A was seen above its usual level B averaged ${fmt(M.meanB(hi))}, against ${fmt(M.meanB(lo))} on the other days: seeing A high told you it had rained, and rain raises B. Setting A high by hand tells you nothing about the rain, so B did not move. The pattern in the log was real. It was not A's doing.`);
+      api.say(`In the log, on days when A was seen above its usual level B averaged ${fmt(M.meanB(hi))}, against ${fmt(M.meanB(lo))} on the other days: seeing A high suggests heavier rain. Setting A does not change the weather or feed B. The two sets of twenty days have different weather and noise, so their averages can differ by chance.`);
       return {};
     },
     recall: () => ({ prompt: 'Which question could the forty days in the log answer?', options: ['What B is likely to be on a day A is seen to be high', 'What B will do if someone sets A high', 'Both'], answer: 0, why: 'The log records what happens when the weather sets both. It cannot say what happens when a hand sets one.' }),
-    apply: { prompt: 'Fires attended by more fire engines do more damage. What would sending fewer engines do?', options: ['Reduce the damage', 'Not reduce it: the size of the fire drives both', 'Nothing can be said'], answer: 1, why: 'The size of the fire is the reservoir here: it sends for more engines and does more damage.' },
-    again: { prompt: 'Last time, A and B rose and fell together in the log. Why did B not move when you set A by hand?', options: ['A common cause moved both, and your hand left it alone', 'You did not hold A for long enough'], answer: 0, why: 'The reservoir fed both channels. Setting A leaves the reservoir, and so B, as it was.' },
+    apply: { prompt: 'Fires attended by more engines show more damage on average. From that association alone, what would sending fewer engines do?', options: ['Reduce damage', 'Leave damage unchanged', 'The effect cannot be determined'], answer: 2, why: 'Larger fires may draw more engines and cause more damage. Engines might also limit damage. The association alone cannot separate those paths.' },
+    again: { prompt: 'Last time, A and B rose and fell together in the log. Why did setting A leave the distribution of B unchanged?', options: ['A common cause moved both, and your hand left it alone', 'You did not hold A for long enough'], answer: 0, why: 'The reservoir fed both channels. Setting A leaves the reservoir, and so B, as it was.' },
   },
   {
     id: 'beam-frame', title: 'The beam frame', lesson: 'mm06-linear-maps',
@@ -324,9 +371,9 @@ export const SITES = [
       const { col } = api, target = M.targetFor(seed);
       api.say('A frame of brass rods carries a figure cut from slate. Two cranks set where the frame sends the two unit arrows: e₁, one step to the right, and e₂, one step up. The figure goes wherever they take it. The dashed outline on the wall is the shape to match.');
       api.stage('Say what you expect');
-      const guess = await api.ask('How much must you know about a linear map of the plane to know where it sends every point?', ['Where it sends e₁ and e₂', 'Where it sends every corner of the figure', 'Where it sends any one point']);
+      const guess = await api.ask('Which is the smallest sufficient set of images for determining a linear map of the plane?', ['Where it sends e₁ and e₂', 'Where it sends every corner of the figure', 'Where it sends any one point']);
       api.stage('Turn the cranks');
-      const Mx = [[1, 0], [0, 1]];
+      const Mx = [[1, 0], [0, 1]], cranks = [];
       const p = api.canvas(420, 420, 'The figure as the frame now sends it, and the outline to match');
       const readout = h('p', { class: 'field-say' });
       const draw = () => {
@@ -350,12 +397,13 @@ export const SITES = [
         };
         arrow([Mx[0][0], Mx[1][0]], col.accent, 'e₁');
         arrow([Mx[0][1], Mx[1][1]], col.ok, 'e₂');
-        readout.textContent = `e₁ goes to (${Mx[0][0]}, ${Mx[1][0]}) and e₂ to (${Mx[0][1]}, ${Mx[1][1]}). As a matrix, those are its columns: first row ${Mx[0][0]}, ${Mx[0][1]}; second row ${Mx[1][0]}, ${Mx[1][1]}. Areas are multiplied by ${M.det(Mx)}.${M.sameMap(Mx, target.M) ? ' The figure sits on the outline.' : ''}`;
+        readout.textContent = `e₁ goes to (${Mx[0][0]}, ${Mx[1][0]}) and e₂ to (${Mx[0][1]}, ${Mx[1][1]}). As a matrix, those are its columns: first row ${Mx[0][0]}, ${Mx[0][1]}; second row ${Mx[1][0]}, ${Mx[1][1]}. ${M.areaReading(Mx)}${M.sameMap(Mx, target.M) ? ' The figure sits on the outline.' : ''}`;
       };
       let matched = null;
       const done = new Promise(resolve => { matched = resolve; });
       const crank = (label, i, j) => {
         const val = h('span', { class: 'field-crank-value' }, String(Mx[i][j]));
+        cranks.push({i,j,val});
         const turn = d => () => { Mx[i][j] = Math.max(-2, Math.min(2, Mx[i][j] + d)); val.textContent = String(Mx[i][j]); draw(); if (M.sameMap(Mx, target.M)) matched(true); };
         const minus = button('−', turn(-1), 'ghost small'), plus = button('+', turn(1), 'ghost small');
         minus.setAttribute('aria-label', `${label}: one less`); plus.setAttribute('aria-label', `${label}: one more`);
@@ -367,16 +415,20 @@ export const SITES = [
       api.row(show);
       draw();
       const unaided = await done;
+      for (const {i,j,val} of cranks) {
+        val.textContent = String(Mx[i][j]);
+        for (const b of val.parentElement.querySelectorAll('button')) b.disabled = true;
+      }
       show.disabled = true;
       api.stage('What happened');
       api.verdict(guess === 0, 'As you expected: two arrows were enough.', 'Two arrows were enough: where e₁ and e₂ go.');
       api.say(`${unaided ? 'You matched the outline' : 'The outline is matched'} with e₁ sent to (${target.M[0][0]}, ${target.M[1][0]}) and e₂ to (${target.M[0][1]}, ${target.M[1][1]}): ${target.name}. Every other point is so many steps of e₁ and so many of e₂, and the map keeps that recipe, so (x, y) goes to x times the first column plus y times the second.`);
-      const d = M.det(target.M);
-      api.say(`The determinant, here ${d}, is the factor by which areas grow${d < 0 ? '; the minus sign says the figure was turned over, as in a mirror' : ''}.`);
+      api.say(M.areaReading(target.M));
+
       return {};
     },
-    recall: () => ({ prompt: 'A map sends e₁ to (2, 0) and e₂ to (1, 1). Where does it send the point (1, 2)?', options: ['(4, 2)', '(3, 1)', '(2, 2)'], answer: 0, why: 'One step of the first column plus two of the second: (2, 0) + 2 × (1, 1) = (4, 2).' }),
-    apply: { prompt: 'A matrix has determinant 0. What has it done to the figure?', options: ['Flattened it onto a line or a point', 'Left it as it was', 'Turned it upside down'], answer: 0, why: 'Areas are multiplied by 0, so nothing with area is left: the two columns lie along one line.' },
+    recall: () => ({ prompt: 'A linear map sends e₁ to (2, 0) and e₂ to (1, 1). Where does it send the point (1, 2)?', options: ['(4, 2)', '(3, 1)', '(2, 2)'], answer: 0, why: 'One step of the first column plus two of the second: (2, 0) + 2 × (1, 1) = (4, 2).' }),
+    apply: { prompt: 'A 2 × 2 matrix has determinant 0. What has it done to the figure?', options: ['Flattened it onto a line or a point', 'Left it as it was', 'Turned it upside down'], answer: 0, why: 'Areas are multiplied by 0, so nothing with area is left: the two columns lie along one line.' },
     again: { prompt: 'Last time, what did the two columns of the matrix turn out to be?', options: ['Where the map sends e₁ and e₂', 'The lengths of the figure\'s sides'], answer: 0, why: 'The first column is the image of e₁, the second the image of e₂.' },
   },
 ];

@@ -12,6 +12,8 @@
 import { h, clear, button } from '../../app/runtime/dom.js';
 import { renderInline } from '../../app/runtime/md.js';
 import { reducedMotion } from '../../app/widgets/draw2d.js';
+import { bossFigure } from './boss-portrait.js';
+import { prefs } from './preferences.js';
 
 const PACE = 22, PAUSE = 140;
 
@@ -19,7 +21,8 @@ const lineOf = l => (typeof l === 'string' ? { text: l } : l);
 
 // Types text into el in the speaker's rhythm; returns { done(), finish() }.
 export function typeInto(el, text, onEnd, { pace = PACE, pause = PAUSE } = {}) {
-  if (reducedMotion() || !pace) { el.textContent = text; onEnd?.(); return { done: () => true, finish() {} }; }
+  if (reducedMotion() || prefs.reduced || prefs.speed==='Instant' || !pace) { el.textContent = text; onEnd?.(); return { done: () => true, finish() {} }; }
+  if (prefs.speed==='Fast') { pace*=.4; pause*=.4; }
   let i = 0, timer = 0, ended = false;
   const end = () => { if (ended) return; ended = true; clearTimeout(timer); el.textContent = text; onEnd?.(); };
   const tick = () => {
@@ -38,6 +41,8 @@ export function portraitOf(sp, cls) {
   if (sp?.residentId) return h('img', { class: cls + ' remnant-portrait', alt: '',
     src: `/octopi/game/img/dialogue/${sp.residentId}.webp` });
   if (!sp?.art) return null;
+  if (sp.art.boss) return bossFigure(sp.art.boss,cls);
+  if (sp.art.image) return h('img',{class:cls,alt:'',src:sp.art.image});
   const { src, fill } = sp.art;
   return h('span', { class: `mask-art ${cls}`, 'aria-hidden': 'true',
     style: { '--img': `url(${src})`, '--pc': `var(${fill})` },
@@ -61,6 +66,7 @@ export function vnDialog(host, { onClose }) {
   host.classList.add('vn');
 
   function render() {
+    box.scrollTop = 0;
     const l = lineOf(lines[at]);
     text.classList.toggle('narr', Boolean(l.narr));
     more.hidden = true; choices.hidden = true;
@@ -69,6 +75,8 @@ export function vnDialog(host, { onClose }) {
     if (l.inline) live.innerHTML = renderInline(l.text);
     else live.textContent = l.text;
     const complete = () => {
+      if (!isOpen || !host.isConnected) return;
+      l.onRead?.();
       if (at < lines.length - 1) { more.hidden = false; return; }
       choices.hidden = false;
       choices.querySelector('.btn')?.focus({ preventScroll: true });
@@ -88,14 +96,17 @@ export function vnDialog(host, { onClose }) {
   }
   box.addEventListener('click', e => { if (!e.target.closest('.btn')) advance(); });
   box.addEventListener('keydown', e => {
-    if (e.target.closest('.btn')) return;
+    if (e.target.closest('button, summary, input, select, textarea, a[href]')) return;
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); advance(); }
   });
 
   const controller = {
+    advance,
     // show({ title, speaker, lines, actions, closeLabel, onClose }): actions
     // are buttons; a close button is added unless closeLabel is null
     show(opts) {
+      isOpen = false;
+      typing?.finish();
       isOpen = true;
       lines = (opts.lines || []).filter(Boolean);
       if (!lines.length) lines = [''];
@@ -112,7 +123,10 @@ export function vnDialog(host, { onClose }) {
       name.textContent = sp?.name || opts.title || '';
       title.textContent = sp?.name && opts.title && opts.title !== sp.name ? opts.title : '';
       title.hidden = !title.textContent;
-      clear(choices).append(...actions, opts.closeLabel === null ? null : button(opts.closeLabel || 'Close', () => this.close(), 'ghost'));
+      choices.replaceChildren(...actions);
+      if (opts.report) choices.prepend(opts.report);
+      if (opts.closeLabel !== null) choices.append(button(opts.closeLabel || 'Close', () => this.close(), 'ghost'));
+      if (opts.debrief) choices.append(opts.debrief);
       host.setAttribute('aria-label', opts.title || sp?.name || 'Dialog');
       host.hidden = false;
       // restart the entrance animation

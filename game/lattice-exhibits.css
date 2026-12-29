@@ -1,0 +1,46 @@
+.lattice-exhibit {
+  --frost: #a4d9d4;
+  margin-block: .8rem 1rem;
+  padding: clamp(.45rem,1.8vw,.9rem);
+  border: 1px solid #9a7d52;
+  border-radius: .2rem;
+  background: linear-gradient(140deg,#1d3748,#151d2b 82%);
+  color: #eee3c9;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.lattice-exhibit h5 {
+  margin: 0;
+  color: #f0cd90;
+  font: normal 1.18rem/1.35 Georgia,serif;
+}
+.lattice-exhibit p { margin: .4rem 0 .65rem; color: inherit; }
+.lattice-exhibit svg { display: block; width: 100%; max-height: 15rem; }
+.lattice-exhibit svg text { font-family: system-ui,sans-serif; font-variant-numeric: tabular-nums; }
+.lattice-fittings { display: flex; flex-wrap: wrap; gap: .35rem; margin-block: .6rem; }
+.lattice-fittings .btn, .quest-desk .lattice-fittings .btn {
+  flex: 1 1 6rem;
+  display: block;
+  padding: .4rem;
+  line-height: 1.35;
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+  min-width: 0;
+  margin: 0;
+  color: #f1e8d5;
+  border: 1px solid #937d5d;
+  background: #101a28;
+}
+.lattice-fittings .btn[aria-pressed=true], .quest-desk .lattice-fittings .btn[aria-pressed=true] {
+  border-color: var(--frost);
+  text-decoration: underline;
+  text-underline-offset: .15em;
+  color: #fcf7e8;
+  box-shadow: inset 0 -3px var(--frost);
+  background: #2e4a4b;
+}
+.lattice-fittings label, .lattice-fittings input { display: block; margin: 0; width: 100%; min-width: 0; }
+.lattice-fittings input { min-height: 44px; cursor: ew-resize; accent-color: var(--frost); }
+.lattice-fittings :is(input,button):focus-visible { outline: 3px solid #ffdc99; outline-offset: 2px; }
+.lattice-reading { display: block; color: var(--frost); font-variant-numeric: tabular-nums; }

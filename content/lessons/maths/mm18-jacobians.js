@@ -199,14 +199,14 @@ $$J = \begin{pmatrix} \qa{\frac{\partial f_1}{\partial x}} & \qe{\frac{\partial 
 At $p = ${vec(c.p)}$ this is $\begin{pmatrix} \qa{${c.J[0][0]}} & \qe{${c.J[0][1]}} \\ \qa{${c.J[1][0]}} & \qe{${c.J[1][1]}} \end{pmatrix}$.
 
 - [[a:Column 1]] is how the output moves per unit change of $x$; [[e:column 2]] does the same for $y$. They are the two column arrows.
-- Row $i$ is the gradient of output $f_i$. Convention: as in the book this lesson follows, a gradient is a **row** vector ($1 \times n$), so that stacking gradients gives $J$. Many other texts write the gradient as a column, which is the transpose; the numbers are the same.
-- For $f$ from $n$ inputs to $m$ outputs, $J$ has **$m$ rows and $n$ columns**. With a single output it is a $1 \times n$ row: the gradient.
+- Row $i$ is the gradient of output $f_i$. We stack gradients as rows. Some texts transpose each gradient into a column.
+- With $n$ inputs and $m$ outputs, $J$ has **$m$ rows and $n$ columns**. A scalar output gives one row.
 
 The Jacobian is the best linear approximation of $f$ near $p$:
 
 $$f(p + h) \approx f(p) + J\,h$$
 
-For a function that is already linear, $f(x) = Ax$, output $f_i$ is row $i$ of $A$ dotted with $x$, so $\partial f_i/\partial x_j = A_{ij}$: the Jacobian of $Ax$ is $A$ itself, at every point.`,
+If $f(x)=Ax$, each $\partial f_i/\partial x_j=A_{ij}$, so $J=A$ everywhere.`,
     },
     {
       kind: 'read', phase: 'name',
@@ -228,7 +228,7 @@ For functions of one variable every Jacobian is $1 \times 1$ and this is the fam
       kind: 'read', phase: 'name',
       title: 'The Jacobian determinant: how areas scale',
       body: c => md`
-When $f$ has as many outputs as inputs, $J$ is square, and near $p$ the map acts like $J$. A linear map scales areas by $|\det J|$ (see the determinant lesson), so a tiny patch of area $A$ around $p$ is sent to a patch of area about $|\det J|\,A$. This **Jacobian determinant** is the factor that rescales a density when variables change.
+In two dimensions a smooth map sends a tiny patch of area $A$ near $p$ to one of area about $|\det J|\,A$. The absolute value removes the sign of orientation. For a one-to-one change of variables with nonsingular Jacobian, probability mass stays fixed, so the output density is the input density divided by $|\det J|$ at the corresponding input.
 
 Example: polar coordinates, $f(r, \theta) = (r\cos\theta,\ r\sin\theta)$. Then
 

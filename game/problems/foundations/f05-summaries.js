@@ -27,7 +27,7 @@ What is the mean of the values as typed?`,
           answer: { value: mt, tol: 0.05 }, digits: 2,
           hints: [md`Add the seven typed values, with ${max * 10} in place of ${max}, and divide by 7.`, md`The true values add up to ${sum(xs)}. The typo adds ${max * 9} to that.`],
           feedback: {
-            right: md`The typed values add up to ${sum(typed)}, so the mean is ${fmt(mt, 2)}, up from ${fmt(m, 2)}. The median is ${median(xs)} either way: one wild value moves the mean a long way and the median not at all.`,
+            right: md`The typed values add up to ${sum(typed)}, so the mean is ${fmt(mt, 2)}, up from ${fmt(m, 2)}. The median is ${median(xs)} either way because the largest value stayed last in the ordered list.`,
             wrong: md`The typed values add up to $${sum(xs)} + ${max * 9} = ${sum(typed)}$. Divided by 7 that is ${fmt(mt, 2)}.`,
           },
         };
@@ -72,7 +72,7 @@ What is the mean of the values as typed?`,
           kind: 'choice', title: 'Two exams',
           body: md`${asha ? lineA : lineB} ${asha ? lineB : lineA}
 
-The Academy compares ranks within each exam. Relative to the others who sat the same exam, who did better?`,
+The Academy compares standardised scores. Who is more standard deviations above their own exam mean?`,
           options: [
             { text: 'Asha', correct: asha, misconception: asha ? undefined : 'raw-not-relative', why: asha ? md`${zText} ${nA} is further above the class mean, measured in SDs.` : md`Asha has the higher raw score, but her exam was centred higher. ${zText}` },
             { text: 'Ben', correct: !asha, misconception: asha ? 'raw-not-relative' : undefined, why: asha ? md`Ben has the higher raw score, but his exam was centred higher. ${zText}` : md`${zText} ${nA} is further above the class mean, measured in SDs.` },
@@ -112,11 +112,11 @@ The Academy compares ranks within each exam. Relative to the others who sat the 
           kind: 'choice', title: 'Mean against median',
           body: md`${s.text}
 
-What does that suggest about the shape of the data?`,
+Suppose a few unusually distant observations pulled the mean away from an otherwise symmetric cluster without appreciably changing the median. Which explanation fits?`,
           options: [
-            { text: 'A long tail of high values', correct: right, why: right ? md`A few very high values pull the mean up while the median, the middle value, hardly moves. A mean above the median points to a long right tail.` : md`A long tail of high values would pull the mean **above** the median. Here the mean is below it.` },
-            { text: 'A long tail of low values', correct: !right, why: right ? md`A long tail of low values would pull the mean **below** the median. Here the mean is above it.` : md`A few very low scores pull the mean down while the median hardly moves. A mean below the median points to a long left tail.` },
-            { text: 'Roughly symmetric', misconception: 'mean-equals-median', why: md`In a symmetric distribution the mean and median are close. A gap this large points to a long tail on one side.` },
+            { text: 'A long tail of high values', correct: right, why: right ? md`A few very high values pull the mean up while the median, the middle value, hardly moves. That explains this gap. The two summaries alone cannot establish tail shape.` : md`A long tail of high values would pull the mean **above** the median. Here the mean is below it.` },
+            { text: 'A long tail of low values', correct: !right, why: right ? md`A long tail of low values would pull the mean **below** the median. Here the mean is above it.` : md`A few very low scores pull the mean down while the median hardly moves. That explains this gap. The two summaries alone cannot establish tail shape.` },
+            { text: 'Roughly symmetric', misconception: 'mean-equals-median', why: md`The question says a few distant observations moved the mean. Which side would pull it in the observed direction?` },
           ],
           hints: [md`Extreme values pull the mean towards them; the median hardly moves.`, md`Is the mean above or below the median here? Which way has it been pulled?`],
         };

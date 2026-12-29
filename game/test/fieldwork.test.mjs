@@ -89,3 +89,23 @@ test('every site and find named in a layout exists, and points at a real lesson'
   for (const s of SITES) { assert.ok(findLesson(s.lesson), `${s.id}: ${s.lesson}`); assert.equal(typeof s.run, 'function'); }
   for (const f of FINDS) { assert.ok(f.title && f.where && f.source && f.text.length >= 2); assert.ok(!/!/.test(f.text.join(' ')), 'plain copy, no exclamation marks'); }
 });
+
+test('area stays unsigned through reversal, preserving maps and collapse', () => {
+  for (const {M} of F.TARGETS) {
+    const d = F.det(M);
+    const text = F.areaReading(M);
+    assert.ok(text.includes('multiplied by '+Math.abs(d)+'.'));
+    assert.ok(text.includes(d<0?'reversed':'preserved'));
+  }
+  assert.match(F.areaReading([[2,1],[4,2]]),/zero area/);
+});
+
+test('the gauge scores both winning fits and ties at the stated tolerance', () => {
+  assert.equal(F.gaugeResult(.8,1),0);
+  assert.equal(F.gaugeResult(1,.8),1);
+  assert.equal(F.gaugeResult(1.1,1),2);
+  assert.equal(F.gaugeResult(.95,1),2);
+  assert.equal(F.gaugeResult(1,1.1001),0);
+  const q = SITES.find(s=>s.id==='sluices').apply;
+  assert.equal(q.options[q.answer],'The effect cannot be determined');
+});

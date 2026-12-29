@@ -8,6 +8,7 @@
 // Zero dependencies.
 
 import http from 'node:http';
+import {readProgress,saveProgress,validSnapshot} from './storage.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -155,38 +156,6 @@ function readJson(file, fallback) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; }
 }
 
-function readProgress() {
-  let found = false;
-  for (const file of [PROGRESS_FILE, PROGRESS_FILE + '.bak']) {
-    let text;
-    try { text = fs.readFileSync(file, 'utf8'); }
-    catch (err) { if (err.code === 'ENOENT') continue; throw err; }
-    found = true;
-    try {
-      const data = JSON.parse(text);
-      if (data && typeof data === 'object' && !Array.isArray(data)) return data;
-    } catch { /* try the previous snapshot */ }
-  }
-  if (found) throw new Error('No readable game save');
-  return {};
-}
-
-// A new window may only replace the snapshot it opened. Within a window,
-// sequence numbers keep a late request from undoing a newer one.
-function saveProgress(obj, base) {
-  const prior = readProgress();
-  const current = prior._save;
-  const next = obj._save;
-  if (!next?.writer || !Number.isSafeInteger(next.seq)) return false;
-  if (current?.writer === next.writer) {
-    if (next.seq <= current.seq) return true;
-  } else if (base !== (current ? current.writer + '/' + current.seq : 'initial')) return false;
-  // Back up the validated snapshot, even when it came from the backup itself.
-  if (Object.keys(prior).length) writeAtomic(PROGRESS_FILE + '.bak', JSON.stringify(prior));
-  writeAtomic(PROGRESS_FILE, JSON.stringify(obj));
-  return true;
-}
-
 function readBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = [];
@@ -237,14 +206,31 @@ const server = http.createServer(async (req, res) => {
   try {
     if (p === '/api/palette' && req.method === 'GET') return sendJson(res, 200, readPalette());
 
+    const files = [PROGRESS_FILE, ...[2,3].map(n=>path.join(STATE_DIR, `progress-${n}.json`))];
+    if (p === '/api/voyages' && req.method === 'GET') {
+      return sendJson(res, 200, files.map((file,i)=>{
+        const slot = i+1, meta = {slot};
+        try {
+          const data = readProgress(file, meta), g = data.game;
+          if (!meta.time) return {slot,empty:true};
+          return {...meta, traveller:g?.traveller, island:g?.world?.island, location:g?.world?.location, investigation:g?.world?.investigation,
+            lessons:Object.values(data.lessons || {}).filter(l=>l?.done).length,
+            documents:Object.values(g?.battle?.foes || {}).filter(f=>f?.monster>=4).length,
+            base:data._save ? data._save.writer+'/'+data._save.seq : 'initial'};
+        } catch { return {slot, unreadable:true}; }
+      }));
+    }
     if (p === '/api/progress') {
+      const slot = url.searchParams.get('slot') ?? '1';
+      if (!/^[123]$/.test(slot)) return sendJson(res,400,{error:'Invalid slot'});
+      const file = files[Number(slot)-1];
       if (!sseClients.size) armIdleExit();
-      if (req.method === 'GET') return sendJson(res, 200, readProgress());
+      if (req.method === 'GET') return sendJson(res, 200, readProgress(file));
       if (req.method === 'PUT') {
         if (mutationBlocked(req)) return send(res, 403, 'Forbidden');
         const obj = JSON.parse(await readBody(req));
-        if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return send(res, 400, 'Bad progress');
-        if (!saveProgress(obj, req.headers['x-save-base'])) return send(res, 409, 'Progress changed');
+        if (!validSnapshot(obj)) return send(res, 400, 'Bad progress');
+        if (!saveProgress(file, obj, req.headers['x-save-base'], writeAtomic, req.headers['x-new-voyage']==='yes')) return send(res, 409, 'Progress changed');
         return sendJson(res, 200, { ok: true });
       }
     }

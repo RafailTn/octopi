@@ -32,7 +32,6 @@ test('every NPC has a distinct, repeatable idle cycle',()=>{
     const [island,unit]=key.split('-');
     check('guardian',island,+unit,undefined);
   }
-  AVATARS.forEach((id,i)=>check('companion','',i,id));
 });
 
 test('all sprite layers have valid joints and return to the same pose after 36 ticks',async()=>{
@@ -61,5 +60,96 @@ test('all sprite layers have valid joints and return to the same pose after 36 t
     ROSTERS[island].forEach(({id},i)=>check('boss',island,i,id));
     MOBS[island].forEach((name,i)=>check('creature',island,i,name));
   }
-  AVATARS.forEach((id,i)=>check('companion','',i,id));
+  for(const key of Object.keys(GUARDIANS)) {
+    const [island,unit]=key.split('-');
+    check('guardian',island,+unit,undefined);
+  }
+});
+
+test('historical companions keep a static likeness',()=>{
+  AVATARS.forEach((id,i)=>assert.equal(rigFor('companion','',i,id),null));
+});
+
+test('engraved sentries have individual joints and stay within the two-field renderer',async()=>{
+  const {layersFor}=await import('../lib/idle-parts.js');
+  const shapes=new Set();
+  for(const key of Object.keys(GUARDIANS)) {
+    const [island,unit]=key.split('-');
+    const rig=rigFor('guardian',island,+unit,key);
+    const layers=layersFor(rig);
+    assert.ok(layers.parts.length>0 && layers.parts.length<=2,key);
+    assert.equal(pose(rig,rig.step*.5-rig.phase+1).frame,.5);
+    shapes.add(JSON.stringify(layers));
+  }
+  assert.equal(shapes.size,Object.keys(GUARDIANS).length);
+});
+
+test('each chamber control reaches an actual joint and returns to idle without snapping on a drag',async()=>{
+  const {chamberMotion,detents}=await import('../lib/chamber-motion.js');
+  const {puzzles}=await import('../lib/puzzles.js');
+  const {layersFor}=await import('../lib/idle-parts.js');
+  const rest={gesture:0,follow:0,lead:0};
+  for(const [id,puzzle] of Object.entries(puzzles)) {
+    if(id==='noise-gremlin') continue; // Pupil responds in the Beacon renderer.
+    const {parts}=layersFor({kind:'boss',id});
+    assert.equal(detents[id].length,puzzle.controls.length,id);
+    for(const [index,entry] of detents[id].entries()) {
+      assert.ok(parts[Math.abs(entry)-1],id);
+      const draw=chamberMotion(id);
+      const stroke={index,direction:1},reverse={index,direction:-1};
+      assert.deepEqual(draw(rest,0,stroke),[0,0,0]);
+      const peak=draw(rest,200,stroke);
+      assert.equal(peak[Math.abs(entry)-1],entry<0?-.48:1,id);
+      assert.deepEqual(draw(rest,201,reverse),peak);
+      assert.equal(draw(rest,401,reverse)[Math.abs(entry)-1],entry<0?1:-.48,id);
+      assert.deepEqual(draw(rest,800,reverse),[0,0,0]);
+    }
+  }
+});
+
+test('holding a fast dial still reaches the final pose',async()=>{
+  const {chamberMotion}=await import('../lib/chamber-motion.js');
+  const draw=chamberMotion('singular-shade');
+  const rest={gesture:0,follow:0,lead:0};
+  for(let t=0;t<=420;t+=35) {
+    const pose=draw(rest,t,{index:0,direction:1});
+    if(t>=170)assert.equal(pose[0],1);
+  }
+  assert.deepEqual(draw(rest,421,null),[0,0,0]);
+});
+
+test('all 85 encounters have distinct actions even with timing and phase removed',async()=>{
+  const {layersFor}=await import('../lib/idle-parts.js');
+  const names=new Set(), curves=new Set();
+  function check(kind,island,cell,id){
+    const rig=rigFor(kind,island,cell,id);
+    const {parts}=layersFor(rig);
+    const score=rig.score;
+    assert.ok(score,id);
+    assert.ok(!names.has(score.name),score.name);
+    names.add(score.name);
+    if(kind!=='boss')assert.equal(score.travel.length,2*parts.length,score.name);
+    for(const keys of [score.first,score.second,score.third].slice(0,parts.length)){
+      assert.ok(keys,score.name);
+      assert.deepEqual(keys.slice(-2),[36,0]);
+      for(let i=2;i<keys.length;i+=2)assert.ok(keys[i]>keys[i-2] && Math.abs(keys[i+1])<=1,score.name);
+    }
+    const sequence=Array.from({length:72},(_,i)=>{
+      const p=pose(rig,i*rig.step/2-rig.phase+1);
+      return [p.gesture,p.follow,p.lead].slice(0,parts.length);
+    });
+    const curve=JSON.stringify(sequence);
+    assert.ok(!curves.has(curve),score.name);
+    curves.add(curve);
+  }
+  for(const [island,list] of Object.entries(rosters)){
+    list.forEach((name,i)=>check('keeper',island,i,name));
+    MOBS[island].forEach((name,i)=>check('creature',island,i,name));
+    ROSTERS[island].forEach(({id},i)=>check('boss',island,i,id));
+  }
+  for(const key of Object.keys(GUARDIANS)){
+    const [island,cell]=key.split('-');
+    check('guardian',island,+cell,key);
+  }
+  assert.equal(curves.size,85);
 });

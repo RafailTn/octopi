@@ -263,10 +263,21 @@ The usual one-number summary of "these go up together" is the **correlation coef
       kind: 'predict', phase: 'hook',
       title: 'Which is strongest?',
       body: c => md`
-Here are three datasets of 20 points each. Look at all three with the selector, but leave the box unticked for now.
+Here are three datasets of 20 points each. Use the selector to inspect all three. Commit your prediction before revealing the fitted lines.
 
 Dataset A is the plants, with $r = ${fmt(c.target, 2)}$. Which dataset has the **largest** correlation?`,
-      widget: c => c.threeWidget,
+      widget: c => {
+        const { type, params } = c.threeWidget;
+        return { type, params: {
+          ...params,
+          controls: params.controls.filter(control => control.id === 'set'),
+          view: ({set}) => ({
+            ...params.view({set, show: false}),
+            readout: md`Dataset ${set}. Compare the shape and the influence of individual points.`,
+            out: {},
+          }),
+        }};
+      },
       options: [
         { text: 'A, the noisy straight trend', why: md`A is the picture people have in mind for a correlation of this size, but it is not larger than in the others.` },
         { text: 'B, the smooth curve', misconception: 'r-any-relationship', why: md`In B, $y$ is completely determined by $x$, with no noise at all. But $r$ measures closeness to a *straight line*, and a curve is penalised for bending.` },

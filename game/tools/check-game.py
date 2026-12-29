@@ -109,7 +109,10 @@ try:
         # 3. the intro offers a warm-up from other lessons, then the lesson runs and is recorded
         due_all()
         available = json.loads((ROOT / "content" / "available.json").read_text())
-        other = next(i for i in available if i != LESSON)
+        page.goto(f"{base}#/checkpoint/foundations/1"); ready(); page.wait_for_timeout(300)
+        assert not player() and "1 of 2 complete" in page.locator("body").inner_text()
+        other = "f06-sampling-variation"
+        assert other in available
         page.goto(f"{base}#/lesson/{other}"); page.reload(); ready()
         page.screenshot(path=str(shots / "intro-warmup.png"))
         start = page.locator(".intro-actions .btn.primary")
@@ -127,7 +130,7 @@ try:
             s = read()
             if not s["lessons"].get(other, {}).get("done"): problems.append("lesson completion was not saved")
             if not any(k.startswith(other + "#") for k in s["review"]): problems.append("finished lesson queued nothing for review")
-            if (s.get("game") or {}).get("gacha", {}).get("ink", 0) < 10: problems.append("the first finished lesson did not leave ink for a pull")
+            if (s.get("game") or {}).get("gacha", {}).get("ink", 0) < 8: problems.append("the first finished lesson did not leave ink for a pull")
             print(f"warm-up questions: {n}; {other} done; review items now {len(s['review'])}")
 
         # 4. a unit checkpoint

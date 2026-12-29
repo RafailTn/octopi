@@ -93,13 +93,13 @@ $$f(x, y) = \tfrac{1}{2}\left(x^2 + 10\,y^2\right)$$
 
 Suppose you cannot solve for the bottom directly. You can only stand at a point, compute the gradient there, and move a little **against** it, because the gradient points uphill. Then repeat.
 
-Starting from $${vec(c.start)}$ and moving by ${c.slow} times the gradient each time, it takes **${c.nSlow} steps** to bring $f$ below ${c.target}. That feels slow.`,
+Starting from $${vec(c.start)}$ and moving by ${c.slow} times the negative gradient each time, it takes **${c.nSlow} steps** to bring $f$ below ${c.target}. That feels slow.`,
     },
     {
       kind: 'predict', phase: 'hook',
       title: 'Five times bolder',
       body: c => md`
-Each step moved by ${c.slow} times the gradient and it took ${c.nSlow} steps. You raise the multiplier to **${c.fast}**, five times larger, and start again from the same point.
+Each step moved by ${c.slow} times the negative gradient and it took ${c.nSlow} steps. You raise the multiplier to **${c.fast}**, five times larger, and start again from the same point.
 
 What happens?`,
       options: [

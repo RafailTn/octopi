@@ -191,20 +191,20 @@ The weights multiply the **residuals**, not the outcomes. That is the whole cons
       kind: 'read', phase: 'name',
       title: 'The whole estimator',
       body: c => md`
-Do the same for the control arm, with $\mu_0$ and the weight $1/(1 - e(X))$, subtract, and average over everyone. The result has two pieces:
+For controls use $\mu_0$ and weight $1/(1-e(X))$. Subtract the control estimate from the treated estimate and average over everyone.
 
 $$\hat\tau = \qa{\text{model part}} + \qb{\text{correction}}$$
 
-- [[a:model part]]: the average of $\mu_1(X) - \mu_0(X)$, what the outcome model alone reports (the dot labelled model part in the figure);
-- [[b:correction]]: the weighted average residual of the treated minus that of the controls (the bar from the model part to the doubly robust estimate $\hat\tau$; where the two coincide, only the estimate shows).
+- [[a:Model part]] (dot) averages $\mu_1(X)-\mu_0(X)$.
+- [[b:Correction]] (bar) adds the treated residuals weighted by inverse propensity and subtracts the corresponding weighted control residuals, averaged over everyone.
 
-This is **augmented inverse probability weighting** (AIPW). The figure shows why it is **doubly robust**:
+This is **augmented inverse probability weighting** (AIPW). Under the identification assumptions, overlap and usual regularity conditions, it is **doubly robust** in large samples.
 
-- Outcome model right: its residuals are noise, which averages to about zero under any weights, right or wrong. The correction vanishes.
-- Outcome model wrong, propensity right: the correctly weighted residuals measure the model's error over the whole population, and the correction removes it.
-- Both wrong: wrong weights on systematic residuals. Here the correction is exactly zero and the error (${fmt(c.table.WW.dr.mean - c.TAU, 1)}) stays.
+- Correct outcome model → residuals average to zero given treatment and $X$. Weighting by those variables preserves that expectation.
+- Correct propensity → weighted residuals recover the average model error.
+- Both wrong → no guarantee. Here the correction is zero and the error (${fmt(c.table.WW.dr.mean - c.TAU, 1)}) remains.
 
-The general result behind all three cases: the bias of a doubly robust estimate scales as the **product** of the outcome model's error and the propensity model's error. One error at zero makes the product zero, and two small errors give a much smaller one.`,
+The leading bias depends on a product of the two model errors. Either error vanishing removes that term.`,
       widget: c => ({
         type: 'fnplot',
         params: {
@@ -389,7 +389,7 @@ What is wrong with this?`,
       model: md`
 The estimate is the outcome model's answer (the average of $\mu_1(X) - \mu_0(X)$) plus a correction: the model's residuals, weighted by $1/e(X)$ for treated and $1/(1 - e(X))$ for control people.
 
-It is centred on the truth in large samples if **either** model is right. If the outcome model is right, the residuals are noise and the weights do not matter. If the propensity model is right, the weighted residuals remove the outcome model's error.
+Under the causal assumptions, overlap and usual regularity conditions, it is consistent if **either** model is right. If the outcome model is right, the residuals have zero conditional mean, though extreme weights can still hurt precision. If the propensity model is right, the weighted residuals remove the outcome model's error.
 
 It does not need both, it is not protected when both are wrong, it becomes noisy when it has to lean on the weights, and it does nothing about confounders that were not measured.`,
     },
@@ -398,7 +398,7 @@ It does not need both, it is not protected when both are wrong, it becomes noisy
       title: 'Summary',
       body: c => md`
 - **Estimate = outcome model's answer + weighted correction of its residuals.** The weights are $1/e(X)$ for treated and $1/(1 - e(X))$ for control people.
-- **Either model right is enough.** Outcome model right: the residuals are noise and the weights do not matter. Propensity model right: the weighted residuals remove the outcome model's error.
+- **Either model right suffices for consistency under these assumptions.** Outcome model right: the residuals have zero conditional mean, though extreme weights can still hurt precision. Propensity model right: the weighted residuals remove the outcome model's error.
 - **Both wrong: no protection.** In the simulation it returned ${fmt(c.table.WW.dr.mean, 2)} for a true effect of ${c.TAU}.
 - Leaning on the weights costs precision (spread ${fmt(c.table.WR.dr.sd, 2)} against ${fmt(c.table.RR.dr.sd, 2)}), most of all when some propensities are near 0 or 1.
 - It is a property of large samples and of **model form**. Unmeasured confounding is untouched.

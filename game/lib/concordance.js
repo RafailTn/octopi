@@ -20,16 +20,16 @@ export const cases = {
     house:'The Academy', question:'Did the stars move, or did the surveyors move the sky?',
     names:['Hall of Crossing Beams','Mirror Stair','Gallery of Frozen Axles','Windward Calculators','Pass of Falling Stones','Snowblind Traverse','The Brass Meridian','The Folded Sky','Winter Sorting House','Last Lens Ridge'],
     clues:[
-      'The Blind Surveyor finds two different assembly orders scratched into the beam frame.',
-      'A mirror bears a frost line at the old angle. The mounting has slipped.',
-      'Three axles cast one shadow. The shadow alone cannot tell us their positions.',
-      'The Hollow Astronomer winds the Great Orrery backwards. One wheel catches on a bent tooth.',
-      'Marks on the pass put the survey crews at different heights.',
-      'On the far slope the same stars return when the sight is level.',
-      'The northern calibration log from the Frost Observatory gives the original tilt.',
-      'The compact sky plates keep the largest variations. A faint deep-current arrow has no slot.',
-      'An independent storm buoy records a deep surge before the harbour rises. One storm warrants further checks.',
-      'At the ridge Observatory the astronomer fits a new bearing. “This is our lookout. The Forgotten Observatory was out at sea.”'
+      'The Blind Surveyor feels two sets of scratches. “Both crews used the same plates. See where the beam lands when you reverse them? Follow the second spot to the Mirror Stair.”',
+      'A plumb line from the old sight meets the rail at the frost mark. The mount has slipped sideways. The rail runs into the Gallery of Frozen Axles.',
+      'Three axles cast one shadow. One axle can slip without moving the shadow at all. The Still Engine has two gauges. Do they really give us two readings?',
+      'The Hollow Astronomer turns each dial one tick. The second shakes a bent tooth in the Great Orrery. Beneath it lies a strip of survey heights.',
+      'The survey crews marked the same peak at different heights. A single wire feeds both needles. The crew at Snowblind Traverse had to find another way to check.',
+      'The brake holds just inside the last stop. From the far slope the same stars return when the sight is level. Which setting did the Academy send to the fleet?',
+      'The surveyors tested their rulers on fresh strips. The Frost Observatory’s calibration log gives the original tilt. Along the edge someone has written “Fold to fit the press.”',
+      'The press kept the largest variations. A faint deep-current arrow has no slot on the compact sky plates. The margin carries the stamp of the Winter Sorting House.',
+      'The grit could have come from either bed. The clerk checks the shipping book. Inside is an independent storm buoy log. A deep surge preceded the harbour rise. One storm warrants further checks.',
+      'The inspector fits a lens well clear of the sorting line. Through it you can read the words on the ridge dome. “Frost Observatory is our lookout. The Forgotten Observatory was out at sea.”'
     ],
     document:'Discarded Chart', pieces:['A brass alignment pin','The full set of axes','A scale for depth','A translucent chart leaf'],
     resolution:'The Great Orrery turns in time with the stars. A shifting mount explains the dispute. Compression also dropped a low-variance deep current. Its size alone says nothing about storm danger. The separate buoy record gives us reason to investigate.',
@@ -39,17 +39,17 @@ export const cases = {
     house:'The Foundry', question:'Who keeps asking the Golems for tomorrow’s weather in villages where nobody lives?',
     names:['Wood of First Firing','Rain Ledger Hollow','Orchard of Clay','The Testing Beds','Aisle of Wandering Feet','Vault of Many Moulds','The Rootbound Kilns','Pearlwood Cradle'],
     clues:[
-      'The lighthouse log gives two accounts of one light. The Specimen Keeper saves the next watch to test them.',
-      'The Gauge House roof leaks into one gauge. Two explanations can fit yesterday’s readings.',
-      'The village bell takes a forecast even when nobody pulls the rope.',
-      'A score on new observations changes the order of the Foundry’s favourites.',
-      'Footprints run in circles between the moulds. A long journey can cover very little ground.',
-      'Every village ordered its own vessel. All bear the Sunken Forge seal.',
-      'A pearl filament runs from each sleeping Golem to a root under the forest.',
-      'The Specimen Keeper finds the original forecasting Golem under the roots. Mother-of-Pearl still has the council’s receipt.'
+      'Three explanations hang beside the old light’s log. The Specimen Keeper keeps the next watch sealed. In the margin a drowned village has ordered tomorrow’s weather.',
+      'A second order lies beneath the Gauge House readings. Its date is nine years after the village went under. The clerk has saved twelve fresh readings to test the forecast.',
+      'The hourly signatures in the watch book are identical, down to a torn loop. The pressure bell stamps a fresh request without a hand on the rope.',
+      'The bell’s orders all ask for the same village. At the Testing Beds, the favourite forecast loses its lead when a whole new village is held out.',
+      'The runner’s book counts every circuit as a new valley. A split heel passes the same stone each time. The prints end at a rack of clay vessels.',
+      'Each vessel holds one village’s reports. The mould for counting cracked pots bears the same Sunken Forge seal as the bell’s stamp. A thread leads out through the base.',
+      'The village threads meet beneath the Rootbound Kilns. A report from one tank can change the estimate for another. Something under the nursery is listening.',
+      'The Specimen Keeper finds the first forecasting Golem beneath the nursery. Mother-of-Pearl’s alarm shelf has no quiet forecasts. An empty clasp on the loom reads “Receipt”.'
     ],
     document:'Thousand Forecasts', pieces:['A nacre spool','The weights of the tides','A strip of alternate coastlines','A receipt signed at midnight'],
-    resolution:'Mother-of-Pearl wakes. “Did they like my answer? I gave them so many.” The council received many possible futures with different weights, then demanded one certain answer. The village bells fall silent. She asks for a day off.',
+    resolution:'The midnight receipt fits the clasp beneath the nursery. The council received many weighted futures, including high water. Its circular printed one. Mother-of-Pearl wakes. “Did they like my answer? I gave them so many.” She unhooks the drowned village’s order stamp. For the first time in nine years, the morning bell misses a watch. She asks for a day off.',
     drawing:['A ceramic ear listening to a tree','Glass pipes connect living arms to a wheel of possible seas']
   },
   causal: {
@@ -70,20 +70,21 @@ export const cases = {
 
 // Derive permanent discoveries from the same monotone records that open the gates.
 // In particular, do not infer a passed final from a pending checkpoint.
-export function investigate(track, best, position, seen) {
+export function investigate(track, best, position, seen, finals={}) {
   const id = track.id, story = cases[id];
   const passed = track.units.map((_,i) => best(unitKey(track,i)) >= PASS);
   const next = passed.indexOf(false), count = Math.min(4,position);
   const complete = next < 0 && count === 4;
-  const lead = complete ? story.resolution : next < 0
+  const pending = next>=0 && Boolean(finals?.[unitKey(track,next)]);
+  const lead = pending ? 'Your checkpoint is on file. Return to the guardian at '+story.names[next]+' for the final riddle.' : complete ? story.resolution : next < 0
     ? 'The district records are in order. Track down ' + ROSTERS[id][count].name + ' for the next fragment.'
     : (count === 4 ? 'The document is safe. To interpret it, ' : 'To follow the evidence, ') +
       'meet the guardian at ' + story.names[next] + '. Finish two commissions there, score 80% on the checkpoint and solve the final riddle.';
-  return { ...story,id,passed,count,complete,lead,visited:!!seen || count>0 || passed.some(Boolean),
+  return { ...story,id,passed,count,complete,lead,pending,visited:pending || !!seen || count>0 || passed.some(Boolean),
     fragments:story.pieces.slice(0,count), foes:ROSTERS[id].slice(0,count) };
 }
 export function campaign(game, best) {
-  return tracks.map(t=>investigate(t,best,game.battle.foes[t.id].monster,game.journal?.seen?.[t.id]?.length));
+  return tracks.map(t=>investigate(t,best,game.battle.foes[t.id].monster,game.journal?.seen?.[t.id]?.length,game.finals));
 }
 export function localTrack(t) {
   return {...t, units:t.units.map((u,i)=>({...u,title:cases[t.id].names[i]}))};

@@ -1,0 +1,27 @@
+.quest-desk[data-beat="knocking/wreck"] { width:min(100%,40rem); }
+.well-panel [hidden] { display:none; }
+.well-passage { display:block; width:100%; border-block:1px solid #aa8056; background:#161925; }
+.well-report, .well-reading { margin:.45rem 0; font-size:.94rem; }
+.well-reading { padding:.28rem .65rem; border-inline-start:2px solid #cbad6d; color:#f5dcad; background:#0d1522; }
+.well-bank, .well-keys, .well-tools { display:flex; flex-wrap:wrap; gap:.35rem; margin:.45rem 0; }
+.quest-desk .well-panel .btn { flex:1 1 7rem; margin:0; text-align:center; min-height:44px; padding:.45rem; }
+.well-panel .well-keys { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.well-panel .well-keys .btn { box-shadow:inset 0 -4px 0 #71523b; background:linear-gradient(#493939,#211923); }
+.well-panel .well-keys .btn:active:enabled { box-shadow:inset 0 3px 4px #090910; }
+.well-keys .btn span { display:block; font-size:.84em; color:#f9d496; }
+.well-panel .quest-slots { margin:.45rem 0; }
+.well-panel .quest-sounding { padding:0; margin-bottom:.4rem; }
+.well-panel .quest-sounding label { flex-wrap:wrap; gap:.3rem; }
+.well-panel .quest-sounding input { height:44px; }
+.well-rubbing summary { color:#f6d497; cursor:pointer; padding:.7rem 0; }
+.well-rubbing div {
+  padding:1rem; text-align:center; color:#2e2421; font: bold 1.4rem Georgia,serif;
+  letter-spacing:.25em; text-transform:uppercase; border:5px double #42362a; background:
+    repeating-linear-gradient(163deg,transparent 0 3px,#462f2119 4px 5px),
+    radial-gradient(circle,#e4c99c,#bda074);
+}
+.well-rubbing div small { display:block; color:inherit; margin-top:.4rem; }
+@media (prefers-reduced-motion:no-preference) {
+  .well-moving { transition:transform .32s ease-out; }
+  .game-reduced .well-moving { transition:none; }
+}

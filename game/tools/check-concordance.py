@@ -14,7 +14,7 @@ w = "window.__octopi.world"
 with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
     path = Path(state) / "progress.json"
     passes = {f"{t}/{i}": {"best": .8} for t, n in zip(islands,[2,10,8,5]) for i in range(n)}
-    path.write_text(json.dumps({"version":2, "checkpoints":passes, "game":{"traveller":"female",
+    path.write_text(json.dumps({"version":2, "checkpoints":passes, "game":{"traveller":"female","memories":{"voices":{},"arrival":None},
         "battle":{"foes":{t:{"monster":4,"solved":0,"visits":[]} for t in islands}}}}))
     server = subprocess.Popen(["node", str(root/"game/server.mjs"), "--ready-file", "-", "--no-idle-exit",
         "--port", "0", "--no-runtime-file"], stdout=subprocess.PIPE, text=True, env={**os.environ,"OCTOPI_GAME_STATE_DIR":state})
@@ -74,13 +74,19 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.wait_for_timeout(400)
         page.screenshot(path=shots/"council.png")
         for i,right in enumerate([1,0,1,0,0,1]):
+            exhibit=["calls","buoy","spool","before","harms","gap"][i]
+            choices=page.locator(".sea-council .council-advice")
+            page.locator(f".council-evidence input:not([value='{exhibit}'])").first.check()
+            choices.nth(right).click()
+            assert "Reconsider your evidence" in page.locator(".sea-council [role=status]").inner_text()
+            page.locator(f".council-evidence input[value='{exhibit}']").check()
             if i==2:
-                page.wait_for_timeout(500)
+                assert page.evaluate("import('/octopi/game/runtime/progress.js').then(P=>P.saveNow())")
                 page.reload()
                 page.wait_for_selector(".sea-council")
+                assert page.locator(f".council-evidence input[value='{exhibit}']").is_checked()
                 page.set_viewport_size({"width":390,"height":820})
                 page.screenshot(path=shots/"narrow.png")
-            choices=page.locator(".sea-council button")
             choices.nth(1-right).click()
             assert "Reconsider" in page.locator(".sea-council [role=status]").inner_text()
             choices.nth(right).tap()

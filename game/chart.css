@@ -1,0 +1,70 @@
+.voyage-chart {
+  clear: both;
+  margin-block: .65rem;
+  color: var(--ink-paper);
+}
+.chart-sea {
+  box-sizing: border-box;
+  width: 100%;
+  display: block;
+  border: 5px double #6f5030;
+  background: radial-gradient(ellipse at center,#e1ca95,#c6ab78 72%,#926542);
+  box-shadow: inset 0 0 1rem #50311f80,0 3px 8px #0007;
+  font-family: Georgia,serif;
+}
+.chart-records {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: .35rem;
+  margin-block: .65rem;
+}
+.chart-bearings {
+  margin: .4rem 0;
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  min-width: 0;
+  padding: .3rem .5rem .5rem;
+  border: 1px solid #ae906c80;
+  gap: .35rem;
+}
+.chart-bearings legend {
+  color: var(--ink-bright);
+  padding-inline: .4rem;
+  max-width: 100%;
+}
+.quest-desk .voyage-chart .btn {
+  min-height: 44px;
+  padding-inline: .6rem;
+}
+.quest-desk .voyage-chart :is(.chart-evidence,.chart-buoy) {
+  margin: 0;
+  text-align: center;
+  justify-content: center;
+}
+.quest-desk .voyage-chart .btn[aria-pressed=true] {
+  background: #503c2f;
+  box-shadow: inset 0 0 0 2px #e6ba73;
+  color: #fff0c9;
+}
+.quest-desk .voyage-chart .btn:focus-visible {
+  outline: 3px solid #adcfe9;
+  outline-offset: 1px;
+}
+.chart-leaf,.chart-note {
+  padding: .65rem .85rem;
+  margin: .55rem 0;
+  background: #121725;
+  border-left: 3px solid #b39770;
+  font-family: Georgia,serif;
+}
+.chart-leaf.lit {
+  background: radial-gradient(ellipse at 30% 50%,#fff5ce,#d9af6b);
+  color: #341f14;
+}
+@media (max-width: 470px) {
+  .quest-desk .voyage-chart .chart-buoy {padding-inline: .2rem;}
+}
+.chart-leaf { display: flow-root; }
+.chart-seal { float: right; width: min(22%,4rem); margin: .2rem 0 .35rem .7rem; }
+
+.chart-grounding { margin:.25rem 0; color:#ffd7a3; border-left:3px solid #e08b67; padding-left:.65rem; }

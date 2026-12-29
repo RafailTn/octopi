@@ -172,19 +172,22 @@ Drag the vertical handle until the dot sits at the **corner**, where the slope c
           height: 300,
           handles: [{ id: 't', axis: 'x', value: -0.5, label: 'score t = y f(x)' }],
           view: s => {
-            const t = s.t, left = t < 1 - 0.04, right = t > 1 + 0.04;
-            const slope = left ? '-1' : right ? '0' : 'between -1 and 0';
+            const t = s.t;
+            // Drag tolerance is for reaching the goal. The hinge itself
+            // has a set of subgradients only at exactly t = 1.
+            const slope = t < 1 ? '-1' : t > 1 ? '0' : 'any value from -1 to 0';
+            const side = t < 1 ? 'below 1' : t > 1 ? 'above 1' : 'at the corner';
             return {
               x: [-2, 3], y: [-0.4, 3.4], xLabel: 't = y f(x)', yLabel: 'hinge loss',
               curves: [{ fn: x => hinge(x), color: 0, label: 'hinge loss' }],
               points: [{ x: t, y: hinge(t), text: '', r: 6 }],
-                            readout: md`At t = **${num(t, 2)}** the loss is **${num(hinge(t), 2)}**. Slope to use: **${slope}**.`,
+              readout: md`At t ≈ **${num(t, 3)}** (${side}) the loss is approximately **${num(hinge(t), 3)}**. Subgradient: **${slope}**.`,
               out: { t, atCorner: Math.abs(t - 1) < 0.05 },
             };
           },
         },
       },
-      goal: 'Drag the handle so the dot sits at the corner of the hinge (t = 1).',
+      goal: 'Drag the handle to the corner of the hinge (t = 1). A gap smaller than 0.05 is close enough for the handle.',
       done: (c, w) => w.atCorner,
       solution: { t: 1 },
       feedback: {

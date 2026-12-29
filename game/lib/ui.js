@@ -1,4 +1,5 @@
-import { LOOK, PAINTED_MONSTERS } from './monster-look.js';
+import { bossFigure, bossPortrait } from './boss-portrait.js';
+import { LOOK } from './monster-look.js';
 export { PAINTED_MONSTERS, monsterFill } from './monster-look.js';
 
 // The game's screens and pieces: the monster badge in a session header, the
@@ -10,7 +11,7 @@ import { h, s, button } from '../../app/runtime/dom.js';
 import * as P from '../runtime/progress.js';
 import { COMPANIONS, RARITIES, PAINTED, byId } from './companions.js';
 import { TYPES } from './types.js';
-import { GACHA } from './gacha.js';
+import { GACHA, price } from './gacha.js';
 import { ISLANDS } from './story.js';
 
 const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
@@ -38,8 +39,9 @@ function eyes(g, cx, cy, n, size) {
 }
 
 export function monsterArt(id, cls = '') {
+  const portrait=bossPortrait(id);
+  if(portrait) return bossFigure(portrait,('monster-art '+cls).trim());
   const L = LOOK[id] || LOOK['noise-gremlin'];
-  if (PAINTED_MONSTERS.has(id)) return h('span', { class: `monster-art painted ${cls}`.trim(), 'aria-hidden': 'true', style: { '--img': `url(/octopi/game/img/monsters/${id}.png)`, '--pc': `var(${L.fill})` } }, h('i', {}), h('i', {}), h('i', {}));
   const fill = `var(${L.fill})`, edge = 'var(--line-strong)';
   const svg = s('svg', { class: `monster-art ${cls}`.trim(), viewBox: '0 0 100 100', 'aria-hidden': 'true' });
   const body = { style: { fill, stroke: edge, 'stroke-width': '1.5' } };
@@ -82,7 +84,7 @@ export function portrait(c, cls = '') {
 }
 
 export const progressLabel = v => v.pending ? 'Door open'
-  : `${v.solved}/${v.required} riddles · ${v.visits.length}/${v.visitsRequired} places`;
+  : `${v.commissionsRequired ? v.commissions + '/' + v.commissionsRequired + ' records or ' : ''}${v.solved}/${v.required} riddles · ${v.visits.length}/${v.visitsRequired} places`;
 
 const marks = (n, max, on, off) => Array.from({ length: max }, (_, i) => (i < n ? on : off)).join('');
 
@@ -138,15 +140,18 @@ export function attackNode(ev) {
 
 // ---- finish screens --------------------------------------------------------------------
 
-export const newTally = () => ({ dealt: 0, ink: 0, assists: 0, lifted: false, island: null, islands: new Set() });
+export const newTally = () => ({ dealt: 0, ink: 0, assists: 0, island: null, islands: new Set() });
 export function addToTally(t, ev) {
   if (ev.type === 'strike') {
     t.dealt += ev.dealt; t.ink += ev.ink || 0;
     if (ev.assist) t.assists++;
     t.islands.add(ev.island);
     t.island = ev.island;
-  } else if (ev.type === 'curse-lifted') t.lifted = true;
+  }
 }
+
+export const poolOffer = v => v.nextCost != null && v.ink >= v.nextCost
+  ? `Visit the Tide Pool · ${v.ink} ink` : null;
 
 // sum: completeLesson's game summary, when the session was a lesson.
 export function battleLine(t, { go, sum = null } = {}) {
@@ -159,57 +164,28 @@ export function battleLine(t, { go, sum = null } = {}) {
       : `${room.hall} · ${progressLabel(room)}.`);
   }
   if (sum?.repeat) lines.push('Repeat commissions do not count towards the door.');
-  if (t.lifted || sum?.lifted) lines.push('The curse is lifted. Damage is back to full strength.');
-  if (t.ink) lines.push(`You collected ${t.ink} ink.`);
-  if (sum?.starterInk) lines.push('A first ink bottle has washed up at the Tide Pool.');
+  const offer = poolOffer(v);
+  if (t.ink || sum?.starterInk) {
+    const gift = sum?.starterInk ? ` + ${sum.starterInk} from the keeper` : '';
+    lines.push(`Ink earned · ${t.ink}${gift}. You now have ${v.ink} ink.`);
+  }
+  if (sum && offer && !Object.keys(v.owned).length) lines.push(`You can recruit a Common companion at the Tide Pool for ${RARITIES.common.cost} ink.`);
   if (!lines.length) return null;
   return h('div', { class: 'battle-line' },
     h('span', { class: 'battle-line-art' }, monsterArt(v.monsterId)),
     h('div', {}, lines.map(l => h('p', {}, l)),
-      v.ink >= v.cost ? button(`Visit the Tide Pool · ${v.ink} ink`, () => go('/pool'), 'small ghost') : null));
+      offer ? button(offer, () => go('/pool'), 'small ghost') : null));
 }
 
 // ---- island battle updates ------------------------------------------------------------------
 
-function reportNote(r, v, onDismiss) {
-  const parts = [];
-  if (r.shieldsUsed) parts.push(`${plural(r.shieldsUsed, 'shield')} took the ${r.shieldsUsed === 1 ? 'blow' : 'blows'} for the days you missed${r.hit ? '' : ', and your combo is safe'}.`);
-  if (r.hit) parts.push(`The monsters struck while you were away. You lost a heart${r.comboLost ? ` and your ${r.comboLost}-day combo` : ''}.`);
-  if (r.healed) parts.push('Your hearts were restored. Your solved riddles are safe.');
-  return h('div', { class: 'note battle-report', role: 'status' },
-    h('p', {}, h('b', {}, 'While you were away. '), parts.join(' ')),
-    button('OK', onDismiss, 'small ghost'));
-}
-
-function curseNote(curse, { go, titleOf }) {
-  return h('div', { class: 'note curse' },
-    h('p', {}, h('b', {}, 'Cursed. '), `Points are halved until you finish one of these commissions again. The redo earns no points, but it counts as a day of study.`),
-    h('div', { class: 'curse-choices' }, curse.map(id => button(titleOf(id), () => go(`/lesson/${id}`), 'ghost small'))));
-}
-
-// The world's heads-up display: the fight in one line, then ways out.
-// due: reviews due now. Returns a list of nodes (report and curse notes first).
-export function worldHud({ visitHall, discovered, saveControls = [], go, eligible, titleOf, rerender, due, island }) {
+export function worldHud({ visitHall, discovered, island, followUp }) {
   const v = P.gameView(island);
-  const curse = v.curse ? P.curseChoices(eligible) : [];
-  const mult = Math.round(v.multiplier * 100) / 100;
-  const out = [];
-  if (v.report) out.push(reportNote(v.report, v, () => { P.dismissReport(); rerender(); }));
-  if (curse.length) out.push(curseNote(curse, { go, titleOf }));
-  out.push(h('section', { class: `world-hud${v.curse ? ' cursed' : ''}`, 'aria-label': 'The fight' },
-    h('span', { class: 'hud-foe', title: v.monster },
-      h('b', {}, v.hall), h('span', { class: 'hud-progress' }, progressLabel(v))),
-    h('span', { class: 'hud-fact', title: 'Hearts' }, h('span', { class: 'marks hearts', 'aria-hidden': 'true' }, marks(v.hearts, v.maxHearts, '♥', '♡')), h('span', { class: 'sr-only' }, `${v.hearts} of ${v.maxHearts} hearts`)),
-    h('span', { class: 'hud-fact', title: 'Shields' }, h('span', { class: 'marks shields', 'aria-hidden': 'true' }, marks(v.shields, v.maxShields, '◈', '◇')), h('span', { class: 'sr-only' }, `${v.shields} of ${v.maxShields} shields`)),
-    h('span', { class: 'hud-fact' }, `×${mult}${v.curse ? ' cursed' : ''}`),
-    h('span', { class: 'hud-fact' }, h('span', { class: 'ink-mark', 'aria-hidden': 'true' }, '✒'), ` ${v.ink} ink`),
-    h('span', { class: 'hud-actions' },
-      button(!discovered ? 'Boss clue' : v.pending ? 'Enter boss room' : 'Visit boss room', visitHall, v.pending ? 'small primary' : 'small ghost'),
-      due ? button(`Review · ${due}`, () => go('/review'), 'small primary') : null,
-      button(v.ink >= v.cost ? 'Tide Pool · ready' : 'Tide Pool', () => go('/pool'), 'small ghost'),
-      button('Camp', () => go('/camp'), 'small ghost'),
-      saveControls)));
-  return out;
+  return [h('section', { class:'world-hud', 'aria-label':'The fight' },
+    h('span', { class:'hud-foe', title:v.monster }, h('b', {},followUp ? 'Optional rematch · '+v.hall : v.hall),h('span',{class:'hud-progress'},progressLabel(v))),
+    h('span',{class:'hud-actions'},
+      followUp ? button(followUp.text, followUp.run, 'small primary') : null,
+      button(!discovered ? 'Boss clue' : v.pending ? 'Enter boss room' : 'Visit boss room',visitHall,v.pending && !followUp ? 'small primary':'small ghost')))];
 }
 
 // ---- the Tide Pool -------------------------------------------------------------------------
@@ -229,38 +205,49 @@ function companionCard(c, { owned = true, extra = null } = {}) {
 const HOW = [
   'Companions help with riddles of their own type: chance, inference, algebra, calculus, models or causes. Ask the wrong one and you get a joke.',
   'During a question, press Ask a companion (or A). Common companions give a strategy, rare ones the keeper\'s own hints, legendary ones cross out options or narrow the answer down.',
-  'Their hints are free: an answer after one still counts as right first time. Each companion has a few hints a day, and asking uses one even if it turns out to be a joke.',
-  'If the next answer after a useful hint is right, the companion adds bonus points.',
+  'A useful hint makes the answer assisted. Only unaided answers count towards mastery and checkpoints. Asking uses a daily hint, even for a joke.',
+  'A companion can add bonus points when you solve a new commission question with their help.',
 ];
 
 export function poolScreen({ go, onPull }) {
   const v = P.gameView();
   const result = h('div', { class: 'pool-result', 'aria-live': 'polite' });
-  const pullBtn = button(`Uncork a bottle · ${v.cost} ink`, () => {
-    const r = P.pullCompanion();
-    if (!r) return;
-    onPull?.(r);
-  }, 'primary');
-  pullBtn.disabled = v.ink < v.cost;
-  const pity = GACHA.pity - (v.sinceLegendary || 0);
+  const choices = COMPANIONS.filter(c => !v.owned[c.id]).sort((a,b) => price(a)-price(b));
+  const cards = h('div', {class:'companion-grid pool-choices'});
+  const specialties = h('select', {'aria-label':'Filter by subject'},
+    h('option',{value:''}, 'All subjects'),
+    ...Object.entries(TYPES).map(([id,t]) => h('option',{value:id},t.label)));
+  const describe = {common:'A strategy', rare:'A specific hint', legendary:'Narrows the answer'};
+  function show() {
+    const visible = choices.filter(c => !specialties.value || c.type === specialties.value);
+    cards.replaceChildren(...visible.map(c => {
+      const choose = button(`Recruit ${c.short} · ${price(c)} ink`, () => {
+        const r = P.recruit(c.id);
+        if (r) onPull?.(r);
+      }, 'primary small');
+      choose.disabled = v.ink < price(c);
+      return companionCard(c, {extra:h('div', {class:'companion-actions'},
+        h('p',{class:'small'}, `${describe[c.rarity]} · ${plural(RARITIES[c.rarity].charges,'hint')} a day`), choose)});
+    }));
+    if (!visible.length) cards.append(h('p', {class:'muted'}, 'All these companions are at camp.'));
+  }
+  specialties.addEventListener('change', show);
+  show();
   return [
     button('← Island', () => go('/'), 'ghost small'),
     h('p', { class: 'eyebrow' }, ISLANDS.foundations.name),
     h('h1', {}, 'The Tide Pool'),
-    h('p', { class: 'intro-question' }, 'The Pelagic Archive crosses centuries. Each bottle carries a scientist’s echo. Their dialogue is imagined. Ink comes only from right answers.'),
-    h('p', { class: 'pool-ink' }, h('span', { class: 'ink-mark', 'aria-hidden': 'true' }, '✒'), h('b', {}, String(v.ink)), ` ink. A bottle costs ${v.cost}.`),
-    h('div', { class: 'intro-actions' }, pullBtn, button('Camp', () => go('/camp'), 'ghost')),
-    v.ink < v.cost ? h('p', { class: 'muted' }, v.pulls ? `${v.cost - v.ink} more ink for the next bottle.` : 'Finish your first commission to find your first bottle.') : null,
-    result,
-    h('p', { class: 'muted small' }, `Common ${100 - 100 * (GACHA.rates.rare + GACHA.rates.legendary)}%, rare ${100 * GACHA.rates.rare}%, legendary ${100 * GACHA.rates.legendary}%. A legendary within ${plural(Math.max(1, pity), 'bottle')} at most.`),
+    h('p', { class: 'intro-question' }, 'An echo rises for every name written in the water. Choose a scientist to travel with you. Their dialogue is imagined.'),
+    h('p', { class: 'pool-ink' }, h('b', {}, String(v.ink)), ' ink · '+Object.values(RARITIES).map(r=>r.label+' '+r.cost).join(' · ')),
+    h('div', { class: 'intro-actions' }, button('Camp', () => go('/camp'), 'ghost'), specialties),
+    choices.length && v.ink < v.nextCost ? h('p', { class: 'muted' }, v.pulls ? `${v.nextCost - v.ink} more ink to recruit again.` : 'Finish your first commission to choose your first companion.') : null,
+    result, cards,
   ];
 }
 
 export function pullResult(r, { first }) {
   const c = r.companion;
-  const note = r.duplicate
-    ? (r.extraCharge ? `You already had ${c.short}. Another bottle gives one more hint a day.` : `You already had ${c.short} at full strength. ${r.refund} ink flows back into the pool.`)
-    : r.joined ? `${c.short} joins your party.` : `${c.short} waits at camp. Your party is full; swap companions there.`;
+  const note = r.joined ? `${c.short} joins your party.` : `${c.short} waits at camp. Your party is full. Swap companions there.`;
   return h('div', { class: `pull rarity-${c.rarity}` },
     companionCard(c, { extra: h('p', { class: 'companion-greet' }, `“${c.greet}”`) }),
     h('p', { class: 'pull-note' }, note),
@@ -284,7 +271,7 @@ export function campScreen({ go, rerender }) {
     button('← Island', () => go('/'), 'ghost small'),
     h('h1', {}, 'Camp'),
     h('p', { class: 'intro-question' }, `Choose up to ${GACHA.party} companions to bring into riddles. ${owned.length} of ${COMPANIONS.length} found.`),
-    owned.length ? null : h('p', { class: 'note' }, 'No companions yet. Finish a commission, then uncork a bottle at the Tide Pool.'),
+    owned.length ? null : h('p', { class: 'note' }, 'Finish a commission, then choose a companion at the Tide Pool.'),
     h('div', { class: 'intro-actions' }, button('Tide Pool', () => go('/pool'), 'ghost')),
     h('div', { class: 'companion-grid' }, all.map(c => {
       if (!v.owned[c.id]) return companionCard(c, { owned: false });

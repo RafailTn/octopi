@@ -1,0 +1,21 @@
+// Use the original resting pose in dialogue and on encounter badges.
+import { ROSTER } from './battle.js';
+import { h } from '../../app/runtime/dom.js';
+
+const frames=new Map(ROSTER.map(({id},cell)=>[id,{
+  src:'/octopi/game/img/night/bosses.png',cell,columns:4
+}]));
+export const bossSprite=id=>frames.get(id);
+export const bossPortrait=bossSprite;
+
+export function bossFigure(ref,cls) {
+  if(!ref.columns) return h('img',{class:cls,alt:'',src:ref.src});
+  const {columns:n,cell}=ref;
+  const pos=i=>i*100/(n-1)+'%';
+  return h('span',{class:cls,'aria-hidden':'true',style:{
+    display:'block',backgroundImage:'url('+ref.src+')',backgroundRepeat:'no-repeat',
+    backgroundSize:n*100+'% '+n*100+'%',
+    backgroundPosition:pos(cell%n)+' '+pos(Math.floor(cell/n)),
+    imageRendering:'pixelated'
+  }});
+}

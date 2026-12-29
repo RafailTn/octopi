@@ -1,3 +1,5 @@
+import { LAMPS, CAMP_SIZE, FACADE_SIZE, landmarkSize } from './props.js';
+import { districtLandmark, repairDisplay } from './landmarks.js';
 import { outpostLessons } from './territories.js';
 // The walkable world, generated from the course and a hand-made layout
 // (islands.js). Pure: no DOM, no dates; the same course always gives the same map.
@@ -81,6 +83,7 @@ export function generate(track, { caseIds = [], extraCases = [], halls = [], pos
   const width = BORDER * 2 + colW.reduce((s, v) => s + v, 0), height = BORDER * 2 + rowH.reduce((s, v) => s + v, 0);
 
   const tiles = Array.from({ length: height }, () => new Array(width).fill(WATER));
+  const beachRocks = new Set();
   const region = Array.from({ length: height }, () => new Array(width).fill(-1));
   const objects = [], props = [], reserved = new Set(), solid = new Set(), noRoad = new Set();
   const key = (x, y) => y * width + x;
@@ -238,7 +241,7 @@ export function generate(track, { caseIds = [], extraCases = [], halls = [], pos
 
   // ---- inside each room
   let harbourSlot = null;
-  const trunks = [];
+  const trunks = [], facades = [];
   for (const r of rooms) {
     const { land } = r, pad = th.pad + 2;
     const U = { x0: land.x0 + pad, y0: land.y0 + pad, x1: land.x1 - pad, y1: land.y1 - pad };
@@ -257,7 +260,17 @@ export function generate(track, { caseIds = [], extraCases = [], halls = [], pos
     const pc = { x: plaza.cx, y: plaza.cy + 1 };
     r.centre = pc;
     // the landmark stands at a corner of the square, so the ways across it are clear
-    prop(r.spec.landmark || 'stones', pc.x + 1, pc.y - 1, { landmark: true, room: r.index });
+    const kind = r.spec.landmark || 'stones';
+    const facade = {x:pc.x+1.5, y:pc.y-.14, size:landmarkSize(kind,districtLandmark(track.id,r.key))};
+    const display=repairDisplay(track.id,r.key,facade);
+    prop(kind, pc.x + 1, pc.y - 1, { landmark: true, room: r.index, display });
+    // Keep pond edges off the full base, including any reward stand.
+    // These reservations do not block the plaza or its approaches.
+    for(const part of display ? [facade,display] : [facade]){
+      facades.push(part);
+      for(let x=Math.floor(part.x-part.size/2);x<part.x+part.size/2;x++)
+        keep(x,Math.floor(part.y));
+    }
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!(dx === 1 && dy === -1)) { set(pc.x + dx, pc.y + dy, roadT); keep(pc.x + dx, pc.y + dy); }
     const square = { x: pc.x, y: pc.y };
     // the sign at the way in, the guardian at the way out (or by the square, in the last district)
@@ -282,8 +295,13 @@ export function generate(track, { caseIds = [], extraCases = [], halls = [], pos
     const take = n => { const f = free(); if (f.length < n) throw new Error(`${track.id}: room ${r.key} has ${f.length} plots for ${n} places`); const out = n === 1 ? [f[Math.floor(f.length / 2)]] : Array.from({ length: n }, (_, k) => f[Math.round((k * (f.length - 1)) / (n - 1))]); for (const c of out) c.used = true; return out; };
     const walkways = [];
     // a plot: the thing at (kx, ky), a clear walkway along the row below it
-    const plot = (c, make, { wide = 1 } = {}) => {
-      const kx = c.cx, ky = c.cy + rng.int(2);
+    const plot = (c, make, { wide = 1, site = false } = {}) => {
+      const kx = c.cx;
+      let ky = c.cy + rng.int(2);
+      // A telescope one plot behind a tall roof can disappear under the eaves.
+      if (site && footprintsOverlap(facade,{x:kx+.5,y:ky+.86,size:1.8})) {
+        ky = Math.floor(facade.y - facade.size - .86);
+      }
       for (let x = kx - wide; x <= kx + wide; x++) keep(x, ky + 1);
       walkways.push({ x: kx, y: ky + 1 });
       return make(kx, ky);
@@ -309,7 +327,7 @@ export function generate(track, { caseIds = [], extraCases = [], halls = [], pos
       keep(pc.x - 2, pc.y);
     }
     // a fieldwork site, and nooks with something to find; the rest of the plots are scenery
-    if (r.spec.site) plot(take(1)[0], (kx, ky) => place({ kind: 'site', id: r.spec.site, x: kx, y: ky, room: r.index }));
+    if (r.spec.site) plot(take(1)[0], (kx, ky) => place({ kind: 'site', id: r.spec.site, x: kx, y: ky, room: r.index }), {site:true});
     const nooks = [];
     for (const id of r.spec.finds || []) {
       // furthest from the way in: something to go looking for
@@ -347,13 +365,41 @@ export function generate(track, { caseIds = [], extraCases = [], halls = [], pos
     r.cells = cells; r.nooks = nooks;
   }
 
+  // Anchor the lodge on the first strip of solid shore beside the pier.
+  // The irregular tidal edge can be several tiles inland of its nominal line.
+  const inland = spawn.face[1];
+  let quay = spawn.y;
+  while (Math.abs(quay-spawn.y)<8 && [2,3,4,5].some(dx=>at(spawn.x+dx,quay)===WATER)) quay+=inland;
+  const lodge = { x: spawn.x + 4, y: quay + .85, size: 4.25 };
+  const structures = [lodge,
+    ...facades,
+    ...objects.filter(o => ['camp','dock','case','site'].includes(o.kind)).map(o => ({
+      x:o.x+.5, y:o.y+.86, size:o.kind==='camp' ? CAMP_SIZE : 1.8,
+    })),
+    ...districts.flatMap(d => d.gate.filter(p => !p.part).map(p => ({
+      x:p.centre, y:p.foot, size:p.size,
+    }))),
+  ];
+
   // ---- lamps along the trunk roads: they light as the district is learned
+  const lampSize = LAMPS[th.lamp][2];
+  // The guardian can be taller than a roadside lamp even one row back.
+  const clearance = {sign:1.05, pool:1.85, guardian:1.6, find:.85};
+  const occupiedArt = [...structures, ...objects.filter(o=>clearance[o.kind])
+    .map(o=>({x:o.x+.5,y:o.y+.86,size:clearance[o.kind]}))];
   for (const { r, tiles: way } of trunks) {
     let n = 0;
     way.forEach((p, i) => {
       if (i % 6 !== 3) return;
-      const spot = [[0, -1], [-1, 0], [0, 1], [1, 0], [0, -2], [-2, 0]].map(([dx, dy]) => [p.x + dx, p.y + dy]).find(([x, y]) => !reserved.has(key(x, y)) && (at(x, y) === base || at(x, y) === SAND) && x > r.land.x0 + 1 && x < r.land.x1 - 1 && y > r.land.y0 + 1 && y < r.land.y1 - 1);
-      if (spot) prop(th.lamp, spot[0], spot[1], { lamp: true, room: r.index, n: n++ });
+      const spot = [[0,-1],[-1,0],[0,1],[1,0],[0,-2],[-2,0],[0,2],[2,0]]
+        .map(([dx,dy])=>[p.x+dx,p.y+dy]).find(([x,y])=>
+          !reserved.has(key(x,y)) && (at(x,y)===base || at(x,y)===SAND) &&
+          x>r.land.x0+1 && x<r.land.x1-1 && y>r.land.y0+1 && y<r.land.y1-1 &&
+          !occupiedArt.some(s=>footprintsOverlap(s,{x:x+.5,y:y+.95,size:lampSize})));
+      if (spot) {
+        prop(th.lamp, spot[0], spot[1], { lamp: true, room: r.index, n: n++ });
+        occupiedArt.push({x:spot[0]+.5,y:spot[1]+.95,size:lampSize});
+      }
     });
     r.lamps = n;
   }
@@ -370,7 +416,13 @@ export function generate(track, { caseIds = [], extraCases = [], halls = [], pos
     const t = tiles[y][x], k = key(x, y);
     if (reserved.has(k)) continue;
     const d = dist.get(k) ?? 9;
-    if (t === SAND) { if (th.rocks && d >= 2 && hash(x, y, 41) < th.rocks) set(x, y, ROCK); continue; }
+    if (t === SAND) {
+      if (th.rocks && d >= 2 && hash(x, y, 41) < th.rocks) {
+        set(x, y, ROCK);
+        beachRocks.add(k);
+      }
+      continue;
+    }
     if (t !== base) continue;
     const c = cellOf(x, y);
     const grove = c?.grove ? 0.22 : 0, meadow = c?.meadow;
@@ -390,18 +442,6 @@ export function generate(track, { caseIds = [], extraCases = [], halls = [], pos
 
   // Self-thin competing crowns in a stable priority order. Leave low
   // undergrowth at grove edges, with no new obstacles on reserved lanes.
-  const lodge = { x: spawn.x + 3.8, y: spawn.y + spawn.face[1]*3.1, size: 3.2 };
-  const structures = [lodge,
-    ...props.filter(p => p.landmark).map(p => ({
-      x:p.x+.5, y:p.y+.95, size:['lighthouse','observatory','hut','gauge'].includes(p.kind) ? 2.55 : 1.9,
-    })),
-    ...objects.filter(o => ['camp','dock','case','site'].includes(o.kind)).map(o => ({
-      x:o.x+.5, y:o.y+.95, size:o.kind==='dock' ? 2.4 : 1.8,
-    })),
-    ...districts.flatMap(d => d.gate.filter(p => !p.part).map(p => ({
-      x:p.centre, y:p.foot, size:p.size,
-    }))),
-  ];
   const trees = [], crowns = new Set();
   for (let y=0; y<height; y++) for (let x=0; x<width; x++) {
     if (at(x,y) === TREE) trees.push({x,y,rank:hash(x,y,87)});
@@ -416,8 +456,13 @@ export function generate(track, { caseIds = [], extraCases = [], halls = [], pos
     if (at(x,y) === REED && (hash(x,y,93)<.35 || DIR.some(([a,b]) => at(x+a,y+b)===TREE))) set(x,y,base);
   }
   for (const r of rooms) { delete r.cells; delete r.nb; delete r.anchors; delete r.nooks; delete r.lat; delete r.spec; delete r.entries; delete r.needW; delete r.needH; }
-  const map = { lodge, structures, track: track.id, theme: L.theme, climate: th.climate || 'coast', width, height, tiles, region, objects, props, spawn, harbourSlot, districts, rooms };
-  if (halls.length) distribute(map,halls,posts);
+  const map = { lodge, structures, track: track.id, theme: L.theme, climate: th.climate || 'coast', width, height, tiles, beachRocks, region, objects, props, spawn, harbourSlot, districts, rooms };
+  if (halls.length) distribute(map,halls,posts,occupiedArt);
+  // Keepers and field desks may have moved off their original plots into
+  // encounter grass. Reserve their final silhouettes before clearing the view.
+  for (const o of objects) if (o.kind==='keeper' || o.kind==='scout')
+    occupiedArt.push({x:o.x+.5,y:o.y+.86,size:1.2});
+  clearScenery(map,occupiedArt);
   return map;
 }
 
@@ -487,7 +532,10 @@ export function encounterSpot(map, anchor, actors, saved, watcher = false) {
   for (let y = room.land.y0; y <= room.land.y1; y++) for (let x = room.land.x0; x <= room.land.x1; x++) {
     if (!spaced(x,y,people) || (saved?.x === x && saved.y === y)) continue;
     if (![GRASS,FLOWER,SAND,PATH,FLOOR].includes(tileAt(map,x,y))) continue;
-    if ([-1,0,1].some(dx => [-1,0,1].some(dy => blocked(x+dx,y+dy)))) continue;
+    // A watcher needs a clear silhouette as well as a walking detour.
+    // Reeds are walkable, and a crown can reach back across two rows.
+    if ([-1,0,1].some(dx => tileAt(map,x+dx,y+2)===TREE ||
+        [-1,0,1].some(dy => blocked(x+dx,y+dy) || tileAt(map,x+dx,y+dy)===REED))) continue;
     if(watcher && (roomAt(map,x,y)!==room || !spaced(x,y,gates) || watched.has(y*map.width+x) || overlapsStructure(map.structures,x,y))) continue;
     const face = STEPS.find(([a,b]) => [1,2,3,4].every(k=>!watched.has((y+k*b)*map.width+x+k*a)) && [1,2,3].every(k => !blocked(x+k*a,y+k*b)) &&
       [1,2,3].some(k => ROAD.has(tileAt(map,x+k*a,y+k*b))));
@@ -514,6 +562,39 @@ export function encounterSpot(map, anchor, actors, saved, watcher = false) {
     const safe=distances(map,(x,y)=>blocked(x,y)||avoid.has(y*map.width+x),[map.spawn]);
     return reachable(p,safe) && destinations.every(o=>reachable(o,safe));
   });
+}
+
+// Check the full visible extent after all placements, including the late
+// boss clearings. Allow for the largest sprite and its random offset.
+export const sceneryExtent = {[TREE]:2.5, [ROCK]:1.4, [REED]:1.35};
+
+// A ridge is a progression barrier, so use low stones at a gate
+// instead of opening a path or drawing a tall crag over the gatepost.
+function clearScenery(map,occupiedArt) {
+  for(const s of occupiedArt){
+    const radius=(s.size+sceneryExtent[TREE])/2;
+    for(let y=Math.floor(s.y-s.size);y<s.y+sceneryExtent[TREE]-1;y++){
+      for(let x=Math.floor(s.x-radius);x<s.x+radius;x++){
+        const tile=tileAt(map,x,y), size=sceneryExtent[tile];
+        // A pond in a neighbouring plot can reach the foot of a desk.
+        if(tile===SHALLOW && y===Math.floor(s.y) && Math.abs(x+.5-s.x)<(s.size+1)/2)map.tiles[y][x]=GRASS;
+        if(!size || !footprintsOverlap(s,{x:x+.5,y:y+1,size})) continue;
+        // A coastal boulder can be cleared back to sand even on Golem Reef.
+        // The rock forming a district boundary must remain impassable.
+        if(tile===ROCK) map.tiles[y][x]=map.beachRocks.delete(y*map.width+x) ? SAND : TILE.WALL;
+        else map.tiles[y][x]=GRASS;
+      }
+    }
+  }
+  // A tree immediately south of a lane can hide the entire walking tile.
+  for(let y=1;y<map.height;y++) for(let x=0;x<map.width;x++) {
+    if(map.tiles[y][x]===TREE && ROAD.has(map.tiles[y-1][x])) map.tiles[y][x]=GRASS;
+  }
+}
+
+// Projected sprite rectangles use the centre of the base as their anchor.
+export function footprintsOverlap(a,b) {
+  return Math.abs(a.x-b.x)<(a.size+b.size)/2 && a.y-a.size<b.y && b.y-b.size<a.y;
 }
 
 // Test the crown, not just the trunk tile. A tree behind a roof can peek
@@ -551,17 +632,29 @@ export function settleResidents(map, cast, saved, victories=0, accessible=()=>tr
     const reach=distances(map,blocked,[map.spawn]);
     const points=[...map.objects,...placed,...map.props.filter(o=>o.landmark),...gates,map.spawn];
     const nearest=distances(map,blocked,points);
-    let best;
+    const station=person.station ? (person.cell%2 ? 1 : -1) : 0;
+    let best, verge;
     for(let y=r.land.y0;y<=r.land.y1;y++) for(let x=r.land.x0;x<=r.land.x1;x++) {
       const k=y*map.width+x;
       if(reach[k]<1 || roomAt(map,x,y)!==r || (saved?.x===x && saved.y===y) || reserved.includes(k)) continue;
-      if(![GRASS,FLOWER,SAND].includes(tileAt(map,x,y)) || !spaced(x,y,points) || overlapsStructure(map.structures,x,y)) continue;
+      const tile=tileAt(map,x,y);
+      if(![GRASS,FLOWER,SAND,PATH,FLOOR].includes(tile) || !spaced(x,y,points) || overlapsStructure(map.structures,x,y)) continue;
       if([-1,0,1].some(a=>[-1,0,1].some(b=>blocked(x+a,y+b)))) continue;
+      // Reeds and ponds are walkable. A reed directly behind a head or
+      // under a bench has no room to fit, even at its smallest size.
+      if(tileAt(map,x,y-1)===REED) continue;
+      if(station && [REED,SHALLOW].includes(tileAt(map,x+station,y))) continue;
+      if(person.id==='fen' && tileAt(map,x-1,y-1)===REED) continue;
       const crowd=points.filter(p=>Math.hypot(x-p.x,y-p.y)<6).length;
-      const shore=tileAt(map,x,y)===SAND && map.climate==='coast';
+      const shore=tile===SAND && map.climate==='coast';
       const score=Math.min(9,nearest[k])-crowd*.55+(shore?2:0)+hash(x,y,person.cell+123);
-      if(!best || score>best.score) best={x,y,score};
+      // If an old save occupies the last clearing, a wide stretch of
+      // paving with the same clear walking ring is a safe alternative.
+      if(ROAD.has(tile)) {
+        if(!verge || score>verge.score) verge={x,y,score};
+      } else if(!best || score>best.score) best={x,y,score};
     }
+    best ??= verge;
     if(!best) throw new Error('No safe clearing for '+person.name);
     const trail=person.station ? findPath(map,best,(x,y)=>ROAD.has(tileAt(map,x,y)),blocked) : [];
     placed.push({...person,...best,moved,room:r.index,unit:r.unit,trail:(trail||[]).slice(0,7)});
@@ -582,11 +675,24 @@ export function dueOrder(keepers, actors) {
   return out;
 }
 
+// The outer half-tile of each wing needs a dry foundation. Reject
+// offshore ledges and foreground crags. Trees are cleared after siting.
+function dryFoundation(map,p) {
+  const radius=Math.ceil((FACADE_SIZE-1)/2);
+  for(let x=p.x-radius;x<=p.x+radius;x++){
+    for(let y=p.y-1;y<=p.y;y++){
+      if(![GRASS,FLOWER,SAND,REED,PATH,FLOOR,TREE].includes(tileAt(map,x,y)))return false;
+    }
+    if(tileAt(map,x,p.y+1)===ROCK)return false;
+  }
+  return true;
+}
+
 // Move from the original roadside plots only after the woods and roads have
 // settled. A clear ring gives walkers a detour around each new obstacle.
 // Keep each lesson on its original side of every checkpoint, including the
 // side islands served by that checkpoint. The harbour shares the first tier.
-function distribute(map,halls,posts) {
+function distribute(map,halls,posts,occupiedArt) {
   const {objects,rooms,structures,width,spawn} = map;
   const keepers = objects.filter(o=>o.kind==='keeper');
   const fixed = [...objects.filter(o=>o.kind!=='keeper'), ...map.props, spawn,
@@ -620,6 +726,9 @@ function distribute(map,halls,posts) {
     for(const p of candidates[r.index]) {
       const d=distance(p,occupied);
       if(d<3 || [-1,0,1].some(dx=>blocked(p.x+dx,p.y-2))) continue;
+      if(!dryFoundation(map,p)) continue;
+      const facade={x:p.x+.5,y:p.y+.86,size:FACADE_SIZE};
+      if(occupiedArt.some(s=>footprintsOverlap(s,facade)))continue;
       const value=d+Number(p.wild)+Math.min(30,reach[p.y*width+p.x])*.04;
       if(value>score) { best=p; score=value; }
     }
@@ -627,11 +736,9 @@ function distribute(map,halls,posts) {
     const door={...hall,x:best.x,y:best.y,unit:r.unit};
     objects.push(door);
     occupied.push(door);
-    const facade={x:door.x+.5,y:door.y+.95,size:2.85};
+    const facade={x:door.x+.5,y:door.y+.86,size:FACADE_SIZE};
     structures.push(facade);
-    for(let y=door.y-2;y<=door.y+2;y++) for(let x=door.x-2;x<=door.x+2;x++) {
-      if(tileAt(map,x,y)===TREE && overlapsStructure([facade],x,y)) map.tiles[y][x]=GRASS;
-    }
+    occupiedArt.push(facade);
   }
   // Retain a roadside introduction to each district. Spread the rest
   // farthest-first across clearings, favouring unpaved approaches.

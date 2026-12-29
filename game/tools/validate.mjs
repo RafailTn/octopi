@@ -26,6 +26,7 @@ import { KINDS, GRADED, REVIEWABLE, PHASES, val, grade, solve, wrongResponse, wi
 import { configure, loadLesson } from '../../app/runtime/lessons.js';
 import { allLessons, BOOKS, tracks, unitEntries } from '../../content/course.js';
 import { MISCONCEPTIONS } from '../../content/misconceptions.js';
+import { present } from '../lib/records.js';
 import { instantiate, seedFor } from '../lib/problems.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -44,6 +45,14 @@ configure({
 const course = allLessons();
 const byId = new Map(course.map(l => [l.id, l]));
 const results = [];
+let appearances = 0;
+const shelves = new Map();
+for (const track of tracks) for (const unit of track.units) {
+  for (const entry of unitEntries(track,unit)) if (entry) {
+    if (!shelves.has(entry.id)) shelves.set(entry.id, []);
+    shelves.get(entry.id).push(track.id);
+  }
+}
 
 function stable(x) {
   return JSON.stringify(x, (k, v) => (typeof v === 'function' ? '[fn]' : typeof v === 'number' && !Number.isFinite(v) ? String(v) : v));
@@ -122,6 +131,32 @@ async function validate(meta) {
   steps.forEach((s, i) => { reads = s.kind === 'read' ? reads + 1 : 0; if (reads === 3) warns.push(`steps ${i - 1}-${i + 1}: three read steps in a row`); });
 
   steps.forEach((step, i) => checkStep(step, `step ${i + 1} (${step.kind})`, ctx, lesson, errs, warns));
+  // Exercise the actual in-game substitutions, including linked records.
+  // Reuse the canonical setup so every variant sees the same samples.
+  for (const island of shelves.get(meta.id) || []) {
+    const local = present(lesson,island);
+    const issues = [], notes = [];
+    checkText(issues, 'question', local.question);
+    templateChecks(local,local.steps,issues,notes,ctx);
+    local.steps.forEach((s,i) => {
+      checkStep(s, `step ${i+1} (${s.kind})`, ctx, local, issues, notes);
+      // A question can require a plot or graph as evidence. Only allow
+      // displaying the givens or selecting a dataset before commitment.
+      if (s.kind === 'predict' && s.widget) {
+        const {type,params} = widgetSpec(s,ctx);
+        if (type === 'dag' && params.mode !== 'view') issues.push('interactive graph before prediction');
+        for (const control of params.controls || []) {
+          if (control.id !== 'set' || meta.id !== 'f11-correlation')
+            issues.push('inspect prediction control for answer disclosure: '+control.id);
+        }
+      }
+      if (s.phase!==steps[i].phase || s.support!==steps[i].support)
+        issues.push(`step ${i+1} changed sequencing or support`);
+    });
+    errs.push(...issues.map(e=>island+' · '+e));
+    warns.push(...notes.filter(e=>!warns.includes(e)).map(e=>island+' · '+e));
+    appearances++;
+  }
   return { id: meta.id, errs, warns, steps: steps.length };
 }
 
@@ -365,6 +400,7 @@ for (const r of results) {
 
 console.log(`\n${ok} valid (${steps} steps), ${bad} with errors, ${missing} not written yet, of ${course.length} in the course.`);
 
+console.log(`${appearances} game appearances checked, including linked records.`);
 let bankBad = 0, bankProblems = 0;
 for (const r of bankResults) {
   if (r.errs.length) {

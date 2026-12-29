@@ -43,15 +43,15 @@ export default {
     const pd = draws.map(v => ({ phi: Math.exp(v.lphi), k: Math.exp(v.lk), th: Math.exp(v.lth) }));
     const pi = key => S.pi(pd.map(v => v[key]), 0.89);
     const ci = { phi: pi('phi'), k: pi('k'), th: pi('th') };
-    // Flat-prior maximum likelihood, the reference for the by-hand fit.
-    const llMax = logLik(est.phi, est.k, est.th);
+    // Log likelihood at the posterior mode in log coordinates.
+    const llReference = logLik(est.phi, est.k, est.th);
     // Without the priors the likelihood alone runs towards a near-step curve (very large k and theta).
     const mle = E.fit.quap(([a, b, c]) => logLik(Math.exp(a), Math.exp(b), Math.exp(c)), [0, Math.log(5), Math.log(8)], ['a', 'b', 'c']);
     const flat = { k: Math.exp(mle.coef.b), th: Math.exp(mle.coef.c), ll: logLik(Math.exp(mle.coef.a), Math.exp(mle.coef.b), Math.exp(mle.coef.c)) };
-    const flatGain = flat.ll - llMax;
+    const flatGain = flat.ll - llReference;
     const start = { phi: 1, k: 2, th: 5 };
     const handSol = { phi: 0.87, k: 6, th: 9.8 };
-    const short = (phi, k, th) => llMax - logLik(phi, k, th);
+    const short = (phi, k, th) => llReference - logLik(phi, k, th);
     const shortStart = short(start.phi, start.k, start.th), shortSol = short(handSol.phi, handSol.k, handSol.th), goal = 2;
 
     // Plain Poisson GLM on age, log(seconds) as offset.
@@ -170,7 +170,7 @@ The line is the mean rate $\lambda = \phi\,(1 - e^{-k\,t})^{\theta}$ for a chimp
 - $k$: how fast strength grows with age;
 - $\theta$: how strongly strength turns into nuts.
 
-The readout is the **log-likelihood shortfall**: how far the Poisson log-likelihood of the bouts under your curve is below its value under the best fitted curve (found with the priors described below). Zero means as good as that fit. Start from the prior medians and move one slider at a time.`,
+The **signed gap** is the reference log likelihood minus yours. The reference fit uses priors. A negative gap means your curve gives the data a higher likelihood, even if the priors favour the reference. Start from the prior medians and move one slider at a time.`,
       widget: c => ({
         type: 'fnplot',
         params: {
@@ -186,13 +186,13 @@ The readout is the **log-likelihood shortfall**: how far the Poisson log-likelih
               x: [2, 17], y: [0, 1.4], xLabel: 'age (years)', yLabel: 'nuts per second',
               points: [{ xs: c.jitter, ys: c.rate, color: 1, r: 3.5, opacity: 0.7, label: 'bouts' }],
               curves: [{ x: xs, y: xs.map(a => c.lam(s.phi, s.k, s.th, a / c.maxAge)), color: 0, label: 'mean rate' }],
-              readout: md`Log-likelihood shortfall: **${fmt(miss, 1)}**. Goal: below ${c.goal}.`,
+              readout: md`Reference minus your log likelihood · **${fmt(miss, 1)}**. Goal: below ${c.goal}.`,
               out: { miss },
             };
           },
         },
       }),
-      goal: c => `Bring the log-likelihood shortfall below ${c.goal}.`,
+      goal: c => `Bring the signed log-likelihood gap below ${c.goal}.`,
       done: (c, w) => w.miss < c.goal,
       solution: c => ({ phi: c.handSol.phi, k: c.handSol.k, th: c.handSol.th }),
       hints: [
@@ -201,9 +201,9 @@ The readout is the **log-likelihood shortfall**: how far the Poisson log-likelih
       ],
       feedback: {
         right: (c, w) => md`
-Shortfall ${fmt(w.miss, 1)}. A computer search that also uses the priors gives $\phi = ${fmt(c.est.phi, 2)}$, $k = ${fmt(c.est.k, 1)}$, $\theta = ${fmt(c.est.th, 1)}$, close to the values you found. Notice how large $k$ is: strength reaches almost its final value well before the chimpanzee is full grown.
+Signed gap ${fmt(w.miss, 2)}. A computer search that also uses the priors gives $\phi = ${fmt(c.est.phi, 2)}$, $k = ${fmt(c.est.k, 1)}$, $\theta = ${fmt(c.est.th, 1)}$. Different parameter settings can fit almost equally well. Notice how large $k$ is: strength reaches almost its final value well before the chimpanzee is full grown.
 
-The priors matter here. Without them, the likelihood alone keeps pushing $k$ and $\theta$ upwards (to about ${fmt(c.flat.k, 0)} and beyond), towards a near-step curve that fits the bouts better by ${fmt(c.flatGain, 0)} log-likelihood units. Biology, not the data, rules that out.`,
+The priors matter here. Without them, the likelihood alone keeps pushing $k$ and $\theta$ upwards (to about ${fmt(c.flat.k, 0)} and beyond), towards a near-step curve that fits the bouts better by ${fmt(c.flatGain, 0)} log-likelihood units. The biological priors discourage such abrupt growth.`,
       },
     },
     {

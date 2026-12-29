@@ -153,13 +153,13 @@ Now $Z$ almost decides treatment: high-$Z$ units are nearly all treated, low-$Z$
     },
     {
       kind: 'explore', phase: 'explore',
-      title: 'Take the overlap away',
+      title: 'Weaken the overlap',
       body: c => md`
 Each unit has a **propensity score**: its probability of being treated given its $Z$, here estimated by logistic regression. Each group's scores are drawn as **${c.nb} dots**, every dot standing for an equal share of the group. The shaded band runs from ${c.edge} to ${1 - c.edge}, and dots outside it are marked.
 
 The slider sets how strongly $Z$ decides treatment: 0 is a coin flip, 6 is nearly deterministic.
 
-An estimate that weights units by their scores leans on the few that got the unlikely treatment. The **effective sample size** says how many equally weighted units the weighted sample is worth.`,
+An estimate that weights units by the inverse probability of the treatment they received leans on the few that got the unlikely treatment. The **effective sample size** says how many equally weighted units the weighted sample is worth.`,
       widget: c => ({
         type: 'fnplot',
         params: {
@@ -190,7 +190,7 @@ Typical error of the estimate (true effect ${c.tau}): weighting **${fmt(o.ipwRms
         right: c => md`
 With a coin flip every score is near one half, all ${c.nPos} units count, and both methods are typically off by about ${fmt(c.first.ipwRmse, 2)}. At the far end ${pct(c.last.extreme, 0)} of units have a score within ${c.edge} of 0 or 1, the sample is worth about ${fmt(c.last.effN, 0)} units, and the typical error is ${fmt(c.last.ipwRmse, 2)} for weighting and ${fmt(c.last.regRmse, 2)} for regression.
 
-The sample size never changed. What disappeared is the set of units that can be compared.`,
+The sample size never changed. Comparable units became scarce. The logistic assignment rule still gives each treatment a positive probability at every finite value of $Z$.`,
       },
     },
     {
@@ -203,9 +203,9 @@ $$0 < P(\qa{T = 1} \mid Z = z) < 1$$
 
 The middle term is the propensity score. Positivity fails where it reaches 0 or 1: there, [[a:treated units]] have no [[b:untreated units]] to be compared with, or the reverse.
 
-The figure shows one dataset at the strongest setting. With overlap a model only has to **interpolate** between points it has seen. Without it, each group's trend is **extrapolated** into the other group's territory, where no data hold it in place.
+The figure shows one dataset at the strongest setting. Where both groups have nearby observations, a model can **interpolate**. Outside a group’s observed range it must **extrapolate**, relying on assumptions about how its trend continues.
 
-Positivity can be checked for the variables you measured, by looking at the scores as you just did.`,
+Estimated scores can flag poor overlap in the sample. They cannot prove population positivity or tell you whether an empty cell is empty by design.`,
       widget: c => ({ type: 'fnplot', params: { height: 300, view: () => c.scatter(false) } }),
     },
     {
@@ -241,8 +241,8 @@ A second simulated study, ${c.nEx} units, true effect ${c.tau}. The plain differ
       ],
       ask: md`The propensity scores looked healthy. Why did that check not reveal the problem?`,
       options: [
-        { text: 'The scores were estimated from Z, so they describe overlap in Z only. U is not in the data, and nothing computed from the data can show it', correct: true, why: md`Positivity and exchangeability are separate conditions. Overlap in the measured variables says nothing about variables that were not measured.` },
-        { text: 'The check was done badly: with a hidden confounder the scores should pile up near 0 and 1', misconception: 'propensity-balances-unobserved', why: md`A propensity score is built from measured covariates and balances only those. A hidden cause of treatment leaves the scores estimated from $Z$ looking ordinary.` },
+        { text: 'The scores were estimated from Z, so they describe overlap in Z only. The score cannot establish balance on an unmeasured U', correct: true, why: md`Positivity and exchangeability are separate conditions. Overlap in the measured variables says nothing about variables that were not measured.` },
+        { text: 'The check was done badly: with a hidden confounder the scores should pile up near 0 and 1', misconception: 'propensity-balances-unobserved', why: md`A propensity score is built from measured covariates and balances only those. A hidden cause of treatment can coexist with ordinary-looking scores estimated from $Z$.` },
         { text: 'With more units the adjusted estimate would have reached the true effect', misconception: 'more-data-fixes-bias', why: c => md`The standard error is already ${fmt(c.exZse, 2)}. More units of the same kind would tighten the estimate around the same wrong value.` },
       ],
     },
@@ -254,7 +254,7 @@ A study adjusts for $Z$, recorded in three levels. Counts of units:
 
 - ${c.strata.map(r => `**${r.label}:** ${r.t} treated, ${r.u} untreated`).join('\n- ')}
 
-The propensity score in a stratum is the share treated, $P(T = 1 \mid Z = z)$. Positivity needs it strictly between 0 and 1 in every stratum.
+Use each stratum’s observed share treated to estimate its propensity score, $P(T = 1 \mid Z = z)$. Positivity needs it strictly between 0 and 1 in every stratum.
 
 Fill in the propensity score of each stratum.`,
       rows: c => c.strata.map(r => r.label),
@@ -262,7 +262,7 @@ Fill in the propensity score of each stratum.`,
       cells: c => c.strata.map(r => [{ value: r.e, tol: 0.006 }]),
       hints: [md`Divide the treated count by the total of the stratum.`],
       feedback: {
-        right: c => md`${c.strata.map(r => `${r.t}/${r.t + r.u} = ${fmt(r.e, 2)}`).join(', ')}. Positivity fails in the last stratum: every unit there is treated, so the data say nothing about untreated units with high $Z$. An effect for the first two strata can be estimated. An effect for the whole population needs an assumption about the third.`,
+        right: c => md`${c.strata.map(r => `${r.t}/${r.t + r.u} = ${fmt(r.e, 2)}`).join(', ')}. The sample has no untreated units in the last stratum. A comparison there requires extrapolation or more data. The empty cell alone cannot tell us whether untreated units are impossible in that population.`,
         wrong: md`Each cell is treated divided by treated plus untreated, within that stratum.`,
       },
     },
@@ -275,7 +275,7 @@ ${c.nPos} simulated units in which $Z$ almost decides treatment. The regression 
 With treatment assigned by coin flip, this regression averaged ${fmt(c.first.regMean, 2)} over ${c.seeds} datasets. Here it averages **${fmt(c.last.regMean, 2)}**. The model is the same. Why is it now biased?`,
       widget: c => ({ type: 'fnplot', params: { height: 300, directLabels: false, view: () => c.scatter(true) } }),
       options: [
-        { text: 'Each line is fitted where its own group lives and then extended into the other group\'s territory, where the straight-line assumption is wrong', correct: true, why: md`With overlap, a slightly wrong shape hurts both groups about equally and largely cancels in the comparison. Without overlap, the comparison at any $Z$ uses at least one extended line, and the error in the shape becomes error in the effect.` },
+        { text: 'Each line is fitted where its own group lives and then extended into the other group\'s territory, where the straight-line assumption is wrong', correct: true, why: md`Random assignment gives the two groups the same distribution of $Z$ in expectation. Here the groups occupy different parts of a curved trend. Extending a fitted straight line into sparse regions can distort the estimated gap.` },
         { text: 'There are too few units', misconception: 'more-data-fixes-bias', why: c => md`There are ${c.nPos} units at both settings. More data of the same kind would make the wrong answer more precise, not more correct.` },
         { text: 'Z stopped being a confounder', misconception: 'slip', why: md`$Z$ is a stronger confounder than before, since it now almost decides the treatment. Adjusting for it is still right. The trouble is that the adjustment has no data to work with.` },
       ],
@@ -341,7 +341,7 @@ A city evaluates a job-training programme from its records of people who registe
 
 Which of these can be checked directly from the records?`,
       options: [
-        { text: 'Positivity in Z: whether both enrolled and non-enrolled people occur across the range of Z', correct: true, why: md`Estimate the propensity score and look at its distribution in each group. This shows overlap in the variables that were measured. With many covariates it gets harder, because empty regions are everywhere in high dimensions.` },
+        { text: 'Sample overlap in Z, meaning whether both enrolled and non-enrolled people occur across the observed range of Z', correct: true, why: md`Estimate the propensity score and look at its distribution in each group. This shows overlap in the variables that were measured. With many covariates it gets harder, because empty regions are everywhere in high dimensions.` },
         { text: 'Exchangeability: that nothing unmeasured, such as motivation, affects both enrolling and earnings', misconception: 'propensity-balances-unobserved', why: md`An unmeasured variable is by definition not in the records. This assumption comes from the diagram and from subject knowledge. Sensitivity analysis can ask how strong a hidden confounder would have to be, but it cannot rule one out.` },
         { text: 'That keeping only people who found work did not distort the comparison', misconception: 'sample-shows-its-selection', why: md`The people who were filtered out are not in the records, so the records alone cannot show what the filter did. Training and earning prospects may both affect finding work, which would make the filter a collider. You need to know how the sample was formed.` },
       ],
@@ -352,7 +352,7 @@ Which of these can be checked directly from the records?`,
       title: 'From memory',
       body: md`Without looking back: name the conditions an adjusted estimate of a causal effect rests on, say in a sentence what each one requires, and say which of them can be checked from the data.`,
       model: md`
-**Positivity** (overlap): at every value of the adjustment variables, both treatments have probability strictly between 0 and 1. Otherwise the estimate rests on extrapolation. It can be checked for the measured variables with propensity scores.
+**Positivity** (overlap): at every value of the adjustment variables, both treatments have probability strictly between 0 and 1. Otherwise the estimate rests on extrapolation. Estimated propensity scores help diagnose sample overlap but cannot prove population positivity.
 
 **Exchangeability**: given the adjustment set, treated and untreated units are comparable, which this course reads as no unmeasured confounding. **SUTVA**: no interference between units, and one version of treatment. **No selection bias**: the sample was not formed by conditioning on a collider.
 
@@ -362,12 +362,12 @@ These three cannot be confirmed from the data in hand. They rest on the diagram 
       kind: 'recap', phase: 'recap',
       title: 'Summary',
       body: c => md`
-- **Positivity (overlap):** both treatments occur at every value of the adjustment variables. Without it the estimate is an extrapolation: the typical error of weighting went from ${fmt(c.first.ipwRmse, 2)} to ${fmt(c.last.ipwRmse, 2)} as overlap vanished, at the same sample size. You can check it with propensity scores, for the variables you measured.
+- **Positivity (overlap):** each treatment has positive probability at every relevant value of the adjustment variables. Even weak overlap can make estimates unstable. The typical error of weighting went from ${fmt(c.first.ipwRmse, 2)} to ${fmt(c.last.ipwRmse, 2)} as overlap weakened, at the same sample size. Use estimated scores to inspect sample overlap.
 - **Exchangeability:** given the adjustment set, no unmeasured confounding. It cannot be checked from the data. Adjusting for $Z$ alone gave ${fmt(c.exZ, 2)} for a true ${c.tau}, with good overlap.
 - **SUTVA:** no interference between units, and one version of treatment. When it fails, "the effect" is not a single well-defined number.
 - **Selection bias:** conditioning on a collider through who is in the sample. The units that would show it are the ones you do not have.
 
-Next: matching, an estimator that builds overlap in by pairing each unit with a comparable one from the other group.`,
+Next: matching, a way to pair comparable units from the two groups where overlap exists.`,
     },
   ],
 };

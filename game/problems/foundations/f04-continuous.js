@@ -7,13 +7,13 @@ const pick = (rng, xs) => xs[rng.int(xs.length)];
 const Z = normal(0, 1);
 
 const FAMILIES = [
-  { text: 'the share of seeds that germinate in a batch, thought of as an uncertain number between 0 and 1', answer: 'beta' },
-  { text: 'the waiting time until the next call at a help desk where calls arrive at random at a steady rate', answer: 'exp' },
+  { text: 'the unknown probability that a seed germinates, with middle values more plausible than values near 0 or 1', answer: 'beta' },
+  { text: 'the waiting time until the next call at a help desk where calls follow a Poisson process at a steady rate', answer: 'exp' },
   { text: 'the error of a kitchen scale: small, as likely to be above as below the true weight, with large errors rare', answer: 'normal' },
 ];
 const FAMILY_WHY = {
-  beta: { beta: md`The beta distribution lives on the interval from 0 to 1, which is exactly the range of a share.`, exp: md`An exponential describes positive waiting times with no upper limit. A share cannot go above 1.`, normal: md`A normal curve gives weight to values below 0 and above 1, which a share can never take.`, uniform: md`A uniform says every share is equally plausible. It is a special case of the beta, but it cannot express that some shares are more likely than others.` },
-  exp: { beta: md`A beta is confined between 0 and 1; a waiting time is any positive number of minutes.`, exp: md`Random arrivals at a steady rate give exponential waiting times: positive, with short waits most common and a long tail.`, normal: md`Waiting times cannot be negative and are skewed, with a long right tail. A normal is symmetric and allows negative values.`, uniform: md`A uniform needs a fixed maximum wait and makes every wait equally likely. With random arrivals, short waits are the most common.` },
+  beta: { beta: md`A beta density can favour the middle of the unit interval. It models uncertainty about a probability. A count of germinated seeds would be discrete.`, exp: md`An exponential describes positive waiting times with no upper limit. A share cannot go above 1.`, normal: md`A normal curve gives weight to values below 0 and above 1, which a share can never take.`, uniform: md`A uniform says every share is equally plausible. It is a special case of the beta, but it cannot express that some shares are more likely than others.` },
+  exp: { beta: md`A beta is confined between 0 and 1; a waiting time is any positive number of minutes.`, exp: md`Poisson arrivals at a steady rate give exponential waiting times: positive, with short waits most common and a long tail.`, normal: md`Waiting times cannot be negative and are skewed, with a long right tail. A normal is symmetric and allows negative values.`, uniform: md`A uniform needs a fixed maximum wait and makes every wait equally likely. With random arrivals, short waits are the most common.` },
   normal: { beta: md`A beta is confined between 0 and 1; a scale error can be negative or positive.`, exp: md`An exponential only takes positive values and is skewed. The error here is symmetric around 0.`, normal: md`Small symmetric errors, with large ones rare in both directions: the normal is the usual description.`, uniform: md`A uniform would make a large error as likely as a small one, inside a fixed range. Here large errors are rare.` },
 };
 
@@ -82,10 +82,10 @@ export default {
         kind: 'choice', title: 'A tall curve',
         body: md`The Weather Station’s density curve for a measurement reaches a height of **2.5** at its peak. What does that tell you?`,
         options: [
-          { text: 'The values are packed into a narrow range; the area under the curve is still 1', correct: true, why: md`Probability is area, not height. A uniform distribution on an interval 0.4 units wide has height $1 / 0.4 = 2.5$ everywhere, and its area is $0.4 \times 2.5 = 1$.` },
+          { text: 'A density can reach 2.5. Its total area must still be 1.', correct: true, why: md`Probability is area, not height. A uniform distribution on an interval 0.4 units wide has height $1 / 0.4 = 2.5$ everywhere, and its area is $0.4 \times 2.5 = 1$.` },
           { text: 'Something is wrong: no probability can be more than 1', misconception: 'density-is-probability', why: md`The height of a density is not a probability. Only areas under it are, and those stay at or below 1. A narrow distribution has to be tall to enclose an area of 1.` },
           { text: 'The most common value has a probability of 2.5%', misconception: 'density-is-probability', why: md`For a continuous quantity, any single exact value has probability 0. The height is a density: probability per unit of the measurement.` },
-          { text: 'The measurement is very variable', why: md`It is the reverse. A tall peak means the area of 1 is squeezed into a narrow range, so the values vary little.` },
+          { text: 'The measurement is very variable', why: md`A narrow peak can contain very little mass while the rest lies far away. Peak height alone cannot determine variability.` },
         ],
         hints: [md`For a density, what has to add up to 1: its height or the area under it?`, md`A curve can be tall if it is narrow. Think of a uniform distribution on an interval 0.4 units wide.`],
       },

@@ -1,11 +1,14 @@
 // The map of the island, opened over the world (M). It is filled in room by
-// room as each is first walked into: a room not yet visited shows only as
-// hatched paper with its outline, so there is something to be curious about.
+// room as each is first walked into. Unvisited rooms stay hatched except
+// for an explicitly marked destination or the guide ring.
 // A click on a place in a visited, open room walks the traveller straight
 // there, the same as the list of places under the map.
 
 import { h, clear, button } from '../../app/runtime/dom.js';
-import { TILE } from './worldgen.js';
+import { TILE, roomAt } from './worldgen.js';
+
+// The end of the jetty lies outside the harbour's land region.
+export const placeRoom = (map, p) => p.kind === 'dock' ? map.rooms[0] : roomAt(map, p.x, p.y);
 
 // o: { map, island, seen (Set of room keys), at, col, label, lockedUnit, places, next, travel, close }
 export function openMap(host, o) {
@@ -15,11 +18,11 @@ export function openMap(host, o) {
   const maxW = Math.max(240, Math.min(frame.width - 60, 1000)), maxH = Math.max(200, frame.height - 150);
   const k = Math.max(2, Math.floor(Math.min(maxW / map.width, maxH / map.height) * 2) / 2);
   const W = map.width * k, H = map.height * k, dpr = Math.min(2, window.devicePixelRatio || 1);
-  const canvas = h('canvas', { class: 'world-map-canvas', role: 'img', 'aria-label': `Map of ${o.island}. Rooms you have not visited are blank. The list of places under the island does the same as clicking here.` });
-  canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
+  const canvas = h('canvas', { class: 'world-map-canvas', role: 'img', 'aria-label': `Map of ${o.island}. Unvisited rooms are hatched. Close the map to use Places on this island.` });
+  canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.width = `${W}px`; canvas.style.height = 'auto';
   const g = canvas.getContext('2d');
   g.scale(dpr, dpr);
-  const FILL = { [TILE.WATER]: col.water, [TILE.SAND]: col.sand, [TILE.GRASS]: col.grass, [TILE.PATH]: col.pathEdge, [TILE.ROCK]: col.rock, [TILE.TREE]: col.canopyDark, [TILE.REED]: col.grassDot, [TILE.PLANK]: col.plank, [TILE.SHALLOW]: col.shallow, [TILE.FLOOR]: col.floorLight, [TILE.FLOWER]: col.grass };
+  const FILL = { [TILE.WATER]: col.water, [TILE.SAND]: col.sand, [TILE.GRASS]: col.grass, [TILE.PATH]: col.pathEdge, [TILE.ROCK]: col.rock, [TILE.WALL]: col.rock, [TILE.TREE]: col.canopyDark, [TILE.REED]: col.grassDot, [TILE.PLANK]: col.plank, [TILE.SHALLOW]: col.shallow, [TILE.FLOOR]: col.floorLight, [TILE.FLOWER]: col.grass };
   const seenRoom = r => r && o.seen.has(r.key);
   const roomOf = (x, y) => (map.region[y][x] >= 0 ? map.rooms[map.region[y][x]] : null);
   g.fillStyle = col.water; g.fillRect(0, 0, W, H);
@@ -45,8 +48,13 @@ export function openMap(host, o) {
   }
   // names of visited rooms, and their places
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  const open = r => seenRoom(r) && !(r.unit >= 0 && o.lockedUnit(r.unit));
-  const shown = o.places.filter(p => seenRoom(roomOf(p.x, p.y)));
+  // A named destination is already available through Places, even in an
+  // unexplored room. Make its ring usable without revealing the rest.
+  const allowed = p => {
+    const room = placeRoom(map, p);
+    return room && (room.unit < 0 || !o.lockedUnit(room.unit));
+  };
+  const shown = o.places.filter(p => p === o.next || seenRoom(placeRoom(map, p)));
   for (const p of shown) {
     const cx = (p.x + 0.5) * k, cy = (p.y + 0.5) * k, s = Math.max(2.5, k * 0.9);
     g.strokeStyle = col.inkDark; g.lineWidth = 1;
@@ -98,15 +106,22 @@ export function openMap(host, o) {
   g.fillStyle = col.mascot; g.strokeStyle = col.strong; g.lineWidth = 2;
   g.beginPath(); g.arc((o.at.x + 0.5) * k, (o.at.y + 0.5) * k, Math.max(4, k * 1.4), 0, Math.PI * 2); g.fill(); g.stroke();
 
-  const note = h('p', { class: 'world-map-note', 'aria-live': 'polite' }, 'Click a place you have visited to go there.');
+  const marked = o.next && shown.includes(o.next) && allowed(o.next);
+  const hint = marked ? 'Ring · ' + placeRoom(map, o.next).title : 'Click a place in a visited room to go there.';
+  const caption = h('span', { 'aria-live': 'polite' }, hint);
+  const note = h('p', { class: 'world-map-note' }, caption,
+    marked ? [' · ', button('Go to ' + o.label(o.next), () => o.travel(o.next), 'link')] : null);
   const nearest = e => {
-    const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k;
+    const r = canvas.getBoundingClientRect();
+    const x = (e.clientX - r.left - canvas.clientLeft) * map.width / canvas.clientWidth;
+    const y = (e.clientY - r.top - canvas.clientTop) * map.height / canvas.clientHeight;
     let best = null, bd = 3.2;
     for (const p of shown) { const d = Math.hypot(p.x + 0.5 - x, p.y + 0.5 - y); if (d < bd) { best = p; bd = d; } }
     return best;
   };
-  canvas.addEventListener('pointermove', e => { const p = nearest(e); canvas.style.cursor = p && open(roomOf(p.x, p.y)) ? 'pointer' : 'default'; note.textContent = p ? `${o.label(p)}${open(roomOf(p.x, p.y)) ? '' : ' · behind a closed gate'}` : 'Click a place you have visited to go there.'; });
-  canvas.addEventListener('click', e => { const p = nearest(e); if (p && open(roomOf(p.x, p.y))) o.travel(p); });
+  canvas.addEventListener('pointermove', e => { const p = nearest(e); canvas.style.cursor = p && allowed(p) ? 'pointer' : 'default'; caption.textContent = p && p !== o.next ? `${o.label(p)}${allowed(p) ? '' : ' · behind a closed gate'}` : hint; });
+  canvas.addEventListener('pointerleave', () => { caption.textContent = hint; });
+  canvas.addEventListener('click', e => { const p = nearest(e); if (p && allowed(p)) o.travel(p); });
   const closeBtn = button('Close', o.close, 'ghost small');
   closeBtn.dataset.close = '1';
   clear(host).append(h('div', { class: 'world-map', role: 'dialog', 'aria-label': `Map of ${o.island}` },

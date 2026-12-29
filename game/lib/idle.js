@@ -1,3 +1,8 @@
+import { gestureDetails } from './gesture-details.js';
+import { signatures } from './signature-motion.js';
+import { bossFrame } from './boss-motion.js';
+import { chamberMotion } from './chamber-motion.js';
+import { keeperFrame } from './keeper-motion.js';
 import { layersFor } from './idle-parts.js';
 
 // The pose names select timing tracks. Individual cutouts and pivots are
@@ -23,39 +28,16 @@ const accents = {
   shepherd:['spores',47,17], garden:['drops',77,70]
 };
 
-const keepers = {
-  foundations:['peek','claws','doze','wave','coil','nod','bow','wings'],
-  maths:['scan','pulse','guard','peek','bow','nod','wave','lift'],
-  modelling:['scan','claws','lift','doze','wings','swing','peek','pulse'],
-  causal:['lift','tick','wings','swing','wave','stitch','guard','nod']
-};
-const guards = {
-  foundations:['guard','lift'],
-  maths:['tick','scan','pulse','wings','lift','guard','bow','swing','coil','guard'],
-  modelling:['bow','swing','guard','stitch','wave','tick','pulse','scan'],
-  causal:['lift','coil','swing','guard','peek']
-};
-const mobs = {
-  foundations:['claws','pulse','peek'], maths:['wings','coil','claws'],
-  modelling:['wings','pulse','wave'], causal:['nod','scan','coil']
-};
-const bosses = {
-  foundations:['claws','doze','coil','wave'], maths:['pulse','wave','wings','coil'],
-  modelling:['wave','sing','claws','coil'], causal:['swing','pour','guard','scan']
-};
-const scientists = ['scan','nod','peek','bow','tick','doze','nod','scan','sing',
-  'peek','bow','scan','nod','tick','bow','peek','doze','scan'];
-
 // Model the hand, head or paired appendages separately from the rib cage.
 // Repeated sprites keep their character's gesture with individual timing.
 export function rigFor(kind,island,cell,id) {
-  const role = {keeper:keepers, scout:keepers, guardian:guards, creature:mobs, boss:bosses};
-  const action = kind==='companion' ? scientists[cell] : role[kind]?.[island]?.[cell];
+  const score=signatures[kind==='scout'?'keeper':kind]?.[island]?.[cell];
+  if (kind==='companion') return null; // Historical likenesses always use the still cell.
   let seed=2166136261;
   for (const c of [kind,island,cell,id].join('/')) seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
-  const move=kind==='resident'?residentsIdle[id]:action;
+  const move=kind==='resident'?residentsIdle[id]:score?.name;
   const turn=({peek:-11,doze:12,bow:11,scan:-10,sing:-12,nod:10})[move]??(seed&1?7:-7);
-  return {kind,id,move,turn,cell,island,phase:seed%3600,step:88+(seed>>>12)%24,
+  return {kind,id,move,score,turn,cell,island,phase:seed%3600,step:88+(seed>>>12)%24,
     accent:kind==='resident'?accents[id]:null};
 }
 
@@ -92,13 +74,16 @@ function sample(keys,t) {
   return 0;
 }
 const breathing=[0,0,2,0,6,1,9,1,14,0,18,0];
+const engraved = kind => kind==='keeper' || kind==='guardian' || kind==='creature';
 export function pose(rig,ms) {
-  const frame=Math.floor((ms+rig.phase)/rig.step)%36;
-  const key=tracks[rig.move];
+  // Half-ticks keep thin engraved tools from jumping several pixels.
+  const rate=engraved(rig.kind) || rig.kind==='boss' ? 2 : 1;
+  const frame=Math.floor((ms+rig.phase)/rig.step*rate)/rate%36;
+  const key=rig.score?.first ?? tracks[rig.move];
   const gesture=sample(key,frame);
   const air=sample(breathing,frame%18);
-  const lead=sample(key,(frame+2)%36);
-  const follow=sample(key,(frame+34)%36);
+  const lead=rig.score?.third ? sample(rig.score.third,frame) : sample(key,(frame+2)%36);
+  const follow=rig.score?.second ? sample(rig.score.second,frame) : sample(key,(frame+34)%36);
   const blink=rig.move==='doze'?frame>=10&&frame<=22:frame===26+(rig.phase%7);
   const nod=rig.move==='nod'||rig.move==='doze'||rig.move==='bow';
   return {frame,air,gesture,lead,follow,blink,
@@ -201,13 +186,14 @@ function closedEyes(head,eyes) {
 
 function propEffect(g,rig,pose) {
   const [kind,cx,cy]=rig.accent;
-  const time=pose.frame*rig.step, t=pose.frame/36;
+  const t=pose.frame/36;
   g.save();
   if (kind==='lamp') {
     const glow=g.createRadialGradient(cx,cy,0,cx,cy,13);
     glow.addColorStop(0,'#fff6b8');
     glow.addColorStop(1,'#ffb64300');
-    g.globalAlpha=.55+.19*Math.sin(time/167)+.12*Math.sin(time/68);
+    // Whole cycles keep the flame continuous across the last exposure.
+    g.globalAlpha=.55+.19*Math.sin(6*Math.PI*t)+.12*Math.sin(16*Math.PI*t);
     g.fillStyle=glow;
     g.fillRect(cx-13,cy-13,26,26);
   } else if (kind==='glint') {
@@ -290,10 +276,38 @@ export function idleFrame(source,sx,sy,n,rig) {
   const g=surface(n), canvas=g.canvas;
   canvas.box=source.box;
   canvas.idle=true;
+  if (engraved(rig.kind)) {
+    const draw=keeperFrame(g,source,sx,sy,n,layersFor(rig),rig.score.travel);
+    let frame;
+    return ms=>{
+      const p=pose(rig,ms);
+      if (frame!==p.frame) {
+        draw(p);
+        if(rig.score) gestureDetails(g,rig,p);
+        frame=p.frame;
+      }
+      return canvas;
+    };
+  }
+  if (rig.kind==='boss') {
+    const draw=bossFrame(g,source,sx,sy,n,layersFor(rig).parts,rig.id);
+    const respond=chamberMotion(rig.id);
+    let frame,previous;
+    return (ms,stroke)=>{
+      const p=pose(rig,ms);
+      if(frame===p.frame && stroke===previous)return canvas;
+      frame=p.frame;
+      previous=stroke;
+      const angles=respond(p,ms,stroke);
+      const anchor=draw(angles);
+      gestureDetails(g,rig,{...p,gesture:angles[0],follow:angles[1],lead:angles[2],anchor});
+      return canvas;
+    };
+  }
   const {body,fixed,props,face,closed}=separate(source,sx,sy,n,rig);
   const {head,parts}=layersFor(rig);
   const hip=Math.round(n*.72), unit=n/96;
-  const wide=rig.kind==='boss' || rig.kind==='creature' || rig.kind==='keeper' || rig.kind==='scout';
+  const wide=rig.kind==='scout';
   const paint=img=>g.drawImage(img,0,0,n,n);
   const pivot=(part,angle,dx=0,dy=0)=>{
     const x=Math.round(part.x*unit), y=Math.round(part.y*unit);
@@ -317,10 +331,6 @@ export function idleFrame(source,sx,sy,n,rig) {
     const lean=(wide?0:rig.move==='doze'?-.065:.042)*p.lead;
     pivot({x:48,y:69},lean,0,wide?Math.min(p.drop,2):p.drop);
     g.drawImage(body,0,0,n,hip,0,0,n,hip);
-    if(rig.kind==='boss' && rig.id==='mediator-mimic') {
-      g.fillStyle='#280f23';
-      g.fillRect(22,39,84,21);
-    }
     if(owner===body) propEffect(g,rig,p);
     if(face) {
       g.save();

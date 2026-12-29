@@ -50,7 +50,7 @@ export const LAYOUTS = {
     theme: 'lattice',
     harbour: { at: [0, 0], dock: 'n' },
     districts: [[1, 0], [2, 0], [3, 0], [3, 1], [2, 1], [1, 1], [0, 1], [0, 2], [1, 2], [2, 2]],
-    extras: [{ at: [3, 2], of: 9, name: 'The Observatory', landmark: 'observatory', finds: ['cortes-vapnik-1995'] }],
+    extras: [{ at: [3, 2], of: 9, name: 'Frost Observatory', landmark: 'observatory', finds: ['cortes-vapnik-1995'] }],
     shortcuts: [['h', 6], [0, 5], [1, 4], [5, 8], [4, 9]],
     rooms: {
       h: { landmark: 'stones' }, 0: { landmark: 'orrery', site: 'beam-frame', finds: ['cayley-1858'] }, 1: { landmark: 'stones', finds: ['descartes-1637'] },

@@ -1,13 +1,18 @@
 // Sprite sheet, cell and display size in tiles. The engraved versions below
 // cover a missing sheet or a frame before it loads.
 export const LANDMARKS = {
-  lighthouse: ['places', 1, 2.55], observatory: ['places', 4, 2.55],
-  hut: ['places', 5, 2.55], gauge: ['places', 0, 2.55],
+  lighthouse: ['places', 1, 4.75], observatory: ['places', 4, 4.15],
+  hut: ['places', 5, 3.55], gauge: ['places', 0, 3.95],
   well: ['keepers', 8, 1.48], stones: ['keepers', 11, 1.48],
-  column: ['keepers', 14, 1.48], orrery: ['keepers', 15, 1.48],
-  stage: ['structures', 0, 2.05], vane: ['structures', 1, 2.3],
-  sluice: ['structures', 2, 1.9], wheel: ['structures', 5, 1.9],
+  column: ['keepers', 14, 2.25], orrery: ['keepers', 15, 2.12],
+  stage: ['structures', 0, 2.85], vane: ['structures', 1, 2.95],
+  sluice: ['structures', 2, 3.4], wheel: ['structures', 5, 2.75],
 };
+
+// A traveller is about 1.4 tiles tall. The kiln, sluice and infirmary
+// need a full-height doorway. A mirror frame is closer to human scale.
+export const CAMP_SIZE = 2.75, FACADE_SIZE = 3.85;
+export const landmarkSize = (kind, site) => site?.size ?? LANDMARKS[kind][2];
 
 // The last pair gives the center of the light relative to the foot, in tiles.
 export const LAMPS = {
@@ -15,6 +20,16 @@ export const LAMPS = {
   stone: ['structures', 3, 1.22, .06, .81],
   post: ['structures', 4, 1.5, 0, 1.18],
 };
+
+// Slide the foreground post out of sight as the traveller crosses behind
+// it. Both the reflected light and the ironwork follow the same envelope.
+export function lampOpacity(post,x,feet,lit) {
+  const d=post.y+.95-feet, side=Math.abs(x-post.x-.5);
+  const height=LAMPS[post.kind][2];
+  const visible=Math.min(1,Math.max(0,(side-.16)/.4,(d-height)/.32,-d/.3));
+  return (lit?1:.55)*(.18+.82*visible);
+}
+
 
 // Landmarks and lamps, engraved in code: ink outlines, flat fills from the
 // palette, and hatching on the side away from the light (upper left), to sit

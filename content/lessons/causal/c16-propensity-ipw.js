@@ -280,20 +280,16 @@ With many confounders nobody hands you $e(X)$. You **estimate** it, usually by a
       kind: 'read', phase: 'name',
       title: 'What the score can and cannot do, and why not match on it',
       body: md`
-The result behind the method (Rosenbaum and Rubin, 1983): if adjusting for the measured confounders $X$ removes confounding, then adjusting for the single number $e(X)$ removes it too, provided every unit has some chance of either treatment (positivity).
+Rosenbaum and Rubin (1983) show that if adjustment for $X$ removes confounding and both treatments are possible at each relevant $X$, adjustment for the true propensity $e(X)$ also suffices.
 
-Two limits follow directly.
+- The score balances measured variables across groups in the population. It gives no guarantee for hidden confounders.
+- Near 0 or 1, rare counterparts get enormous weights. Estimates can become unstable.
 
-- The score is built from **measured** variables and balances only those. A confounder you did not measure stays unbalanced.
-- A unit with $e(X)$ near 0 or 1 almost never appears in one of the groups, so its rare counterpart gets an enormous weight.
+The book cautions against **matching on the score** (PSM). Compressing many covariates into one number loses information about individuals. Two very different people can have identical scores.
 
-The book's verdict on **matching on the score** (the PSM approach) is negative, for three reasons.
+The **PSM paradox** occurs when further pruning by score makes balance worse. When scores cluster near 0.5, almost any pair can look close, even if its members differ on important covariates.
 
-- The score squeezes many covariates into one number, so information is thrown away.
-- Two units that look very different can have the same score, and then they get matched.
-- The **PSM paradox**: matching works by pairing the most similar units, but the closer the scores are to 0.5 (the ideal, close to a randomised design), the more every unit is an equally good match for every other, so the matching stops being about similarity.
-
-It also cannot rescue you from hidden confounding: like any score-based method it needs every confounder measured, and otherwise the bias can be arbitrary. Weighting by the score is the use that works.`,
+Here we use weighting. Check overlap, extreme weights and balance after weighting. Neither method can establish that all important confounders were measured.`,
     },
     {
       kind: 'read', phase: 'name',
@@ -385,7 +381,7 @@ A study weights its units by inverse propensity scores estimated from two measur
 What does this balance check establish?`,
       options: [
         { text: 'The weighted groups are comparable on the mean of these two covariates. It says nothing about confounders that were not measured', correct: true, why: md`Weights are built from measured covariates and can only balance those. Whether they form a sufficient adjustment set is a claim about the causal diagram. Strictly, an SMD also checks only the mean of a covariate, not its whole distribution.` },
-        { text: 'The estimate is now free of confounding', misconception: 'propensity-balances-unobserved', why: md`Only of confounding through the covariates in the propensity model. An unmeasured common cause stays unbalanced, and no check on measured variables can reveal it.` },
+        { text: 'The estimate is now free of confounding', misconception: 'propensity-balances-unobserved', why: md`Similar means can hide different distributions. A hidden common cause could still bias the estimate.` },
         { text: 'The propensity model predicts treatment accurately', misconception: 'accurate-propensity-is-good', why: md`Balance and predictive accuracy are different things. A model that predicts treatment almost perfectly signals that the groups barely overlap, which is bad news for weighting.` },
       ],
       hints: [md`Which variables went into the weights?`],
@@ -472,20 +468,20 @@ What should you expect of the weighted estimate?`,
       title: 'From memory',
       body: md`Without looking back: what is a propensity score, what weight does inverse probability weighting give a treated and an untreated unit, what does a balance check show and not show, and what goes wrong when scores are close to 0 or 1?`,
       model: md`
-The propensity score is a unit's probability of being treated given its confounders, $e(X) = P(T = 1 \mid X)$, and it has to be estimated. IPW weights a treated unit by $1/e$ and an untreated unit by $1/(1-e)$, which builds a pseudo-population where the measured confounders no longer predict treatment.
+The propensity score is a unit's probability of being treated given its confounders, $e(X) = P(T = 1 \mid X)$, usually estimated from observational data. IPW weights a treated unit by $1/e$ and an untreated unit by $1/(1-e)$. With overlap and the true score, this balances measured covariates in the weighted population.
 
-A balance check (standardised mean differences before and after weighting) shows that the weighted groups agree on the measured covariates. It says nothing about unmeasured confounders, and the propensity model must have the right shape.
+A balance check (standardised mean differences before and after weighting) compares the means of measured variables. Similar means can mask different spreads. It says nothing about unmeasured confounders, and the propensity model must have the right shape.
 
-Scores near 0 or 1 give enormous weights, a small effective sample size and a noisy estimate. Clipping reduces the noise and adds bias.`,
+Rare assignments can give enormous weights, a small effective sample size and a noisy estimate. Clipping can trade less noise for more bias.`,
     },
     {
       kind: 'recap', phase: 'recap',
       title: 'Summary',
       body: c => md`
-- The **propensity score** $e(X) = P(T=1 \mid X)$ summarises the measured confounders in one number. It has to be estimated.
-- **IPW** weights each unit by 1 / P(the treatment it got): $1/e$ if treated, $1/(1-e)$ if not. The weighted sample is a pseudo-population in which the measured confounders no longer predict treatment. In the drug study it turned ${fmt(c.drug.naive, 1)} into ${fmt(c.drug.ipw, 0)}.
-- **Check balance** with standardised mean differences before and after weighting. Balance is only ever shown for what you measured.
-- **Extreme weights** shrink the effective sample size. Clipping reduces the spread and adds bias. Sensitivity to the clip is a symptom of poor overlap.
+- The **propensity score** $e(X) = P(T=1 \mid X)$ summarises the measured confounders in one number. Observational studies usually estimate it.
+- **IPW** weights each unit by 1 / P(the treatment it got): $1/e$ if treated, $1/(1-e)$ if not. With overlap and the true score, weighting balances the measured covariates in the population. In the drug study it turned ${fmt(c.drug.naive, 1)} into ${fmt(c.drug.ipw, 0)}.
+- **Check balance** with standardised mean differences before and after weighting. This checks only the means of measured variables.
+- **Extreme weights** shrink the effective sample size. Clipping can reduce spread and introduce bias. Sensitivity to the clip is a symptom of poor overlap.
 - **The propensity model must be right.** One that misses how treatment depends on the confounders leaves the confounding in place (${fmt(c.wrong.lin, 2)} against a truth of ${c.TRUE} in the $x^2$ study).
 
 Next: effects that differ from unit to unit, and models that estimate them.`,

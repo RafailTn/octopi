@@ -83,9 +83,14 @@ for (const track of tracks) test(track.id+' clear approaches with gates, residen
 test('all commissions and mixed prompts retain step identity and grading',async()=>{
   configure({fetchJson:async path=>JSON.parse(await readFile(new URL('../../content/'+path,import.meta.url)))});
   const titles=new Set();
+  let total=0,questions=0,widgets=0,visiting=0;
   for(const meta of allLessons()){
     const {lesson,ctx}=await loadLesson(meta.track,meta.id);
     const played=present(lesson), review=present(lesson,meta.track,true);
+    assert.deepEqual(played.sources,lesson.sources);
+    total+=lesson.steps.length;
+    questions+=lesson.steps.filter(s=>GRADED.has(s.kind)).length;
+    widgets+=lesson.steps.filter(s=>s.widget).length;
     assert.notEqual(played.title,lesson.title);
     titles.add(played.title);
     assert.ok(commission(meta.id).outcome,meta.id);
@@ -93,6 +98,21 @@ test('all commissions and mixed prompts retain step identity and grading',async(
     assert.notEqual(val(played.steps[1].body,ctx),val(lesson.steps[1].body,ctx),meta.id);
     for(const t of tracks.filter(t=>t.units.some(u=>u.lessons.some(l=>l.ref===meta.id)))) {
       const linked=present(lesson,t.id);
+      visiting++;
+      assert.deepEqual(linked.sources,lesson.sources);
+      for(const [i,s] of linked.steps.entries()){
+        const original=lesson.steps[i];
+        assert.equal(stepKey(s,i),stepKey(original,i));
+        assert.equal(s.answer,original.answer);
+        assert.equal(s.check,original.check);
+        assert.equal(Boolean(s.widget),Boolean(original.widget));
+        if(GRADED.has(s.kind))for(const response of [solve(original,ctx),wrongResponse(original,ctx)]){
+          if(response==null)continue;
+          const expected=grade(original,ctx,response), actual=grade(s,ctx,response);
+          assert.equal(actual.ok,expected.ok);
+          assert.equal(actual.misconception,expected.misconception);
+        }
+      }
       assert.equal(linked.id,meta.id);
       assert.equal(linked.steps.length,lesson.steps.length);
       assert.notEqual(linked.question,played.question);
@@ -123,6 +143,7 @@ test('all commissions and mixed prompts retain step identity and grading',async(
     }
   }
   assert.equal(titles.size,140);
+  assert.deepEqual({total,questions,widgets,visiting},{total:1932,questions:792,widgets:506,visiting:11});
 });
 
 test('the letter, expedition and name can be revisited independently of the council',()=>{

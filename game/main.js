@@ -1,10 +1,20 @@
+import { deskInvitation } from './lib/pilot-evidence.js';
+import {isStation} from './lib/keepers.js';
+import { titleScreen } from './lib/voyage.js';
+import { applySettings } from './lib/preferences.js';
 import { canSkipPractice } from './lib/territories.js';
 import {commission} from './lib/commissions.js';
+import { assignment } from './lib/districts.js';
 import {present,fieldCase,caseTitle} from './lib/records.js';
+import {saltKeeper} from './lib/salt-lesson.js';
+import {campaignDebrief,campaignKeeper} from './lib/campaign-debrief.js';
+import {saltDebrief} from './lib/salt-desk.js';
+import {pilotDebrief} from './lib/pilot-debrief.js';
 import {seaBook,observatory} from './lib/sea-book.js';
 import {letter,localTrack,cases as stories} from './lib/concordance.js';
 import { duel } from './lib/duel.js';
 import { guardians } from './lib/riddles.js';
+import { guardianNote } from './lib/guardian-notes.js';
 // Octopi, the game: the island world, lesson
 // intro, warm-up, lesson player, review sessions, unit checkpoints and trials.
 // The game's own copy of app/main.js; lessons, engine and widgets are shared
@@ -114,12 +124,19 @@ function worldSurface(w) {
       endSession();
       w.scene.close();
       const lines = [...(spec.say || []).filter(Boolean)];
-      if (spec.score && !spec.say?.length) lines.push({ text: spec.score, narr: true });
-      if (spec.battle) for (const p of spec.battle.querySelectorAll('p')) lines.push({ text: p.textContent, narr: true });
-      for (const n of spec.notes || []) if (n) lines.push({ text: n, narr: true });
-      if (spec.sources?.length) lines.push({ text: `Where this comes from: ${spec.sources.map(x => x.replace(/\.+$/, '')).join('; ')}.`, narr: true });
+      // Keep the keeper's voice. Put counters and references together so
+      // the player needn't advance through each one to reach the next action.
+      const rewards=Array.from(spec.battle?.querySelectorAll('p') || []);
+      const notes=(spec.notes || []).filter(Boolean);
+      if(!lines.length && spec.score) lines.push({text:spec.score,narr:true});
+      const report=h('div',{class:'voyage-result',role:'region','aria-label':spec.heading},
+        spec.say?.length && spec.score ? h('strong',{},spec.score) : null,
+        spec.lead ? h('p',{class:'result-lead'},spec.lead) : null,
+        rewards, notes.map(text=>h('p',{},text)),
+        spec.sources?.length ? h('details',{},h('summary',{},'Where this comes from'),
+          h('ul',{},spec.sources.map(text=>h('li',{},text)))) : null);
       w.talk({
-        title: spec.heading, speaker: spec.speaker || null, lines,
+        title: spec.heading, speaker: spec.speaker || null, lines, report, debrief: spec.debrief,
         actions: (spec.actions || []).map(a => ({ label: sceneLabel(a), primary: a.kind === 'primary', run: () => sceneGo(a.to) })),
         closeLabel: 'Back to the island', onClose: refresh,
       });
@@ -127,7 +144,7 @@ function worldSurface(w) {
     talk: o => w.talk(o),
   };
 }
-const sceneLabel = a => (a.to.startsWith('/lesson/') ? `${a.label} · marked on the map` : a.label);
+const sceneLabel = a => (a.to.startsWith('/lesson/') ? `Mark on map · ${a.label}` : a.label);
 // Where a finish choice leads, from inside the world: more scenes, or a mark on the map.
 function sceneGo(to) {
   const m = to.match(/^\/(lesson|trial|case)\/([a-z0-9-]+)$/);
@@ -155,9 +172,11 @@ function pageEnd(spec) {
     h('h1', {}, spec.heading),
     spec.title ? h('p', { class: 'finish-title' }, spec.title) : null,
     spec.score ? h('p', { class: 'finish-score' }, spec.score) : null,
+    spec.lead ? h('p', {}, spec.lead) : null,
     spec.battle || null,
     ...(spec.notes || []).filter(Boolean).map(n => h('p', { class: 'muted' }, n)),
     spec.sources?.length ? h('div', { class: 'finish-sources' }, h('h2', {}, 'Where this comes from'), h('ul', {}, spec.sources.map(x => h('li', {}, x)))) : null,
+    spec.debrief,
     h('div', { class: 'finish-actions' }, (spec.actions || []).map(a => button(a.label, () => go(a.to), a.kind || 'ghost'))));
   app.querySelector('.btn.primary')?.focus();
 }
@@ -176,39 +195,31 @@ function chooseTraveller() {
     h('div', {}, option('male','Male'), option('female','Female')),
     h('p', {}, 'You can change your appearance at camp.'));
 }
-let quit = false;
-function saveControls() {
-  const save = button('Save', () => write(false), 'small ghost');
-  const exit = button('Save & Quit', () => write(true), 'small ghost');
-  const status = h('span', { class: 'sr-only', role: 'status' });
-  let reset;
-  async function write(leaving) {
-    clearTimeout(reset);
-    const world = current;
-    save.disabled = exit.disabled = true;
-    if (leaving) app.inert = true;
-    save.textContent = status.textContent = 'Saving…';
-    const ok = await P.saveNow();
-    app.inert = false;
-    save.disabled = exit.disabled = false;
-    save.textContent = status.textContent = ok ? 'Saved' : 'Retry save';
-    reset = setTimeout(() => { save.textContent = 'Save'; }, 2000);
-    if (current !== world) return;
-    if (ok && leaving) {
-      quit = true;
-      setCurrent(null);
-      screen('finish', h('h1', {}, 'Game saved'),
-        h('p', {}, 'You can close this window safely.'),
-        button('Return to game', () => location.reload(), 'primary'));
-      window.close();
+// Desk pages can borrow the app surface without destroying the walking scene.
+// A new traveller or party needs a new sprite set on return.
+let parked=null;
+const equipment=()=>JSON.stringify([P.traveller(),P.gameView().party]);
+const deskPages=new Set(['/journal','/pool','/camp','/reference']);
+function fromDesk(path){
+  if(path==='/review')return review();
+  current.api.suspend();
+  parked={world:current,node:app.firstElementChild,equipment:equipment()};
+  current=surface=null;
+  expose();
+  go(path);
+}
+function world() {
+  if(parked){
+    const old=parked;
+    parked=null;
+    if(old.equipment===equipment()){
+      clear(app).append(old.node);
+      setCurrent(old.world);
+      current.api.reopenDesk();
       return;
     }
-    app.querySelector('.world-canvas')?.focus({ preventScroll: true });
+    old.world.destroy();
   }
-  return [save, exit, status];
-}
-
-function world() {
   if (!TEST && !P.traveller()) return chooseTraveller();
   setCurrent(null);
   P.settle();
@@ -216,7 +227,7 @@ function world() {
   clear(app);
   window.scrollTo(0, 0);
   const mark = pendingMark; pendingMark = null;
-  setCurrent(mountWorld(app, { saveControls: TEST ? [] : saveControls(), go, play: playInWorld, mark, available, nextLesson, eligible: canRedo, titleOf: lessonTitle, rerender: () => render() }));
+  setCurrent(mountWorld(app, { go, fromDesk, play: playInWorld, mark, available, nextLesson, eligible: canRedo, titleOf: lessonTitle, rerender: () => render() }));
 }
 
 const nextLesson = island => allLessons().find(l => (!island || l.track === island) && available.has(l.id) && !P.isDone(l.id) && !P.lessonGate(l.id)) || null;
@@ -226,12 +237,14 @@ const canOpen = id => available.has(id) && !P.lessonGate(id);
 // The screen shown instead of anything behind an unpassed guardian.
 function lockedScreen(gate, what) {
   setCurrent(null);
-  const t = findTrack(gate.track);
+  const t = localTrack(findTrack(gate.track));
+  const ready = P.pendingCheckpoint(unitKey(t,gate.unit)) || completedRecords(t,t.units[gate.unit]).length >= 2;
   screen('intro',
     button('← Back', () => go('/'), 'ghost'),
     h('h1', {}, 'The way is barred'),
     h('p', {}, `${what} lies beyond the gate guardian of ${stories[gate.track].names[gate.unit]}. Score ${Math.round(P.PASS * 100)}% or more on that district's checkpoint, then solve the final riddle.`),
-    h('div', { class: 'intro-actions' }, button(`Face the guardian of ${stories[gate.track].names[gate.unit]}`, () => go(`/checkpoint/${t.id}/${gate.unit}`), 'primary')));
+    !ready && h('p', {}, 'Finish two commissions in that district before facing its guardian.'),
+    h('div', { class: 'intro-actions' }, ready ? button(`Face the guardian of ${stories[gate.track].names[gate.unit]}`, () => go(`/checkpoint/${t.id}/${gate.unit}`), 'primary') : button('Return to the island', () => go('/world'), 'primary')));
   app.querySelector('.btn.primary')?.focus();
 }
 
@@ -276,7 +289,7 @@ function gameFor(mode, { district = '', framed = true, island, unit, setter = nu
       const c = companionById(id);
       if (!c || !P.spendHint(id)) return null;
       const st = it.lesson.steps[it.index];
-      return hintFor(c, st, it.ctx, typeOfLesson(findLesson(it.lesson.id)), `${it.lesson.id}#${stepKey(st, it.index)}`);
+      return hintFor(c, st, it.ctx, typeOfLesson(findLesson(it.lesson.sourceId || it.lesson.id)), `${it.lesson.id}#${stepKey(st, it.index)}`);
     },
   };
 }
@@ -323,6 +336,7 @@ async function openLesson(id) {
   }
   const {ctx}=loaded;
   const lesson=present(loaded.lesson,current?.api?.island);
+  lesson.inquiry = assignment(meta.id, current?.api?.island || meta.track, P.isDone);
   const resumeAt = TEST ? 0 : P.lessonState(id).step || 0;
   if (surface) return keeperIntro(meta, lesson, ctx, resumeAt);
   if (TEST && !params.has('intro')) return playLesson(meta, lesson, ctx, { startAt: 0, skip: new Set() });
@@ -353,14 +367,13 @@ function intro(meta, lesson, ctx) {
     mascot('read', 'intro-mascot'),
     h('p', { class: 'eyebrow' }, `${ISLANDS[track.id].name} · ${stories[track.id].names[Number(meta.unitKey.split('/')[1])]}`),
     h('h1', {}, lesson.title),
+    h('p', {class:'case-brief'}, h('b', {}, lesson.inquiry.title + ' · '), lesson.inquiry.question),
     lesson.question ? h('p', { class: 'intro-question', html: renderInline(lesson.question) }) : null,
     h('p', { class: 'intro-summary' }, h('span', { class: 'label' }, 'After this you can '), h('span', { html: renderInline(lesson.summary.replace(/^[A-Z]/, c => c.toLowerCase())) })),
     phases.length ? h('ol', { class: 'intro-phases', 'aria-label': 'How the commission runs' }, phases.map(ph => h('li', {}, PHASE_LABEL[ph]))) : null,
     h('p', { class: 'intro-meta muted' }, `About ${lesson.minutes || meta.minutes} minutes, ${n} steps.${st.status !== 'new' && st.status !== 'started' ? ` You have ${STATUS_WORD[st.status]} this commission.` : ''}`),
     skip.size ? h('p', { class: 'note' }, `You were strong on the prerequisites, so ${plural(skip.size, 'supported practice step')} will be skipped.`) : null,
-    P.isDone(meta.id) ? h('p', { class: 'note' }, P.gameView().curse?.options.includes(meta.id)
-      ? 'Finishing this commission again lifts the curse. A repeat run earns no points.'
-      : 'Repeat commissions do not count towards the door. Reviews still count.') : null,
+    P.isDone(meta.id) ? h('p', { class: 'note' }, 'This record is already filed. Repeat commissions earn no extra credit.') : null,
     prereqs.length ? h('div', { class: 'intro-prereqs' }, h('h2', {}, 'Builds on'),
       h('ul', {}, prereqs.map(p => h('li', {}, h('a', { href: `#/lesson/${p.id}` }, lessonTitle(p.id)), h('span', { class: 'muted' }, P.isDone(p.id) ? ` ${STATUS_WORD[P.lessonStatus(p.id).status]}` : ' not finished yet')))),
       open.length ? h('p', { class: 'note' }, `This commission uses ${open.length === 1 ? 'an idea' : 'ideas'} from ${open.length === 1 ? 'a commission' : 'commissions'} you have not finished. You can still go ahead.`) : null) : null,
@@ -388,11 +401,13 @@ function keeperIntro(meta, lesson, ctx, resumeAt) {
     if (withWarmup && warm.length) warmup(warm, begin); else begin();
   };
   const lines = [
-    greet,
+    isStation(meta.id,current?.api?.island) ? {text:'A pen scratches across the unmanned desk. A reply arrives in the hand of '+sp.name+'.',narr:true} : null,
+    resumeAt > 0 ? greet : saltKeeper(meta.id,P.progress().game,done) || campaignKeeper(meta.id,lesson.inquiry.id.split('/')[0],done) || greet,
+    {text: lesson.inquiry.title + ' · ' + lesson.inquiry.question, narr:true},
     resumeAt > 0 ? null : lesson.question ? { text: `${line(v, 'intro', meta.id)} ${lesson.question}`, inline: true } : null,
     open.length ? { text: `It builds on ${open.map(p => `“${lessonTitle(p.id)}”`).join(' and ')}, which you have not finished. You can still go ahead.`, narr: true } : null,
     skip.size && resumeAt === 0 ? { text: `You were strong on the prerequisites, so ${plural(skip.size, 'supported practice step')} will be skipped.`, narr: true } : null,
-    done ? { text: P.gameView().curse?.options.includes(meta.id) ? 'Finishing this commission again lifts the curse. A repeat run earns no points.' : 'Replaying a commission earns no door credit. Fresh field riddles and due reviews still count.', narr: true } : null,
+    done ? { text: 'This record is already filed. Repeat commissions earn no extra credit.', narr: true } : null,
     warm.length ? { text: `The Noise stirs: ${plural(warm.length, 'riddle')} from earlier commissions ${warm.length === 1 ? 'is' : 'are'} waiting. Recalling them now is what keeps them.`, narr: true } : null,
     { text: `About ${lesson.minutes || meta.minutes} minutes, ${plural(lesson.steps.length - skip.size, 'step')}.`, narr: true },
   ];
@@ -414,47 +429,64 @@ function warmup(keys, then) {
 }
 
 function playLesson(meta, lesson, ctx, { startAt, skip }) {
-  const items = lesson.steps.map((_, i) => ({ lesson, ctx, index: i })).filter(it => !skip.has(it.index));
-  const pos = Math.max(0, items.findIndex(it => it.index >= startAt));
+  const { included, run, startAt: cursor } = P.beginCommission(lesson, skip);
+  const items = included.map(index => ({ lesson, ctx, index }));
+  const pos = Math.max(0, included.indexOf(cursor));
   startPlayer({
-    title: lesson.title, lesson, items, startAt: pos,
+    title: lesson.title, lesson, items, startAt: pos, run,
+    onAttempt: (key, trace) => P.saveAttempt(meta.id, key, trace),
     onExit: leaveSession,
     onStep: i => { if (!TEST) P.saveResume(meta.id, i); },
     onFlag: (l, s, note) => P.flagStep(l, s, note),
     onAnswer: r => P.lessonAnswer(meta.id, r),
-    onComplete: results => finished(meta, lesson, results),
-    game: gameFor('lesson', { island: meta.track }),
+    onComplete: results => finished(meta, lesson, results, ctx),
+    game: { ...gameFor('lesson', { island: meta.track }), instrument: lesson.inquiry },
   });
 }
 
-function finished(meta, lesson, results) {
+function finished(meta, lesson, results, ctx) {
   const sum = P.completeLesson(meta.id, results);
-  const next = nextLesson(meta.track);
-  const st = P.lessonStatus(meta.id);
+  if (!sum) return openLesson(meta.id);
+  const file = assignment(meta.id, current?.api?.island || meta.track, P.isDone);
+  const [island,unit] = file.id.split('/');
+  const next = nextLesson(island);
+  const district = stories[island].names[unit];
+  const passed = P.checkpointState(file.id)?.best >= P.PASS;
+  const lead = passed ? null : P.pendingCheckpoint(file.id)
+    ? 'Return to the guardian at '+district+' for the final riddle. Your checkpoint score is saved.'
+    : file.found>=2 && (file.found===2 || !next)
+      ? 'The guardian at '+district+' is ready. Score 80% on the checkpoint, then solve the final riddle.'
+      : null;
+  const practised = sum.score < P.LEARNED_SCORE;
+  const offer = surface && UI.poolOffer(P.gameView());
   const sure = results.filter(r => r.graded && r.confidence === 'certain');
-  const sureRight = sure.filter(r => r.firstTry).length;
+  const sureRight = sure.filter(P.independent).length;
   const sp = localKeeper(meta.id);
   endScreen({
-    pose: st.status === 'practised' ? 'think' : 'cheer',
+    pose: practised ? 'think' : 'cheer', lead,
     heading: 'Commission complete', title: lesson.title,
-    score: sum.graded ? `${sum.right} of ${sum.graded} questions right on the first try.` : null,
+    debrief: campaignDebrief(meta.id,island,{lesson,ctx}) || pilotDebrief(meta.id,ctx) || saltDebrief(meta.id),
+    score: sum.graded ? `${sum.right} of ${sum.graded} questions right unaided on the first try.` : null,
     speaker: sp,
-    say: [sum.graded ? { text: line(sp.voice, st.status === 'practised' ? 'finishPractised' : 'finishLearned', meta.id, { right: sum.right, of: sum.graded }), mood: st.status === 'practised' ? 'think' : 'right' } : null],
+    say: [sum.game.repeat ? 'Your best score is on file. Repeating the commission leaves your scheduled reviews in place.'
+      : line(sp.voice, practised ? 'finishPractised' : 'finishLearned', meta.id, { right: sum.right, of: sum.graded })],
     battle: battleLine(sum.game),
     notes: [
-      commission(meta.id).outcome,
-      st.status === 'practised'
-        ? 'Under 80% first time, so this counts as practised, not yet learned. The questions come back tomorrow; a second run in a few days will settle it.'
+      saltKeeper(meta.id,P.progress().game,true) || campaignKeeper(meta.id,island,true) || commission(meta.id).outcome,
+      `${file.title} · ${file.found} of ${file.total} records filed in the Journal.`,
+      practised && !sum.game.repeat
+        ? 'Practised. Missed and assisted questions return in review.'
         : surface ? null : 'Spaced review tracks retention. Try an investigation to practise choosing a method independently.',
-      sum.queued ? `${plural(sum.queued, 'question')} queued for review, the first ${sum.right === sum.graded ? 'in three days' : 'tomorrow'}.` : null,
+      sum.queued ? `${plural(sum.queued, 'question')} queued for review, the first ${sum.firstReview === 1 ? 'tomorrow' : 'in '+sum.firstReview+' days'}.` : null,
       sure.length ? `When you said you were certain, you were right ${sureRight} of ${sure.length} times.` : null,
     ],
     sources: (lesson.sources || []).map(sourceText).filter(Boolean),
     actions: [
       surface ? null : { label: 'Back to the island', to: '/', kind: 'ghost' },
+      next ? { label: `Next: ${lessonTitle(next.id)}`, to: `/lesson/${next.id}`, kind: 'primary' } : null,
+      offer ? { label: offer, to: '/pool', kind: 'ghost' } : null,
       cases[meta.id] ? { label: 'Investigate · ' + caseTitle(meta.id), to: '/case/' + meta.id, kind: 'primary' } : null,
       Bank.hasBank(meta.id) ? { label: `Trial · ${plural(Bank.bankSize(meta.id), 'problem')}`, to: '/trial/' + meta.id, kind: 'ghost' } : null,
-      next ? { label: `Next: ${lessonTitle(next.id)}`, to: `/lesson/${next.id}`, kind: 'primary' } : null,
     ].filter(Boolean),
   });
 }
@@ -472,24 +504,28 @@ function itemFor(key) {
   } };
 }
 
-function runMixed({ title, keys, finishLabel = 'Finish', record = (r, it) => P.recordReview(it.key, r), onDone, game = gameFor('review') }) {
+function runMixed({ title, keys, checkpointKey, finishLabel = 'Finish', record = (r, it) => P.recordReview(it.key, r), onDone, game = gameFor('review') }) {
+  const marks = P.assessmentRun(checkpointKey ? 'checkpoint/'+checkpointKey : 'review', Boolean(checkpointKey));
   startPlayer({
+    run: marks.run, onAttempt: marks.onAttempt,
     title, items: keys.map(itemFor), mixed: true, finishLabel, game,
     onExit: leaveSession,
     onFlag: (l, s, note) => P.flagStep(l, s, note),
-    onAnswer: (r, it) => record(r, it),
-    onComplete: results => onDone(results),
+    onAnswer: (r, it) => { marks.answer(it.key,r); record(r, it); },
+    onComplete: results => {
+      if (checkpointKey && results.length === keys.length) marks.finish();
+      onDone(results);
+    },
   });
 }
 
 // speaker and say: who closes the session in the world, and what they say
 function sessionDone(heading, results, extra, { speaker = null, say = null } = {}) {
-  const right = results.filter(r => r.firstTry).length;
+  const score = P.reviewSummary(results);
   const due = P.dueCount();
   endScreen({
-    pose: 'look', heading, speaker,
-    score: `${right} of ${results.length} right on the first try.`,
-    say: say ? [say, { text: `${right} of ${results.length} right on the first try.`, narr: true }] : null,
+    pose: 'look', heading, speaker, score,
+    say: say ? [say] : null,
     battle: battleLine(),
     notes: [extra],
     actions: [
@@ -520,14 +556,16 @@ async function trial(id) {
   const steps = order.map(p => Bank.instantiate(p, P.trialSeed(id, p.id)));
   const lesson = { id, title: lessonTitle(id), misconceptions: bank.misconceptions || {}, steps };
   tally = UI.newTally();
+  const marks = P.assessmentRun('trial/'+id);
   const before = Bank.settledCount(bank.problems, P.trialState(id));
   startPlayer({
+    run: marks.run, onAttempt: marks.onAttempt,
     title: `Trial · ${lessonTitle(id)}`, mixed: true, finishLabel: 'Finish',
     items: steps.map((st, index) => ({ key: `${id}#${st.id}`, lesson, ctx: {}, index })),
     game: gameFor('trial', { district: stories[meta.track].house, island: meta.track }),
     onExit: leaveSession,
     onFlag: (l, index, note) => P.flagStep(l, `trial:${steps[index]?.id}`, note),
-    onAnswer: (r, it) => P.trialAnswer(id, steps[it.index].id, r),
+    onAnswer: (r, it) => { marks.answer(it.key,r); P.trialAnswer(id, steps[it.index].id, r); },
     onComplete: results => {
       const after = Bank.settledCount(bank.problems, P.trialState(id)), n = bank.problems.length;
       sessionDone('Trial done', results, after >= n
@@ -536,6 +574,10 @@ async function trial(id) {
       { speaker: localKeeper(id), say: line(localKeeper(id).voice, 'farewell', `${id}#trial`) });
     },
   });
+}
+
+function completedRecords(t,u) {
+  return unitEntries(t,u).filter(l => l && available.has(l.id) && P.isDone(l.id));
 }
 
 async function checkpoint(trackId, i) {
@@ -547,12 +589,24 @@ async function checkpoint(trackId, i) {
   function finalRiddle(onPass) {
     if (surface) endSession(); else setCurrent(null);
     const score = P.pendingCheckpoint(key);
+    const invite=key==='foundations/0' && P.gameView(t.id).position>=2 && !P.quests().harbour?.stance;
     duel('Guardian of ' + u.title + ' · ' + score.right + '/' + score.total, guardians[t.id][Number(i)],
-      onPass, () => go('/world'), () => P.finishCheckpoint(key), guardianSpeaker(t.id, Number(i), u.title));
+      onPass, () => go('/world'), () => P.finishCheckpoint(key), guardianSpeaker(t.id, Number(i), u.title), invite?deskInvitation:null, guardianNote(t.id,i));
   }
   if (P.pendingCheckpoint(key)) return finalRiddle(() => go('/world'));
+  const done = completedRecords(t,u);
+  if (done.length < 2) {
+    const text = `Finish two commissions in ${u.title} before facing the guardian (${done.length} of 2 complete).`;
+    if (surface) return surface.talk({title:'The guardian waits',lines:[{text,narr:true}]});
+    setCurrent(null);
+    return screen('intro', h('h1', {}, 'The guardian waits'), h('p', {}, text), button('Return to the island', () => go('/world'), 'primary'));
+  }
   loading('Loading checkpoint…');
-  const done = unitEntries(t, u).filter(l => l && available.has(l.id) && P.isDone(l.id));
+  const unavailable = () => {
+    const text = 'A checkpoint record could not be opened. The guardian has left the score unchanged. Try again when the record is available.';
+    if (surface) return surface.talk({ title: 'Checkpoint interrupted', lines: [{text,narr:true}] });
+    screen('home', h('p', {}, text), button('Retry checkpoint', () => checkpoint(trackId,i)), button('Back to the island', () => go('/')));
+  };
   const pools = [];
   for (const l of done) {
     try {
@@ -565,7 +619,7 @@ async function checkpoint(trackId, i) {
         }
       });
       pools.push({ transfer, practice });
-    } catch {}
+    } catch { return unavailable(); }
   }
   const rng = new RNG(`${key}#${P.checkpointState(key)?.runs || 0}`);
   const shuffled = rng.shuffle(pools).map(p => [...rng.shuffle(p.transfer), ...rng.shuffle(p.practice)]);
@@ -574,13 +628,14 @@ async function checkpoint(trackId, i) {
   if (!keys.length) return go('/');
   tally = UI.newTally();
   runMixed({
-    title: 'Checkpoint · choose your approach', keys: rng.shuffle(keys),
+    title: 'Checkpoint · need '+Math.ceil(P.PASS*keys.length)+'/'+keys.length+' unaided', checkpointKey:key, keys: rng.shuffle(keys),
     game: gameFor('checkpoint', { district: u.title, island: t.id, unit: Number(i) }),
     // A checkpoint only ever pulls a missed question forward; it never postpones one.
-    record: (r, it) => (r.firstTry ? P.checkpointAnswer(it.key, r) : P.recordReview(it.key, r)),
+    record: (r, it) => (P.independent(r) ? P.checkpointAnswer(it.key, r) : P.recordReview(it.key, r)),
     onDone: results => {
+      if (results.length !== keys.length) return unavailable();
       const wasOpen = Number(i) + 1 < t.units.length && P.unitBarrier(t, Number(i) + 1) < 0;
-      const right = results.filter(r => r.firstTry).length;
+      const right = results.filter(P.independent).length;
       const summary = () => {
         const nextUnit = t.units[Number(i) + 1];
         const opened = nextUnit && !wasOpen && P.unitBarrier(t, Number(i) + 1) < 0;
@@ -590,8 +645,11 @@ async function checkpoint(trackId, i) {
           P.checkpointState(key)?.best>=P.PASS ? stories[t.id].clues[i] : null,
           !nextUnit && P.checkpointState(key)?.best>=P.PASS ? P.investigations().find(c=>c.id===t.id).lead : null,
           opened ? `The guardian of ${u.title} steps aside: ${nextUnit.title} is open.` : null,
-          nextUnit && !opened && !wasOpen ? `The guardian still bars the way to ${nextUnit.title}: it takes ${pass}% or more and a final riddle.` : null,
-          'Anything missed here comes back in review tomorrow.',
+          !(P.checkpointState(key)?.best>=P.PASS)
+            ? 'Try the guardian again. You need '+Math.ceil(P.PASS*results.length)+' of '+results.length+' right unaided on the first try ('+pass+'% or more), then the final riddle.' : null,
+          right<results.length ? 'Missed and assisted answers return in review tomorrow.' : null,
+          !nextUnit && P.investigations().every(c=>c.complete) && !P.memories().sunrise
+            ? 'Open the Journal and sail to the Forgotten Observatory.' : null,
         ].filter(Boolean).join(' '), { speaker: gsp, say: line(gsp.voice, right / results.length >= P.PASS ? 'passed' : 'failed', key) });
       };
       if (right >= P.PASS * results.length && results.length && !(P.checkpointState(key)?.best >= P.PASS)) {
@@ -639,14 +697,18 @@ function runCase(id) {
   if (findLesson(id) && P.lessonGate(id)) return lockedScreen(P.lessonGate(id), `The investigation ${caseTitle(id)}`);
   const lesson = fieldCase(investigation(id, P.caseState(id).runs),id);
   const ctx = { caseNotes: {} };
+  const marks = P.assessmentRun(lesson.id,true);
   tally = UI.newTally();
   startPlayer({
+    run: marks.run, onAttempt: marks.onAttempt,
+    onAnswer: r => marks.answer(r.id,r),
     title: lesson.title, mixed: true, game: gameFor('lesson', { framed: false, setter:localKeeper(id==='tutoring'?'f01-randomness':id) }),
     onFlag: (_, index, note) => P.flagStep(id, index, note),
     items: lesson.steps.map((_, index) => ({ lesson, ctx, index })),
     onExit: leaveSession,
     onComplete: results => {
-      const c = P.recordCase(id, results);
+      const c = P.recordCase(id, results.map(r=>marks.run.results[r.id] || r));
+      marks.finish();
       endScreen({
         heading: lesson.title,
         score: c.independent ? 'Calculated unaided on the first try' : 'Completed with help or retries',
@@ -722,8 +784,11 @@ function journal() {
 }
 
 async function render() {
-  if (quit) return;
+
   const r = route();
+  if(parked&&!deskPages.has(r)&&r!=='/'&&r!=='/world'){
+    parked.world.destroy();parked=null;
+  }
   window.__octopi.route = r;
   window.__octopi.ready = false;
   // a page route while the island is on screen: leave the island for the page
@@ -738,7 +803,7 @@ async function render() {
     else if (r === '/reference') reference();
     else if (r === '/pool') pool();
     else if (r === '/camp') camp();
-    else if (r === '/journal') journal();
+    else if (r === '/journal') { journal(); if(location.hash.endsWith('&quests')) document.getElementById('side-stories')?.scrollIntoView(); }
     else if (r === '/observatory') {setCurrent(null);observatory(app,go);}
     else if (r === '/world' || r === '/') world();
     else {
@@ -756,6 +821,8 @@ async function render() {
 
 async function boot() {
   await initTheme();
+  applySettings();
+  if (!TEST && !location.hash && !params.has('slot')) return titleScreen(app);
   const warning = h('div', { class: 'save-warning', role: 'alert', hidden: true });
   document.body.append(warning);
   const loaded = await P.initProgress({ ephemeral: TEST, onSaveError(message) {
@@ -786,11 +853,17 @@ async function boot() {
       return lesson.steps.map((s, i) => (REVIEWABLE.has(s.kind) ? stepKey(s, i) : null)).filter(Boolean);
     });
   }
+  if (!TEST && params.has('slot') && P.traveller()) await P.saveNow();
   P.onGame(onGameEvent);
   P.settle();
   // Coming back to an open window on a new day: judge the days and redraw the world.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && ['/', '/world'].includes(route()) && P.today() !== worldDay) render();
+  });
+  window.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && !e.defaultPrevented && deskPages.has(route()) && !document.querySelector('dialog[open]')){
+      e.preventDefault();go('/');
+    }
   });
   window.addEventListener('hashchange', render);
   await render();

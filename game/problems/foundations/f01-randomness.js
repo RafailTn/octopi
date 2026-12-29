@@ -26,7 +26,7 @@ export default {
         const one = 0.5 ** n, p = 2 * one;
         return {
           kind: 'numeric', title: 'All the same',
-          body: md`At Lantern Point a fair coin is flipped **${n} times**. What is the probability that all ${n} flips land the same way, either all heads or all tails?`,
+          body: md`At Lantern Point a fair coin is flipped independently **${n} times**. What is the probability that all ${n} flips land the same way, either all heads or all tails?`,
           answer: { value: p, tol: 0.0015 }, digits: 4,
           hints: [md`All heads has probability $0.5^{${n}}$: separate flips are independent, so their probabilities multiply.`, md`All tails is just as likely, and the two cannot both happen. Add them.`],
           feedback: {
@@ -39,19 +39,19 @@ export default {
     {
       id: 'diluted-excess',
       make: rng => {
-        const N = pick(rng, [10, 20, 40]), d = 3 + rng.int(4), total = pick(rng, [100, 200, 1000]);
+        const N = pick(rng, [10, 20, 40]), d = 3 + rng.int(Math.min(4, N / 2 - 2)), total = pick(rng, [100, 200, 1000]);
         const H = N / 2 + d, M = total - N, expected = H + M / 2, p = expected / total;
         return {
           kind: 'numeric', title: 'An early excess',
-          body: md`The signalman’s fair coin has come up heads **${H} times in its first ${N} flips**, ${d} more than half. It is then flipped **${M} more times**.
+          body: md`The signalman’s fair coin has come up heads **${H} times in its first ${N} flips**, ${d} more than half. It is then flipped **${M} more times**, independently.
 
-What proportion of heads do you expect over all ${total} flips?`,
-          answer: { value: p, tol: 0.003 }, digits: 3,
+What proportion of heads do you expect over all ${total} flips? Give at least three decimal places or a fraction.`,
+          answer: { value: p, tol: 0.00051 }, digits: 3,
           hints: [md`The coin has no memory: over the next ${M} flips you expect ${M / 2} heads, no more and no fewer.`, md`Expected heads in total: $${H} + ${M / 2}$. Divide by ${total}.`],
           feedback: {
-            right: md`You expect $${H} + ${M / 2} = ${expected}$ heads in ${total} flips, a proportion of ${fmt(p, 3)}. The early excess of ${d} heads is never cancelled. It is diluted by the new flips, which is why the proportion moves towards 0.5 without reaching it.`,
+            right: md`You expect $${H} + ${M / 2} = ${expected}$ heads in ${total} flips, a proportion of ${fmt(p, 3)}. The earlier excess contributes ${d}/${total} to the expected proportion above one half. The actual proportion could reach or cross one half by chance.`,
             wrong: (_, x) => Math.abs(x - 0.5) < 0.002
-              ? md`Exactly 0.5 would need the coin to produce ${d} extra tails to cancel the excess, as if it remembered the first ${N} flips. It does not. You expect ${M / 2} heads in the next ${M} flips, so ${expected} in all: a proportion of ${fmt(p, 3)}.`
+              ? md`Finishing exactly at one half would take ${d} fewer heads than expected on the new flips. The coin has no memory. Add half the new flips to the heads already recorded, then divide by the total number of flips.`
               : md`Count expected heads: the ${H} you already have plus half of the ${M} new flips, ${M / 2}. That makes ${expected} out of ${total}.`,
           },
         };
@@ -78,7 +78,7 @@ What proportion of heads do you expect over all ${total} flips?`,
         const none = (5 / 6) ** n, p = 1 - none;
         return {
           kind: 'numeric', title: 'At least one six',
-          body: md`The harbour lottery’s fair six-sided die is rolled **${n} times**. What is the probability of getting **at least one six**?`,
+          body: md`The harbour lottery’s fair six-sided die is rolled independently **${n} times**. What is the probability of getting **at least one six**?`,
           answer: { value: p, tol: 0.005 }, digits: 3,
           hints: [md`It is easier to find the chance of **no** six at all, then take it away from 1.`, md`No six on one roll has probability $5/6$. For ${n} independent rolls, multiply: $(5/6)^{${n}}$.`],
           feedback: {
@@ -94,9 +94,9 @@ What proportion of heads do you expect over all ${total} flips?`,
       id: 'two-hospitals',
       step: {
         kind: 'choice', title: 'Two hospitals',
-        body: md`Two coastal hospitals record every birth. The larger has about **45 births a day**, the smaller about **15**. Treat each baby as a boy or a girl with equal chance, independently. Over a year, each hospital counts the days on which **more than 60%** of the babies born were boys.
+        body: md`Two coastal hospitals record every birth. The larger has **45 births a day**, the smaller **15**. Treat each baby as a boy or a girl with equal chance, independently. Over a year, each hospital counts the days on which **more than 60%** of the babies born were boys.
 
-Which hospital records more such days?`,
+Which hospital do you expect to record more such days?`,
         options: [
           { text: 'The smaller hospital', correct: true, why: md`Small samples swing further from the long-run share. With 15 births, more than 60% boys means 10 or more, which happens on about ${pct(pSmall)} of days. With 45 births it means 28 or more, about ${pct(pLarge)} of days.` },
           { text: 'The larger hospital', why: md`More births a day make the daily share steadier, not wilder. More than 60% boys happens on about ${pct(pLarge)} of days at the larger hospital and ${pct(pSmall)} at the smaller.` },

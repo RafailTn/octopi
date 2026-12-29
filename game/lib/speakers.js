@@ -2,7 +2,7 @@
 import { creatureFor } from './story.js';
 import { keeperFor } from './keepers.js';
 import { guardianOf, mobFor } from './bestiary.js';
-import { PAINTED_MONSTERS, monsterFill } from './monster-look.js';
+import { bossPortrait } from './boss-portrait.js';
 import { keeperVoice, guardianVoice, mobVoice, creatureVoice, monsterVoice } from './cast.js';
 
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
@@ -28,6 +28,7 @@ export function creatureSpeaker(seed) {
 }
 
 export function monsterSpeaker(id, name) {
-  const art = PAINTED_MONSTERS.has(id) ? { src: `/octopi/game/img/monsters/${id}.png`, fill: monsterFill(id) } : null;
+  const portrait=bossPortrait(id);
+  const art=portrait ? {boss:portrait} : null;
   return { kind: 'monster', name, art, voice: monsterVoice() };
 }

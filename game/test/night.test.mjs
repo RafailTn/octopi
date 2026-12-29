@@ -10,7 +10,7 @@ import { keeperCell } from '../lib/scenery.js';
 import { palette } from '../lib/night.js';
 
 test('local night assets have the dimensions used for sampling and portraits', () => {
-  for (const [name, w, h = w] of [['bosses',512], ['strongholds',384], ['chambers',1536,1024], ['structures',288,192], ['gateposts',320,128], ['travellers',384], ['stride',384,192], ['places', 384], ['keepers', 384], ['cast', 256], ['ground', 384], ['horizon', 660, 220]]) {
+  for (const [name, w, h = w] of [['relics',576,288], ['bosses',512], ['strongholds',384], ['chambers',1536,1024], ['structures',288,192], ['gateposts',320,128], ['travellers',384], ['stride',384,192], ['places', 384], ['keepers', 384], ['cast', 256], ['ground', 384], ['horizon', 660, 220]]) {
     const png = readFileSync(new URL('../img/night/' + name + '.png', import.meta.url));
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [w, h], name);
   }
@@ -28,7 +28,7 @@ test('all island climates have distinct ground and water colours', () => {
   }
 });
 
-test('dialogues use the three-layer engravings for all named speakers', () => {
+test('dialogues use canonical engravings and matching full-colour boss sprites', () => {
   function check(sp, folder) {
     const { src, fill } = sp.art;
     assert.ok(src.startsWith('/octopi/game/img/' + folder + '/'), src);
@@ -46,8 +46,23 @@ test('dialogues use the three-layer engravings for all named speakers', () => {
   }
   for (const m of ROSTER) {
     const sp = monsterSpeaker(m.id,m.name);
-    check(sp, 'monsters');
-    assert.equal(sp.art.src, '/octopi/game/img/monsters/' + m.id + '.png');
+    assert.deepEqual(sp.art.boss, {src:'/octopi/game/img/night/bosses.png',cell:ROSTER.indexOf(m),columns:4});
   }
   assert.equal(creatureSpeaker('warm-up').art, null);
+});
+
+import {districtLandmark} from '../lib/landmarks.js';
+test('every district has an individual landmark and an observation',()=>{
+  const names=new Set(),looks=new Set();
+  for(const t of tracks)for(const i of t.units.keys()){
+    const {name,look,sprite}=districtLandmark(t.id,String(i));
+    assert.ok(name && look);
+    if(sprite){
+      const [sheet,cell]=sprite;
+      assert.ok(Number.isInteger(cell) && cell>=0 && cell<({relics:8,places:16,structures:6,traces:16})[sheet],name);
+    }
+    names.add(name);looks.add(look);
+  }
+  assert.equal(names.size,25);
+  assert.equal(looks.size,25);
 });

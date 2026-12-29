@@ -2,25 +2,38 @@ import { portraitOf } from './vn.js';
 import { h, button } from '../../app/runtime/dom.js';
 import { correct, numericAnswer } from './riddles.js';
 
-function challenge(problem, award, close) {
+const answerFormat = 'Enter a number or fraction. Round to four decimal places if needed.';
+const invalidAnswer = 'Use a number or a fraction with a nonzero denominator.';
+
+function challenge(problem, award, close, afterword, note) {
   const answer = h('input', { type:'text', autocomplete:'off', required:true, 'aria-label':'Answer' });
   const result = h('p', { role:'status' });
   const submit = h('button', { class:'btn primary', type:'submit' }, 'Answer');
   const later = button('Return later', close, 'ghost');
   const form = h('form', {}, h('p', {}, problem[0]),
-    h('label', {}, 'Enter a fraction or decimal to four places.', answer), result, submit, later);
+    h('label', {}, answerFormat, answer), result, submit, later);
+  const help = note && h('details', {class:'guardian-method',hidden:true},
+    h('summary',{},'Show the method'),
+    h('p',{},note.method),
+    h('p',{},'Related commission · '+note.title+'. You can return later without repeating this checkpoint.'));
+  if (help) form.insertBefore(help,submit);
   let solved = false;
   form.onsubmit = e => {
     e.preventDefault();
     if (solved) return close();
     if (!correct(problem, answer.value)) {
-      result.textContent = 'Try again. ' + problem[2];
+      const valid = numericAnswer(answer.value) !== null;
+      result.textContent = valid ? 'Try again. ' + problem[2] : invalidAnswer;
+      if (valid && help) help.hidden = false;
+      answer.focus();
       answer.select();
       return;
     }
     solved = true;
+    help?.remove();
     award();
     result.textContent = 'Correct. ' + problem[3];
+    if(afterword) result.append(h('p',{},afterword));
     answer.disabled = true;
     later.hidden = true;
     submit.textContent = 'Continue';
@@ -29,9 +42,9 @@ function challenge(problem, award, close) {
   return { form, answer, solved: () => solved };
 }
 
-export function duel(title, problem, finish, leave, award, speaker) {
+export function duel(title, problem, finish, leave, award, speaker, afterword, note) {
   const dialog = h('dialog', { class:'last-riddle', 'aria-label':title });
-  const { form, answer, solved } = challenge(problem, award, () => dialog.close());
+  const { form, answer, solved } = challenge(problem, award, () => dialog.close(),afterword,note);
   dialog.append(h('div', { class:'duel-heading' }, portraitOf(speaker, 'duel-portrait'),
     h('div', {}, h('small', {}, 'THE FINAL RIDDLE'), h('h2', {}, title))), form);
   const cancel = () => dialog.remove();
@@ -55,24 +68,29 @@ export function fieldDialog(speaker, next, finish) {
     const input=h('input',{type:'text',required:true,autocomplete:'off','aria-label':'Answer'});
     const feedback=h('p',{role:'status'});
     const submit=h('button',{class:'btn primary',type:'submit'},'Answer');
+    const progress=h('p',{},status);
+    const instructions=h('label',{},answerFormat+' A wrong answer uses a turn here.',input);
     const form=h('form',{},h('p',{},problem[0]),
-      h('label',{},'Enter a number or fraction. Round to four decimal places if needed.',input),
+      instructions,
       feedback,submit,button('Back to the island',()=>dialog.close(),'ghost'));
     dialog.replaceChildren(h('div',{class:'duel-heading'},portraitOf(speaker,'duel-portrait'),
-      h('div',{},h('small',{},'FIELD RIDDLE'),h('h2',{},speaker.name))),h('p',{},status),form);
+      h('div',{},h('small',{},'FIELD RIDDLE'),h('h2',{},speaker.name))),progress,form);
     let result=null;
     form.onsubmit=e=>{
       e.preventDefault();
       if(result) return result.more ? render() : dialog.close();
-      if(!input.value.trim()) return;
       if(numericAnswer(input.value)===null) {
-        feedback.textContent='Use a number or a fraction with a nonzero denominator. No attempt used.';
+        feedback.textContent=invalidAnswer+' No attempt used.';
+        input.focus();
+        input.select();
         return;
       }
       const right=correct(problem,input.value);
       result=answer(right);
       if(!result) return dialog.close();
       input.disabled=true;
+      progress.remove();
+      instructions.replaceChildren('Your answer',input);
       const solution=Number(problem[1].toFixed(4));
       feedback.textContent=(right?'Correct. ':'The answer is '+solution+'. ')+problem[2]+' '+result.message;
       submit.textContent=result.more?'Next field riddle':'Continue';

@@ -48,7 +48,7 @@ with sync_playwright() as pw:
     def open_page(url, width=1280, height=900, **kw):
         page = browser.new_context(viewport={"width": width, "height": height}, bypass_csp=True, **kw).new_page()
         page.errs = []
-        page.on("pageerror", lambda e: page.errs.append(str(e)))
+        page.on("pageerror", lambda e: (page.errs.append(str(e)), print(e.stack, flush=True)))
         page.goto(url)
         page.wait_for_function("window.__octopi && window.__octopi.ready === true", timeout=20000)
         if page.locator(".traveller-picker").count():
@@ -179,7 +179,7 @@ with sync_playwright() as pw:
         at = pos(page)
         page.wait_for_timeout(400)
         saved = json.loads(store.read_text())["game"]
-        check(saved["world"] == {"island": "foundations", **at}, f"position not saved: {saved['world']} against {at}")
+        check(saved["world"] == {"island": "foundations", **at, "location":"Harbour", "investigation":"The Archive"}, f"position not saved: {saved['world']} against {at}")
         check("0" in saved["journal"]["seen"]["foundations"] and "h" in saved["journal"]["seen"]["foundations"], "rooms walked into were not noted in the journal")
         page.reload(); page.wait_for_function("window.__octopi && window.__octopi.ready === true"); page.wait_for_timeout(500)
         check(pos(page) == at, "a reload moved the traveller")
@@ -341,10 +341,16 @@ with sync_playwright() as pw:
         check(page.evaluate(f"window.beforeMob === {W}"), "review rebuilt the island")
         check(all(before[k] == after[k] for k in ("x", "y", "face")), "review moved the traveller")
         check(page.evaluate(f"!{W}.find('creature','f01-randomness')"), "defeated mob still present")
-        check(not page.locator(".hud-actions").get_by_text("Review").count(), "stale review count")
+        page.keyboard.press("Escape")
+        page.wait_for_selector(".sounding-desk")
+        check("0 reviews" in page.locator(".sounding-desk").inner_text(), "stale review count")
+        page.keyboard.press("Escape")
 
         page.evaluate(f"{W}.travel({W}.find('keeper','f01-randomness'))")
         page.wait_for_selector(".world-dialog:not([hidden])")
+        page.locator(".world-dialog .vn-box").click(position={"x": 30, "y": 30})
+        inquiry = page.locator(".world-dialog .vn-text").inner_text()
+        check("The watch that never failed" in inquiry, f"missing island investigation: {inquiry}")
         page.locator(".world-dialog .vn-box").click(position={"x": 30, "y": 30})
         question = page.locator(".world-dialog .vn-text").inner_text()
         check('"the probability of heads is 0.5"' in question, f"keeper quote failed: {question}")

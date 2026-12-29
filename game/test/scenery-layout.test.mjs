@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { tracks, unitEntries } from '../../content/course.js';
+import { cases } from '../../content/investigations.js';
+import { residents } from '../lib/remnants.js';
+import { islandInput } from '../lib/world-data.js';
+import { generate, footprintsOverlap, settleResidents, TILE as T } from '../lib/worldgen.js';
+import { noise, sceneryLayout } from '../lib/scenery-layout.js';
+import { palette } from '../lib/night.js';
+import { rasterGround } from '../lib/terrain.js';
+
+const islands = tracks.map(t=>generate(...islandInput(t,{tracks,unitEntries,cases})));
+
+test('every tree, crag, reed and ridge stone fits its neighbours and leaves a walking lane', () => {
+  for (const map of islands) for (const wins of [0,4]) {
+    const locals=settleResidents(map,residents,null,wins);
+    const rows=sceneryLayout(map,locals);
+    const seen=[];
+    for (const [y,row] of map.tiles.entries()) for (const [x,t] of row.entries()) {
+      const p=rows[y][x], where=map.track+' '+[x,y];
+      assert.equal(!!p,[T.TREE,T.ROCK,T.REED,T.WALL].includes(t),where);
+      if (!p) continue;
+      assert.ok(p.size>=(t===T.REED ? .35 : .6),where);
+      assert.equal(Math.floor(p.x),x,where);
+      assert.equal(Math.floor(p.y),y,where);
+      assert.ok(!seen.some(q=>footprintsOverlap(p,q)),where);
+      seen.push(p);
+      for (let j=y-2;j<=y;j++) for (let i=x-2;i<=x+2;i++) {
+        if ([T.PATH,T.FLOOR,T.PLANK].includes(map.tiles[j]?.[i]))
+          assert.ok(!footprintsOverlap(p,{x:i+.5,y:j+.9,size:.8}),where);
+      }
+    }
+    for (const o of locals) {
+      const actor={x:o.x+.5,y:o.y+.86,size:o.id==='fern' ? .81 : 1.28};
+      assert.ok(!seen.some(p=>footprintsOverlap(p,actor)),o.id);
+      if (!o.station && o.id!=='fen') continue;
+      const side=o.cell%2 ? 1 : -1;
+      const bench={x:actor.x+(o.id==='fen' ? -.70 : side*.56),y:o.y+.81,size:o.id==='fen' ? .96 : .78};
+      assert.ok(!seen.some(p=>footprintsOverlap(p,bench)),o.id);
+    }
+  }
+});
+
+test('the painted shoreline stays clear of scenery contact points', () => {
+  // Render the actual beach and pond contours with light land and dark water.
+  const layers=[250,250,250,0,0].map(v=>new Uint8ClampedArray(192*192*4).fill(v));
+  const pixels=new Uint8ClampedArray(32*32*4);
+  for (const map of islands) {
+    const col={...palette(map.climate),wave:'#000000',waveHi:'#000000',shallow:'#000000'};
+    for (const p of sceneryLayout(map).flat()) {
+      const x=Math.floor(p.x), y=Math.floor(p.y);
+      if (!map.tiles.slice(y-1,y+2).some(row=>row.slice(x-1,x+2)
+        .some(t=>[T.WATER,T.SHALLOW,T.PLANK].includes(t)))) continue;
+      pixels.fill(0);
+      rasterGround(map,col,x,y,1,noise,layers,pixels);
+      for (const offset of [-.12,0,.12]) {
+        const i=Math.floor((p.y-y)*32)*32+Math.floor((p.x-x+offset)*32);
+        assert.ok(pixels[4*i]>135,map.track+' at '+[x,y]);
+      }
+    }
+  }
+});

@@ -38,74 +38,32 @@ test('missed days before the first active day cost nothing', () => {
   assert.equal(b.curse, null);
 });
 
-test('active days build the combo and earn shields, at most two', () => {
-  const b = battleAt(active(0, 1, 2), 2);
-  assert.equal(b.combo, 3);
-  assert.equal(b.shields, 0);
-  const c = battleAt(active(0, 1, 2, 3), 3);
-  assert.equal(c.shields, 1);
-  const all = active(...Array.from({ length: 20 }, (_, i) => i));
-  const d = battleAt(all, 19);
-  assert.equal(d.shields, 2);
-  assert.equal(d.combo, 20);
-});
-
-test('a shield covers a missed day and the combo survives', () => {
-  const b = battleAt(active(0, 1, 2, 3, 5), 5);
-  assert.equal(b.shields, 0);
-  assert.equal(b.hearts, 3);
-  assert.equal(b.combo, 5);
-  assert.equal(b.report.shieldsUsed, 1);
-  assert.equal(b.report.hit, false);
-});
-
-test('a long absence is one hit, after the shields run out', () => {
-  const study = active(...Array.from({ length: 8 }, (_, i) => i));   // two shields
-  const b = battleAt(study, 7);
-  assert.equal(b.shields, 2);
-  const r = B.settle(b, study, day(13));                          // days 8 to 12 missed
-  assert.equal(r.shieldsUsed, 2);
-  assert.equal(r.hit, true);
-  assert.equal(b.hearts, 2);
-  assert.equal(b.combo, 0);
-  assert.ok(b.curse);
-});
-
-test('an absence seen over two visits still gives one hit', () => {
-  const study = active(0);
-  const b = B.fresh(D0);
-  B.settle(b, study, day(3));
-  assert.equal(b.hearts, 2);
-  B.settle(b, study, day(6));
-  assert.equal(b.hearts, 2);
-  // Back, then away again: a new absence is a new hit.
-  study[day(6)] = 1;
-  B.settle(b, study, day(9));
-  assert.equal(b.hearts, 1);
-});
-
-test('a hit while cursed keeps the first curse', () => {
-  const study = active(0);
-  const b = B.fresh(D0);
-  B.settle(b, study, day(3));
-  const curse = b.curse;
-  study[day(3)] = 1;
-  B.settle(b, study, day(6));
-  assert.equal(b.hearts, 1);
-  assert.equal(b.curse, curse);
-});
-
-test('losing the last heart refills hearts without losing solved riddles', () => {
-  const b = B.fresh(D0);
-  b.engaged = true;
-  b.hearts = 1;
-  b.foes.foundations.solved = 7;
+test('study days still build a capped bonus and missed days never take it away', () => {
+  const b = battleAt(active(0, 1, 2, 4), 5);
+  assert.equal(b.combo, 4);
+  const study = active(0, 1, 2, 4);
+  b.shields = 2;
   b.foes.causal.solved = 3;
-  const r = B.settle(b, {}, day(2));
-  assert.equal(r.healed, true);
+  const r = B.settle(b, study, day(60));
+  assert.equal(r.hit, false);
   assert.equal(b.hearts, 3);
-  assert.equal(b.foes.foundations.solved, 7);
+  assert.equal(b.shields, 2);
+  assert.equal(b.combo, 4);
   assert.equal(b.foes.causal.solved, 3);
+  assert.equal(b.report, null);
+  assert.equal(b.curse, null);
+  assert.equal(B.settle(b, study, day(60)), null);
+});
+
+test('legacy penalties retire without damaging stored points, visits or answers', () => {
+  const b = B.normalise({hearts:1, combo:3, total:90, curse:{since:D0}, report:{hit:true},
+    foes:{maths:{solved:6, visits:['keeper:a']}}}, D0);
+  assert.equal(b.report, null);
+  assert.equal(b.curse, null);
+  assert.equal(b.total, 90);
+  assert.equal(B.multiplier(b), 1.3);
+  assert.equal(b.foes.maths.solved, 6);
+  assert.deepEqual(b.foes.maths.visits, ['keeper:a']);
 });
 
 test('a clock that goes backwards changes nothing', () => {
@@ -117,7 +75,7 @@ test('a clock that goes backwards changes nothing', () => {
 
 // ---- battle: striking --------------------------------------------------------
 
-test('the multiplier grows with the combo, caps at x2 and halves under a curse', () => {
+test('the multiplier grows with the combo, caps at x2 even on old saves', () => {
   const b = B.fresh(D0);
   assert.equal(B.multiplier(b), 1);
   b.combo = 5;
@@ -125,14 +83,14 @@ test('the multiplier grows with the combo, caps at x2 and halves under a curse',
   b.combo = 40;
   assert.equal(B.multiplier(b), 2);
   b.curse = { since: D0, options: ['x'] };
-  assert.equal(B.multiplier(b), 1);
+  assert.equal(B.multiplier(b), 2);
 });
 
 test('damage rounds to whole points', () => {
   const b = B.fresh(D0);
   b.combo = 3;
   b.curse = { since: D0, options: [] };
-  assert.equal(B.strike(b, 10, D0).dealt, 7);   // 10 x 1.3 x 0.5 = 6.5
+  assert.equal(B.strike(b, 10, D0).dealt, 13);
 });
 
 test('overflow carries into the next monster of the same island and a defeat restores a heart', () => {
@@ -225,20 +183,6 @@ test('weakest picks finished lessons by score, then review box', () => {
   assert.deepEqual(B.weakest({}, {}, D0), []);
 });
 
-test('the curse is dropped when nothing can be redone, and lifted by any offered lesson', () => {
-  const b = B.fresh(D0);
-  b.curse = { since: D0, options: null };
-  assert.equal(B.ensureCurseOptions(b, []), null);
-  assert.equal(b.curse, null);
-  b.curse = { since: D0, options: null };
-  assert.deepEqual(B.ensureCurseOptions(b, ['x', 'y', 'z', 'w']), ['x', 'y', 'z']);
-  // A lesson that has left the course is replaced by fresh choices.
-  assert.deepEqual(B.ensureCurseOptions(b, ['q'], id => id === 'y'), ['y']);
-  assert.equal(B.completeForCurse(b, 'x'), false);
-  assert.equal(B.completeForCurse(b, 'y'), true);
-  assert.equal(b.curse, null);
-});
-
 test('a stored battle with missing fields is filled in', () => {
   const b = B.normalise({ foes: { maths: { monster: 2, hp: 0 } }, day: { date: D0 } }, D0);
   assert.equal(b.foes.maths.solved, 0);
@@ -265,72 +209,48 @@ test('every monster has a look and a painted picture', async () => {
 
 // ---- gacha ---------------------------------------------------------------------
 
-const fixed = u => ({ uniform: () => u, int: n => Math.floor(u * n) });
-
-test('no pull without enough ink', () => {
+test('rarity prices, insufficient funds, starter guarantee and remaining offers', () => {
   const g = G.fresh();
-  G.earn(g, 9);
-  assert.equal(G.pull(g, fixed(0.5)), null);
-  assert.equal(g.ink, 9);
-});
-
-test('the first lesson tops ink up to one pull, once', () => {
-  const g = G.fresh();
-  G.earn(g, 4);
-  assert.equal(G.starter(g), 6);
-  assert.equal(g.ink, 10);
+  G.earn(g, 7);
+  assert.equal(G.starter(g), 1);
   assert.equal(G.starter(g), 0);
+  assert.equal(G.recruit(g, 'missing'), null);
+  for (const [id,cost] of [['pascal',8],['snow',12],['euler',20],['agnesi',8]]) {
+    if (!g.ink) {
+      G.earn(g,cost-1);
+      assert.equal(G.recruit(g,id),null);
+      assert.equal(g.ink,cost-1);
+      G.earn(g,1);
+    }
+    const result=G.recruit(g,id);
+    assert.equal(result.companion.id,id);
+    assert.equal(result.joined,id!=='agnesi');
+    assert.equal(g.ink,0);
+  }
+  G.earn(g,20);
+  assert.equal(G.recruit(g,'euler'),null);
+  assert.equal(g.ink,20);
+  assert.deepEqual(g.party,['pascal','snow','euler']);
+  assert.equal(g.pulls,4);
+  assert.equal(G.nextCost(g.owned),8);
+  for (const id of ['wald','grassmann','nightingale','alhaytham']) g.owned[id]={n:1};
+  assert.equal(G.nextCost(g.owned),12);
 });
 
-test('the first pull is always Bernoulli and joins the party', () => {
-  const g = G.fresh();
-  G.earn(g, 10);
-  const r = G.pull(g, fixed(0.001));
-  assert.equal(r.companion.id, 'bernoulli');
-  assert.equal(r.rarity, 'rare');
-  assert.equal(r.joined, true);
-  assert.deepEqual(g.party, ['bernoulli']);
-  assert.equal(g.ink, 0);
-});
-
-test('a legendary comes at the latest on the thirtieth pull', () => {
-  const g = G.fresh();
-  G.earn(g, 10 * 40);
-  const got = [];
-  for (let i = 0; i < 30; i++) got.push(G.pull(g, fixed(0.99)).rarity);
-  assert.equal(got.indexOf('legendary'), 29);
-  assert.equal(g.sinceLegendary, 0);
-});
-
-test('pull rates over many pulls are close to the stated ones', () => {
-  const g = G.fresh();
-  const rng = new RNG('rates');
-  const n = 20000;
-  G.earn(g, 10 * (n + 1));
-  G.pull(g, rng);
-  const count = { common: 0, rare: 0, legendary: 0 };
-  for (let i = 0; i < n; i++) count[G.pull(g, rng).rarity]++;
-  // The pity raises the legendary share a little above 5%.
-  assert.ok(count.legendary / n > 0.05 && count.legendary / n < 0.075, `legendary ${count.legendary / n}`);
-  assert.ok(count.rare / n > 0.22 && count.rare / n < 0.28, `rare ${count.rare / n}`);
-});
-
-test('duplicates add daily charges up to two, then refund ink', () => {
-  const g = G.fresh();
-  G.earn(g, 10);
-  G.pull(g, fixed(0.5));                 // Bernoulli
-  assert.equal(G.maxCharges(g, 'bernoulli'), 2);
-  g.pulls = 0;                           // force Bernoulli again
-  const results = [];
-  for (let i = 0; i < 3; i++) { G.earn(g, 10); g.pulls = 0; results.push(G.pull(g, fixed(0.5))); }
-  assert.deepEqual(results.map(r => [r.duplicate, r.extraCharge, r.refund]), [[true, true, 0], [true, true, 0], [true, false, 3]]);
+test('legacy duplicate charges and the active party survive recruitment', () => {
+  const old = {ink:20, owned:{bernoulli:{n:7}}, party:['bernoulli'], pulls:7,
+    charges:{date:D0,used:{bernoulli:1}}};
+  const g = G.normalise(old);
   assert.equal(G.maxCharges(g, 'bernoulli'), 4);
+  assert.equal(G.chargesLeft(g, 'bernoulli', D0), 3);
+  G.recruit(g, 'bayes');
+  assert.deepEqual(g.party, ['bernoulli','bayes']);
 });
 
 test('charges run out within a day and come back the next', () => {
   const g = G.fresh();
-  G.earn(g, 10);
-  G.pull(g, fixed(0.5));
+  G.earn(g, 12);
+  G.recruit(g, 'bernoulli');
   assert.equal(G.spendCharge(g, 'bernoulli', D0), true);
   assert.equal(G.spendCharge(g, 'bernoulli', D0), true);
   assert.equal(G.spendCharge(g, 'bernoulli', D0), false);

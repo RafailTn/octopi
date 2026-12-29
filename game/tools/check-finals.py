@@ -33,14 +33,15 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
               window.steps = new Set();
               const proto = CanvasRenderingContext2D.prototype, draw = proto.drawImage;
               proto.drawImage = function(src,...args) {
-                if (this.canvas.matches('.world-canvas') && args.length === 8 && args[5] === -args[7] &&
+                if (this.canvas.matches('.world-canvas') && window.__octopi.world && args.length === 8 && args[5] === -args[7] &&
                     Math.abs(args[6] - window.__octopi.world.state().T * 1.48) < .01)
                   window.steps.add(src);
                 return draw.call(this,src,...args);
               };
             }""")
             for key in ["ArrowDown","ArrowUp"]:
-                page.evaluate("window.steps.clear()")
+                # Ignore the old facing direction while the key event is still in transit.
+                page.evaluate("window.addEventListener('keydown', () => window.steps.clear(), {once:true})")
                 page.keyboard.down(key)
                 page.wait_for_timeout(550)
                 page.keyboard.up(key)
@@ -105,9 +106,9 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.get_by_text("Resume puzzle",exact=True).click()
         assert page.locator(".puzzle-key[aria-pressed=true]").first.inner_text() == "1/θ"
         page.get_by_text("θ",exact=True).last.click()
-        page.get_by_label("Lower stop").press("ArrowRight")
+        page.get_by_role("slider",name="Lower stop",exact=True).press("ArrowRight")
         for _ in range(8):
-            page.get_by_label("Upper stop").press("ArrowLeft")
+            page.get_by_role("slider",name="Upper stop",exact=True).press("ArrowLeft")
         page.screenshot(path=str(shots/"phantom.png"))
         page.get_by_text("Test mechanism",exact=True).click()
         page.get_by_text("Continue",exact=True).click()
@@ -122,13 +123,30 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.click(".traveller-picker .female")
         check_walk()
         page.wait_for_selector(".world-canvas")
+        # Both pilot fragments are present, but a banked checkpoint is not a pass.
+        page.evaluate("""async ()=>{
+            const P=await import('/octopi/game/runtime/progress.js');
+            P.progress().game.battle.foes.foundations.monster=2;
+        }""")
+        page.goto(base+"#/journal")
+        page.wait_for_selector(".journal")
+        assert page.locator(".harbour-choices").count()==0
         page.goto(base+"#/checkpoint/foundations/0")
         page.click(".last-riddle .ghost")
         page.wait_for_timeout(400)
         assert not json.loads(store.read_text())["checkpoints"].get("foundations/0")
         page.goto(base+"#/checkpoint/foundations/0")
+        assert "Harbour register" not in page.locator(".last-riddle").inner_text()
+        page.fill(".last-riddle input","3/0")
+        page.click(".last-riddle .primary")
+        assert "nonzero denominator" in page.locator(".last-riddle [role=status]").inner_text()
+        assert page.locator(".last-riddle input").evaluate("el=>el===document.activeElement && el.selectionEnd-el.selectionStart===3")
+        page.keyboard.type("1/2")
+        page.keyboard.press("Enter")
+        assert "Try again" in page.locator(".last-riddle [role=status]").inner_text()
         page.fill(".last-riddle input","3/4")
         page.keyboard.press("Enter")
+        assert "Harbour register" in page.locator(".last-riddle").inner_text()
         page.click(".last-riddle .primary")
         page.wait_for_timeout(500)
         saved = json.loads(store.read_text())

@@ -1,5 +1,17 @@
-import { h, button } from '../../app/runtime/dom.js';
-import { puzzles, initialBoard } from './puzzles.js';
+import { deskInvitation } from './pilot-evidence.js';
+import { h, s, button } from '../../app/runtime/dom.js';
+import { currentSignal } from './lesson-instruments.js';
+import { RNG } from '../../engine/rng.js';
+import { puzzles, initialBoard, weights } from './puzzles.js';
+import { guides } from './boss-guides.js';
+import { commission } from './commissions.js';
+import { inspectionReading, stampRelease } from './customs-lamp.js';
+import { chamberRecord, readFragment } from './chamber-records.js';
+import { projectBoard, sporeExample } from './chamber-optics.js';
+import { instrument, weightPosition } from './boss-instruments.js';
+import { BEACON, beaconTextures, canvasBeacon, shutter } from './beacon.js';
+import { prefs } from './preferences.js';
+import { reducedMotion } from '../../app/widgets/draw2d.js';
 import { monsterSpeaker } from './speakers.js';
 import { portraitOf } from './vn.js';
 import { cases } from './concordance.js';
@@ -8,20 +20,19 @@ import * as P from '../runtime/progress.js';
 // Interactive points on the four 2×2 machine sheets, in local percentages.
 // Each operates the same control as its keyboard-accessible counterpart.
 const fittings = {
-  'noise-gremlin': [[34,36],[66,36],[38,54],[62,54]],
-  outlier:[[50,14],[51,76]],
-  'base-rate-basilisk':[[50,35],[33,51],[67,51]],
-  'forking-paths-hydra':[[50,59],[29,68],[42,68],[70,68]],
-  'commutator-imp':[[33,31],[67,31],[33,54],[67,54]],
-  'singular-shade':[[37,56],[63,56]],
+  outlier:[[50,85]],
+  'base-rate-basilisk':[[50,55],[35,49],[65,49]],
+  'forking-paths-hydra':[[50,46],[24,57],[45,57],[74,57]],
+  'commutator-imp':[[33,31],[67,31],[33,54],[67,54],[50,68]],
+  'singular-shade':[[26,79],[74,79]],
   'saddle-wyvern':[[27,49],[50,41],[73,49],[50,69]],
-  'dimension-leviathan':[[50,15],[69,22],[78,40],[70,57],[50,65],[30,57],[22,40],[31,22]],
-  'flat-prior-phantom':[[33,57],[67,57]],
+  'dimension-leviathan':[[50,15],[69,22],[78,40],[70,57],[50,65],[30,57],[22,40],[31,22],[50,40]],
+  'flat-prior-phantom':[[33,57],[67,57],[27,78],[73,78]],
   'overdispersion-ogre':[[25,34],[75,34],[50,63]],
   'divergence-djinn':[[29,26],[69,34],[51,48],[29,78],[50,78],[71,78]],
-  'overfit-kraken':[[28,26],[28,58],[50,43],[72,26],[72,58]],
+  'overfit-kraken':[[23,26],[19,58],[50,43],[77,26],[81,58],[39,80],[61,80]],
   confounder:[[35,39],[65,39],[50,70]],
-  'mediator-mimic':[[27,36],[73,36],[50,59],[50,24],[50,78]],
+  'mediator-mimic':[[27,36],[73,36],[50,59],[24,60],[76,60]],
   'collider-golem':[[50,67],[27,29],[73,29],[50,24]],
   'simpsons-chimera':[[26,52],[74,52],[38,25],[62,25]]
 };
@@ -55,6 +66,8 @@ function wireDial(pin, art, control, current, set) {
 }
 
 function pinLabel(text) {
+  if(text==='Shut'||text==='Closed') return '×';
+  if(text==='Open'||text==='Flow') return '✓';
   if (text==='Skip') return '–';
   if (text==='Score') return '✓';
   if (text==='1/16') return '¹⁄₁₆';
@@ -62,20 +75,140 @@ function pinLabel(text) {
   return word.length<=3 ? word : word[0];
 }
 
+// The Ogre may be met before its lesson. This independent example advances
+// through four equally likely sites. It never writes to the challenge board.
+function sporeJars() {
+  let n=1;
+  const picture=s('svg',{viewBox:'0 0 360 94','aria-hidden':'true'});
+  const report=h('div',{'aria-live':'polite'});
+  const next=button('',()=>{n=n%4+1;show();},'ghost small');
+  function show() {
+    const {rates,within,between,ratio}=sporeExample(n);
+    picture.replaceChildren();
+    for(let i=0;i<4;i++) {
+      const x=45+90*i;
+      picture.append(s('path',{d:'M'+(x-12)+' 8h24v10l14 10v53h-52v-53l14 -10z',fill:'#0e2032',stroke:i<n?'#e4be84':'#766950','stroke-width':2}));
+      for(let j=0;j<(rates[i]||0);j++)picture.append(s('circle',{cx:x-14+14*(j%3),cy:70-14*Math.floor(j/3),r:5,fill:'#96e2dc'}));
+    }
+    const fmt=x=>+x.toFixed(3);
+    next.textContent=n===4?'Return to one site':'Add another site';
+    report.textContent='Rates '+rates.join(', ')+'. Average within-site variance '+fmt(within)+
+      '. Variance of the site rates '+fmt(between)+'. Ratio ('+fmt(within)+' + '+fmt(between)+') ÷ '+fmt(within)+' = '+fmt(ratio)+'.';
+  }
+  show();
+  return h('div',{class:'spore-jars'},h('p',{},'Practice jars · Sample sites with equal probability. Each bead adds one unit to its site’s Poisson rate.'),picture,report,next);
+}
+
+function fieldNote(guide) {
+  const ogre=guide===guides['overdispersion-ogre'];
+  return h('details',{class:'instrument-note',open:ogre && !P.isDone(guide.lesson)},
+    h('summary',{},'Field note · '+guide.concept),
+    h('p',{},guide.example),ogre?sporeJars():null,
+    h('small',{},(P.isDone(guide.lesson)?'Revisit':'Related commission')+' · '+commission(guide.lesson).title));
+}
+
+// A practice run has sixteen successive flips. The live board has sixteen
+// possible four-flip outcomes. Never copy a practice value into a shutter.
+function practiceReel() {
+  const chosen=currentSignal(), rng=new RNG('driftwood-lamp-drill');
+  const bits=chosen || Array.from({length:16},()=>rng.bernoulli(.5));
+  const marks=bits.map(bit=>h('span',{},bit?'H':'T'));
+  const line=h('div',{class:'reel-strip','aria-hidden':'true'},marks);
+  const label=h('div',{'aria-live':'polite'});
+  let n=0;
+  function show() {
+    marks.forEach((m,i)=>m.classList.toggle('at-lamp',i===n));
+    label.textContent='Flip '+(n+1)+' of 16 · '+(bits[n]?'heads, bright':'tails, dim');
+  }
+  show();
+  return h('details',{class:'practice-reel'},h('summary',{},'Unwind the practice reel'),
+    h('p',{},chosen?'The watch you sent from the Index Ray’s drum.':'A spare training strip from the Index Ray.'),
+    h('p',{},'These are successive simulated flips. Each shutter on the wall represents a possible four-flip pattern.'),
+    line,h('span',{class:'reel-text'},bits.map(bit=>bit?'H':'T').join(' ')),label,
+    button('Turn one notch',()=>{n=(n+1)%bits.length;show();},'ghost small'));
+}
+
+// Retrievable evidence is derived from the victory itself. Turning a piece
+// over is optional and cannot award credit or change a witness's account.
+function inspectFragment(beacon) {
+  const done=P.quests().stories?.done || {};
+  const path=(d,fill,stroke='#c59f63',width=2)=>s('path',{d,fill,stroke,'stroke-width':width});
+  const piece=s('svg',{viewBox:'0 0 124 88','aria-hidden':'true'},
+    path('M7 17L111 11L119 69L15 79Z','#ac926b','#776041'),
+    path('M23 18L25 76M29 17L31 75M43 28L93 24M45 37L97 33M47 46L86 43M49 55L98 50','none','#695536',1),
+    path('M14 13L39 10L47 76L22 80Z','#20262c'),
+    path('M19 19L35 17M25 71L41 69','none','#c99d5f',4),
+    path('M29 36V28Q29 19 39 22L67 26Q74 27 74 34V51Q74 56 68 56H63','none','#3d271a',7),
+    path('M29 36V28Q29 19 39 22L67 26Q74 27 74 34V51Q74 56 68 56H63','none','#e4bc70',3));
+  if(!beacon) piece.append(path('M58 48L78 35L114 48L101 80L59 66Z','#a37340'),
+    path('M66 51L70 48L73 52L69 56Z','#231d1c'),
+    path('M79 49L104 57M76 55L102 63M73 61L94 68','none','#453122',2));
+  const note=beacon?
+    'The hooked brass staple fits the two holes in the harbour rubbing. '+
+    (done['knocking/wreck']?'The hatch taps with the waves. The bell carries across the water. Who answered?':'Who rang the bell? Ask Old Fen at Lantern Point.'):
+    'The tag hooks into the salt-black spine. The two fragments belong to one volume. '+
+    (done['voyage/pins']?'Entries 17 and 23 match both keels on Orra’s chart.':'Two entries need names. Compare the timbers at the drying stage.');
+  const echo=beacon && P.isDone('f02-conditional')?'The Cartographer’s lamp selected a group of pages. Here the clue selected a group of patterns.':
+    !beacon && P.isDone('f05-summaries')?'The fastener has the bend the Lantern Eel sketched in the margin.':null;
+  return h('details',{class:'recovered-piece'},
+    h('summary',{},beacon?'Fit the spine to the rubbing':'Turn over the catalogue tag'),
+    h('div',{},piece,h('div',{},h('p',{},note),echo?h('p',{},echo):null)));
+}
+
+// The twenty alarm opportunities and the nine carbon copies have no
+// common probability model. The Postman's slip must already be in hand.
+function compareDispatch() {
+  const panel=h('div',{class:'dispatch-pair'});
+  const glass=s('svg',{viewBox:'0 0 360 118','aria-hidden':'true'});
+  const note=h('div',{'aria-live':'polite'});
+  let gathered=false;
+  const key=button('',()=>{gathered=!gathered;draw();},'ghost small');
+  const line=(d,stroke)=>s('path',{d,fill:'none',stroke,'stroke-width':1.5});
+  function draw() {
+    glass.replaceChildren();
+    for(let i=0;i<20;i++) {
+      const x=18+i*17;
+      glass.append(line('M'+x+' 12v23','#b6dadd'),s('circle',{cx:x,cy:11,r:5,fill:'#b6dadd'}));
+    }
+    glass.append(line('M8 45H352','#776753'));
+    for(let i=0;i<9;i++) {
+      const x=gathered?172:20+38*i,y=gathered?55+i*2:55;
+      if(gathered)glass.append(line('M'+(20+38*i)+' 48L180 80','#dbc389'));
+      glass.append(s('g',{transform:'translate('+x+' '+y+')'},
+        s('rect',{x:-12,width:24,height:34,fill:'#d9bd81',stroke:'#674428'}),
+        line('M-7 7h14m-14 5h14m-14 6h9','#66422f'),
+        s('circle',{cx:6,cy:24,r:4,fill:'#692a27'})));
+    }
+    note.textContent=gathered?'Twenty independent bell tests above. Below, nine envelopes fold back to one dispatch. A copy adds no new observation.':
+      'Twenty separate alarm wires above. Nine papers with a matching blot below. Which share a source?';
+    key.textContent=gathered?'Spread the copies':'Trace each dispatch';
+    key.setAttribute('aria-pressed',String(gathered));
+  }
+  draw();
+  panel.append(glass,note,key);
+  return panel;
+}
+
 export function bossDuel(room, host, done) {
   const {monsterId:id,monster,island,position,index}=room;
-  const puzzle=puzzles[id], saved=P.gameView(island).puzzle;
-  let values=saved || initialBoard(id), won=false;
+  const puzzle=puzzles[id], saved=P.gameView(island).puzzle, guide=guides[id];
+  const basilisk=id==='base-rate-basilisk', recordGuide=chamberRecord(id);
+  const beacon=id==='noise-gremlin', quiet=prefs.reduced || reducedMotion();
+  const boss=host.querySelector('.chamber-boss'), scene=boss.parentNode;
+  let stroke=null;
+  let values=saved || initialBoard(id), won=false, opened=false, render=null;
   document.querySelector('.victory')?.remove();
   const panel=h('section',{class:'chamber-challenge puzzle-intro','aria-label':monster});
   const start=button(saved?'Resume puzzle':'Start puzzle',open,'primary');
   panel.append(portraitOf(monsterSpeaker(id,monster),'duel-portrait'),
-    h('div',{},h('small',{},monster),h('p',{},puzzle.line),
+    h('div',{},h('small',{},monster),h('p',{},puzzle.line),fieldNote(guide),
       start,button('Return later',close,'ghost')));
   host.append(panel);
   start.focus({preventScroll:true});
 
   function close() {
+    if(!panel.isConnected) return;
+    if(boss.parentNode!==scene) scene.append(boss);
     panel.remove();
     done(won);
     if (!won) return;
@@ -89,17 +222,48 @@ export function bossDuel(room, host, done) {
   function open() {
     const persist=()=>P.savePuzzle(island,position,values);
     if (!persist()) return close();
+    opened=true;
     panel.className='chamber-challenge puzzle-board '+island;
+    panel.dataset.boss=id;
+    panel.dataset.reaction='watch';
     const art=h('div',{class:'puzzle-machine',style:{
-      backgroundImage:`url(/octopi/game/img/puzzles/${island}.webp)`,
-      backgroundPosition:`${index%2*100}% ${Math.floor(index/2)*100}%`
+      backgroundImage:'url('+(beacon?BEACON.src:'/octopi/game/img/puzzles/'+island+'.webp')+')',
+      backgroundPosition:beacon?'center':(index%2*100)+'% '+(Math.floor(index/2)*100)+'%'
     }});
     const readout=h('output',{class:'puzzle-reading'});
-    const feedback=h('p',{role:'status'});
+    const feedback=h('p',{class:'instrument-feedback',role:'status'});
     const controls=h('div',{class:'puzzle-controls'});
     const update=[];
+    const lamp={pooled:false,dial:0};
+    const lever=basilisk ? button('Gather all flags',()=>{
+      lamp.pooled=!lamp.pooled;
+      lamp.dial=0;
+      showInstrument();
+    },'ghost small lamp-lever') : null;
+    // Moving the lamp changes only the view. Never save a switch of
+    // denominator as an answer or clear a failed-test explanation.
+    let showInstrument=()=>{};
+    // The reverse face is a reading of the current draft. It can be left
+    // lifted during adjustment. The native controls remain in the desk.
+    let lifted=false;
+    const projection=h('div',{class:'optical-reading','aria-live':'polite',hidden:true});
+    const turn=recordGuide ? button(recordGuide.turn,()=>{
+      lifted=!lifted;
+      showInstrument();
+    },'ghost small optical-turn') : null;
+
+    let dirty=true, lastDraw=-Infinity;
     const change=(i,value)=>{
+      if(won || !panel.isConnected || values[i]===value) return;
+      stroke={index:i,direction:Math.sign(value-values[i])};
       values[i]=value;
+      if(basilisk) lamp.dial=i;
+      if(recordGuide && !quiet) {
+        const [x,y]=fittings[id][i];
+        panel.style.setProperty('--sentry-x',((x-50)*.23)+'%');
+        panel.style.setProperty('--sentry-y',((y-50)*.14)+'%');
+        panel.style.setProperty('--sentry-angle',((x-50)*.19)+'deg');
+      }
       if (!persist()) return close();
       refresh();
     };
@@ -107,6 +271,49 @@ export function bossDuel(room, host, done) {
       const {min,max,step}=puzzle.controls[i];
       change(i,values[i]===max?min:values[i]+step);
     };
+    if(beacon) {
+      // The DOM buttons are the actual shutters. A failed image decode still
+      // leaves a labelled keyboard-operable board and all three states.
+      const surface=h('canvas',{'aria-hidden':'true',width:BEACON.width,height:BEACON.height});
+      art.append(surface,controls);
+      beaconTextures().then(textures=>{
+        if(!panel.isConnected) return;
+        const draw=canvasBeacon(surface,textures);
+        render=ms=>{
+          const still=quiet || prefs.preset==='Economy';
+          if(!dirty && (still || ms-lastDraw<40)) return;
+          draw(values,ms,panel.dataset.reaction,still,{lighting:prefs.lighting,particles:prefs.particles,stroke});
+          lastDraw=ms;
+          dirty=false;
+        };
+        render(0);
+        art.classList.add('painted');
+      }).catch(()=>art.classList.add('missing'));
+    } else {
+      const dialLayer=h('div',{class:'instrument-glass'});
+      art.append(dialLayer);
+      showInstrument=()=>{
+        if(turn) {
+          art.classList.toggle('optics-up',lifted);
+          turn.setAttribute('aria-pressed',String(lifted));
+          turn.textContent=lifted?'Return to the mechanism':recordGuide.turn;
+          projection.hidden=!lifted;
+          if(lifted) {
+            const {svg,reading}=projectBoard(id,values);
+            dialLayer.replaceChildren(svg);
+            projection.textContent=reading;
+            return;
+          }
+        }
+        dialLayer.replaceChildren(instrument(id,values,lamp));
+        if(!basilisk) return;
+        const {valid,sources,tray}=inspectionReading(values);
+        lever.textContent=lamp.pooled?'Separate the pools':'Gather all flags';
+        readout.textContent=lamp.pooled || !valid ? tray : 'Flagged · '+sources;
+        panel.dataset.pool=lamp.pooled?'tray':['both','marked','unmarked'][lamp.dial];
+      };
+      update.push(showInstrument);
+    }
     const tileCount=puzzle.controls.filter(c=>c.tile).length;
     const bank=h('div',{class:'puzzle-tiles',style:{'--cols':tileCount===5?2:tileCount<=3?tileCount:4}});
     puzzle.controls.forEach(({label,options,min,max,step,tile},i)=>{
@@ -114,10 +321,16 @@ export function bossDuel(room, host, done) {
         if (!bank.parentNode) controls.append(bank);
         const state=h('strong');
         const key=button([label,state],()=>cycle(i),'puzzle-tile');
+        if(beacon) {
+          const {x,y}=shutter(i);
+          key.style.left=(x/BEACON.width*100)+'%';
+          key.style.top=(y/BEACON.height*100)+'%';
+        }
         bank.append(key);
         update.push(()=>{
           key.dataset.state=values[i];
           state.textContent=options[values[i]];
+          key.setAttribute('aria-label',label+' · '+options[values[i]]+'. Cycle '+options.join(', '));
         });
       } else if (options) {
         const keys=options.map((name,n)=>button(String(name),()=>change(i,n),'puzzle-key'));
@@ -130,9 +343,22 @@ export function bossDuel(room, host, done) {
         update.push(()=>{ input.value=values[i]; value.textContent=values[i]; });
       }
     });
-    fittings[id].forEach(([x,y],i)=>{
-      // Each beacon lamp cycles one of the four single-tail patterns.
-      const k=id==='noise-gremlin'?[7,11,13,14][i]:i;
+    if(id==='outlier') {
+      weights.forEach((weight,i)=>{
+        const lift=button(String(weight),()=>change(0,values[0]===i+1 ? 0 : i+1),'puzzle-pin weight-hook');
+        lift.style.left=((126+i*129)/768*100)+'%';
+        lift.setAttribute('aria-label','Lift weight '+weight);
+        art.append(lift);
+        update.push(()=>{
+          const {top,lifted:active}=weightPosition(values,i);
+          lift.style.top=((top+22)/512*100)+'%';
+          lift.setAttribute('aria-pressed',String(active));
+          lift.classList.toggle('active',active);
+        });
+      });
+    }
+    fittings[id]?.forEach(([x,y],i)=>{
+      const k=id==='outlier'?1:i;
       const pin=button('',()=>cycle(k),'puzzle-pin');
       const control=puzzle.controls[k];
       const {options,start,min,max}=control;
@@ -150,32 +376,85 @@ export function bossDuel(room, host, done) {
       });
     });
     function refresh() {
+      dirty=true;
+      panel.dataset.reaction='watch';
       update.forEach(fn=>fn());
-      readout.textContent=puzzle.read(values);
+      if(!basilisk) readout.textContent=puzzle.read(values);
       feedback.textContent='';
     }
+    const preview=h('p',{class:'beam-preview','aria-live':'polite'});
+    if(beacon) update.push(()=>{
+      const labels=state=>puzzle.controls.filter((c,i)=>values[i]===state).map(c=>c.label).join(' · ') || 'none';
+      preview.textContent='Beams reaching the sea — '+labels(1)+'. Ruled out — '+labels(2)+'.';
+    });
     const check=button('Test mechanism',()=>{
+      if(won) return;
+      dirty=true;
       if (!P.finishBoss(island,position)) {
-        feedback.textContent=puzzle.hint;
+        panel.dataset.reaction='warning';
+        feedback.textContent=guide.warn+' '+puzzle.hint;
         feedback.scrollIntoView({block:'nearest'});
         return;
       }
       won=true;
+      if(turn) {
+        lifted=false;
+        showInstrument();
+        turn.remove();
+        projection.remove();
+      }
+      if(basilisk) {
+        lamp.pooled=true;
+        lamp.dial=0;
+        showInstrument();
+        lever.remove();
+      }
+      panel.dataset.reaction='released';
       panel.classList.add('solved');
-      art.querySelectorAll('button').forEach(el=>el.remove());
-      const finish=button('Continue',close,'primary');
+      art.querySelectorAll('button').forEach(el=>{el.disabled=true;});
+      const finish=button('Continue',close,'primary'), record=cases[island];
+      const piece=position<4 && recordGuide && readFragment(id,P.quests().stories?.done,
+        P.investigations().find(c=>c.id===island).passed);
       desk.replaceChildren(h('small',{},monster+' · Defeated'),h('h2',{},puzzle.title),
-        h('p',{role:'status'},puzzle.result),finish);
+        h('p',{role:'status'},puzzle.result),h('p',{class:'instrument-outcome'},guide.release),
+        position<4?h('p',{class:'instrument-record'},record.document+' · '+record.pieces[index]):null,
+        position<4 && (beacon || id==='outlier')?inspectFragment(beacon):null,
+        piece?h('details',{class:'chamber-fragment',open:true},h('summary',{},piece.find),
+          h('p',{},piece.record),id==='forking-paths-hydra' && piece.testimony?compareDispatch():null,
+          h('p',{class:'chamber-testimony'},piece.note),
+          piece.finding?h('p',{class:'chamber-finding'},piece.finding):null):null,
+        position<4 && basilisk?h('p',{class:'instrument-outreach'},stampRelease(P.quests().stories?.done?.['boots/appeal'])):null,
+        position===1 && id==='outlier' && P.checkpointState('foundations/0')?.best>=P.PASS?
+          h('p',{class:'instrument-outreach'},deskInvitation):null,finish);
       finish.focus({preventScroll:true});
       panel.scrollTop=0;
     },'primary');
-    const reset=button('Reset',()=>{ values=initialBoard(id); persist(); refresh(); },'ghost');
+    const reset=button('Reset',()=>{
+      stroke=null;
+      values=initialBoard(id);
+      lamp.dial=0; lamp.pooled=false; lifted=false;
+      for(const token of ['--sentry-x','--sentry-y','--sentry-angle']) panel.style.removeProperty(token);
+      if(!persist())return close();
+      refresh();
+    },'ghost');
     const desk=h('div',{class:'puzzle-desk'},h('small',{},room.hall+' · '+monster),
-      h('h2',{},puzzle.title),h('p',{},puzzle.task),controls,feedback,
-      h('div',{class:'puzzle-actions'},check,reset,button('Return later',close,'ghost')));
-    panel.replaceChildren(h('div',{class:'puzzle-view'},art,readout),desk);
+      h('h2',{},puzzle.title),
+      id==='outlier'?h('small',{class:'test-load'},'Harbour master’s order · test load'):null,
+      h('p',{class:'instrument-task'},puzzle.task),
+      basilisk?h('p',{class:'lamp-order'},P.isDone(guide.lesson)?
+        'The Cartographer’s inspection lamp is back. Gather both trays to see who was flagged. These practice rates cannot decide anyone’s case.':
+        'Inspection lamp · Set counts, then gather both trays to see who was flagged. These practice rates cannot decide anyone’s case. See the field note for a worked example.'):null,
+      beacon?h('p',{class:'shutter-key'},'Press a shutter to cycle · Dark → Lit → Out'):controls,
+      beacon?preview:null,feedback,h('div',{class:'puzzle-actions'},check,reset,button('Return later',close,'ghost')),fieldNote(guide));
+    if(beacon) desk.append(practiceReel());
+    const view=h('div',{class:'puzzle-view'},h('div',{class:'machine-window'},art),readout,lever,turn,turn?projection:null);
+    if(!beacon) view.prepend(h('div',{class:'instrument-sentry'},boss));
+    panel.replaceChildren(view,desk);
     refresh();
     controls.querySelector('button,input').focus({preventScroll:true});
   }
-  return {close};
+  return {
+    close, stroke:()=>stroke, reaction:()=>panel.dataset.reaction, hidesSprite:()=>beacon && opened,
+    tick(ms){render?.(ms);return opened;}
+  };
 }

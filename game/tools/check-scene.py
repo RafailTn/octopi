@@ -91,8 +91,31 @@ try:
         through_dialog(click_primary=False)
         labels = page.locator(".vn-choices .btn").all_inner_texts()
         print("finish choices:", labels)
+        assert f"Visit the Tide Pool · {read()['game']['gacha']['ink']} ink" in labels
         if not any("Back to the island" in l for l in labels): problems.append("the finish dialog has no way back to the island")
         page.screenshot(path=str(shots / "scene-finish.png"))
+        report = page.locator(".vn-choices .voyage-result")
+        assert "unaided on the first try" in report.inner_text()
+        newly_due = min(v["due"] for k, v in read()["review"].items() if k.startswith(LESSON+"#"))
+        interval = (datetime.date.fromisoformat(newly_due) - datetime.date.fromisoformat(today)).days
+        expected = "tomorrow" if interval == 1 else f"in {interval} days"
+        assert "the first "+expected in report.inner_text(), report.inner_text()
+        sources = report.locator("details")
+        sources.locator("summary").press("Enter")
+        assert sources.locator("li").first.is_visible()
+        sources.locator("summary").press("Space")
+        assert not sources.locator("li").first.is_visible()
+        page.set_viewport_size({"width":390,"height":844})
+        box = page.locator(".world-dialog .vn-box")
+        assert box.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+        page.screenshot(path=str(shots / "scene-finish-phone.png"))
+        page.set_viewport_size({"width":1280,"height":900})
+        debrief = page.locator(".vn-choices .pilot-debrief")
+        debrief.locator("summary").press("Enter")
+        debrief.locator(".debrief-lever").press("Space")
+        assert "fair coin" in debrief.locator(".debrief-note").inner_text()
+        assert page.evaluate(f"{w}.dialogOpen()")
+        page.screenshot(path=str(shots / "scene-signal.png"))
         page.locator(".vn-choices .btn", has_text="Back to the island").click(); page.wait_for_timeout(800)
 
         # 2. a mob's review encounter

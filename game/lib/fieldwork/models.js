@@ -110,3 +110,16 @@ export const TARGETS = [
 ];
 export const targetFor = seed => TARGETS[new RNG(seed).int(TARGETS.length)];
 export const sameMap = (A, B) => A.every((r, i) => r.every((v, j) => v === B[i][j]));
+
+// Compare on the same held-out observations. The boundary is in water-level
+// units and is shown before the learner chooses a prediction.
+export const gaugeTolerance = 0.1;
+export function gaugeResult(line, curve) {
+  return Math.abs(line - curve) <= gaugeTolerance + Number.EPSILON * Math.max(line,curve) ? 2 : line < curve ? 0 : 1;
+}
+
+export function areaReading(matrix) {
+  const d = det(matrix);
+  if (d === 0) return 'Determinant 0. The figure collapses to a line or point with zero area.';
+  return `Determinant ${d}. Areas are multiplied by ${Math.abs(d)}. Orientation is ${d < 0 ? 'reversed' : 'preserved'}.`;
+}

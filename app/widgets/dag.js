@@ -141,9 +141,9 @@ function create(el, p, api) {
     if (!msg && p.readout) msg = typeof p.readout === 'function' ? p.readout(st, i) : p.readout;
     else if (!msg && p.showVerdict !== false && p.exposure && p.outcome && i.acyclic && mode === 'condition') {
       const Z = st.conditioned.length ? `{${st.conditioned.join(', ')}}` : 'nothing';
-      msg = i.validBackdoor ? `Adjusting for ${Z}: every non-causal path is blocked and no descendant of ${p.exposure} is adjusted for. The remaining association is the causal effect.`
-        : i.nOpenBackdoor ? `Adjusting for ${Z}: **${i.nOpenBackdoor}** non-causal path${i.nOpenBackdoor > 1 ? 's are' : ' is'} still open, so the association mixes the effect with something else.`
-        : `Adjusting for ${Z} blocks the non-causal paths, but the set includes a descendant of ${p.exposure}, which distorts the effect.`;
+      msg = i.validBackdoor ? `Adjusting for ${Z}: every non-causal path is blocked and no descendant of ${p.exposure} is adjusted for. This meets the backdoor criterion in this graph. With overlap and consistency, standardise over the target population to estimate the total effect.`
+        : i.nOpenBackdoor ? `Adjusting for ${Z}: **${i.nOpenBackdoor}** non-causal path${i.nOpenBackdoor > 1 ? 's are' : ' is'} still open, so the association may mix the effect with something else.`
+        : `Adjusting for ${Z} blocks the non-causal paths, but the set includes a descendant of ${p.exposure}, which the basic backdoor criterion excludes.`;
     }
     f.readout.innerHTML = msg ? renderMd(msg) : '';
   };

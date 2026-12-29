@@ -10,6 +10,7 @@
 
 import { h, clear, button } from '../../app/runtime/dom.js';
 import { fieldText } from '../lib/records.js';
+import { mountInstrument, mountPlates } from '../lib/lesson-instruments.js';
 import { renderMd as markdown, renderInline, num } from '../../app/runtime/md.js';
 import { RNG } from '../../engine/rng.js';
 import { riddleFrame, typeInto, portraitOf } from '../lib/vn.js';
@@ -22,16 +23,40 @@ const renderMd = text => markdown(fieldText(text));
 const ICON = { right: '✓', wrong: '✕', neutral: '→' };
 
 export class StepView {
-  constructor(container, { lesson, ctx, index, onPassed, onChange, onFeedback = null, showPhase = true, frame = '' }) {
+  constructor(container, { lesson, ctx, index, onPassed, onChange, onFeedback = null, showPhase = true, frame = '', attempt = null, onAttempt = null, instrument = null }) {
     this.lesson = lesson; this.ctx = ctx; this.index = index; this.showPhase = showPhase; this.frame = frame; this.onFeedback = onFeedback;
     this.asked = new Set(); this.assist = null; this.placed = null;
     this.step = lesson.steps[index];
+    this.onAttempt = onAttempt;
+    this.instrument = instrument;
     this.onPassed = onPassed || (() => {}); this.onChange = onChange || (() => {});
     this.passed = false; this.tries = 0; this.firstTry = true; this.hintsShown = 0; this.revealed = false;
     this.response = null; this.widget = null; this.wstate = null; this.confidence = null; this.missed = [];
     this.el = h('section', { class: `step step-${this.step.kind}${this.step.widget ? ' has-figure' : ''}` });
     container.append(this.el);
     this.render();
+    if (attempt) {
+      this.tries = attempt.tries || 0;
+      this.missed = [...(attempt.missed || [])];
+      this.assist = attempt.assist || null;
+      this.asked = new Set(attempt.asked);
+      this.confidence = attempt.confidence || null;
+      this.firstTry = !this.tries && !attempt.hintsShown;
+      const restored = Math.min(attempt.hintsShown || 0, this.step.hints?.length || 0);
+      while (this.hintsShown < restored) this.appendHint();
+      this.confBtns?.forEach(b => {
+        b.disabled = Boolean(this.tries);
+        b.setAttribute('aria-pressed', String(b.dataset.confidence === this.confidence));
+      });
+      if (this.tries || this.assist || attempt.hintsShown) {
+        this.hintEl.append(h('p', {class:'muted small'}, 'Continue your attempt. Your earlier hints and attempts still count.'));
+      }
+    }
+  }
+
+  rememberAttempt() {
+    this.onAttempt?.({tries: this.tries, confidence: this.confidence, missed: this.missed.slice(),
+      assist: this.assist, asked: [...this.asked], hintsShown: this.hintsShown});
   }
 
   get graded() { return GRADED.has(this.step.kind); }
@@ -67,6 +92,7 @@ export class StepView {
       this.widget = spec.def.create(this.widgetEl, spec.params, { emit: st => this.onWidget(st) });
       if (this.wstate === null) this.wstate = this.widget.getState();
       this.updateLive();
+      this.updateInstrument = mountInstrument(this);
     }
     if (step.plan || (step.phase === 'transfer' && step.kind === 'choice')) {
       this.buildPlan();
@@ -74,13 +100,23 @@ export class StepView {
     else if (this.picks) this.buildChoice();
     else if (this.types) this.buildNumeric();
     else if (step.kind === 'order') this.buildOrder();
-    else if (step.kind === 'table') this.buildTable();
+    else if (step.kind === 'table') { this.buildTable(); mountPlates(this); }
     else if (step.kind === 'recall') this.buildRecall();
     if (!this.planning && this.graded && (this.picks || this.types)) this.buildConfidence();
     if (step.kind === 'explore') {
       if (step.goal) this.inputEl.append(h('div', { class: 'goal' }, h('span', { class: 'goal-tag', text: 'Goal' }), h('span', { class: 'goal-text', html: renderInline(val(step.goal, ctx)) })));
       if (!step.done) this.pass(true);
       else this.checkExplore();
+    }
+    if (step.reflection) {
+      const {question, choices, correct, reason} = step.reflection;
+      const feedback = h('p', {role:'status'});
+      const options = choices.map((label,i) => button(label, () => {
+        options.forEach((b,j) => b.setAttribute('aria-pressed', String(i === j)));
+        feedback.textContent = (i === correct ? 'Yes. ' : 'Look again. ') + reason;
+      }, 'ghost'));
+      this.inputEl.append(h('fieldset', {class:'reading-check'},
+        h('legend', {}, 'Optional · Check your reasoning'), h('p', {}, question), options, feedback));
     }
     if (step.kind === 'read' || step.kind === 'recap') this.pass(true);
   }
@@ -92,6 +128,7 @@ export class StepView {
   onWidget(st) {
     this.wstate = st;
     this.updateLive();
+    this.updateInstrument?.(st);
     if (this.step.kind === 'explore' && !this.passed) this.checkExplore();
     this.onChange();
   }
@@ -106,6 +143,7 @@ export class StepView {
   // Compose before seeing the alternatives. The draft stays in this view.
   buildPlan() {
     this.planning = true;
+    this.hintEl.hidden = true;
     const prompt = this.step.plan || 'What would you conclude, and why? Sketch your reasoning or think it through before comparing the options.';
     this.draft = h('textarea', { class: 'recall', rows: 3, placeholder: 'Private notes', 'aria-label': prompt });
     this.draft.addEventListener('input', () => this.onChange());
@@ -113,6 +151,7 @@ export class StepView {
   }
 
   commitPlan() {
+    this.hintEl.hidden = false;
     this.planning = false;
     this.draft.readOnly = true;
     if (!this.draft.value.trim()) this.draft.parentElement.hidden = true;
@@ -242,6 +281,8 @@ export class StepView {
   buildConfidence() {
     this.confBtns = CONFIDENCE.map(c => {
       const b = h('button', { class: 'chip', type: 'button', 'aria-pressed': 'false', 'data-confidence': c.value }, c.label);
+      b.disabled = Boolean(this.tries);
+      b.setAttribute('aria-pressed', String(c.value === this.confidence));
       b.addEventListener('click', () => {
         if (this.tries || this.passed) return;
         this.confidence = this.confidence === c.value ? null : c.value;
@@ -302,6 +343,7 @@ export class StepView {
       this.firstTry = false;
       this.assist = null;
       if (g.misconception) this.missed.push(g.misconception);
+      this.rememberAttempt();
       this.markChoice(response, false);
       if (step.kind === 'table') this.cellEls.forEach((row, i) => row.forEach((e, j) => e?.classList?.toggle('wrong', g.wrong.some(([a, b]) => a === i && b === j))));
       this.showFeedback(false, [g.why, g.feedback].filter(Boolean).join(' ') || 'Not yet. Try again.');
@@ -342,13 +384,20 @@ export class StepView {
     if (step.kind !== 'explore') { this.showFeedback('neutral', g?.feedback || val(step.feedback?.right, ctx) || '', 'The answer'); this.pass(false); }
   }
 
+  appendHint() {
+    const text = val(this.step.hints[this.hintsShown], this.ctx);
+    this.hintsShown++;
+    this.hintEl.append(h('div', { class: 'hint prose' },
+      h('span', { class: 'hint-tag', text: 'Hint '+this.hintsShown }), h('div', { html: renderMd(text) })));
+  }
+
   showHint() {
     if (this.planning) return;
     const hints = this.step.hints || [];
     if (this.hintsShown < hints.length) {
-      this.hintEl.append(h('div', { class: 'hint prose' }, h('span', { class: 'hint-tag', text: `Hint ${this.hintsShown + 1}` }), h('div', { html: renderMd(val(hints[this.hintsShown], this.ctx)) })));
-      this.hintsShown++;
+      this.appendHint();
       this.firstTry = false;
+      this.rememberAttempt();
     } else if (!this.passed && !this.picks && this.step.kind !== 'recall' && (this.step.kind !== 'explore' || this.step.solution)) this.reveal();
     this.onChange();
   }
@@ -370,7 +419,7 @@ export class StepView {
   }
 
   // c: { id, short, rarityLabel, portrait }; hint: from game/lib/hints.js. A
-  // companion's hint is free: it leaves first-try status alone. A useful one is
+  // useful hint excludes this answer from independent recall. The helper is
   // remembered, so that a right answer straight after it counts as an assist.
   companionHint(c, hint) {
     this.asked.add(c.id);
@@ -399,6 +448,7 @@ export class StepView {
       if (inp && inp.tagName === 'INPUT') { inp.value = num(v, 4); inp.readOnly = true; inp.classList.add('filled'); this.response = this.readTable(); }
     }
     if (hint.useful) this.assist = { companion: c.id, tier: hint.tier };
+    this.rememberAttempt();
     this.onChange();
   }
 
@@ -424,7 +474,7 @@ export class StepView {
     this.onPassed({
       index: this.index, id: stepKey(this.step, this.index), kind: this.step.kind, graded: this.graded, reviewable: REVIEWABLE.has(this.step.kind),
       firstTry: Boolean(firstTry) && this.firstTry, confidence: this.confidence, misconceptions: this.missed.slice(), rating: this.rating || null,
-      assist: Boolean(firstTry) && this.firstTry ? this.assist : null,
+      assist: Boolean(firstTry) && this.firstTry ? this.assist : null, revealed: this.revealed,
     });
     this.onChange();
   }
@@ -480,10 +530,14 @@ export class StepView {
 export class Player {
   // layout: 'page' (a standalone page) or 'scene' (inside the
   // world: the question on a card, the setter speaking below it; see scene()).
-  constructor(container, { title, items, lesson = null, startAt = 0, mixed = false, finishLabel = 'Finish', onExit, onComplete, onStep, onFlag, onAnswer, game = null, layout = 'page' }) {
-    Object.assign(this, { container, title, items, lesson, mixed, finishLabel, onExit, onComplete, onStep, onFlag, onAnswer, game, layout });
+  constructor(container, { title, items, lesson = null, startAt = 0, mixed = false, finishLabel = 'Finish', onExit, onComplete, onStep, onFlag, onAnswer, game = null, layout = 'page', run = null, onAttempt = null }) {
+    Object.assign(this, { container, title, items, lesson, mixed, finishLabel, onExit, onComplete, onStep, onFlag, onAnswer, game, layout, run, onAttempt });
     this.isScene = layout === 'scene';
     this.results = new Map();
+    if (run) for (const it of items) {
+      const key = it.key || stepKey(it.lesson.steps[it.index], it.index);
+      if (run.results[key]) this.results.set(it, run.results[key]);
+    }
     this.pos = Math.min(Math.max(0, startAt), items.length - 1);
     this.bar = h('div', { class: 'progress-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': items.length, 'aria-label': 'Progress through this commission' });
     this.stage = h('main', { class: 'lesson-stage' });
@@ -602,7 +656,10 @@ export class Player {
     let frame = '';
     try { frame = this.game?.frame?.(it) || ''; } catch {}
     if (this.isScene) this.setSpeaker(it);
+    const key = it.key || stepKey(it.lesson.steps[it.index], it.index);
     this.view = new StepView(this.stage, {
+      attempt: this.run?.attempts[key], onAttempt: trace => { if (!this.results.has(it)) this.onAttempt?.(key, trace); },
+      instrument: this.game?.instrument,
       lesson: it.lesson, ctx: it.ctx, index: it.index, showPhase: !this.mixed, frame: this.isScene ? '' : frame,
       onFeedback: this.isScene ? (kind, md) => this.say({
         lead: this.game?.react?.(it, kind) || '', html: renderMd(md),
@@ -615,6 +672,9 @@ export class Player {
       },
       onChange: () => this.sync(),
     });
+    if (this.mixed && this.run?.results[key]) {
+      this.view.hintEl.append(h('p',{class:'muted small'},'Your first result is recorded. Revisit this calculation to continue.'));
+    }
     this.stage.scrollTop = 0;
     if (this.isScene) this.sceneStep(frame);
     else window.scrollTo(0, 0);
@@ -672,6 +732,7 @@ export class Player {
       this.sync();
     };
     this.picker = h('div', { class: 'companion-picker', role: 'group', 'aria-label': 'Ask a companion' },
+      h('small', {style:{flexBasis:'100%'}}, 'A useful hint makes this answer assisted. Only independent answers count toward mastery.'),
       party.map(c => {
         const used = v.asked.has(c.id);
         const b = h('button', { class: 'btn small ghost companion-pick', type: 'button', disabled: used || c.left <= 0, onClick: () => pick(c) },
@@ -729,7 +790,7 @@ export class Player {
     const tag = e.target.tagName, typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
     if (e.key === 'Enter') {
       if (tag === 'TEXTAREA' && !e.ctrlKey) return;   // Enter is a new line there; Ctrl+Enter submits
-      if (tag === 'BUTTON' && e.target !== this.mainBtn && !e.target.classList.contains('option')) return;
+      if ((tag === 'BUTTON' && e.target !== this.mainBtn) || tag === 'SUMMARY' || tag === 'A') return;
       if (!this.mainBtn.disabled) { e.preventDefault(); this.primary(); }
       return;
     }

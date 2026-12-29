@@ -1,0 +1,130 @@
+/* Side-story artifacts and the council's evidence desk. */
+.world-stage:has(.quest-desk) :is(.world-tools,.world-banner,.world-hint,.world-prompt) { display:none; }
+.world-overlay:has(.quest-desk) { background:rgb(8 10 20 / .76); }
+.quest-desk, .sea-finale .sea-council {
+  --ink-edge:#957753;
+  --ink-bright:#f4d296;
+  --ink-paper:#e7dfd1;
+  color:var(--ink-paper);
+  background:linear-gradient(112deg,#212134f7,#111624f7 65%,#211d28f7);
+  border:4px double var(--ink-edge);
+  box-shadow:inset 0 0 2rem #080b1559,0 .8rem 3rem #040611ad;
+  padding:clamp(.85rem,2.4vw,1.8rem);
+  border-radius:.35rem;
+  width:min(100%,44rem); min-width:0; max-width:100%;
+  line-height:1.55; overflow-wrap:anywhere; color-scheme:dark;
+}
+.quest-desk { max-height:100%; overflow:auto; overscroll-behavior:contain; }
+.quest-desk header { display:flex; align-items:center; justify-content:space-between; gap:.75rem; }
+.quest-desk small,.sea-finale .sea-council small {
+  color:var(--ink-bright); font-size:.78rem; text-transform:uppercase; letter-spacing:.11em;
+}
+.quest-face { width:27%; max-width:10rem; float:right; margin:.1rem 0 .4rem 1rem; object-fit:contain; }
+.quest-desk h2,.sea-finale .sea-council :is(h1,h2) { color:var(--ink-bright); font-family:Georgia,serif; font-weight:normal; letter-spacing:.02em; margin:.5em 0; }
+.quest-desk .btn,.vn-choices .quest-action,.vn-choices .quest-route,.sea-council .btn {
+  text-align:left; height:auto; white-space:normal; overflow-wrap:anywhere; line-height:1.35; min-height:2.6rem; max-width:100%;
+}
+.quest-desk .btn { margin:.25rem .4rem .25rem 0; }
+.quest-desk .btn.ghost,.sea-finale .sea-council .btn.ghost { color:var(--ink-paper); border:1px solid #af997b80; background:#0b0c174d; }
+.quest-desk .btn.ghost:hover,.sea-finale .sea-council .btn.ghost:hover { background:#55433466; border-color:var(--ink-bright); }
+.quest-desk .btn[aria-pressed=true] { border-color:#ecc491; background:#594127; color:#ffe6b4; }
+.quest-desk .btn:disabled { opacity:.55; }
+.quest-desk .btn:focus-visible,.sea-council .btn:focus-visible,.sea-council label:focus-within { outline:2px solid #f3d9a1; outline-offset:2px; }
+.quest-scene .quest-note { font-size:.9em; color:#c8bfd1; }
+.quest-slots { display:flex; align-items:stretch; list-style:none; padding:0; gap:.45rem; counter-reset:step; }
+.quest-slots li { flex:1; text-align:center; min-width:0; padding:.45rem; color:#f8deb4; background:#111020a6; border-block:1px solid #b18f62; }
+.quest-slots li::before { display:block; counter-increment:step; content:counter(step,upper-roman); font:italic .8rem Georgia,serif; color:#bbab92; margin-bottom:.25rem; }
+.quest-result,.sea-council [role=status] { color:#f3cf92; }
+.quest-lead { border-inline-start:2px solid #b89261; padding-inline-start:.85rem; }
+.quest-journal { scroll-margin-block:4rem; }
+.quest-journal li { margin-bottom:.6rem; }
+.quest-journal footer,.quest-desk footer { text-align:right; margin-top:.6rem; }
+.quest-desk blockquote,.council-letter blockquote { font:italic 1.05rem/1.5 Georgia,serif; color:#f2d8af; margin:.9rem 0; }
+.sea-finale .sea-council { width:min(50rem,100%); }
+.sea-finale .sea-council details { padding:.4rem 0; }
+.sea-finale .sea-council summary { color:#ead3a9; cursor:pointer; }
+.council-evidence { display:grid; gap:.45rem; border:0; min-width:0; margin:1.15rem 0; padding:0; }
+.council-evidence legend { padding:0 0 .65rem; }
+.council-evidence label {
+  display:flex; align-items:start; gap:.65rem; padding:.65rem .85rem;
+  border:1px solid #ad8c664f; background:#121321bb; cursor:pointer;
+}
+.council-evidence label:has(input:checked) { background:#403527; border-color:#f0c683; }
+.council-evidence strong { color:#f2d8af; margin-right:.6rem; }
+.council-evidence input { width:1.1rem; height:1.1rem; margin:.25rem 0 0; flex-shrink:0; accent-color:#e8c382; }
+.council-letter { display:flex; align-items:center; gap:1rem; margin-top:1rem; }
+.council-letter img { width:20%; max-width:8rem; }
+.council-letter p { margin:.2rem 0; }
+.sea-council > .btn { margin-left:0; max-width:100%; }
+.sea-finale .sea-council .sea-sun { overflow:hidden; }
+@media (max-width:560px) {
+  .quest-desk header { align-items:start; }
+  .quest-desk .btn { margin-right:0; }
+  .quest-pieces { display:grid; }
+  .council-evidence strong { display:block; }
+  .quest-slots { gap:.22rem; }
+  .quest-slots li { padding:.35rem; }
+  .quest-face { width:26%; }
+}
+.game-reduced :is(.vn-in .vn-box,.vn-in .vn-scrim,.vn-more,.sea-sun path) { animation:none; }
+.game-contrast :is(.quest-desk,.sea-finale .sea-council) { --ink-edge:white; --ink-paper:white; --ink-bright:#ffebae; background:#090a11; }
+.quest-sounding { padding:.35rem 0; }
+.quest-sounding svg { display:block; width:100%; max-height:11rem; margin:.2rem auto; }
+.quest-sounding label { display:flex; align-items:center; gap:1rem; }
+.quest-sounding input { flex:1; min-width:5rem; height:2.5rem; accent-color:#ebb871; }
+.quest-sounding output { color:#f1d8a4; font-size:.94rem; }
+.quest-desk[data-beat="knocking/wreck"] { width:min(100%,36rem); }
+.sea-finale { min-height:100dvh; }
+@media (max-width:560px) {
+  .quest-desk header .btn { flex-shrink:0; max-width:9rem; }
+  .quest-desk .btn+.btn { margin-left:.25rem; }
+  .quest-desk .quest-pieces .btn { margin:.12rem 0; }
+}
+
+.district-report .page-rack {display:flex;flex-wrap:wrap;gap:.22rem;margin:.5rem 0;}
+.district-report .page-rack span {background:#e8c999;color:#422d22;text-align:center;width:1.15rem;border-bottom:3px solid #977655;}
+.district-report select {font:inherit;max-width:100%;padding:.4rem;}
+
+/* Paired Journal leaves fold into a single column inside narrow desks. */
+.campaign-table .source-slips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr));
+  gap: .75rem;
+  margin-block: .75rem;
+}
+.campaign-table article {
+  border-block: 1px solid currentColor;
+  padding: .65rem;
+  overflow-wrap: anywhere;
+}
+.campaign-table article :is(h4,blockquote) { margin: .4rem 0; }
+
+/* Saltstone Customs. The explanatory line remains visible as the tools change. */
+.salt-workbench [hidden] { display:none; }
+.salt-specimen { display:block; width:100%; max-height:15rem; }
+.salt-state { padding-inline-start:.85rem; border-inline-start:2px solid var(--ink-edge); }
+.salt-tools { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.45rem; }
+.quest-desk .salt-tools .btn { display:grid; justify-items:center; align-content:start; text-align:center; gap:.3rem; padding:.45rem .2rem; margin:.15rem 0; }
+.salt-tools svg { width:min(100%,5rem); }
+.salt-label { background:#dfc89f; color:#301f24; display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; padding:.7rem; }
+.salt-label svg { width:3.75rem; }
+.salt-label span { flex:1 1 11rem; }
+.quest-desk .salt-label .btn.ghost { background:#2a2029; color:white; }
+
+/* The inset keeps its original aspect as the book narrows. The portrait
+   stays beside the witness's introduction, above the working surface. */
+.quest-device { clear:both; padding-block:.4rem; }
+.quest-plate svg { display:block; width:100%; max-height:clamp(8rem,26vh,15rem); }
+.quest-tray,.quest-fasten { display:flex; flex-wrap:wrap; gap:.4rem; margin:.6rem 0; align-items:stretch; }
+.quest-tray label { flex: 2 1 11rem; color:#eed7ab; }
+.quest-tray input { display:block; width:100%; min-width:0; height:2.5rem; accent-color:#e4b570; }
+.quest-device :is(.quest-tray,.quest-fasten) .btn { flex:1 1 7rem; margin:0; min-height:44px; text-align:center; }
+.quest-device .quest-fasten .btn { flex-basis:13rem; }
+.quest-device .quest-reading { border-inline-start:.18rem solid #af8255; padding-inline-start:.75rem; min-height:3em; margin:.6rem 0; }
+.quest-device[data-ready=true] .quest-reading { border-inline-start-style:double; border-inline-start-width:.4rem; color:#b7f4df; }
+.quest-device small { color:#cbbead; text-transform:none; letter-spacing:0; font-size:.9em; }
+.quest-device .quest-reset { min-height:44px; }
+.quest-device .btn[aria-pressed=true] { box-shadow:inset 0 -.16rem #d3ac79; }
+.quest-device input:focus-visible { outline:2px solid #f3d9a1; }
+.quest-desk:has(.quest-device) .quest-face { max-width:6.5rem; }
+.quest-desk:has(.quest-device) .quest-scene>p { min-height:4rem; }

@@ -8,14 +8,15 @@ const materials = [
   ['#552338', '#af4436', '#ffbc55', '255,156,56'],
 ];
 
-// Posts sit just beyond the two edges of the crossing. Height always
-// projects up the screen, even when the rails run north to south.
+// Both post centres sit on the deck. Leave enough room between the
+// posts on a narrow shortcut for the lock and the two gate leaves.
 function frame({ x, y, vertical, span, shortcut }) {
   const h = (shortcut ? 1.55 : 2.1) * (vertical ? .78 : 1);
-  const ax = vertical ? x + .5 : x - .12;
-  const ay = vertical ? y - .12 : y + .65;
-  const length = span + .24;
-  return { ax, ay, bx: ax + (vertical ? 0 : length), by: ay + (vertical ? length : 0), h };
+  const inset = (shortcut ? 1 : 4) / 32;
+  const ax = vertical ? x + .5 : x + inset;
+  const ay = vertical ? y + inset : y + .65;
+  const length = span - 2*inset;
+  return { ax, ay, bx: ax + (vertical ? 0 : length), by: ay + (vertical ? length : 0), h, length };
 }
 
 export function hitsGate(gate, x, y) {
@@ -27,25 +28,32 @@ export function hitsGate(gate, x, y) {
 }
 
 export function drawGate(g, gate, tile, biome, sheet) {
-  const { ax, ay, h } = frame(gate);
+  const { ax, ay, h, length: span } = frame(gate);
   const [shade, face, rim, glow] = materials[biome];
   const ink = '#130f25', gold = '#ffc65e';
   // Work on the same pixel grid as the terrain.
-  const length = Math.round((gate.span+.24)*32), height = Math.round(h*32);
+  const length = Math.round(span*32), height = Math.round(h*32);
   g.save();
   g.translate(Math.round(ax*tile), Math.round(ay*tile));
   g.scale(tile/32, tile/32);
   g.imageSmoothingEnabled = false;
   function rect(c,x,y,w,d) { g.fillStyle=c; g.fillRect(x,y,w,d); }
   function post(x,y) {
-    g.fillStyle = '#09091999';
-    g.beginPath(); g.ellipse(x,y,height*.22,4,0,0,Math.PI*2); g.fill();
+    // A stepped sill ties the flared base to the edge of the crossing.
+    const r = Math.ceil(height*.2) + 1;
+    // Tuck one row behind the sill so the single exposed row stays attached.
+    rect('#09091999',x-r,y+4,2*r,2);
+    rect(ink,x-r,y-2,2*r,7);
+    rect(shade,x-r+1,y-1,2*r-2,5);
+    rect(face,x-r+1,y-1,2*r-2,3);
+    rect(rim,x-r+1,y+1,2*r-2,1);
     const w = height*.625;
-    if (sheet) g.drawImage(sheet,biome*80,0,80,128,x-w/2,y-height+3,w,height);
+    // The final three rows of all four sheet cells are transparent.
+    if (sheet) g.drawImage(sheet,biome*80,0,80,125,x-w/2,y-height,w,height);
     else {
-      rect(ink,x-8,y-height+3,16,height);
-      rect(face,x-6,y-height+5,12,height-4);
-      rect(rim,x-6,y-height+6,12,4);
+      rect(ink,x-8,y-height,16,height);
+      rect(face,x-6,y-height+2,12,height-4);
+      rect(rim,x-6,y-height+3,12,4);
     }
     light(g,x,y-height*(biome===3 ? .63 : .76),height*.42,glow);
   }

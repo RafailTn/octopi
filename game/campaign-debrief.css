@@ -1,0 +1,55 @@
+/* Folding, local comparison plates. Native controls keep their normal focus,
+   printing and plot colours instead of inheriting the surrounding dialogue. */
+details.campaign-study {
+  --metal:#ddbd82;
+  max-width:100%;
+  min-width:0;
+  font: normal 1rem/1.48 system-ui,sans-serif;
+  background:linear-gradient(120deg,#1d2732,#121928);
+}
+details.campaign-study[data-island=maths] { --metal:#b9daef; }
+details.campaign-study[data-island=modelling] { --metal:#ace3c4; }
+details.campaign-study[data-island=causal] { --metal:#f1b895; }
+details.campaign-study>summary { color:var(--metal); padding:.75rem; min-height:44px; }
+.campaign-study .plate-box { padding:0 clamp(.35rem,2vw,1rem) .8rem; }
+.campaign-study .plate-box>small {display:block; text-transform:uppercase; letter-spacing:.06em; color:var(--metal); }
+.campaign-study .plate-box p {margin:.5rem 0;}
+.campaign-study .plate-keys, .campaign-study .wreck-strip {
+  display:flex;
+  gap:.35rem;
+  flex-wrap:wrap;
+  align-items:center;
+  margin:.6rem 0;
+}
+.campaign-study :is(.plate-keys,.wreck-strip) .btn {
+  min-height:44px;
+  min-width:0;
+  flex:1 1 7rem;
+  color:#f8eedc;
+  background:#273443;
+  border:1px solid var(--metal);
+  white-space:normal;
+}
+.campaign-study :is(.plate-keys,.wreck-strip) .btn[aria-pressed=true] {
+  background:#3d4846;
+  box-shadow:inset 0 -3px var(--metal);
+  text-decoration:underline;
+}
+.campaign-study .plate-widget {
+  color:var(--text); background:var(--well); border-block:1px solid var(--metal);
+  padding:.45rem; max-width:100%; min-width:0; overflow:auto;
+  text-shadow:none;
+}
+.campaign-study .plate-widget :is(.ctl,select) { max-width:100%; }
+.campaign-study .plate-reading,.campaign-study .wreck-strip output {
+  display:block;
+  margin:.5rem 0;
+  color:#f7ecd7;
+  padding-inline-start:.5rem;
+  border-inline-start:2px solid var(--metal);
+}
+.campaign-study .wreck-strip>output,.campaign-study .wreck-docket { flex-basis:100% }
+.campaign-study .wreck-docket {display:flex; flex-wrap:wrap; gap:.2rem;}
+.campaign-study .wreck-docket i { display:grid;place-items:center; min-width:1.55rem; min-height:1.8rem; color:#412817; background:#e4c891; border-bottom:3px double #6d4a2d; }
+.campaign-study .wreck-strip input { width:100%; min-height:44px; }
+.campaign-study .plate-box blockquote {margin:.7rem 0; padding:.45rem; color:#e4dbcd; border-inline-start:1px solid var(--metal); text-align:left;}

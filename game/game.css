@@ -170,7 +170,11 @@
 
 /* ---- visual-novel dialogs (lib/vn.js) ------------------------------------------- */
 .world-dialog.vn { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.world-dialog.vn .vn-box { pointer-events: auto; }
+.world-dialog.vn .vn-box { pointer-events: auto; max-height: calc(100% - 1.9rem); overflow: auto; overflow-wrap: anywhere; }
+.world-dialog .vn-name:not(:empty) { position: static; display: inline-block; transform: none; margin-bottom: .6rem; }
+.world-dialog .vn-more { position: static; display: block; text-align: right; }
+.world-dialog .vn-more[hidden] { display: none; }
+.world-dialog .vn-choices > * { min-width: 0; max-width: 100%; }
 .vn-scrim { position: absolute; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / .62), rgb(0 0 0 / .18) 55%, rgb(0 0 0 / 0)); pointer-events: none; }
 .vn-portrait { position: absolute; left: max(.5rem, 4%); bottom: 0; width: min(46%, 23rem); aspect-ratio: 1; pointer-events: none; }
 .vn-figure { width: 100%; height: 100%; filter: drop-shadow(0 6px 14px rgb(0 0 0 / .45)); }
@@ -234,7 +238,7 @@
 .scene-lesson:not(.has-speaker) .scene-talk { grid-template-columns: minmax(0, 1fr) auto; }
 .scene-figure { width: 100%; height: 100%; filter: drop-shadow(0 6px 14px rgb(0 0 0 / .45)); }
 .vn-box.scene-box { position: relative; left: auto; right: auto; bottom: auto; transform: none; width: auto; padding: 1.5rem 1.3rem 1rem; cursor: default; }
-.scene-speech { max-height: 30vh; overflow: auto; }
+.scene-speech { position:relative; max-height: 30vh; overflow: auto; }
 .scene-lesson.talking { grid-template-rows: auto minmax(0, 1fr) auto; }
 .scene-lesson.talking .scene-talk { grid-row: 3; }
 .scene-lesson.talking .scene-speech { max-height: calc(100vh - 19rem); }
@@ -271,13 +275,23 @@
 .world-overlay { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; padding: .6rem; background: rgb(0 0 0 / .55); overflow: auto; }
 .world-overlay[hidden] { display: none; }
 .world-map { display: flex; flex-direction: column; gap: .5rem; padding: .8rem 1rem; background: var(--surface); border: 2px solid var(--line-strong); border-radius: var(--radius); box-shadow: 0 10px 30px rgb(0 0 0 / .45); max-width: 100%; }
-.world-map-head { display: flex; align-items: baseline; gap: 1rem; }
+.world-map { margin:auto; min-width:0; overflow-wrap:anywhere; }
+.world-map-head { display: flex; flex-wrap:wrap; align-items: baseline; gap: .4rem 1rem; }
+.world-map-head span { flex:1 1 16rem; }
 .world-map-head h2 { margin: 0; font-family: Georgia, 'Iowan Old Style', serif; letter-spacing: .05em; font-size: 1.2rem; }
 .world-map-head .btn { margin-left: auto; }
 .world-map-canvas { display: block; border: 1px solid var(--line); border-radius: var(--radius-s); max-width: 100%; }
 .world-map-note { margin: 0; font-size: .9rem; color: var(--text-soft); min-height: 1.3em; }
 @media (prefers-reduced-motion: reduce) { .world-banner.show { animation: none; } }
-@media (max-width: 640px) { .world-tools { max-width: none; left: .5rem; right: .5rem; top: .5rem; justify-content: flex-start; } .world-tools .btn { padding: .2rem .5rem; } .world-where { top: 2.9rem; } .world-hint { bottom: 3rem; font-size: .88rem; width: calc(100% - 1.4rem); } }
+@media (max-width: 640px) { .world-hint { bottom: 3rem; font-size: .88rem; width: calc(100% - 1.4rem); } }
+@media (max-width: 48rem) {
+  .world-map { padding:.5rem; }
+  .world-map-head span { order:1; flex-basis:100%; }
+  .world-tools { max-width:none; left:.5rem; right:.5rem; top:.5rem; justify-content:flex-start; }
+  .world-tools .btn { padding:.2rem 1.5vw; min-height:44px; }
+  .world-where { top:calc(.9rem + max(44px, 2rem)); }
+  .world-dialog.vn .vn-box { padding:.75rem; }
+}
 
 /* ---- fieldwork: an experiment at a site on the island ---------------------------- */
 .field { width: min(44rem, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--surface); border: 2px solid var(--line-strong); border-radius: var(--radius); box-shadow: 0 10px 30px rgb(0 0 0 / .45); }
@@ -285,6 +299,8 @@
 .field-head h2 { margin: 0; font-family: Georgia, 'Iowan Old Style', serif; font-size: 1.25rem; letter-spacing: .02em; }
 .field-kicker { margin: 0; font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--text-soft); }
 .field-body { padding: .8rem 1.1rem 1.1rem; overflow-y: auto; display: flex; flex-direction: column; gap: .6rem; }
+.field-notes > summary { cursor:pointer; padding:.7rem 0; color:var(--text-strong); }
+.field-transcript { display:flex; flex-direction:column; gap:.6rem; }
 .field-stage { margin: .6rem 0 0; font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-text, var(--text-soft)); border-top: 1px solid var(--line); padding-top: .7rem; }
 .field-say { margin: 0; line-height: 1.55; color: var(--text); }
 .field-prompt { margin: 0 0 .5rem; font-weight: 600; color: var(--text-strong); line-height: 1.5; }
@@ -563,3 +579,26 @@ body:has(.traveller-picker) { background:#0f1020; }
   .scene-top .lesson-title { flex-basis:100%; }
   .scene-top .progress-bar { gap:.25rem; }
 }
+/* A wrapped header or extra answer row must leave a usable reading area.
+   The whole panel can scroll when the phone is short or the text is large. */
+@media (max-width:48rem), (max-height:520px) {
+  .scene-lesson { grid-template-rows:auto minmax(12rem,1fr) auto; overflow:auto; }
+  .scene-lesson.talking .scene-speech { max-height:50dvh; }
+  .scene-lesson.talking .scene-talk { margin-top:.75rem; }
+}
+
+.reading-check { min-inline-size: 0; margin: 1em 0; border: 1px solid currentColor; padding: .8em; }
+.reading-check .btn { white-space: normal; min-height: 44px; margin: .2em; max-width: 100%; }
+.reading-check [aria-pressed=true] { outline: 2px solid currentColor; }
+.reading-check [role=status]:empty { margin: 0; }
+
+/* One ledger entry at the end of a scene, beside its next actions. */
+.vn-choices .voyage-result {
+  flex: 1 0 100%; min-width: 0; border-top: 1px solid #977b57; padding-top: .55rem;
+  color: #e4dcca; font-size: .94rem; line-height: 1.4; overflow-wrap: anywhere;
+}
+.voyage-result p { margin: .2rem 0; }
+.voyage-result strong, .voyage-result .result-lead { color: #ffda95; }
+.voyage-result summary { cursor: pointer; padding: .45rem 0; color: #bdd9eb; }
+.guardian-method { margin: .6rem 0; border-left: 2px solid #bca486; padding: 0 .75rem; }
+.guardian-method summary { padding: .6rem 0; color: #ffda95; cursor: pointer; }

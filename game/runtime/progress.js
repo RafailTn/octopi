@@ -15,6 +15,7 @@
 // game/lib/. This is the game's own copy of app/runtime/progress.js; it is
 // saved by game/server.mjs to a separate file, never the app's.
 
+import { stepKey, REVIEWABLE } from '../../app/runtime/steps.js';
 import * as B from '../lib/battle.js';
 import * as Gc from '../lib/gacha.js';
 import { byId as companion } from '../lib/companions.js';
@@ -65,6 +66,9 @@ function migrate(p) {
   return out;
 }
 
+export const slot = new URLSearchParams(globalThis.location?.search).get('slot') ?? '1';
+const progressUrl = slot==='1' ? '/api/progress' : '/api/progress?slot='+encodeURIComponent(slot);
+export let savedAt = 0;
 let writer, base, notify, conflict, changed, sent, saved, pending, failures, attempt;
 
 export async function initProgress({ ephemeral = false, onSaveError = () => {} } = {}) {
@@ -81,10 +85,11 @@ export async function initProgress({ ephemeral = false, onSaveError = () => {} }
   loaded = ephemeral;
   if (!ephemeral) {
     try {
-      const response = await fetch('/api/progress');
+      const response = await fetch(progressUrl);
       if (response.ok === false) throw new Error('Load failed');
       const p = await response.json();
       if (!p || typeof p !== 'object' || Array.isArray(p)) throw new Error('Invalid save');
+      savedAt = p._save?.time || 0;
       base = p._save ? p._save.writer + '/' + p._save.seq : 'initial';
       state = migrate(p);
       loaded = true;
@@ -94,6 +99,11 @@ export async function initProgress({ ephemeral = false, onSaveError = () => {} }
     }
   }
   state.game = normaliseGame(state.game);
+  // A legacy save already contains the evidence. Rebuild the alternate
+  // first-voyage route without replaying or paying for those commissions.
+  for (const [id, l] of Object.entries(state.lessons)) {
+    if (l?.done) B.creditCommission(game().battle, islandOf(id), id);
+  }
   if (settleGame() && loaded) save();
   return state;
 }
@@ -133,10 +143,10 @@ export function flushProgress(automatic = false, leaving = false) {
 }
 
 async function writeSnapshot(session, seq, request) {
-  const body = JSON.stringify({ ...state, _save: { writer, seq } });
+  const body = JSON.stringify({ ...state, _save: { writer, seq, time: Date.now() } });
   let res;
   try {
-    res = await fetch('/api/progress', {
+    res = await fetch(progressUrl, {
       method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Save-Base': base },
       body, keepalive: (request.leaving || globalThis.document?.hidden === true) && new Blob([body]).size < 64000, signal: AbortSignal.timeout(10000),
     });
@@ -163,6 +173,7 @@ async function writeSnapshot(session, seq, request) {
     scheduleSave(failures === 1 ? 350 : 2000);
     return false;
   }
+  savedAt = Date.now();
   saved = seq;
   failures = 0;
   notify('');
@@ -173,12 +184,17 @@ async function writeSnapshot(session, seq, request) {
 export const progress = () => state;
 export const lessonState = id => state.lessons[id] || {};
 export const isDone = id => Boolean(state.lessons[id]?.done);
+export const quests = () => (game().quests ||= {});
+export const saveQuests = () => save();
+// A companion can still contribute to a fight. Only unaided answers are
+// evidence for retention, checkpoint access and independent investigations.
+export const independent = result => Boolean(result.firstTry && !result.assist && !result.revealed);
 const touch = () => { state.days[today()] = 1; };
 
 // ---- game ------------------------------------------------------------------
 const T = B.TUNING;
 let listener = null;
-// One listener for game events ({ type: 'strike' | 'settle' | 'curse-lifted', ... }).
+// One listener for game events.
 export const onGame = fn => { listener = fn; };
 const emit = ev => { try { listener?.(ev); } catch (err) { console.error(err); } };
 
@@ -191,13 +207,8 @@ function game() {
   return state.game;
 }
 
-// Judge the days since the last visit. Returns the settle result, or null.
 function settleGame() {
-  const g = game(), t = today();
-  const r = B.settle(g.battle, state.days, t);
-  if (g.battle.curse && !g.battle.curse.options) B.ensureCurseOptions(g.battle, B.weakest(state.lessons, state.review, t));
-  if (r && (r.hit || r.shieldsUsed)) emit({ type: 'settle', report: r });
-  return r;
+  return B.settle(game().battle, state.days, today());
 }
 export function settle() {
   const r = settleGame();
@@ -224,22 +235,11 @@ function fight(source, island, base, ink, key = null, assist = null, solved = tr
 // as the caller knows it; without one, the first island).
 export const gameView = (island = B.ISLAND_IDS[0]) => {
   const g = game();
-  return { ...B.view(g.battle, today(), island), islands: B.ISLAND_IDS.map(i => B.view(g.battle, today(), i)), ink: g.gacha.ink, earned: g.gacha.earned, pulls: g.gacha.pulls, sinceLegendary: g.gacha.sinceLegendary, cost: Gc.GACHA.cost, owned: { ...g.gacha.owned }, party: [...g.gacha.party] };
+  return { ...B.view(g.battle, today(), island), islands: B.ISLAND_IDS.map(i => B.view(g.battle, today(), i)), ink: g.gacha.ink, earned: g.gacha.earned, pulls: g.gacha.pulls, sinceLegendary: g.gacha.sinceLegendary, nextCost: Gc.nextCost(g.gacha.owned), owned: { ...g.gacha.owned }, party: [...g.gacha.party] };
 };
 
-// The curse's lessons, kept to ones that can be opened now. An empty list means
-// the curse has been lifted because nothing could be redone.
-export function curseChoices(eligible = id => isDone(id)) {
-  const b = game().battle;
-  if (!b.curse) return [];
-  const opts = B.ensureCurseOptions(b, B.weakest(state.lessons, state.review, today(), T.curseOptions, eligible), eligible) || [];
-  if (loaded) save();
-  return opts;
-}
-export function dismissReport() { game().battle.report = null; save(); }
-
-export function pullCompanion(rng = { uniform: Math.random, int: n => Math.floor(Math.random() * n) }) {
-  const r = Gc.pull(game().gacha, rng);
+export function recruit(id) {
+  const r = Gc.recruit(game().gacha, id);
   if (r) { save(); flushProgress(); }
   return r;
 }
@@ -253,14 +253,91 @@ export function spendHint(id) {
   return ok;
 }
 
-// One answered step in a lesson. Any answer marks the day as active; a graded
-// answer right first time in a lesson not yet finished pays once per step.
+// Keep the full set of required outcomes across Leave, reload, Back and a
+// change in prerequisite strength. Never store drafts, responses or widget data.
+export function beginCommission(lesson, skip = new Set()) {
+  const l = state.lessons[lesson.id] ||= {};
+  const keys = lesson.steps.map(stepKey);
+  const old = l.run;
+  const continued = Array.isArray(old?.keys) && keys.length === old.keys.length &&
+    keys.every((key, i) => old.keys[i] === key);
+  if (!continued) l.run = {
+    keys, skipped: keys.filter((_, i) => skip.has(i)),
+    required: keys.filter((_, i) => !skip.has(i) && REVIEWABLE.has(lesson.steps[i].kind)),
+    results: {}, attempts: {},
+  };
+  const run = l.run;
+  const included = keys.map((key,i) => run.skipped.includes(key) ? -1 : i).filter(i => i >= 0);
+  // Pre-update saves only knew the current index. Back up to the first
+  // missing assessment, so a recap-only visit cannot award a perfect score.
+  const cursor = included.find(i => i >= (l.step || 0)) ?? included[0];
+  const missing = included.find(i => i < cursor && run.required.includes(keys[i]) && !run.results[keys[i]]);
+  l.step = missing ?? cursor;
+  save();
+  return { included, startAt: l.step, run };
+}
+
+// A mixed assessment can contain several lessons with the same step IDs.
+// Use the full item key. Trials and scheduled reviews advance per answer.
+// Cases and checkpoints keep the original marks until the whole set closes.
+export function assessmentRun(scope, retainMarks = false) {
+  const prior = game().assessments?.[scope];
+  const run = prior || {attempts:{}, results:{}};
+  function persist() {
+    const g = game();
+    if (Object.keys(run.attempts).length || Object.keys(run.results).length)
+      (g.assessments ||= {})[scope] = run;
+    else if (g.assessments) delete g.assessments[scope];
+    save();
+  }
+  return {
+    run,
+    onAttempt(key, {tries, confidence, missed, assist, asked, hintsShown}) {
+      if (run.results[key]) return;
+      run.attempts[key] = {tries, confidence, missed, assist, asked, hintsShown};
+      persist();
+    },
+    answer(key, r) {
+      if (!r.graded || run.results[key]) return;
+      delete run.attempts[key];
+      if (retainMarks) {
+        const {id, kind, graded, firstTry, assist, revealed} = r;
+        run.results[key] = {id, kind, graded, firstTry, assist, revealed, answeredOn:today()};
+      }
+      persist();
+    },
+    finish() {
+      if (game().assessments?.[scope] === run) {
+        delete game().assessments[scope];
+        save();
+      }
+    },
+  };
+}
+
+export function saveAttempt(id, key, trace) {
+  const run = lessonState(id).run;
+  if (!run || run.results[key] || !run.required.includes(key)) return;
+  const {tries, confidence, missed, assist, asked, hintsShown} = trace;
+  run.attempts[key] = {tries, confidence, missed, assist, asked, hintsShown};
+  save();
+}
+
 export function lessonAnswer(id, r) {
+  const run = lessonState(id).run;
+  if (run?.results[r.id]) return null;
+  if (run && r.reviewable) {
+    const {id: key, kind, graded, reviewable, firstTry, confidence, misconceptions, rating, assist, revealed} = r;
+    run.results[key] = {id: key, kind, graded, reviewable, firstTry, confidence, misconceptions, rating, assist, revealed};
+    delete run.attempts[key];
+  }
   settleGame();
   touch();
   let ev = null;
-  if (r.graded && r.firstTry && r.id && !isDone(id) && B.payLessonStep(game().battle, id, r.id))
-    ev = fight('lesson', islandOf(id), T.lessonAnswer, 1, null, r.assist);
+  // A correction earns the same ink and points once. A reveal earns none.
+  // Only an independent first attempt can advance the riddle counter.
+  if (r.graded && !r.revealed && r.id && !isDone(id) && B.payLessonStep(game().battle, id, r.id))
+    ev = fight('lesson', islandOf(id), T.lessonAnswer, 1, null, r.assist, independent(r));
   save();
   return ev;
 }
@@ -284,8 +361,10 @@ export function visitBossPlace(island, place, territory) {
 export const worldPos = () => game().world || null;
 export function setWorldPos(pos) {
   const g = game();
-  if (g.world && g.world.island === pos.island && g.world.x === pos.x && g.world.y === pos.y) return;
+  if (g.world && g.world.island === pos.island && g.world.x === pos.x && g.world.y === pos.y && g.world.location === pos.location && g.world.investigation === pos.investigation) return;
   g.world = { island: pos.island, x: pos.x, y: pos.y };
+  if(pos.location)g.world.location=pos.location;
+  if(pos.investigation)g.world.investigation=pos.investigation;
   save();
 }
 
@@ -324,8 +403,8 @@ export const trialSeed = (lessonId, problemId) => Pb.seedFor(lessonId, problemId
 export function trialAnswer(lessonId, problemId, r) {
   const g = game();
   touch();
-  Pb.record((g.trials[lessonId] ||= {}), problemId, Boolean(r.firstTry), today());
-  const ev = r.firstTry ? fight('trial', islandOf(lessonId), T.trialAnswer, 1, `trial:${lessonId}#${problemId}`, r.assist) : null;
+  Pb.record((g.trials[lessonId] ||= {}), problemId, independent(r), today());
+  const ev = independent(r) ? fight('trial', islandOf(lessonId), T.trialAnswer, 1, `trial:${lessonId}#${problemId}`, r.assist) : null;
   save();
   return ev;
 }
@@ -333,7 +412,7 @@ export function trialAnswer(lessonId, problemId, r) {
 // A checkpoint question answered right first time (misses go through recordReview).
 export function checkpointAnswer(key, r) {
   touch();
-  const ev = r.firstTry ? fight('checkpoint', islandOf(key), T.checkpointAnswer, 1, `cp:${key}`, r.assist) : null;
+  const ev = independent(r) ? fight('checkpoint', islandOf(key), T.checkpointAnswer, 1, `cp:${key}`, r.assist) : null;
   save();
   return ev;
 }
@@ -370,28 +449,40 @@ function logAnswer(r) {
   }
   if (r.confidence && r.graded) {
     const c = state.calibration[r.confidence] || [0, 0];
-    state.calibration[r.confidence] = [c[0] + (r.firstTry ? 1 : 0), c[1] + 1];
+    state.calibration[r.confidence] = [c[0] + (independent(r) ? 1 : 0), c[1] + 1];
   }
 }
 
 // results: [{ id, graded, reviewable, firstTry, confidence, misconceptions }]
 export function completeLesson(id, results) {
-  const graded = results.filter(r => r.graded);
-  const right = graded.filter(r => r.firstTry).length;
-  const score = graded.length ? right / graded.length : 1;
   const prev = state.lessons[id] || {};
+  if (prev.run) {
+    const run = prev.run;
+    if (run.required.some(k => !run.results[k])) return null;
+    results = run.required.map(k => run.results[k]);
+  }
+  const graded = results.filter(r => r.graded);
+  if (!graded.length) return null;
+  const right = graded.filter(independent).length;
+  const score = right / graded.length;
   const wasDone = Boolean(prev.done);
   state.lessons[id] = { done: true, completedAt: prev.completedAt || today(), lastAt: today(), best: Math.max(prev.best || 0, score), last: score, runs: (prev.runs || 0) + 1, step: 0 };
-  let queued = 0;
+  let queued = 0, firstReview = null;
   for (const r of results) {
     if (r.graded) logAnswer(r);
     if (!r.reviewable || !r.id) continue;
     const key = keyOf(id, r.id);
     // First exposure: right first time comes back in three days, anything else tomorrow.
-    if (!state.review[key]) { state.review[key] = { box: r.firstTry ? 1 : 0, due: addDays(today(), r.firstTry ? INTERVALS[1] : INTERVALS[0]), n: 0 }; queued++; }
+    if (!state.review[key]) {
+      const box = independent(r) ? 1 : 0;
+      const days = INTERVALS[box];
+      state.review[key] = { box, due: addDays(today(), days), n: 0 };
+      firstReview = Math.min(firstReview ?? days, days);
+      queued++;
+    }
   }
   touch();
-  // The game: a first completion pays a bonus; a repeat pays nothing, but may lift the curse.
+  // The game: a first completion pays a bonus; a repeat pays nothing.
   const g = game();
   let bonus = null, starterInk = 0;
   if (!wasDone) {
@@ -399,11 +490,10 @@ export function completeLesson(id, results) {
     B.lessonDone(g.battle, id);
     starterInk = Gc.starter(g.gacha);
   }
-  const lifted = B.completeForCurse(g.battle, id);
-  if (lifted) emit({ type: 'curse-lifted', lesson: id });
+  B.creditCommission(g.battle, islandOf(id), id);
   save();
   flushProgress();
-  return { score, graded: graded.length, right, queued, game: { repeat: wasDone, bonus, starterInk, lifted } };
+  return { score, graded: graded.length, right, queued, firstReview, game: { repeat: wasDone, bonus, starterInk } };
 }
 
 const isDue = v => v.due <= today();
@@ -420,16 +510,26 @@ export function dueReviews(limit = 10, { trackOf = () => '', exclude = null } = 
 }
 export const dueCount = () => Object.values(state.review).filter(isDue).length;
 
+// Self-ratings schedule retrieval, but they cannot certify a correct answer.
+export function reviewSummary(results) {
+  const graded = results.filter(r => r.graded);
+  const recalls = results.filter(r => r.kind === 'recall').length;
+  return [
+    graded.length ? `${graded.filter(independent).length} of ${graded.length} questions right unaided on the first try.` : '',
+    recalls ? `${recalls} self-rated recall ${recalls === 1 ? 'prompt' : 'prompts'} reviewed separately.` : '',
+  ].filter(Boolean).join(' ');
+}
+
 export function recordReview(key, r) {
   const cur = state.review[key] || { box: 0, n: 0 };
-  const ok = Boolean(r.firstTry);
+  const ok = independent(r);
   const box = ok ? Math.min(INTERVALS.length - 1, cur.box + 1) : r.confidence === 'certain' ? 0 : Math.max(0, cur.box - 2);
   state.review[key] = { box, due: addDays(today(), ok ? INTERVALS[box] : 1), n: (cur.n || 0) + 1, last: ok ? 1 : 0 };
   logAnswer(r);
   touch();
   // Longer gaps hit harder. A self-rated recall pays the same whatever the rating.
   const was = cur.box || 0;
-  if (r.kind === 'recall') fight('review', islandOf(key), T.recallFlat, 1, null, r.assist, ok);
+  if (r.kind === 'recall') fight('review', islandOf(key), T.recallFlat, 1, null, null, false);
   else if (ok) fight('review', islandOf(key), T.reviewBase * (1 + was), 1 + was, null, r.assist);
   save();
   return state.review[key];
@@ -517,16 +617,17 @@ export const caseState = id => state.cases[id] || { runs: 0 };
 export function recordCase(id, results) {
   const prior = caseState(id);
   const checks = results.filter(r => r.graded);
-  const independent = checks.length > 0 && checks.every(r => r.firstTry);
+  const unaided = checks.length > 0 && checks.every(independent);
   const rating = results.find(r => r.kind === 'recall')?.rating;
   // An immediate retry is useful practice but cannot demonstrate delayed application.
   const date = today();
   const due = prior.due || addDays(date, 7);
-  const delayed = Boolean(prior.delayed || (independent && date >= due));
-  state.cases[id] = { runs: prior.runs + 1, date, independent, rating, delayed,
+  const delayed = Boolean(prior.delayed || (unaided && date >= due &&
+    checks.every(r => (r.answeredOn || date) >= due)));
+  state.cases[id] = { runs: prior.runs + 1, date, independent: unaided, rating, delayed,
     due: delayed ? null : date >= due ? addDays(date, 1) : due };
   touch();
-  if (independent) fight('case', islandOf(id), T.caseSolved, 5, `case:${id}`);
+  if (unaided) fight('case', islandOf(id), T.caseSolved, 5, `case:${id}`);
   save();
   return state.cases[id];
 }
@@ -542,7 +643,13 @@ export function chooseTraveller(value) {
 import { campaign } from '../lib/concordance.js';
 export const investigations = () => campaign(game(), key => checkpointState(key)?.best);
 export function memories() {
-  return game().memories ||= { voices:{}, council:0, sunrise:false };
+  // New Voyage writes arrival and voices before the first world mount.
+  // Fill missing fields individually, preserving signed hearings on reload.
+  const history = game().memories ||= {};
+  history.council ??= 0;
+  history.sunrise ??= false;
+  history.voices ||= {};
+  return history;
 }
 export function remember(patch) {
   Object.assign(memories(),patch);
