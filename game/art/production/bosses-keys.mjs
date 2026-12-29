@@ -75,6 +75,9 @@ boss('mediator-mimic',[
     const path=[[59+t,depth,11],[69+b,depth+(y-depth)*.37,13],[x-5,y-4,8],[x+3,y,4.6],[x+10,y-4-c,1.1]];
     pen(rose,...path);
     pen(wine,[59+t,depth-1,1],[68+b,depth+(y-depth)*.37,1.4],[x-6,y-4,.3]);
+    // The tongue retracts behind the moving upper gum. The window
+    // between the eyes stays in shadow even on the way into a bite.
+    poly(wine[0],42+t,42-lift,86+t,42-lift,86+t,51-lift,64+t,53-lift,42+t,51-lift);
   }
   stamp((u,v)=>v<46||v<53&&(u<52||u>81),t,-lift);
   for(const s of sides){
@@ -98,6 +101,7 @@ boss('mediator-mimic',[
 // forearms move in front of the thighs. The arrows converge on the yoke.
 // Fists x/y, shoulder compression, arrows left and right, skull drop.
 const slate=colors('0a081d 172044 2a416f 43649c 7ca5d8 c7ebff');
+const facets=colors('192654 233462 304779 3b568e 5273b0 6589c6 8eb7f2');
 boss('collider-golem',[
  [16,84,111,84,0,0,0,0],[16,83,111,82,-1,1,0,-1],[17,81,110,80,-2,2,1,-1],
  [18,81,109,81,-2,2,2,-2],[18,82,110,83,-1,1,2,-1],[17,84,111,85,0,0,1,0],
@@ -118,6 +122,20 @@ boss('collider-golem',[
     line(slate[4],x-w+2,y+d-c,x-w+2,y-d+c,x-w+c,y-d+2,x+w-c,y-d+2);
     line(slate[5],x-w+3,y-d+c,x-w+c,y-d+3);
     line(slate[1],x-w+c,y+d-2,x+w-c,y+d-2,x+w-2,y+d-c,x+w-2,y-d+c);
+    if(w<9)return;
+    // Carry the engraved stone's blue planes into the moving blocks.
+    // Each chip is anchored in block coordinates, including the wrist.
+    const l=x-w+3,r=x+w-3,t=y-d+3,b=y+d-3;
+    poly(facets[2],l+2,b-2,x+2,y+2,r-1,y-2,r-1,b-2,r-4,b,x-1,b);
+    poly(facets[1],x+1,b,r-4,b-3,r-1,b-5,r-1,b-2,r-4,b);
+    poly(facets[4],l,t+3,l+3,t,r-3,t,x+2,t+3,x-1,t+3,l+3,y+1,l,y+1);
+    line(facets[5],l+1,t+3,l+4,t+1,x-1,t+1);
+    line(facets[6],l+1,t+4,l+3,t+2);
+    line(facets[3],x-2,y+2,x+1,y,x+3,y+1);
+    if(w===10||w===12){
+      line(facets[1],r-3,t,r-4,t+3,r-6,t+4);
+      line(facets[5],r-2,t,r-3,t+3);
+    }
   }
   stone(64,53+h,28,21);
   stamp((x,v)=>v>47&&v<77&&Math.abs(x-64)<23,0,h);
@@ -133,12 +151,23 @@ boss('collider-golem',[
     stone((sx+ex)/2,(sy+ey)/2,11,11);
     stone(sx,sy,15,12);
     poly(slate[4],sx-11,sy-7,sx-5,sy-10,sx+8,sy-10,sx+11,sy-7,sx,sy-3);
+    poly(facets[5],sx-9,sy-6,sx-6,sy-9,sx+5,sy-9,sx+1,sy-6,sx-3,sy-4);
+    line(facets[6],sx-9,sy-7,sx-4,sy-9,sx,sy-8);
+    line(slate[5],sx-9,sy-7,sx-6,sy-8);
+    line(facets[2],sx+1,sy+2,sx-2,sy-1,sx-5,sy-1);
     line(slate[1],sx-10,sy+8,sx+3,sy+1,sx+8,sy-9);
     line(slate[4],sx-9,sy+9,sx+4,sy+2,sx+9,sy-8);
     ball(slate,ex,ey,10);
     stone((u+ex)*.5,(v+ey)*.5,12,9);
     stone(u,v,13,12);
     for(let j=-1;j<2;j++)stone(u+j*7.3,v+4,4.4,6);
+  }
+  // The head and shoulder plates settle at different rates. Bridge
+  // the exposed gap with the shadow of the jaw and a split collar.
+  for(const s of sides){
+    poly(facets[1],64,38+f,64+s*8,37+f,64+s*7,47+h,64,44+h);
+    poly(facets[3],64+s,43+f,64+s*6,41+f,64+s*6,47+h,64+s,44+h);
+    line(facets[5],64+s*3,45+h,64+s*6,46+h);
   }
   stamp((x,v)=>v<40&&Math.abs(x-64)<13,0,f);
   for(const s of sides){

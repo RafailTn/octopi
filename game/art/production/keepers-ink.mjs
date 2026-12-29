@@ -45,6 +45,9 @@ function engraving(key){
 }
 export function actor(island,cell,poses,draw){
   const plate=engraving('keeper/'+island+'/'+cell);
+  const pixels=Array(64*64).fill(null);
+  for(const [x,y,c] of plate)pixels[y*64+x]=c;
+  const sample=(x,y)=>x>=0&&x<64&&y>=0&&y<64?pixels[y*64+x]:null;
   if(poses.length!==14)throw Error('Keeper exposure count');
   sheet('../production/keeper-'+island+'-'+cell,64,64,7,poses,({line:l,poly:p,dot:d},pose,i)=>{
     function print(keep=()=>true,dx=0,dy=0){
@@ -70,6 +73,37 @@ export function actor(island,cell,poses,draw){
       band(M,...q.map((v,j)=>j%3===2?Math.max(.15,v*.43):v-Math.floor(q[j-j%3+2]/4)));
       l(L,...q.flatMap((v,j)=>j%3===2?[]:[v-Math.floor(q[j-j%3+2]/2)]));
     }
+    // Soft edges and broken folds for sleeves and bark, in the local inks of
+    // the plate. Measure creases along each segment so they turn with the
+    // elbow. Shade the joined silhouette once, including at the bends.
+    function drape(tones,...q){
+      const cloth=new Map();
+      for(let j=3;j<q.length;j+=3){
+        const [ax,ay,r,bx,by,s]=q.slice(j-3,j+3),dx=bx-ax,dy=by-ay;
+        const len=Math.hypot(dx,dy)||1,w=Math.max(r,s);
+        for(let y=Math.ceil(Math.min(ay,by)-w);y<=Math.max(ay,by)+w;y++){
+          for(let x=Math.ceil(Math.min(ax,bx)-w);x<=Math.max(ax,bx)+w;x++){
+            const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(len*len)));
+            const u=x-ax-t*dx,v=y-ay-t*dy,rad=r+(s-r)*t;
+            const inset=rad-Math.hypot(u,v),key=64*y+x;
+            if(inset<0||inset<=(cloth.get(key)?.inset??-1))continue;
+            const across=(dx*v-dy*u)/len;
+            const light=-(.55*u+.85*v)/Math.max(1,rad);
+            const fold=Math.cos(2*Math.PI*t+across*.9+j);
+            const grain=Math.cos(5*across+3*Math.PI*t);
+            let value=2.35+light*1.6+.48*fold+.27*grain;
+            if(inset<1.1)value=Math.min(value,inset*1.55+.24*light);
+            cloth.set(key,{x,y,inset,value});
+          }
+        }
+      }
+      for(const {x,y,value} of cloth.values()){
+        const v=Math.max(0,Math.min(4,value)),i=Math.min(3,Math.floor(v));
+        const a=tones[i],b=tones[i+1];
+        const channel=n=>Math.round(((a>>n)&255)*(1-v+i)+((b>>n)&255)*(v-i));
+        d(channel(16)<<16|channel(8)<<8|channel(0),x,y);
+      }
+    }
     function eye(x,y,u=3,v=2,pupil=0){
       oval(I,x,y,u+1,v+1);
       if(v>0){oval(G,x,y,u,v);oval(I,x+pupil,y,Math.max(0,Math.floor(u/3)),v);d(W,x-1,y-1);}
@@ -84,6 +118,6 @@ export function actor(island,cell,poses,draw){
       for(let j=-1;j<2;j+=2)l(L,x-sign,y+j,x+sign,y+j);
       l(I,x-2*sign,y,x,y-1,x+sign,y);d(W,x-sign,y-1);
     }
-    draw({print,l,p,d,o:oval,band,ridge,eye,ring,glove},pose,i);
+    draw({print,sample,l,p,d,o:oval,band,ridge,drape,eye,ring,glove},pose,i);
   });
 }

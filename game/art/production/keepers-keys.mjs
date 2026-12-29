@@ -1,15 +1,34 @@
 import {actor,I,S,D,M,L,H,G,W,B,R,T,A} from './keepers-ink.mjs';
 const keeper=(n,poses,draw)=>actor('causal',n,poses,draw);
 
-// Brass Engineer. Hand and heel of the spanner arc around the nut,
-// the elbow drops against the seized thread before the release.
+// Brass Engineer. Grip, heel, elbow, jaw offset, lean and dip. The far
+// shoulder is behind the coat. Keep the near arm on the engraved plate.
 keeper(0,[
- [48,18,46,26,43,23,1],[47,18,44,26,42,23,0],[46,17,42,25,42,22,0],[47,18,44,26,42,24,1],
- [49,19,48,27,43,25,1],[50,19,50,27,44,26,2],[47,18,44,26,43,26,2],[43,15,37,21,41,23,1],[41,13,34,17,40,21,0],[45,17,40,24,41,22,0],
- [49,18,47,26,44,23,0],[51,18,52,26,45,22,1],[54,17,58,24,46,21,2],[53,18,56,25,46,22,2]
-],({print,ridge,l,p,glove,ring,o},[x,y,a,b,u,v,t])=>{
- print((h,k)=>h<40||k>29);
- ridge(37,18,4,u,v,3,x,y,2);l(L,39,19,u,v-2,x,y-1);
+ [48,18,46,26,42,22,1,0,0],[47,18,44,26,42,22,0,0,0],[46,17,42,25,41,22,0,0,0],[47,18,44,26,42,23,1,0,0],
+ [49,19,48,27,43,24,1,1,0],[50,19,50,27,44,24,2,1,1],[47,18,44,26,43,24,2,1,1],[43,15,37,21,41,22,1,0,0],[41,13,34,17,40,21,0,0,0],[45,17,40,24,41,22,0,0,0],
+ [49,18,47,26,43,22,0,0,0],[51,18,52,26,44,22,1,1,0],[54,17,58,24,46,21,2,2,0],[53,18,56,25,46,22,2,2,0]
+],({print,ridge,band,l,p,d,ring,o},[x,y,a,b,u,v,t,lean,dip])=>{
+ // Match the warm ink, half-tones and worn edges of the other sleeve.
+ const shade=0x392c44,fold=0x594759,coat=0x79636e,edge=0x987d82;
+ const sx=37+lean,sy=14+dip;
+ band(I,sx,sy,3,u,v,3,x,y,2);
+ band(shade,sx,sy,2,u,v,2,x,y,1);
+ band(fold,sx,sy,2,u,v-1,2);
+ l(coat,sx+2,sy+1,u+1,v-2,u-1,v-2);
+ l(shade,u-2,v-3,u,v-4,u+1,v-4);
+ l(coat,u-2,v-4,u-1,v-4);d(edge,u-1,v-4);
+ // Taper the weight shift through the straps to the fixed belt. Keep
+ // the engraved edge of the waist behind the elbow on the return.
+ print((h,k)=>k>=26&&(h<42||k>29));
+ print((h,k)=>k>=20&&k<26&&h<(k<24?40:42),Math.min(lean,1));
+ print((h,k)=>k<20&&h<40,lean,dip);
+ l(shade,38+lean,15+dip,39+lean,18+dip,39+Math.min(lean,1),21);
+ // The forearm folds forward over the seam as the spanner comes back.
+ band(fold,u,v,2,x,y,1);
+ l(coat,u,v-1,x,y-1);l(coat,u,v,x-1,y);
+ l(edge,u+1,v-1,u+2,v-2);d(shade,u-1,v+1);d(fold,u+1,v);
+ const cx=Math.round((u+2*x)/3),cy=Math.round((v+2*y)/3);
+ l(shade,cx-1,cy-1,cx+1,cy+1);d(edge,cx-1,cy-1);
  ridge(a,b,1.5,x,y,2,50,10,2);
  ring(50,9,4);o(D,50,9,2);l(H,48,8,50,7,52,8);
  p(I,45+t,9,47+t,5,50+t,4,48+t,8,52+t,10,55+t,7,54+t,12,50+t,14);
@@ -17,7 +36,11 @@ keeper(0,[
  // Shadow on the inside of the open jaw, below the fixed nut's highlight.
  l(I,49+t,8,52+t,9,53+t,8);
  l(H,50,7,51,8);
- glove(x,y);o(G,a,b,1);
+ // A rolled cuff and gloved fingers wrap over the near side of the haft.
+ o(I,x,y,3);o(fold,x,y,2);l(fold,cx,cy,x-1,y+1);
+ l(coat,x-2,y,x-1,y-1,x+1,y-1);l(edge,x-1,y-1,x,y-2);
+ l(shade,x-1,y,x+1,y);l(coat,x-1,y+1,x+1,y+1);
+ d(edge,x+1,y-1);d(fold,x-2,y+2);o(G,a,b,1);
 });
 
 // Walking Clock. Wind at the little side wheel. The pendulum runs on
@@ -60,23 +83,48 @@ keeper(2,[
  p(I,10,20,3,24+h,9,23+h,13,21);l(M,5,23+h,11,21);
 });
 
+// Warm shadow, leather, worn cloth and rim light from the Keys engravings.
+const leather=[0x1d152b,0x423045,0x715863,0x9b7f81,0xcfac99];
+const steel=[0x181329,0x3d2c43,0x715364,0xad8a8b,0xe5c19d];
+const wool=[0x1b152d,0x423349,0x685363,0x896e7a,0xb99791];
+
+// The fingers close over a tool, leaving its dark edge visible in the palm.
+function gauntlet({l,d,o},x,y,side=1){
+ const [ink,shade,hide,fold,edge]=leather;
+ o(ink,x,y,3);o(shade,x,y,2);
+ l(fold,x-2*side,y-1,x,y-2,x+side,y-1);
+ l(hide,x-2*side,y,x+side,y-1,x+side,y+1);
+ l(ink,x-side,y,x+side,y);d(edge,x-side,y-1);
+ l(fold,x-side,y+1,x+side,y+1);d(hide,x,y+2);
+}
+
 // Pendulum Headsman. Shoulder, gripping fist, haft endpoints and watch.
 // The watch keeps moving after the blade reaches the top of its arc.
 keeper(3,[
  [18,5,9,2,54,17,25,44],[18,6,9,3,55,18,24,44],[19,7,10,4,55,19,23,44],[19,6,10,3,55,18,22,43],
  [19,8,10,4,53,23,23,44],[18,10,10,5,50,28,25,44],[17,9,9,5,51,26,27,44],[17,6,8,4,55,16,29,43],[18,5,8,4,56,14,28,44],[18,5,9,3,55,15,26,44],
  [17,6,8,3,54,19,24,44],[16,8,7,4,51,23,23,44],[15,11,7,6,48,28,22,43],[15,10,7,5,49,27,23,43]
-],({print,l,p,ridge,glove,ring,band,o},[x,y,a,b,u,v,m,n])=>{
- print((r,t)=>t>=32||t>=10&&r>18&&r<31||t>=15&&r<19||t>=28&&r<41);
- p(I,20,20,24,13,28,10,31,20,28,24);p(M,22,20,25,14,28,11,30,19,28,22);l(I,26,16,25,19);l(I,28,15,28,18);
- ridge(22,21,4,16,17,4,15,y+6,3,x,y,2);
- p(I,u-7,v-13,u,v-11,u+6,v-7,u+2,v,u+2,v+11,u-7,v+10,u-12,v+6,u-6,v+5,u-3,v-1,u-3,v-7);
- p(M,u-5,v-12,u,v-10,u+5,v-7,u+1,v,u+1,v+10,u-6,v+9,u-10,v+7,u-4,v+5,u-2,v-2);
- l(H,u-5,v-12,u,v-10,u+5,v-7);l(R,u-9,v+7,u-5,v+9,u+1,v+10);
- l(D,u-3,v-7,u+1,v-8,u+3,v-6,u,v+3,u-4,v+6);
- ridge(a,b,1.5,x,y,1.5,u,v,2);glove(x,y);o(B,a,b,1);
- p(D,23,33,27,33,28,47,22,47);
- band(I,25,27,1,m,n,1);l(R,25,27,m,n);ring(m,n,3);o(G,m,n,1);
+],(pen,[x,y,a,b,u,v,m,n])=>{
+ const {print,l,d,ring,drape,o}=pen;
+ // Restore the original robe, including the folds behind the watch.
+ print((r,t)=>t>=32||t>=19&&r<=Math.min(40,t+10)||t>=15&&r<20);
+ const elbow=13+Math.round((x-15)*.6),bend=15+Math.round((y-5)*.62);
+ drape(wool,21,22,4,elbow,bend,3.7,x-2,y+5,3.3,x,y,2.1);
+ l(wool[1],elbow-2,bend-2,elbow+1,bend,elbow+3,bend-1);
+ l(wool[3],elbow-1,bend-3,elbow+1,bend-1,elbow+2,bend-2);
+ l(wool[1],elbow+1,bend+1,elbow-3,bend+6,elbow-4,bend+12);
+ l(wool[3],elbow,bend+1,elbow-4,bend+6);
+ l(wool[2],elbow-1,bend-1,elbow-6,bend+3);
+ drape(leather,a,b,1.5,x,y,1.8,u,v,1.9);
+ // Preserve both cutting edges from the original axe. Its haft passes
+ // behind the hood, where the original narrow eye openings stay visible.
+ print((r,t)=>r>=40&&t<=29&&(t>=19||r>=46),u-54,v-16);
+ print((r,t)=>r>=20&&r<=29&&t>=10&&t<=24&&r>=25-Math.floor((t-10)*.39));
+ l(wool[0],25,16,24,19);l(wool[0],27,16,27,18);
+ d(wool[4],25,17);d(wool[4],27,17);
+ gauntlet(pen,x,y);o(B,a,b,1);
+ l(wool[1],24,33,25,39,25,44);l(wool[2],25,34,26,40,26,44);
+ l(I,25,27,m,n);l(R,26,27,m+1,n);ring(m,n,3);o(G,m,n,1);
 });
 
 // Stringless Puppet. Reach with the socket first. The severed line hangs
@@ -100,18 +148,33 @@ keeper(5,[
  [19,12,11,14,49,8,45,34],[19,13,11,15,49,9,46,34],[20,14,12,16,50,9,47,33],[20,13,12,15,50,8,47,34],
  [20,15,12,17,51,10,46,35],[19,17,11,18,50,13,45,36],[17,14,9,17,48,9,44,34],[16,10,8,11,47,7,42,32],[17,9,9,9,48,7,43,31],[18,11,10,12,49,8,44,32],
  [19,12,11,13,49,9,46,33],[18,11,10,11,48,8,48,31],[16,10,8,10,47,8,50,28],[17,10,9,11,48,7,50,29]
-],({print,l,p,ridge,glove,ring},[x,y,a,b,u,v,m,n])=>{
- print((r,t)=>t>=17&&r<40||t>=43&&r<44||r>22&&r<40&&t>=11);
- p(I,u-7,v-4,u-3,v-6,u+4,v-6,u+6,v+5,u+2,v+8,u-5,v+7);
- p(M,u-6,v-4,u-3,v-5,u+3,v-5,u+5,v+4,u+1,v+6,u-4,v+6);
- p(D,u-5,v-3,u,v-4,u+2,v+6,u-4,v+6);
- l(G,u-5,v-4,u-2,v-5,u+2,v-5);l(S,u+1,v-4,u+1,v,u+3,v+1,u+3,v+4);
- ridge(a,b,2,x,y,2,u-5,v,2);
- print((r,t)=>r>=24&&r<=39&&t<15);
- p(I,34,4,38,3,38,9,34,10);l(G,35,5,35,8);l(W,37,4,37,8);
- ridge(24,16,4,18,20,4,x,y,3);glove(x,y);
- ridge(39,16,5,45,21,5,46,26,4,m,n,3);ring(46,26,3);glove(m,n);
- l(R,41,17,45,20,45,23);
+],(pen,[x,y,a,b,u,v,m,n])=>{
+ const {print,l,p,d,drape}=pen;
+ // Keep the entire apron and both feet, cutting only around the old fist.
+ print((r,t)=>t>=38 || t>=24&&r<=41 || t>=17&&r>=22&&r<40);
+ // Worn hammer head and the haft behind the visor.
+ drape(leather,a,b,1.8,x,y,2,u-3,v,1.8);
+ print((r,t)=>r>=42&&t<17&&(r>=45||t<=7),u-49,v-6);
+ l(steel[1],u-5,v-1,u-4,v+5,u-2,v+7);
+ l(steel[3],u-4,v-1,u-3,v+4,u-2,v+5);
+ l(steel[1],u+1,v-4,u+2,v+3,u+1,v+7);
+ l(steel[4],u+2,v-3,u+3,v+2);d(steel[4],u+2,v+5);
+ // The hammer grip compresses into a crooked, foreshortened elbow.
+ const ex=x-1,ey=20+Math.round((y-12)*.45);
+ drape(leather,25,16,4,ex,ey,3.8,x-1,y+3,3.1,x,y,2.4);
+ l(steel[1],ex-3,ey-2,ex,ey-1,ex+3,ey-3);
+ l(steel[3],ex-2,ey-3,ex,ey-2,ex+2,ey-3);
+ d(steel[4],ex-1,ey-3);
+ // The far arm rotates under the bell of the shoulder plate. The elbow
+ // leads the return instead of staying nailed to the belt.
+ const h=45+Math.round((m-45)*.38),k=25+Math.round((n-34)*.48);
+ drape(leather,41,17,4.2,h,k,3.8,m,n,2.5);
+ l(steel[1],h-3,k+1,h,k,h+3,k-1);
+ l(steel[3],h-3,k,h,k-1,h+3,k-2);d(steel[4],h-1,k-1);
+ l(leather[1],h-2,k+2,m-2,n-2);l(leather[3],h,k+1,m,n-3);
+ print((r,t)=>r>=24&&r<40&&t<=20 || r>=38&&r<=48&&t>=10&&t<=20&&r<=35+t*.7);
+ p(I,33,4,38,3,38,9,34,10);l(G,35,5,35,8);l(W,37,4,37,8);
+ gauntlet(pen,x,y);gauntlet(pen,m,n,-1);
 });
 
 // Broken Lancer. The point and pennant respond to a sagging grip. The
@@ -120,20 +183,34 @@ keeper(6,[
  [0,0,47,40,60,2,32,41],[0,1,47,41,60,2,32,42],[-1,2,46,42,59,2,31,43],[-1,1,46,41,59,2,31,42],
  [1,2,47,42,59,2,33,43],[2,4,46,44,57,2,34,45],[3,6,45,46,55,3,35,47],[3,7,45,47,54,4,35,48],[2,5,46,45,56,3,34,46],[1,2,47,42,58,2,33,43],
  [0,-1,48,39,60,2,32,40],[-1,-2,49,38,61,2,31,38],[-2,-2,50,37,61,2,30,36],[-2,-2,50,38,61,2,30,37]
-],({print,ridge,l,p,glove,ring},[a,b,x,y,u,v,m,n])=>{
- const helm=(r,t)=>r>=34&&r<49&&t<21;
- print((r,t)=>!helm(r,t)&&r<44&&!(r>37&&t>22&&t<59)&&!(r>26&&r<36&&t>30&&t<43));
- ridge(37,39,3,38,44,3,36,55,2,37,60,2,40,61,1);ring(38,44,3);l(L,37,47,35,55);l(I,34,62,40,62);
- ridge(32,18,5,37+a,18+b,5);
- ridge(38,23,4,40,y-9,3,x,y,2);
+],(pen,[a,b,x,y,u,v,m,n])=>{
+ const {print,drape,ridge,l,p,d}=pen;
+ // The original boot, knee, thigh and skirt are one continuous piece.
+ // Peel off the lance diagonally, clear the gauntlet over the thigh,
+ // and keep the shaded underside of the raised knee behind it.
+ const helm=(r,t)=>r>=34&&r<49&&t<21&&r>=39-Math.floor(t/3);
+ print((r,t)=>!helm(r,t)&&(t<23?r<46:
+   t>=60?r<50:t>=43?r<43-Math.floor((t-43)*.19):
+   r<=(t<31?36:Math.min(41,33+Math.floor((t-28)*.55)))));
+ // Mail at the neck remains covered in the lifted and bowed poses.
+ drape(steel,30,16,4.5,35,17,4,38+a,18+b,3.5);
+ drape(leather,38,22,3.6,40+Math.round(a*.65),y-9,3.1,x,y,2.2);
+ l(steel[3],40+a,y-8,x-1,y-2);
+ l(steel[1],39+a,y-6,43+a,y-9);d(steel[4],40+a,y-6);
  ridge(41,61,1.5,x,y,1.5,u-4,v+12,1.5);
  p(I,u-7,v+14,u,v-1,u,v+10,u-3,v+8,u-4,v+14);
  l(L,u-5,v+11,u-1,v+2,u-2,v+8);
  ridge(u-5,v+13,1,u-4,v+17,1,u-1,v+22,1);
  l(M,u-6,v+13,u-9,v+17,u-8,v+24);
- glove(x,y);
+ gauntlet(pen,x,y,-1);
  print(helm,a,b);
- ridge(26,22,4,29,n-10,3,m,n,2);ring(29,n-10,3);glove(m,n);
+ // One overlapping vambrace and a raised brass bevel at each elbow.
+ const h=27+Math.round((m-30)*.55),k=n-10;
+ drape(steel,26,20,3.8,h,k,3.4,m,n-2,2.8,m,n,2);
+ l(steel[1],h-3,k,h,k+2,h+3,k);l(steel[3],h-3,k-1,h,k+1,h+2,k-1);
+ d(steel[4],h-1,k);l(steel[3],h,k+3,m-1,n-3);l(steel[1],h+2,k+2,m+2,n-2);
+ print((r,t)=>r>=20&&r<=32&&t>=13&&t<=21);
+ gauntlet(pen,m,n);
 });
 
 // Last Watchmaker. The dial in the upper frame turns while the glass
@@ -142,11 +219,24 @@ keeper(7,[
  [47,18,38,23,0,2],[47,17,38,22,1,2],[48,17,39,22,2,1],[48,18,39,23,2,0],
  [49,20,40,24,2,-1],[50,21,41,25,1,-2],[51,19,41,24,0,-2],[50,16,40,22,-1,-2],[48,15,39,21,-2,-1],[47,17,38,22,-1,1],
  [48,17,39,22,1,1],[50,16,41,21,2,0],[52,15,42,20,2,-1],[52,16,42,21,1,-1]
-],({print,l,p,ridge,d,glove,o},[x,y,a,b,u,v])=>{
- // Preserve the full hem and boot below the moving arms.
- print((r,t)=>r<40||t>35);
- ridge(40,26,3,x+1,y+3,3,x+4,y,2);
- ridge(30,19,5,a,b,4,x-3,y+1,2);
+],(pen,[x,y,a,b,u,v])=>{
+ const {print,l,p,ridge,d,drape,o}=pen;
+ // A dark far sleeve begins behind the mantle and supports the right
+ // corner of the glass. The coat is complete down to the belt.
+ const ex=a+4,ey=b+3;
+ drape([I,0x35283e,0x514053,0x705568,0x9c7980],34,17,4,ex,ey,3.2,x+4,y+1,2.2);
+ print((r,t)=>t>=36||r<=(t<16?39:t<29?36+Math.floor((t-16)*.58):44));
+ l(wool[1],37,20,39,24,42,29,43,35);
+ l(wool[3],37,22,39,27,41,32,41,35);
+ l(wool[0],39,23,41,26,44,31,44,35);
+ // The puffed sleeve emerges below the scalloped cape. A deep crease
+ // closes at the elbow and the stitched cuff follows the wrist.
+ drape(wool,28,19,4.6,a-2,b,4.4,a,b,3.8,x-3,y+1,2.2);
+ l(wool[1],a-4,b+2,a-2,b-1,a-2,b-3);
+ l(wool[3],a-3,b+2,a-1,b,a,b-2);d(wool[4],a-1,b-1);
+ l(wool[1],a,b+2,x-4,y+3);l(wool[3],a+1,b,x-5,y+1);
+ l(wool[1],x-7,y,x-5,y+4);l(wool[4],x-6,y,x-4,y+3);
+ print((r,t)=>t>=11&&t<=21&&r>=20&&r<=33&&t<=16+Math.abs(r-27)*.62);
  for(const s of [-1,1])ridge(x+4*s,y-11,1,x+4*s,y,1);
  p(I,x-4,y-10,x+4,y-10,x+1,y-6,x+4,y-1,x-4,y-1,x-1,y-6);
  p(T,x-3,y-9,x+3,y-9,x,y-6,x+3,y-2,x-3,y-2,x,y-6);
@@ -157,5 +247,5 @@ keeper(7,[
  const r=3/Math.hypot(u,v);
  l(G,x,y-11,x+u,y-11+v);
  d(W,x+Math.round(r*u),y-11+Math.round(r*v));
- glove(x-3,y+1);glove(x+4,y+1,-1);
+ gauntlet(pen,x-3,y+1);gauntlet(pen,x+4,y+1,-1);
 });

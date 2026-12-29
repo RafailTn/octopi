@@ -2,7 +2,7 @@
 
 [Open the offline register](index.html) · [Verification notes](../animation-release.md)
 
-The GIFs run through atlas order. Restored bosses show their original 36-frame idle on the right. Their chamber animations respond directly to puzzle input.
+The GIFs run through atlas order. All 16 bosses show their original 36-frame idle on the right. Their chamber animations respond directly to puzzle input.
 
 ## Driftwood Isle
 
@@ -18,10 +18,10 @@ The GIFs run through atlas order. Restored bosses show their original 36-frame i
 | Cuttlefish Copyist | `keeper/foundations/3` | 14 | [GIF](foundations/keeper-foundations-3.gif) · [Sheet](foundations/keeper-foundations-3.png) · [Atlas](../../img/production/keeper-foundations-3.png) |
 | Warden · Chance | `guardian/foundations-0` | 18 | [GIF](foundations/guardian-foundations-0.gif) · [Sheet](foundations/guardian-foundations-0.png) · [Atlas](../../img/pilot/chance.png) |
 | Warden · Sampling and testing | `guardian/foundations-1` | 18 | [GIF](foundations/guardian-foundations-1.gif) · [Sheet](foundations/guardian-foundations-1.png) · [Atlas](../../img/production/guardian-foundations-1.png) |
-| Noise Gremlin | `boss/noise-gremlin` | 36 | [GIF](foundations/boss-noise-gremlin.gif) · [Sheet](foundations/boss-noise-gremlin.png) · [Atlas](../../img/pilot/noise-gremlin.png) · [Beacon](../../img/pilot/beacon-head.png) |
-| The Outlier | `boss/outlier` | 28 | [GIF](foundations/boss-outlier.gif) · [Sheet](foundations/boss-outlier.png) · [Atlas](../../img/pilot/outlier.png) |
-| Base Rate Basilisk | `boss/base-rate-basilisk` | 28 | [GIF](foundations/boss-base-rate-basilisk.gif) · [Sheet](foundations/boss-base-rate-basilisk.png) · [Atlas](../../img/production/boss-base-rate-basilisk.png) |
-| Forking Paths Hydra | `boss/forking-paths-hydra` | 28 | [GIF](foundations/boss-forking-paths-hydra.gif) · [Sheet](foundations/boss-forking-paths-hydra.png) · [Atlas](../../img/production/boss-forking-paths-hydra.png) |
+| Noise Gremlin | `boss/noise-gremlin` | 36 | [GIF](foundations/boss-noise-gremlin.gif) · [Sheet](foundations/boss-noise-gremlin.png) · [Atlas](../../art/originals/boss-noise-gremlin.png) · Original rig |
+| The Outlier | `boss/outlier` | 36 | [GIF](foundations/boss-outlier.gif) · [Sheet](foundations/boss-outlier.png) · [Atlas](../../art/originals/boss-outlier.png) · Original rig |
+| Base Rate Basilisk | `boss/base-rate-basilisk` | 36 | [GIF](foundations/boss-base-rate-basilisk.gif) · [Sheet](foundations/boss-base-rate-basilisk.png) · [Atlas](../../art/originals/boss-base-rate-basilisk.png) · Original rig |
+| Forking Paths Hydra | `boss/forking-paths-hydra` | 36 | [GIF](foundations/boss-forking-paths-hydra.gif) · [Sheet](foundations/boss-forking-paths-hydra.png) · [Atlas](../../art/originals/boss-forking-paths-hydra.png) · Original rig |
 | Dice Mite | `creature/foundations-0` | 20 | [GIF](foundations/creature-foundations-0.gif) · [Sheet](foundations/creature-foundations-0.png) · [Atlas](../../img/pilot/dice-mite.png) |
 | Coin Sprite | `creature/foundations-1` | 20 | [GIF](foundations/creature-foundations-1.gif) · [Sheet](foundations/creature-foundations-1.png) · [Atlas](../../img/production/creature-foundations-1.png) |
 | Tally Rat | `creature/foundations-2` | 20 | [GIF](foundations/creature-foundations-2.gif) · [Sheet](foundations/creature-foundations-2.png) · [Atlas](../../img/production/creature-foundations-2.png) |
@@ -48,9 +48,9 @@ The GIFs run through atlas order. Restored bosses show their original 36-frame i
 | Warden · Principal component analysis (ch. 10) | `guardian/maths-7` | 18 | [GIF](maths/guardian-maths-7.gif) · [Sheet](maths/guardian-maths-7.png) · [Atlas](../../img/production/guardian-maths-7.png) |
 | Warden · Gaussian mixtures (ch. 11) | `guardian/maths-8` | 18 | [GIF](maths/guardian-maths-8.gif) · [Sheet](maths/guardian-maths-8.png) · [Atlas](../../img/production/guardian-maths-8.png) |
 | Warden · Support vector machines (ch. 12) | `guardian/maths-9` | 18 | [GIF](maths/guardian-maths-9.gif) · [Sheet](maths/guardian-maths-9.png) · [Atlas](../../img/production/guardian-maths-9.png) |
-| Commutator Imp | `boss/commutator-imp` | 28 | [GIF](maths/boss-commutator-imp.gif) · [Sheet](maths/boss-commutator-imp.png) · [Atlas](../../img/production/boss-commutator-imp.png) |
+| Commutator Imp | `boss/commutator-imp` | 36 | [GIF](maths/boss-commutator-imp.gif) · [Sheet](maths/boss-commutator-imp.png) · [Atlas](../../art/originals/boss-commutator-imp.png) · Original rig |
 | Singular Shade | `boss/singular-shade` | 36 | [GIF](maths/boss-singular-shade.gif) · [Sheet](maths/boss-singular-shade.png) · [Atlas](../../art/originals/boss-singular-shade.png) · Original rig |
-| Saddle Wyvern | `boss/saddle-wyvern` | 28 | [GIF](maths/boss-saddle-wyvern.gif) · [Sheet](maths/boss-saddle-wyvern.png) · [Atlas](../../img/production/boss-saddle-wyvern.png) |
+| Saddle Wyvern | `boss/saddle-wyvern` | 36 | [GIF](maths/boss-saddle-wyvern.gif) · [Sheet](maths/boss-saddle-wyvern.png) · [Atlas](../../art/originals/boss-saddle-wyvern.png) · Original rig |
 | Dimension Leviathan | `boss/dimension-leviathan` | 36 | [GIF](maths/boss-dimension-leviathan.gif) · [Sheet](maths/boss-dimension-leviathan.png) · [Atlas](../../art/originals/boss-dimension-leviathan.png) · Original rig |
 | Vector Wasp | `creature/maths-0` | 20 | [GIF](maths/creature-maths-0.gif) · [Sheet](maths/creature-maths-0.png) · [Atlas](../../img/production/creature-maths-0.png) |
 | Gradient Slug | `creature/maths-1` | 20 | [GIF](maths/creature-maths-1.gif) · [Sheet](maths/creature-maths-1.png) · [Atlas](../../img/production/creature-maths-1.png) |
@@ -78,8 +78,8 @@ The GIFs run through atlas order. Restored bosses show their original 36-frame i
 | Warden · Beyond the standard model (ch. 15–17) | `guardian/modelling-7` | 18 | [GIF](modelling/guardian-modelling-7.gif) · [Sheet](modelling/guardian-modelling-7.png) · [Atlas](../../img/production/guardian-modelling-7.png) |
 | Flat Prior Phantom | `boss/flat-prior-phantom` | 36 | [GIF](modelling/boss-flat-prior-phantom.gif) · [Sheet](modelling/boss-flat-prior-phantom.png) · [Atlas](../../art/originals/boss-flat-prior-phantom.png) · Original rig |
 | Overdispersion Ogre | `boss/overdispersion-ogre` | 36 | [GIF](modelling/boss-overdispersion-ogre.gif) · [Sheet](modelling/boss-overdispersion-ogre.png) · [Atlas](../../art/originals/boss-overdispersion-ogre.png) · Original rig |
-| Divergence Djinn | `boss/divergence-djinn` | 28 | [GIF](modelling/boss-divergence-djinn.gif) · [Sheet](modelling/boss-divergence-djinn.png) · [Atlas](../../img/production/boss-divergence-djinn.png) |
-| Overfit Kraken | `boss/overfit-kraken` | 28 | [GIF](modelling/boss-overfit-kraken.gif) · [Sheet](modelling/boss-overfit-kraken.png) · [Atlas](../../img/production/boss-overfit-kraken.png) |
+| Divergence Djinn | `boss/divergence-djinn` | 36 | [GIF](modelling/boss-divergence-djinn.gif) · [Sheet](modelling/boss-divergence-djinn.png) · [Atlas](../../art/originals/boss-divergence-djinn.png) · Original rig |
+| Overfit Kraken | `boss/overfit-kraken` | 36 | [GIF](modelling/boss-overfit-kraken.gif) · [Sheet](modelling/boss-overfit-kraken.png) · [Atlas](../../art/originals/boss-overfit-kraken.png) · Original rig |
 | Prior Moth | `creature/modelling-0` | 20 | [GIF](modelling/creature-modelling-0.gif) · [Sheet](modelling/creature-modelling-0.png) · [Atlas](../../img/production/creature-modelling-0.png) |
 | Markov Toad | `creature/modelling-1` | 20 | [GIF](modelling/creature-modelling-1.gif) · [Sheet](modelling/creature-modelling-1.png) · [Atlas](../../img/production/creature-modelling-1.png) |
 | Residual Eel | `creature/modelling-2` | 20 | [GIF](modelling/creature-modelling-2.gif) · [Sheet](modelling/creature-modelling-2.png) · [Atlas](../../img/production/creature-modelling-2.png) |
@@ -102,8 +102,8 @@ The GIFs run through atlas order. Restored bosses show their original 36-frame i
 | Warden · Estimators (ch. 9–11) | `guardian/causal-3` | 18 | [GIF](causal/guardian-causal-3.gif) · [Sheet](causal/guardian-causal-3.png) · [Atlas](../../img/production/guardian-causal-3.png) |
 | Warden · Causal discovery (ch. 12–15) | `guardian/causal-4` | 18 | [GIF](causal/guardian-causal-4.gif) · [Sheet](causal/guardian-causal-4.png) · [Atlas](../../img/production/guardian-causal-4.png) |
 | The Confounder | `boss/confounder` | 36 | [GIF](causal/boss-confounder.gif) · [Sheet](causal/boss-confounder.png) · [Atlas](../../art/originals/boss-confounder.png) · Original rig |
-| Mediator Mimic | `boss/mediator-mimic` | 28 | [GIF](causal/boss-mediator-mimic.gif) · [Sheet](causal/boss-mediator-mimic.png) · [Atlas](../../img/production/boss-mediator-mimic.png) |
-| Collider Golem | `boss/collider-golem` | 28 | [GIF](causal/boss-collider-golem.gif) · [Sheet](causal/boss-collider-golem.png) · [Atlas](../../img/production/boss-collider-golem.png) |
+| Mediator Mimic | `boss/mediator-mimic` | 36 | [GIF](causal/boss-mediator-mimic.gif) · [Sheet](causal/boss-mediator-mimic.png) · [Atlas](../../art/originals/boss-mediator-mimic.png) · Original rig |
+| Collider Golem | `boss/collider-golem` | 36 | [GIF](causal/boss-collider-golem.gif) · [Sheet](causal/boss-collider-golem.png) · [Atlas](../../art/originals/boss-collider-golem.png) · Original rig |
 | Simpson's Chimera | `boss/simpsons-chimera` | 36 | [GIF](causal/boss-simpsons-chimera.gif) · [Sheet](causal/boss-simpsons-chimera.png) · [Atlas](../../art/originals/boss-simpsons-chimera.png) · Original rig |
 | Arrow Lizard | `creature/causal-0` | 20 | [GIF](causal/creature-causal-0.gif) · [Sheet](causal/creature-causal-0.png) · [Atlas](../../img/production/creature-causal-0.png) |
 | Knot Ferret | `creature/causal-1` | 20 | [GIF](causal/creature-causal-1.gif) · [Sheet](causal/creature-causal-1.png) · [Atlas](../../img/production/creature-causal-1.png) |

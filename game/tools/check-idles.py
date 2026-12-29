@@ -173,7 +173,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
           // Compare the actual chamber canvas at the same ticks used by
           // capture-originals.py, including the rig's initial phase.
           for(const [i,o] of ROSTER.entries()) {
-            if(!campaignCels['boss/'+o.id].originalRig)continue;
+            if(!campaignCels['boss/'+o.id].originalRig)throw Error('Retired sheet enabled for '+o.id);
             const archive=new Image();
             archive.src='/octopi/game/art/originals/boss-'+o.id+'.png';
             await archive.decode();
@@ -195,6 +195,16 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
               const actual=actor.getContext('2d').getImageData(0,0,128,128).data;
               const saved=g.getImageData(f%6*128,Math.floor(f/6)*128,128,128).data;
               if(actual.some((v,j)=>v!==saved[j]))throw Error(o.id+' differs from original at tick '+f);
+            }
+            if(o.id==='noise-gremlin'){
+              const {beaconTextures,beaconTicks}=await import(lib+'beacon.js');
+              const board=await beaconTextures();
+              if(beaconTicks.length!==8)throw Error('Missing Beacon reactions');
+              for(const [i,f] of beaconTicks.entries()){
+                const actual=board['gremlin'+i].getContext('2d').getImageData(0,0,128,128).data;
+                const saved=g.getImageData(f%6*128,Math.floor(f/6)*128,128,128).data;
+                if(actual.some((v,j)=>v!==saved[j]))throw Error('Beacon pose '+i+' differs from original');
+              }
             }
             room.destroy();
             stage.remove();

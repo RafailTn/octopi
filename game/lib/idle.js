@@ -3,7 +3,7 @@ import { signatures } from './signature-motion.js';
 import { bossFrame } from './boss-motion.js';
 import { chamberMotion } from './chamber-motion.js';
 import { keeperFrame } from './keeper-motion.js';
-import { residentBody, drawResident } from './resident-motion.js';
+import { residentBody, drawResident, lineResident } from './resident-motion.js';
 import { layersFor, linings, windowArch, people } from './idle-parts.js';
 
 // The pose names select timing tracks. Individual cutouts and pivots are
@@ -286,6 +286,7 @@ function separate(source,sx,sy,n,rig) {
   if(lining) {
     const back=surface(n);
     paintPatches(back,lining);
+    lineResident(rig.id,back,source,sx,sy,props[0]);
     back.globalCompositeOperation='destination-in';
     back.drawImage(source,sx,sy,n,n,0,0,n,n);
     body.save();

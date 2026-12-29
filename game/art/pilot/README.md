@@ -1,6 +1,6 @@
 # The harbour register · animation sources
 
-The editable drawings are JavaScript. Pose rows set anatomical landmarks on a native pixel grid. The drawing functions fill contours, shade material, and layer far limbs, body, props and near limbs. Edit a pose there and export the lossless atlas. Keep fixed elements such as the Outlier’s feet, hips, ear and mane registered to the existing painting. The boss exporter uses the original gold Gremlin from the first atlas cell for both chamber and tower poses. The tower is an empty background so no earlier silhouette can show through.
+The editable drawings are JavaScript. Pose rows set anatomical landmarks on a native pixel grid. The drawing functions fill contours, shade material, and layer far limbs, body, props and near limbs. Edit a pose there and export the lossless atlas. Keep fixed elements such as the Outlier’s feet, hips, ear and mane registered to the existing painting. The Outlier, Noise Gremlin and Beacon exports are archived for comparison. The game uses the original boss sheet and motion rigs for both encounters.
 
 Run from the repository root with Node 22 or later.
 
@@ -18,7 +18,7 @@ node game/art/pilot/bosses.mjs
 | bosses | noise-gremlin, outlier | 7 × 4 at 128 px |
 | beacon-head | beacon-head | 4 × 2 at 128 px |
 
-[Playback](../../lib/pilot-cels.js) uses zero-based drawing numbers in reading order. Keep the whole cell registered to its original anchor. The map and chamber own their clocks. The Beacon uses [its own eye positions](../../lib/beacon.js) in the shared draw list. Update those when changing the close-up. The original rigs remain available while sheets load and if an image fails.
+[Playback](../../lib/pilot-cels.js) uses zero-based drawing numbers in reading order. Keep the whole cell registered to its original anchor. The map and chamber own their clocks. The [Beacon](../../lib/beacon.js) samples eight poses from the original Noise Gremlin rig and draws the eye glow in the shared draw list.
 
 ```sh
 node --test --test-isolation=none game/test/pilot-cels.test.mjs

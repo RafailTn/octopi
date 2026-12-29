@@ -99,12 +99,6 @@ for(const island of Object.keys(workTimes)){
     register('creature/'+island+'-'+i,5,4,{...mite,idle:clip([0,1,2,3],holds,true)},{stride,facesRight});
   });
 }
-// Preserve the later drawings for comparisons. These encounters use the
-// original chamber sheet and the continuous, control-driven idle rigs.
-const originalBosses=new Set([
-  'singular-shade','dimension-leviathan','flat-prior-phantom',
-  'overdispersion-ogre','confounder','simpsons-chimera'
-]);
 const bossTempo={
   'base-rate-basilisk':1.12,'forking-paths-hydra':.93,'commutator-imp':.76,'singular-shade':1.25,
   'saddle-wyvern':1.08,'dimension-leviathan':1.57,'flat-prior-phantom':1.31,'overdispersion-ogre':1.18,
@@ -113,7 +107,12 @@ const bossTempo={
 };
 for(const [id,rate] of Object.entries(bossTempo)){
   register('boss/'+id,7,4,{...monster,idle:pace(monster.idle,rate),released:pace(monster.released,rate)},
-    {controls:detents[id],originalRig:originalBosses.has(id)});
+    {controls:detents[id]});
+}
+// Keep both pilot and production boss cels for the comparison gallery.
+// All live encounters use the original sheet and interactive rigs.
+for(const [key,spec] of Object.entries(campaignCels)){
+  if(key.startsWith('boss/'))campaignCels[key]={...spec,originalRig:true};
 }
 export function campaignKey({kind,island,cell,id}){
   const key=kind==='boss'?'boss/'+id:kind+'/'+island+(kind==='keeper'?'/':'-')+cell;

@@ -311,11 +311,14 @@ const knocks=[
 const ochre=array('160e1e 492125 884526 c8792d f5b842 fff39b');
 const earSkin=array('1c0c1a 4f2021 8f3830 c85a36 f08949 ffcb72');
 // Palm, elbow, direction from wrist to fingertips, finger spread.
-const claws=[null,[33,97,20,82,-.5,.87,1],[22,81,16,94,-.58,-.8,.85],
- [18,67,16,91,-.23,-.97,.78],[19,61,17,88,-.08,-1,.73],
- [32,94,18,85,.64,.77,.94],[30,82,16,90,.89,.45,.95],
- [36,101,22,82,.35,.94,.65],[36,109,23,84,.05,1,.75],
- [37,107,21,84,.31,.95,.83],[41,108,22,85,.68,.73,.68],[44,108,23,87,.9,.42,.7]];
+const claws=[null,[33,97,24,80,-.27,.96,.93],[23,76,23,89,-.58,-.8,.76],
+ [21,67,23,87,-.23,-.97,.76],[21,61,23,85,-.08,-1,.78],
+ [32,94,22,82,.64,.77,.83],[32,86,20,89,.8,.6,.77],
+ [36,100,24,80,.35,.94,.89],[35,103,25,81,.05,1,.96],
+ [37,101,24,81,.31,.95,.91],[39,101,24,82,.68,.73,.79],[40,102,24,83,.9,.42,.75]];
+const paw=array('210f21 51232a 9c502d df903b ffc755 ffe898');
+const talon=array('190d24 422031 844039 c47a51 edb478 ffe9b6');
+const haunch=array('190d20 301624 532a22 774322 a8692a d89a4a');
 function gremlin([dx,dy,left,right,lid,jaw,l,r]){
   // Held paint comes from the original gold sprite. Never copy a limb
   // under its moving replacement. The exposed haunch is painted first.
@@ -335,18 +338,34 @@ function gremlin([dx,dy,left,right,lid,jaw,l,r]){
     const X=x=>side<0?x:128-x;
     // The hand normally hides the rear foot. Keep its three toes on
     // the same stones for every lifted, tapping and listening drawing.
-    if(side<0?l:r){
-      relief(ochre,[[X(47),97,7],[X(42),107,5],[X(38),111,4]],1);
-      for(const j of [-1,0,1]){
-        const x=X(38+5*j);
-        relief(ochre,[[X(40+3*j),108,2.4],[x,112,3.2],[x-1,116,1.3]],.8);
-        line(ochre[5],[x-1,114,1.25],[x-2,118-Math.abs(j),.1]);
-      }
+    if(!(side<0?l:r))continue;
+    relief(haunch,[[X(47),97,7],[X(42),106,5],[X(38),110,4]],1);
+    for(const j of [-1,0,1]){
+      const x=X(38+5*j);
+      relief(haunch,[[X(40+3*j),107,2.8],[x,111,3.5],[x-1,115,2.3],[x-2,117-Math.abs(j),.2]],.8);
+      line(paw[3],[x-.4,112,1],[x-1,114,.8],[x-2,116-Math.abs(j),.1]);
     }
-    pearl(ochre,X(46),96,10);
-    relief(ochre,[[X(50),80,9],[X(40),76,9],[X(29),80,7]],1.3);
+    oval(haunch[0],X(46),96,9.5,8);
+    oval(haunch[2],X(46),96,8,7);
   }
-  transfer((x,y)=>y>=70 && (x>=45&&x<83&&y<104 || x>=54&&x<=74&&y<=111 || (x<64?!l:!r)));
+  transfer((x,y)=>{
+    const u=Math.min(x,127-x);
+    return y>=70 && ((x<64?!l:!r) || u>=54&&y<=111 || u>=39&&y<103 || u>=36&&y<85);
+  });
+  // Lay the upper arm behind the head. The pointed elbow fringe comes
+  // from the same elbow on the resting plate. Stop inside its outline
+  // before the old forearm and keep the shaded knee below it stationary.
+  for(const [side,id] of [[-1,l],[1,r]]){
+    if(!id)continue;
+    const [,,a,b]=claws[id];
+    const P=(u,v,w)=>[side<0?u:128-u,v,w];
+    relief(haunch,[P(48,77,5),P(39,77,7),P(a,b,7)]);
+    relief(ochre,[P(42,76,3),P(36,74+(b-79)*.35,6.6),P(a,b,6.6)]);
+    transfer((x,y)=>{
+      const u=side<0?x:127-x;
+      return y>=68 && y<99 && u<=34 && (y<81 || u<24.5+(y-81)*.12);
+    },-side*(a-26),b-79);
+  }
   // Scalloped ear cartilage opens from the root. The inner ribs and rim
   // follow the tip, with each lower notch folding by a different amount.
   for(const [side,h] of [[-1,left],[1,right]]){
@@ -387,20 +406,33 @@ function gremlin([dx,dy,left,right,lid,jaw,l,r]){
     if(!id)continue;
     const [x,y,a,b,u,v,spread]=claws[id];
     const P=(xx,yy,w)=>[side<0?xx:128-xx,yy,w];
-    relief(ochre,[P(42,77,6),P(31,77,9),P(a,b,6.6)],1.4);
-    pearl(ochre,...P(a,b,7));
-    for(let j=0;j<3;j++)relief(ochre,[P(a+4,b-4,3.5),P(a-5,b-3+j*3,2),P(a-10,b-2+j*5,.25)]);
-    relief(ochre,[P(a,b,6),P(a+(x-a)*.45,b+(y-b)*.45,5),P(x-u*4,y-v*4,3.8),P(x,y,5)],1.2);
-    for(let j=0;j<3;j++){
-      const tx=a+.28*(x-a),ty=b+.28*(y-b);
-      line(ochre[3+j%2],P(a-4+j*3,b-4,.3),P(a-2+j*2,b,1.5),P(tx-3+j*2,ty,.2));
-    }
-    pearl(ochre,...P(x,y,6));
     const D=(f,t,w)=>P(x+f*u+t*v*spread,y+f*v-t*u*spread,w);
-    for(const j of [-1.5,-.5,.5,1.5]){
-      const len=15-Math.abs(j)*3;
-      relief(ochre,[D(0,j*2.7,2.1),D(5,j*4,3),D(len,j*6,2.1),D(len+3,j*7,.5)],.9);
-      line(ochre[5],D(len-1,j*6,1),D(len+2,j*7,.6),D(len+4,j*7,.1));
+    // Broad knuckles with four splayed, hooked claws. Keep the two
+    // central talons longer, with dark tips like the planted paw.
+    for(const [t,f,h] of [[-19,13,-1],[16,14,1],[-10,19,-1],[4,20,-1]]){
+      relief(talon,[D(1,t*.23,4),D(f*.44,t*.64,4.8),D(f-4,t,4.25),D(f,t+h,2.7),D(f+3,t-h,.25)],.9);
+      relief(paw,[D(0,t*.2,4.4),D(f*.38,t*.55,4.95),D(f-5,t*.93,3.8)],.8);
+      line(talon[5],D(f-6,t*.88,.4),D(f-4,t,1.45),D(f-.6,t+h,.25));
+    }
+    const mx=a+(x-a)*.48,my=b+(y-b)*.48;
+    oval(paw[1],...P(a,b,7.4));
+    oval(paw[2],...P(a-.3,b-.5,6.2));
+    oval(paw[3],...P(a-.6,b-.8,4.5));
+    relief(paw,[P(a,b,7.3),P(mx,my,5.9),P(x-(x-a)*.13,y-(y-b)*.13,5.2),P(x,y,7)],.85);
+    // Comb the forearm highlights through the elbow into the palm.
+    for(const j of [-1,0,1]){
+      line(j?paw[3]:paw[4],P(a-3+j*3,b-4,.1),P(a+j*3,b,1.9),
+        P(mx+j*2,my,.7),P(x+j*2,y,1.75),D(5,j*5,.25));
+    }
+    // Let the resting tuft overlap the elbow. Break its edge at the
+    // bend, with shorter locks facing the raised forearm.
+    const lifted=y<b;
+    transfer((sx,sy)=>{
+      const u=side<0?sx:127-sx;
+      return sy>=71 && u>=15 && u<(lifted?23:31) && sy<81+Math.abs(u-26)*.55;
+    },-side*(a-26),b-79);
+    for(const [j,h] of [[-5,6],[-2,9],[2,5]]){
+      line(paw[j===-2?4:3],P(a+j,b-3,.15),P(a+j+1,b,1.15),P(a+j+1,b+(lifted?h*.6:h),.15));
     }
   }
 }

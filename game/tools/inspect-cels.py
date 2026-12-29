@@ -8,6 +8,17 @@ game=Path(__file__).resolve().parents[1]
 specs=json.loads(subprocess.check_output(['node','--input-type=module','-e',
     "import {campaignCels} from './lib/pilot-cels.js'; console.log(JSON.stringify(campaignCels))"],cwd=game))
 specs['tower']={'src':'/octopi/game/img/pilot/beacon-head.png','cols':4,'rows':2,'size':128}
+
+# Cloth around the moving joints, in source pixels. The stock violet metal
+# stroke is still used for tools, but should never fill a sleeve or trunk.
+joint_boxes={
+    'keeper/causal/3':(11,9,23,21), 'keeper/causal/5':(39,19,52,35),
+    'keeper/causal/6':(25,24,42,38), 'keeper/causal/7':(25,17,45,27),
+    'keeper/modelling/2':(36,18,51,30), 'keeper/modelling/3':(24,23,50,39),
+    'keeper/modelling/6':(36,18,49,29),
+}
+metal={(80,67,102),(120,105,135),(169,155,179)}
+
 def components(alpha,n):
     pixels={i for i,v in enumerate(alpha.resize((n,n),Image.Resampling.BILINEAR).tobytes()) if v>30}
     groups=[]
@@ -41,6 +52,24 @@ for key,s in specs.items():
         bounds=alpha.getbbox()
         assert bounds and cell.tobytes() not in seen,(key,i)
         seen.add(cell.tobytes())
+        if key in joint_boxes:
+            area=cell.crop(joint_boxes[key])
+            violet=sum(count for count,rgba in area.getcolors(area.width*area.height)
+                       if rgba[:3] in metal and rgba[3])
+            assert violet < area.width*area.height//10,(key,i,'metal across joint',violet)
+        if key == 'keeper/causal/5':
+            # A vertical cut used to leave only a strip of the right boot.
+            boot=alpha.crop((40,57,55,63))
+            assert boot.histogram()[255]>=36,(key,i,'clipped boot')
+        if key == 'keeper/causal/6':
+            # Check underneath the glove even when it lifts clear of the hip.
+            assert alpha.crop((30,34,35,43)).getextrema()[0]==255,(key,i,'missing thigh')
+        if key == 'keeper/causal/0':
+            # The far sleeve sits behind the warm engraved coat. The old
+            # violet arm covered the chest even though its outline was joined.
+            shoulder=[cell.getpixel((x,y)) for y in range(16,23) for x in range(35,44)]
+            warm=sum(a>0 and r>=b for r,g,b,a in shoulder)
+            assert 2*warm>=len(shoulder),(key,i,'sleeve covers coat',warm)
         # A connected outline can still hide a hollow prism. Sample the
         # interior, allowing the gold eye to grow during the greeting.
         if key == 'keeper/maths/6':
@@ -48,15 +77,25 @@ for key,s in specs.items():
                     for x in range(32-(36-y)*6//10,33+(36-y)*6//10)]
             assert all(a == 255 for r,g,b,a in core), (key,i,'hole in prism')
             assert sum(b > max(r,g) for r,g,b,a in core) >= .7*len(core), (key,i,'prism hue')
-        if key == 'guardian/maths-8' and i == s['clips']['ready']['still']:
-            # The bowed outer hoods must each show a whole amber face,
-            # including while reduced motion holds the ready drawing.
+        if key == 'guardian/maths-8':
+            # Follow three separate amber faces across the whole turn. A
+            # fixed box per hood only works for the reduced-motion hold.
             pixels = cell.load()
-            for left in (20, 32, 44):
-                face = (pixels[x,y] for y in range(8,22) for x in range(left,left+12))
-                gold = sum(r > 190 and g > 120 and b < 170 and a > 190
-                           for r,g,b,a in face)
-                assert gold >= 14, (key,i,'obscured face',left)
+            faces=[]
+            previous_gold=0
+            for x in range(n):
+                column=(pixels[x,y] for y in range(3,21))
+                gold=sum(r>190 and g>120 and b<170 and a>190 for r,g,b,a in column)
+                if gold:
+                    if not previous_gold:faces.append(0)
+                    faces[-1]+=gold
+                previous_gold=gold
+            assert sum(area>=14 for area in faces)==3,(key,i,'obscured face',faces)
+        if key == 'boss/mediator-mimic':
+            # Sample between the eyes, above the gum, as the lid descends.
+            lift=[0,1,2,2,1,0,-2,-4,1,6,-1,-5,-11,-15,1,3,5,6,-4,3,9,7,3,0,-4,-10,-15,-19][i]
+            gap=cell.crop((52,46-lift,74,51-lift))
+            assert not any(r>=170 and b>g+18 for _,(r,g,b,a) in gap.getcolors()),(key,i,'tongue above jaw')
         if key == 'boss/noise-gremlin':
             # The smallest pose still has more than 3,400 warm gold pixels.
             pixels = cell.load()

@@ -65,14 +65,7 @@ def solve_machine(page, island, index):
         sentry = board.locator(".instrument-sentry canvas")
         board.locator(f".instrument-sentry canvas[data-actor='boss/{boss}']").wait_for()
         assert sentry.get_attribute('data-actor')=='boss/'+boss, boss
-        original = page.evaluate("""async boss=>
-            !!(await import('/octopi/game/lib/pilot-cels.js')).campaignCels['boss/'+boss].originalRig""",boss)
-        if original:
-            assert sentry.get_attribute('data-motion')==('rig' if animated else 'rest'),boss
-            assert not page.evaluate("""boss=>performance.getEntriesByType('resource')
-                .some(r=>r.name.endsWith('/production/boss-'+boss+'.png'))""",boss),boss
-        else:
-            assert sentry.get_attribute('data-cel') is not None,boss
+        assert sentry.get_attribute('data-motion')==('rig' if animated else 'rest'),boss
         if animated:
             sentry.wait_for()
             assert sentry.evaluate("""async el=>{
@@ -85,14 +78,14 @@ def solve_machine(page, island, index):
             }"""),boss
         else:
             assert await_still(sentry),boss
-    # Probe every fitting in both directions. Wait for the actor to paint
-    # after each input so a stale fallback cannot satisfy the assertion.
-    board.locator(".puzzle-controls").evaluate("""async (el,boss)=>{
-        const {detents}=await import('/octopi/game/lib/chamber-motion.js');
+    assert not page.evaluate("""()=>performance.getEntriesByType('resource').some(({name})=>
+        name.includes('/img/production/boss-') ||
+        ['noise-gremlin','outlier','beacon-head'].some(id=>name.endsWith('/img/pilot/'+id+'.png')))"""),boss
+    # Probe every fitting in both directions and allow the rig to respond.
+    board.locator(".puzzle-controls").evaluate("""async el=>{
         const rows=el.querySelectorAll('.puzzle-row,.puzzle-tile');
-        const canvas=document.querySelector('.instrument-sentry canvas');
         const tick=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-        for(const [i,row] of [...rows].entries()){
+        for(const row of rows){
             const input=row.querySelector('input');
             function move(){
                 if(row.matches('.puzzle-tile'))row.click();
@@ -102,16 +95,10 @@ def solve_machine(page, island, index):
                 }else row.querySelector('button[aria-pressed=false]').click();
             }
             move();await tick();
-            if(canvas && !canvas.dataset.motion){
-                const clip=boss==='outlier'?(i?'dial':'lift'):['','lift','dial','notice'][Math.abs(detents[boss][i])];
-                if(canvas.dataset.clip!==clip)throw Error([boss,i,clip,canvas.dataset.clip]);
-            }
             move();move();await tick();
         }
-    }""",boss)
+    }""")
     board.get_by_text("Reset",exact=True).click()
-    if boss != "noise-gremlin" and not original:
-        page.locator(".instrument-sentry canvas[data-clip='idle']").wait_for()
     # Persist a changed draft, unload the entire scene and find the same
     # chamber again. No mutation of the save other than ordinary controls.
     board.locator(".puzzle-controls").evaluate("""el=>{
@@ -386,7 +373,9 @@ with sync_playwright() as pw:
                         return img.src;
                     }""")
                     assert src.endswith("chambers.png" if index == 3 else f"chambers-{index}.webp")
-                    page.locator(".chamber-boss canvas[data-actor]").wait_for()
+                    actor = page.locator(".chamber-boss canvas[data-actor]")
+                    actor.wait_for()
+                    assert actor.get_attribute('data-motion')==('rig' if animated else 'rest'),door
                     assert not page.locator(".victory").count()
                     room.screenshot(path=shots/f"{island}-{index}.jpg")
                     solve_machine(page, island, index)

@@ -4,9 +4,11 @@
 
 ## Restored boss animations
 
-[Six bosses in their chambers](animation-gallery/scenes/restored-bosses.jpg) use their original sprites and motion again. The top row shows Flat Prior Phantom, Dimension Leviathan and Overdispersion Ogre. The lower row shows The Confounder, Singular Shade and Simpson’s Chimera. Puzzle controls move their original joints. Reduced motion holds their resting poses.
+All 16 bosses use their original sprites and animation rigs. The [first six restorations](animation-gallery/scenes/restored-bosses.jpg) were followed by Noise Gremlin, The Outlier, Base Rate Basilisk, Forking Paths Hydra, Commutator Imp, Saddle Wyvern, Divergence Djinn, Overfit Kraken, Mediator Mimic and Collider Golem.
 
-The gallery compares the retired cels on the left with the archived idle on the right. All 216 sampled chamber frames matched the original recordings. The remaining ten bosses keep their current animations.
+The gallery shows the retired cels on the left and the original idle on the right. All 576 sampled chamber frames matched the archived recordings pixel for pixel. The Beacon uses eight poses from the original Noise Gremlin cycle, with the existing shutter, warning and release timing. All eight matched their source frames.
+
+All 16 chamber and puzzle checks passed in both animated and reduced-motion modes. The offline gallery check covered 363 action selections and 19,185 frame positions.
 
 ## Original production pass
 

@@ -27,12 +27,11 @@ test('the 85 canonical homes have separate archive sheets, leaving residents and
   }
   assert.equal(loadCels('scout/foundations/7'),null);
 });
-test('only the six restored chamber bosses bypass their replacement sheets',()=>{
+test('every chamber boss bypasses its replacement sheet',()=>{
+  const bosses=identities.filter(a=>a.kind==='boss').map(a=>a.key);
+  assert.equal(bosses.length,16);
   const restored=entries.filter(([,s])=>s.originalRig).map(([key])=>key);
-  assert.deepEqual(restored.sort(),[
-    'boss/confounder','boss/dimension-leviathan','boss/flat-prior-phantom',
-    'boss/overdispersion-ogre','boss/simpsons-chimera','boss/singular-shade'
-  ]);
+  assert.deepEqual(restored.sort(),bosses.sort());
   for(const key of restored)assert.equal(loadCels(key),null);
 });
 test('all 1,422 additional drawings have positive holds and valid archive coordinates',()=>{

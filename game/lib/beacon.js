@@ -1,9 +1,13 @@
+import { bossSprite } from './boss-portrait.js';
+import { idleFrame, rigFor } from './idle.js';
+
 // The same draw list drives the live instrument and the optional renderer
 // comparison. Coordinates refer to the unscaled illustration, including the
 // small perspective drop across each row of shutters.
 export const BEACON = { width:1672, height:941, src:'/octopi/game/img/night/beacon.webp' };
-// Full-body pose on the paving left of the door. The two eyes follow the painted head.
-const faces=[[0,-1],[0,0],[-4,0],[4,0],[0,3],[0,-6],[0,4],[0,9]];
+// Reuse the chamber rig for watch, blink, left/right, warning and release.
+// Each pair of reaction poses shares the shutter controller's existing timing.
+export const beaconTicks=[0,4,8,20,12,17,23,30];
 export function beaconPose(ms,reaction,still,control,age){
   if(reaction==='released')return !still && age<260 ? 6 : 7;
   if(reaction==='warning')return !still && age<180 ? 4 : 5;
@@ -50,17 +54,22 @@ export async function beaconTextures() {
       g.beginPath();g.moveTo(14,14);g.lineTo(54,55);g.moveTo(54,14);g.lineTo(14,55);g.stroke();
     });
   }
-  const insert=new Image();
-  insert.src='/octopi/game/img/pilot/beacon-head.png';
+  const id='noise-gremlin';
+  const {src,cell,columns}=bossSprite(id);
+  const sheet=new Image();
+  sheet.src=src;
   try {
-    await insert.decode();
-    if(insert.naturalWidth===512 && insert.naturalHeight===256){
-      for(let i=0;i<8;i++)textures['gremlin'+i]=texture(128,128,g=>{
-        g.drawImage(insert,i%4*128,Math.floor(i/4)*128,128,128,0,0,128,128);
-      });
-    }
+    await sheet.decode();
   } catch {
-    // The original illustration and shutter grid work without the extra layer.
+    // The illustration and shutters still work if the boss sheet is unavailable.
+    return textures;
+  }
+  const n=sheet.naturalWidth/columns;
+  const rig=rigFor('boss','foundations',cell,id);
+  const frame=idleFrame(sheet,cell%columns*n,Math.floor(cell/columns)*n,n,rig);
+  for(const [i,tick] of beaconTicks.entries()){
+    const pose=frame((36+tick)*rig.step-rig.phase);
+    textures['gremlin'+i]=texture(n,n,g=>g.drawImage(pose,0,0));
   }
   return textures;
 }
@@ -92,9 +101,8 @@ export function beaconFrame(draw, board, ms, reaction='watch', still=false, {lig
     const x=840,y=456,k=1.375;
     draw('shadow',x+8,y+143,160,40,.82);
     draw('gremlin'+head,x,y,128*k,128*k,1);
-    const [dx,dy]=faces[head];
-    if(head!==7 && head!==1)for(const eye of [56,77])
-      glow(missed?'danger':'gold',x+(dx+eye)*k,y+(dy+66)*k,
+    if(head!==7 && head!==1)for(const eye of [57,76])
+      glow(missed?'danger':'gold',x+eye*k,y+65*k,
         (missed?72:38)+share*30,missed?.85:.30+flash*.18);
   }
   glow('gold',702,666,118,.34+flash*.1);

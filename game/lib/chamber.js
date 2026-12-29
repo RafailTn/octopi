@@ -1,4 +1,3 @@
-import { loadCels } from './pilot-cels.js';
 // The chamber is 18 × 12 tiles. The upper third is the back wall and dais.
 // Keep the island's coordinates and follower path intact while inside.
 import { h, button } from '../../app/runtime/dom.js';
@@ -32,38 +31,26 @@ export function enterChamber(stage, room, party, paint, stop, leave) {
   const rig=rigFor('boss',room.island,room.index,room.monsterId);
   let bossFrame=null, elapsed=0, poseClock=0, lastReaction='', reactionStart=0;
   const still=reducedMotion() || prefs.reduced;
-  const actorKey='boss/'+room.monsterId;
-  const atlas=loadCels(actorKey);
-  const authored=atlas?.actor();
-  function present(frame){
-    if(boss.firstChild!==frame){
-      boss.replaceChildren(frame);
-      boss.style.backgroundSize='0 0';
+  const {src,cell,columns}=bossSprite(room.monsterId);
+  const sheet=new Image();
+  sheet.onload=()=>{
+    if (!boss.isConnected) return;
+    const n=sheet.naturalWidth/columns, sx=cell%columns*n, sy=Math.floor(cell/columns)*n;
+    let frame;
+    if (still) {
+      frame=document.createElement('canvas');
+      frame.width=frame.height=n;
+      paintRestingBoss(frame.getContext('2d'),sheet,sx,sy,n,room.monsterId);
+    } else {
+      bossFrame=idleFrame(sheet,sx,sy,n,rig);
+      frame=bossFrame(poseClock);
     }
-  }
-  if (!atlas || (!still && room.monsterId!=='noise-gremlin')) {
-    const {src,cell,columns}=bossSprite(room.monsterId);
-    const sheet=new Image();
-    sheet.onload=()=>{
-      if (!boss.isConnected || boss.firstChild?.dataset.actor) return;
-      const n=sheet.naturalWidth/columns, sx=cell%columns*n, sy=Math.floor(cell/columns)*n;
-      let frame;
-      if (still) {
-        frame=document.createElement('canvas');
-        frame.width=frame.height=n;
-        paintRestingBoss(frame.getContext('2d'),sheet,sx,sy,n,room.monsterId);
-      } else {
-        bossFrame=idleFrame(sheet,sx,sy,n,rig);
-        frame=bossFrame(poseClock);
-      }
-      if (!atlas) {
-        frame.dataset.actor=actorKey;
-        frame.dataset.motion=still?'rest':'rig';
-      }
-      present(frame);
-    };
-    sheet.src=src;
-  }
+    frame.dataset.actor='boss/'+room.monsterId;
+    frame.dataset.motion=still?'rest':'rig';
+    boss.replaceChildren(frame);
+    boss.style.backgroundSize='0 0';
+  };
+  sheet.src=src;
   const scene = h('div', { class: 'chamber-art ' + room.island, style: { backgroundImage: `url(${chamberSheet(room.index)})` } }, boss);
   const canvas = h('canvas', { class: 'chamber-floor', tabindex: 0,
     'aria-label': room.hall + '. Walk up to ' + room.monster + ' with arrows or ' + prefs.keys.split('').join(' ') + ', then press Enter. Escape leaves.' });
@@ -143,9 +130,7 @@ export function enterChamber(stage, room, party, paint, stop, leave) {
     poseClock+=dt*rate;
     if (!challenge?.hidesSprite()) {
       const stroke=reaction==='watch' ? challenge?.stroke() : null;
-      const cel=authored?.(elapsed,{reaction,stroke,still,challenge:!!challenge || near(b)});
-      if(cel){bossFrame=null;present(cel);}
-      else bossFrame?.(poseClock,stroke);
+      bossFrame?.(poseClock,stroke);
     }
     if (challenge?.tick(elapsed)) return;
     if (!challenge) {
@@ -181,5 +166,5 @@ export function enterChamber(stage, room, party, paint, stop, leave) {
     g.translate(offset,0);
     paint(g,scale,hero,helper);
   }
-  return { tick, key, destroy(){atlas?.dispose();bossFrame=null;root.remove();} };
+  return { tick, key, destroy(){sheet.onload=null;bossFrame=null;root.remove();} };
 }

@@ -13,8 +13,10 @@ cast=json.loads(subprocess.check_output(['node','--input-type=module','-e',"""
 import {identities} from './lib/identities.js';
 import {campaignCels} from './lib/pilot-cels.js';
 import {puzzles} from './lib/puzzles.js';
+import {beaconTicks} from './lib/beacon.js';
 console.log(JSON.stringify(identities.filter(a=>campaignCels[a.key]).map(({key,name,kind,island,portrait})=>
- ({key,name,kind,island,portrait,labels:kind==="boss"?puzzles[key.slice(5)].controls.map(c=>c.label):[],...campaignCels[key]}))))
+ ({key,name,kind,island,portrait,...campaignCels[key],
+   ...(key==='boss/noise-gremlin'?{beaconTicks,labels:puzzles['noise-gremlin'].controls.map(c=>c.label)}:{})}))))
 """],cwd=game))
 assert len(cast)==85
 timing=json.loads((game/'art/originals/timing.json').read_text())
@@ -57,14 +59,15 @@ def preview(a):
         # The chamber itself drives the rig continuously from puzzle input.
         old,new=new,old
         a['retiredIdle']=a['clips']['idle']
-        a.update(src='/octopi/game/art/originals/'+stem+'.png',cols=6,rows=6,labels=[],
+        a.update(src='/octopi/game/art/originals/'+stem+'.png',cols=6,rows=6,
                  action='Original animation restored. Puzzle controls move the rig in the chamber.',
                  clips={'idle':{'frames':[{'id':i,'ms':timing[key]} for i in range(36)]}})
     before=Image.open(old).convert('RGBA')
     after=Image.open(new).convert('RGBA')
     if a['kind']=='guardian': a['name']='Warden · '+name
     a.update(old=png(old),art=png(new),face=encode(portrait(a.pop('portrait'))),step=timing[key])
-    if key=='boss/noise-gremlin':a['beacon']=png(game/'img/pilot/beacon-head.png')
+    if 'beaconTicks' in a:
+        a['clips']['beacon']={'frames':[{'id':i,'ms':145} for i in a['beaconTicks']]}
     cols=a['cols']
     contact=Image.new('RGB',(cols*(n+4),a['rows']*(2*n+18)))
     g=ImageDraw.Draw(contact)
@@ -99,7 +102,7 @@ print('Exported',len(rows),'characters to',out)
 # Keep the roster index readable even on machines without a JS viewer.
 lines=['# Animation files by identity','',
        '[Open the offline register](index.html) · [Verification notes](../animation-release.md)','',
-       'The GIFs run through atlas order. Restored bosses show their original 36-frame idle on the right. Their chamber animations respond directly to puzzle input.','']
+       'The GIFs run through atlas order. All 16 bosses show their original 36-frame idle on the right. Their chamber animations respond directly to puzzle input.','']
 for island,title in [('foundations','Driftwood Isle'),('maths','The Lattice'),('modelling','Golem Reef'),('causal','Arrowhead Keys')]:
     local_rows=[a for a in rows if a['island']==island]
     if not local_rows:continue
@@ -110,9 +113,6 @@ for island,title in [('foundations','Driftwood Isle'),('maths','The Lattice'),('
         src='../../'+a['src'].removeprefix('/octopi/game/')
         count=a['rows']*a['cols']
         extra=' · Original rig' if a.get('originalRig') else ''
-        if key=='boss/noise-gremlin':
-            extra=' · [Beacon](../../img/pilot/beacon-head.png)'
-            count+=8
         lines.append(f"| {a['name']} | `{key}` | {count} | [GIF]({stem}.gif) · [Sheet]({stem}.png) · [Atlas]({src}){extra} |")
     lines.append('')
 (out/'README.md').write_text('\n'.join(lines))

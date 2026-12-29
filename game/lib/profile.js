@@ -49,6 +49,13 @@ function leg(g, foot, far, drop, idle) {
 // near leg. The coat hem trails the hip and the lantern hangs below the hand.
 export function profileCycle(idle) {
   const drops = [0,1,1,0,-.5,-1,-1,-.5];
+  // The coat ends at column 59, with one more stitch beside the handle.
+  // Isolate the lantern once so the counter-rotation never lifts that seam.
+  const lamp = document.createElement('canvas');
+  lamp.width = 14; lamp.height = 16;
+  const light = lamp.getContext('2d');
+  light.drawImage(idle,62,47,12,3,2,0,12,3);
+  light.drawImage(idle,60,50,14,13,0,3,14,13);
   return Array.from({length:32}, (_,i) => {
     const frame = document.createElement('canvas');
     frame.width = frame.height = 96;
@@ -73,7 +80,7 @@ export function profileCycle(idle) {
     g.drawImage(idle,46,31,23,17,-5,-3,23,17);
     g.translate(13,12);
     g.rotate(-.22*Math.cos(phase-.42));
-    g.drawImage(idle,59,47,15,17,-5,1,15,17);
+    g.drawImage(lamp,-4,1);
     return frame;
   });
 }

@@ -369,10 +369,13 @@ draw('maths-8',
   arm(43,t,47,24+y,u+3,j,4,true);hand(u+3,j);
   for(const s of [-1,1]){
     const z=s===1?b:a,k=11+z;
-    // The ready hold is also the reduced-motion pose. Keep the bowed
-    // right face clear of the centre hood at the end of the consultation.
-    const x=i===9 && s===1 ? 50 : 34+s*(11-round(z*.65));
-    p(3,34+s*4,t+2,x-4,k-1,x+4,k-1,34+s*13,t+2);
+    // Both side faces need room when the middle hood turns into the
+    // bow. Carry the neck with each hood, in order from chin to nape.
+    const gap=Math.max(s===1?13:12,11-round(z*.65)-s*h);
+    const x=34+h+s*gap;
+    p(3,34+s*4,t+2,x-s*4,k-1,x+s*4,k-1,34+s*13,t+2);
+    l(2,x-s*2,k+2,34+s*6,t+1);
+    l(5,x+s*2,k+1,34+s*11,t+1);
     hood(x,k,-s*Math.sign(z));l(6,34+s*14,t,34+s*6,t+3,34,19+y);
   }
   hood(34+h,11+y,Math.sign(h));cab(34,19+y,3);
@@ -466,12 +469,18 @@ draw('modelling-2',
  });
 // The original ranger carries a thorn vine. Forked stems are rooted in
 // the grasp. The lower hand pulls the snarl tight against the knife.
+// The elbow swings across the ribs under the knife, then folds back
+// towards the hip. The wrist follows the same cut throughout.
+const knifeElbow=[
+ [24,26],[25,26],[25,27],[24,26], [22,27],[20,28],[21,29],[24,28],[28,27],[30,26],
+ [28,27],[27,27],[26,28],[24,28], [23,27],[21,28],[20,27],[20,25]
+];
 draw('modelling-3',
  [0,-1,-2,-1, 2,4,2,-1,-5,-6, -4,-2,1,2, 1,3,5,6],
  [0,1,1,0, -2,-4,-3,0,4,6, 4,3,2,0, -1,-3,-4,-5],
  [0,0,1,1, -1,-2,-1,0,1,2, 2,1,0,-1, 0,1,2,3],
  [0,1,1,0, 1,2,3,2,1,0, 1,2,3,3, 1,2,1,0],
- (a,b,h,y)=>{
+ (a,b,h,y,i)=>{
   const x=28+h,t=14+y,u=45+a,v=11+round(a/2),j=37+b,k=27-round(b/2);
   cape(x,t,8+a,42,0,39);stance(28,15,12);trunk(x,t,'linen',40);hood(x,8+y,1);
   arm(x+7,t,39+h,17+y,u,v,3,true);
@@ -482,7 +491,13 @@ draw('modelling-3',
     l(5,w,z+1,q,z-4,q+2*s,z-1,q,z+2);
     f(3,q,z-4,q+s*2,z-9,q+s*2,z-5);d(7,q,z-5);
   }
-  hand(u,v);arm(x-7,t,22+h,23+y,j,k);
+  const [e,g]=knifeElbow[i];
+  hand(u,v);arm(x-7,t,e,g,j,k);
+  // The rolled cuff turns with the wrist. Keep the elbow crease clear
+  // of the cape even when the blade crosses the front of the coat.
+  const cuff=k+round((g-k)*.33);
+  l(2,e+2,g-2,e+1,g+1,e+2,g+2);
+  l(1,j-4,cuff-2,j-5,cuff+1,j-5,cuff+2);l(6,j-3,cuff-2,j-4,cuff);
   p(5,j,k-1,j+9,k-10,j+7,k-4,j+1,k+1);l(8,j,k-1,j+8,k-9);hand(j,k);
  });
 // Chain: the elbow pulls twice. Success draws the slack behind the
@@ -522,19 +537,27 @@ function wheel(x,y,r,a,b){
   }
   cab(x,y,3);
 }
+// Keep the outer hinge clear of the wheel as the crank turns. The
+// upper link swings down while the lower link folds across the gear.
+const crankElbow=[
+ [53,18],[53,19],[52,20],[53,18], [52,21],[53,19],[51,21],[47,25],[43,27],[41,26],
+ [43,26],[46,26],[47,27],[50,24], [49,24],[48,22],[44,23],[41,26]
+];
 draw('modelling-5',
  [7,7,6,7, 6,7,5,0,-5,-7, -5,-2,0,3, 5,2,-3,-7],
  [0,1,3,2, -3,0,5,7,5,0, 5,6,7,6, -5,-7,-6,-2],
  [0,1,1,0, 1,2,2,1,-1,-2, -2,-1,0,1, 1,0,-1,-2],
  [0,0,1,1, 2,1,0,1,2,1, 1,2,3,2, 1,0,1,2],
- (a,b,h,y)=>{
+ (a,b,h,y,i)=>{
   const x=31,t=15+y,u=x+a+7,v=t+6+b;
   stance(31,15,10);ashlar(x,26+y,7,8);ashlar(x,t,9,12);
   arm(22,t,18,26+y,16+h,34+y,2);hand(16+h,34+y);
   helm(x+h,8+y,Math.sign(h));wheel(x,t+6,10,a,b);
   l(9,x-8,t+4,x-5,t,x,t-2,x+4,t-1);l(10,x-5,t,x-2,t-1);
   l(9,x,t+6,x+a,t+6+b);cab(x+a,t+6+b);
-  arm(41,t,46+round(a/2),23+y,u,v,2);rod(x+a,v,u+2,v,9);
+  const [e,g]=crankElbow[i];
+  arm(41,t,e,g,u,v,2);cab(e,g);
+  rod(x+a,v,u+2,v,9);
   if(a<=0)l(1,x+a+1,v+2,u-3,v+2);
   hand(u,v);
  });
@@ -573,12 +596,15 @@ draw('modelling-7',
  [0,-1,-1,0, 1,0,-1,-2,-3,-3, -1,0,1,2, 1,2,3,4],
  [0,0,1,1, 2,2,1,0,0,1, 1,2,3,2, 1,0,0,1],
  (a,b,h,y)=>{
-  const x=31+h,t=15+y,u=15+round(a*.7),v=22-a,j=45+round(h/2),k=21+y,r=10+b;
+  const x=31+h,t=15+y,u=15+round(a*.7),v=22-Math.min(a,4),j=45+round(h/2),k=21+y,r=10+b;
   cape(x,t,7+b,43+h,-4,54);stance(31,15,13);trunk(x,t,'linen',43);
   helm(x,9+y,-1,'brim');
   arm(x-8,t,18+round(a/3),27-a,u,v,3,true);
   rod(u,v-8,u-5,v+2);rod(u,v-8,u+6,v+1);rod(u-5,v+2,u+1,v+4,9);rod(u+1,v+4,u+6,v+1,9);
-  rod(u,v-8,u+9,v-8,9);rod(u,v-8,u,v+3);cab(u,v-8);hand(u,v);
+  // Once raised, pivot the eyepiece with the visor as the hand draws
+  // it closer. The brass rail ends just short of the lit eye.
+  rod(u,v-8,Math.min(u+9,x-3),a>=4?10+y:v-8,9);
+  rod(u,v-8,u,v+3);cab(u,v-8);hand(u,v);
   arm(x+7,t,42+h,26+y,j,k,3,true);
   p(5,j-r,k+6,j,k,j+r,k+1,j+r-2,k+13,j+r,k+19,j+4,k+17,j+3,k+19,j-r,k+22,j-r+2,k+15);
   l(7,j-r+1,k+6,j,k+1,j+r-1,k+2);l(3,j,k+2,j+1,k+17);

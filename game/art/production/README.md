@@ -1,6 +1,6 @@
 # The moving register
 
-[Open the offline gallery](../../docs/animation-gallery/index.html) as a local file. It embeds the actual PNGs, the canonical portrait references and the archived rigs. The game never requests the gallery. Use the role and island menus to narrow the list, choose an action or a named puzzle fitting, then step or scrub the exposures. Selecting a drawing on the contact sheet switches to atlas order. The gallery repeats terminal poses for inspection. Live encounters hold or return according to the scene state.
+[Open the offline gallery](../../docs/animation-gallery/index.html) as a local file. It embeds the actual PNGs, the canonical portrait references and the archived rigs. The game never requests the gallery. Use the role and island menus to narrow the list, choose an action or a Beacon shutter, then step or scrub the exposures. Selecting a drawing on the contact sheet switches to atlas order. The gallery repeats terminal poses for inspection. Live encounters hold or return according to the scene state.
 
 ## Rebuild
 
@@ -32,13 +32,13 @@ The [Operator drawing source](operator.mjs) uses a browser canvas. Pass the deco
 | Keeper | 7 × 2 | 0–3 rest, 4–9 work, 10–13 greeting. Resume goes back through the turn. |
 | Guardian | 6 × 3 | 0–3 waiting, 4–9 ready, 10–13 final pending, 14–17 passage |
 | Creature | 5 × 4 | 0–3 idle, 4–11 distance cycle, 12–15 alert, 16–19 settle |
-| Boss | 7 × 4 | 0–5 idle, 6–9 notice, 10–13 and 14–17 instrument responses, 18–21 warning, 22–27 release |
+| Boss (archived) | 7 × 4 | 0–5 idle, 6–9 notice, 10–13 and 14–17 instrument responses, 18–21 warning, 22–27 release |
 
-The signed [detents](../../lib/chamber-motion.js) select a response and its direction. A third mechanism uses the anticipation group on the Hydra and Golem. The Outlier retains its original hook and dial mapping. The Beacon has a separate eight-drawing insert. No answer or score enters the clip player. Reduced motion selects a single drawing for each state.
+The signed [detents](../../lib/chamber-motion.js) select a joint and the direction of its response. The [Beacon](../../lib/beacon.js) takes eight poses from the Noise Gremlin’s original motion cycle. Reduced motion holds a resting pose in the chamber and uses still reactions on the Beacon.
 
 ## Comparisons
 
-For bosses marked `originalRig` in the [manifest](../../lib/pilot-cels.js), the chamber uses the [original sprite sheet](../../img/night/bosses.png) and the [interactive rig](../../lib/boss-motion.js). The later atlases remain available for the left panel of the gallery. The right panel replays the original 36-tick idle. Run [check-idles.py](../../tools/check-idles.py) to compare those ticks with the game canvas.
+All 16 bosses use the [original sprite sheet](../../img/night/bosses.png) and the [interactive rig](../../lib/boss-motion.js). The [manifest](../../lib/pilot-cels.js) marks them with `originalRig`. The later atlases remain available for the left panel of the gallery. The right panel replays the original 36-tick idle. Run [check-idles.py](../../tools/check-idles.py) to compare those ticks and the eight Beacon poses with the game canvas.
 
 The [archived baseline](../originals) contains 36 exposures per legacy idle, captured before the new atlases were connected. [capture-originals.py](../../tools/capture-originals.py) overwrites that baseline, so use it only when deliberately recording a new reference. It runs the legacy renderer in Chromium with a standard violet tint for three-mask art. For the nine pilot identities this is the earlier rig, not a reconstruction of the pre-expansion pilot build. Dialogue art in the gallery uses the registry source with a neutral tint for masks. The game retains its contextual colours.
 

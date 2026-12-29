@@ -19,7 +19,7 @@ with sync_playwright() as pw:
     assert page.locator('#who option').count()==4
     page.select_option('#who','boss/forking-paths-hydra')
     page.locator('body[data-ready="boss/forking-paths-hydra"]').wait_for()
-    page.select_option('#clip','control3')
+    page.select_option('#clip','idle')
     page.screenshot(path=shots/'register-desktop.png')
     page.set_viewport_size({'width':360,'height':828})
     page.select_option('#bg','clear')
@@ -39,6 +39,7 @@ with sync_playwright() as pw:
       for(const row of cast){
         $('who').value=row.key;await load();
         if(document.body.dataset.ready!==row.key)throw Error(row.key);
+        if(row.kind==='boss'&&!row.originalRig)throw Error('Missing original rig for '+row.key);
         if(row.originalRig){
           if(row.cols!==6||row.rows!==6||seq.length!==36||seq.some((f,i)=>f.id!==i||f.ms!==row.step))
             throw Error('Wrong original cycle for '+row.key);

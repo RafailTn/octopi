@@ -7,16 +7,24 @@ keeper(0,[
  [56,9,34,16,24,2],[57,10,34,15,23,2],[57,11,34,15,22,1],[56,10,34,16,23,2],
  [57,12,34,15,24,1],[57,13,34,14,25,1],[56,10,34,16,26,2],[54,7,35,18,27,3],[53,5,36,19,26,3],[55,7,35,18,25,2],
  [56,9,34,16,24,1],[57,12,34,14,23,2],[57,15,34,13,21,3],[57,16,34,12,20,3]
-],({print,l,o,ridge,band,p,glove,ring},[x,y,a,b,h,r],i)=>{
- print((u,v)=>u<32||v>=25||v>19&&u>=41&&u<=47);
- p(I,30,18,36,17,38,27,32,31,26,26);p(D,31,19,36,20,37,26,33,29,30,26);
- ridge(25,21,4,30,h,4,a,b,3);
+],({print,l,o,ridge,band,drape,glove,ring},[x,y,a,b,h,r],i)=>{
+ print((u,v)=>u<32||v>=25||v>=20&&u<38||v>19&&u>=41&&u<=47);
+ const cloth=[0x140f2a,0x2a2340,0x524a62,0x776e81,0xa197a4];
+ // The split cuff slides over the robe. The dark inner fold stops at
+ // the elbow, leaving the original fabric visible as the hand rises.
+ drape(cloth,25,21,3.8,29,h,3.7,a-1,b+3,3,a+1,b,2.1);
+ l(cloth[1],26,21,27,h-1,30,h+1,32,h);
+ l(cloth[3],25,20,26,h-1,28,h+1);
+ l(cloth[3],29,h-1,31,h-2,a-2,b+2);
+ l(cloth[4],30,h-2,31,h-3);
+ l(cloth[4],a-3,b+3,a-2,b+5,a,b+5);
+ l(cloth[1],a-3,b+4,a-2,b+6,a,b+6);
+ print((u,v)=>u<27&&v>=16&&v<=24);
  band(I,44,21,2,44,14,3);ridge(a,b,2,44,14,3,x,y,4);
  l(R,a,b+1,44,15,x,y+2);l(H,39,b-2,44,12,x,y-3);
  ring(44,17,3);o(R,44,17,1);
  ring(x,y,5);o(T,x,y,3);o(A,x,y,r);o(W,x-1,y-1,1);
  glove(a+1,b);
- l(L,27,21,29,h-2,a-2,b+1);
  if(i>=10){o(I,28,14,3,4);l(G,28,13,29,13);}
 });
 
@@ -48,19 +56,29 @@ keeper(2,[
  [9,40,55,42,17,49],[10,39,54,42,17,49],[11,38,54,41,16,48],[10,40,55,41,16,49],
  [9,42,56,43,17,50],[13,39,56,44,16,50],[20,33,54,43,14,49],[29,29,48,38,14,49],[28,30,36,31,15,48],[17,36,46,37,16,48],
  [11,39,53,40,15,47],[13,36,52,36,13,45],[14,31,51,30,11,43],[15,32,50,31,12,44]
-],({print,p,l,ridge},[a,b,c,e,u,v])=>{
+],({print,p,l,drape},[a,b,c,e,u,v])=>{
  print((x,y)=>y>=47&&x>=13&&x<=51||x>=20&&x<=44||y<21&&x>14&&x<49);
- for(const [s,k,x,y] of [[1,u,a,b],[-1,v,c,e]]){
+ const stone=[0x150f26,0x342d49,0x595168,0x7f7686,0xaba0a8];
+ // Paint the far hand first. Each set of points follows its own wrist,
+ // including the bevel under the near fist when the palms overlap.
+ for(const [s,k,x,y] of [[-1,v,c,e],[1,u,a,b]]){
    const h=s>0?22:42,w=s>0?16:18;
-   ridge(h,w,5,k,26,6,x,y,4);
-   p(I,h+4*s,w-2,h-5*s,w-6,k-5*s,29,k+2*s,32,h+3*s,w+4);
-   p(M,h+2*s,w,h-4*s,w-4,k-4*s,26,k,29);
-   l(H,h+3*s,w-1,h-4*s,w-4,k-3*s,24);l(G,h,w,h-3*s,w+1,k,27);
-   for(let j=-1;j<2;j++){
-     const t=x+4*j,n=y+(j===0?8:4);
-     p(I,k+3*j,23,k+3*j-4,31,t,n,t+3,y-3);
-     p(M,k+3*j,25,k+3*j-3,31,t,n-2,t+2,y-3);
-     l(A,k+3*j,26,k+3*j-2,31,t,n-3);
+   drape(stone,h,w,4.6,h-3*s,w+4,5.1,k,26,5,x,y,3.5);
+   print((r,t)=>t<20&&t>7&&(s>0?r>=14&&r<=24:r>=40&&r<=48));
+   l(stone[1],h-s,w+1,k-3*s,21,k-2*s,25);
+   l(stone[4],h+s,w,k-2*s,21,k-s,24);
+   const len=Math.hypot(x-k,y-26),dx=(x-k)/len,dy=(y-26)/len;
+   const facet=(along,across)=>[k+along*dx+across*dy,26+along*dy-across*dx];
+   for(const j of [1,-1,0]){
+     const centre=j*3.1,end=len+(j===0?7:j===s?3.5:5);
+     const q=(t,n)=>facet(t,centre+n);
+     p(stone[0],...q(-4,0),...q(-1,-2.5),...q(len,-2),...q(end,-.5),...q(len+1,1.6),...q(0,2.6));
+     p(stone[2],...q(-2,0),...q(0,-1.7),...q(len,-1.2),...q(end-1,-.5),...q(len,.8),...q(0,1.7));
+     l(stone[3],...q(0,1),...q(len*.5,.5),...q(len+1,0));
+     l(stone[4],...q(-1,0),...q(len*.35,-1),...q(len*.6,-.5));
+     l(stone[1],...q(len*.5,1.4),...q(len*.8,1),...q(end-1,-.5));
+     l(j===0?W:0xc9a679,...q(-2,0),...q(0,-1),...q(2,0));
+     l(j===0?A:stone[4],...q(len*.8,-1),...q(len,0),...q(end-2,-.5));
    }
  }
 });
@@ -71,11 +89,19 @@ keeper(3,[
  [51,39,45,58,4,19],[51,38,45,58,5,17],[52,38,46,58,6,16],[52,39,46,58,6,18],
  [52,38,45,58,7,20],[53,36,45,56,8,21],[54,35,48,54,7,22],[54,38,50,57,5,23],[53,40,50,60,4,22],[52,39,47,59,5,21],
  [51,37,44,57,5,17],[50,36,44,56,4,15],[49,34,43,54,2,13],[49,35,43,55,3,14]
-],({print,p,l,ridge,glove,ring},[x,y,a,b,u,v])=>{
- print((h,k)=>!(h>=45&&k>26)&&!(h<26&&k<=21));
+],({print,p,l,ridge,drape,glove,ring},[x,y,a,b,u,v])=>{
+ // The halo's left arc and its small radial spike sit behind the scarf.
+ print((h,k)=>!(h>=45&&k>26)&&!(h<26&&k<=21&&k>=13));
+ l(0x514b63,23,11,23,14,25,17);
  p(I,30,12,23,v-4,u+5,v-2,u,v+3,u+10,v+1,16,v+4,25,v,31,15);
  p(M,30,13,22,v-3,u+6,v-1,u+2,v+1,18,v,25,v-1,31,14);l(L,27,13,20,v-2,u+6,v);
- ridge(40,25,4,43,y-8,4,x,y-5,2);
+ const wool=[0x19142f,0x37304b,0x524b63,0x6f677a,0x897f8b];
+ drape(wool,40,25,3.6,43,y-8,3.1,x-2,y-6,2.2,x,y-5,1.5);
+ l(wool[1],41,26,41,y-8,43,y-6);
+ l(wool[3],42,y-10,43,y-8,45,y-8);
+ l(wool[1],x-3,y-8,x-4,y-5,x-3,y-4);
+ l(wool[4],x-2,y-8,x-3,y-6);
+ print((h,k)=>h<=40&&k>=20&&k<=28);
  ridge(x,y,2,a,b,1);ridge(x,y,2,59,60,1);
  l(R,x,y-5,x,y);ring(x,y,3);glove(x,y-5);
 });
@@ -190,10 +216,21 @@ keeper(7,[
  [51,16,44,23,4],[50,17,43,24,4],[49,18,43,25,3],[49,19,43,26,3],
  [48,21,43,27,3],[49,22,44,28,2],[52,20,45,26,3],[55,16,46,24,4],[55,13,46,22,5],[53,14,45,22,4],
  [52,16,45,24,4],[54,15,46,24,5],[56,14,48,23,6],[56,15,48,24,6]
-],({print,l,p,ridge},[x,y,a,b,k])=>{
- print((u,v)=>u<41||v>=29||u<44&&v>15);
- ridge(39,20,4,a,b,3,x-3,y+1,2,x+2,y,1,x+5,y-2,1);
- l(G,a-1,b-2,x-4,y,x+2,y-1);
+],({print,l,p,drape,sample,d},[x,y,a,b,k])=>{
+ print((u,v)=>u<41||v>=36||u<44&&v>=23);
+ const silk=[0x130e2d,0x2f2844,0x51485e,0x736b7f,0x938a9a];
+ // Carry the stationary mantle behind the sleeve, replacing the old
+ // vertical gold cuff with a narrow fold in the same fabric.
+ for(let v=30;v<36;v++)d(sample(42,v)??silk[1],44,v);
+ const hem=b+6;
+ drape(silk,38,19,3.3,a,b,2.9,a,hem-3,2.1,a+1,hem,1);
+ l(silk[1],40,20,a-1,b+1,a,hem);
+ l(silk[3],39,19,a,b-1,a+1,hem-2);
+ drape(silk,a,b,2.8,x-3,y+1,2,x+1,y,1.5,x+5,y-2,1);
+ l(0x936c4e,a+1,hem,a+2,b+1,x-3,y+2);
+ l(0xe5bd80,a+1,hem-2,a+1,b,x-3,y+1);
+ l(silk[4],x-5,y+1,x-3,y+3);
+ print((u,v)=>u>=34&&u<=40&&v>=14&&v<=20+(u-38)*.7);
  const t=y-7;
  p(I,x-6,t-3,x,t-6,x+6,t-3,x+6,t+4,x,t+7,x-6,t+4);
  p(M,x-5,t-2,x-k+4,t+1,x-k+4,t+5,x-5,t+3);
