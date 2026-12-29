@@ -96,8 +96,8 @@ export function mountWell({scene,q,save,confirm,result,step}) {
     bridge.textContent=w.bridge?'Retract bridge':'Extend bridge';
     cross.textContent=w.across?'Return to the pump':'Cross to the well';
     const level=['Below both marks','At mark I','At mark II'][w.water];
-    const cue=!w.pier?'Listen to the pier before you cross.':w.water?'Pump until the water clears both marks.':
-      !w.bridge?'The rail is clear. Slide the bridge out.':w.across?'Your lantern hangs above the well.':'The way to the well is dry.';
+    const cue=!w.pier?'Listen at the piling before you cross.':w.water?'Work the pump until the water falls below both marks.':
+      !w.bridge?'The rail is clear. Extend the bridge.':w.across?'Your lantern hangs above the well.':'The bridge is ready. Cross to the well.';
     report.textContent=level+' · Bridge '+(w.bridge?'extended':'retracted')+'. '+cue;
     reading.hidden=!w.pier;
     reading.textContent=replay?'The shore tube carries the sound of the hatch. Lower the shell to listen again.':

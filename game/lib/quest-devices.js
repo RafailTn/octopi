@@ -13,7 +13,7 @@ export const devices = {
   'colour/light': {
     commit:'Latch the frame', start:'The fork hums. Two shadows fall on the plate.',
     sequence:['The spring catches. The brass rail is free.', 'The scratches meet on the dial. The thread still holds.', 'The shutter rises. Two shadows meet in a single blue-green band.'],
-    miss:'The loose plate strikes the stop. Lift the last control and check the scratches.'
+    miss:'The loose plate strikes the stop. Select the last control again to undo it. Check the scratches before you try again.'
   },
   'brothers/stone': {
     kind:'layers', pieces:['First · blade','Second · impact','Miner · chalk','Third · peel'],
@@ -22,7 +22,7 @@ export const devices = {
     finish:'The nick lines up. The ceiling belongs to another floor. The men still disagree about who held the knife.'
   },
   'mountain/traverse': {
-    start:'A plumb line from the hermit’s crack marks a fixed shore. Put a stake at each knot as you climb.',
+    start:'The hermit’s plumb line gives you a fixed point on the shore. Put a stake at each knot as you climb.',
     sequence:['The lowest knot holds above the surf.', 'The rope clears the saddle.', 'The last stake holds at the shrine. The line is taut.'],
     miss:'The line doubles back or skips a knot. Lift the last stake and follow the heights from the same shore.',
     commit:'Tighten Neris’s line'
@@ -46,7 +46,7 @@ export const devices = {
     commit:'Peg the ribs in place'
   },
   'footprints/trail': {
-    start:'The broom has left a ring of dust. Draw chalk around two marks that escape the repeating heel.',
+    start:'The broom has left a ring of dust. Circle the two prints outside the repeating trail.',
     impressions:['One crescent at every bend.', 'Five small toes point out of the clearing.', 'A second crescent beside every first one.', 'An unbroken heel lies beyond the broom line.'],
     finish:'The bare heel and toes lead out of the loop. The pilgrim’s broken heel circles back again.',
     miss:'A crescent returns on the next circuit. Chalk the bare marks beyond it.',
@@ -61,13 +61,13 @@ export const devices = {
   'bell/timeline': {
     start:'Pin the events to the night book, left to right. The wet rope has a knot for the first water mark.',
     sequence:['Four. Drops on the dry watch book.', 'Five. The first mark is wet. The bell still hangs silent.', 'Six. The rope swings over the wet mark.'],
-    miss:'The slips disagree with the tender’s hours. Lift the most recent pin and check which mark was wet before the bell.',
+    miss:'The slips don’t match the tender’s times. Remove the last pin and check which mark was wet before the bell.',
     commit:'Hang Maro’s new rope'
   },
   'hands/relay': {
     start:'The sun in the wax faces backwards. Press each hand into the book as the order reaches it.',
     sequence:['A signature in the day book. No one has carried it yet.', 'The reversed sun in the lining fits the wax. Now the courier has a receipt.', 'The operator breaks the seal and takes the handle.'],
-    miss:'The chain breaks here. Find the person who could have put the order in these hands.',
+    miss:'Someone is missing from the chain. Check who could have handed the order to this person.',
     commit:'Bind the wax imprint into the register'
   },
   'plans/outside': {

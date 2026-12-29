@@ -353,10 +353,11 @@ with sync_playwright() as pw:
         check("The watch that never failed" in inquiry, f"missing island investigation: {inquiry}")
         page.locator(".world-dialog .vn-box").click(position={"x": 30, "y": 30})
         question = page.locator(".world-dialog .vn-text").inner_text()
-        check('"the probability of heads is 0.5"' in question, f"keeper quote failed: {question}")
+        check("chance of getting tails on the next toss" in question, f"keeper question missing: {question}")
         page.evaluate(r"""()=>window.__octopi.world.talk({lines:[
             {text:'A < B & "quoted" $\\frac{1}{2}$', inline:true}]})""")
         check(page.locator(".world-dialog .vn-text .katex").count() == 1, "formula missing or repeated")
+        check('A < B & "quoted"' in page.locator(".world-dialog .vn-text").inner_text(), "inline quote missing")
         check(not page.errs and not page.evaluate("window.__octopi.errors"), "review or dialogue error")
     finally:
         server.terminate()

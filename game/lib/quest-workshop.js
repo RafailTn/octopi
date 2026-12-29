@@ -68,7 +68,12 @@ export function mountDevice({scene,q,step,key,save,confirm,replay}) {
   if(d.prompt) root.append(h('p',{},d.prompt));
   if(!slider && (step.choices||d.impressions)) root.append(intro);
   root.append(image,tray,feedback);
-  if(!slider) root.append(h('small',{},step.order&&!step.set?'Select in order. Select again to lift a piece.':'Select again to lift a layer.'));
+  if(!slider) {
+    const instruction=d.kind==='layers' ? 'Select all the pieces to compare them before you decide.'
+      : step.set ? 'Select '+step.order.length+' pieces in any order.'
+      : 'Select the pieces in order.';
+    root.append(h('small',{},instruction+' Select a piece again to remove it.'));
+  }
   root.append(row,reset);
   scene.append(root);
   draw(false);

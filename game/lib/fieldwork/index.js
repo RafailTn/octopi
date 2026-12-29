@@ -116,7 +116,7 @@ export const SITES = [
       const { col } = api, r = M.longRun(seed);
       api.say('Every wave that reaches this pool leaves a shell behind. Some land hollow side up, some do not, and nobody can say which way the next will fall. In this model the waves are independent and every shell has the same chance of landing hollow side up.');
       api.stage('Say what you expect');
-      const guess = await api.ask('You will watch 10 waves, then 100, then 1,000, and each time note the share of shells that landed hollow side up. What will that share do?', [
+      const guess = await api.ask('After 10, 100 and 1,000 waves, you’ll check the fraction of shells that landed hollow side up. How do you expect that fraction to change?', [
         'Jump about as much after 1,000 waves as after 10', 'Settle towards one value, with smaller and smaller jumps', 'Reach one value exactly and stay on it']);
       api.stage('Turn the wave drum');
       api.say('The keeper left three empty windows on the drum. Each turn continues the same count. Compare the lengths of the brass strips.');
@@ -162,19 +162,19 @@ export const SITES = [
       api.say(`The standard deviation of the share around ${fmt(r.p)} is √(0.3 × 0.7 ÷ n): about ${fmt(M.shareSd(r.p, 10), 3)} after 10 waves, ${fmt(M.shareSd(r.p, 100), 3)} after 100 and ${fmt(M.shareSd(r.p, 1000), 3)} after 1,000. A hundred times the waves gives a tenth of the standard deviation. It never has to land on ${fmt(r.p)} exactly.`);
       return {};
     },
-    recall: () => ({ prompt: 'To halve the typical gap between the share and its long-run value, how many times as many waves do you need?', options: ['Twice as many', 'Four times as many', 'Ten times as many'], answer: 1, why: 'The gap shrinks with the square root of the number of trials, and √4 = 2.' }),
-    apply: { prompt: 'Independent flips of a fair coin have given six heads running. What does the long-run share of one half say about the seventh flip?', options: ['Tails is due, to even things up', 'Nothing new: heads is still one half', 'Heads is on a run, so it is more likely'], answer: 1, why: 'The share settles because later flips swamp the early ones, not because the coin makes up for them.' },
+    recall: () => ({ prompt: 'You want to halve the typical gap between the observed fraction and its long-run value. How many waves will you need compared with your first count?', options: ['Twice as many', 'Four times as many', 'Ten times as many'], answer: 1, why: 'The gap shrinks with the square root of the number of trials, and √4 = 2.' }),
+    apply: { prompt: 'You flip a fair coin independently six times and get six heads. What can you say about the seventh flip?', options: ['Tails is due, to even things up', 'The chance of heads is still one half', 'Heads is on a run, so it is more likely'], answer: 1, why: 'The share settles because later flips swamp the early ones, not because the coin makes up for them.' },
     again: { prompt: 'Last time the share of shells settled as you watched more waves. Did it have to reach its long-run value exactly?', options: ['Yes, after enough waves', 'No: it only gets close, and closer on average'], answer: 1, why: 'The typical gap shrinks like one over the square root of n; it need never be zero.' },
   },
   {
     id: 'two-nets', title: 'Two ways to net the bay', lesson: 'f06-sampling-variation',
     async run(api, seed) {
       const { col } = api;
-      api.say('The question is what share of the fish in this bay are striped. The bay has two waters: the shallows by the stage, thick with striped fish, and the deep water beyond, four fifths of the bay, where they are few.');
+      api.say('What fraction of the fish in the bay are striped? Striped fish are common in the shallows by the landing stage. They’re rare in the deep water beyond, which covers four fifths of the bay.');
       api.say('You can net from the stage, which is easy and reaches only the shallows. Or you can row out and net at spots drawn by lot over the whole bay.');
       api.stage('Say what you expect');
-      const guess = await api.ask('Suppose 20 fish netted from the stage give a shaky answer. What will 200 fish from the stage give?', [
-        'An answer nearer the bay\'s true share', 'Less scatter around the same biased average', 'An answer further from the truth']);
+      const guess = await api.ask('You keep fishing from the landing stage. What changes if you catch 200 fish per sample instead of 20?', [
+        'An answer nearer the bay\'s true share', 'Less variation around the same biased average', 'An answer further from the truth']);
       api.stage('Cast the nets');
       const p = api.canvas(560, 230, 'Share of striped fish in each cast, for four ways of netting');
       const rows = [['stage', 20, 'Stage, 20 fish'], ['stage', 200, 'Stage, 200 fish'], ['lot', 20, 'By lot, 20 fish'], ['lot', 200, 'By lot, 200 fish']];
@@ -230,18 +230,18 @@ export const SITES = [
       api.say(`Casts by lot gather round the truth. With 20 fish they scatter by about ${fmt(M.netLaw('lot', 20).sd)} either way, with 200 by about ${fmt(M.netLaw('lot', 200).sd, 3)}. A bigger independent sample reduces scatter. It does nothing for a sample taken from the wrong place.`);
       return {};
     },
-    recall: () => ({ prompt: 'Which of these does a larger sample shrink?', options: ['The scatter from one sample to the next', 'The bias from sampling only the shallows', 'Both'], answer: 0, why: 'Scatter falls with the square root of the sample size. An error built into where the sample comes from stays the same size.' }),
-    apply: { prompt: 'A poll has 50,000 online volunteers. Another draws 800 people at random from a complete public register. Everyone selected replies truthfully. Which design gives an unbiased estimate of the public share by taking the raw sample share?', options: ['The volunteers because there are more', 'The random draw because everyone has the same chance of selection', 'Both designs guarantee it'], answer: 1, why: 'Under these assumptions the random sample share is correct on average. Volunteers may differ systematically from other people. Either individual estimate could be closer by chance.' },
-    again: { prompt: 'Last time, what did netting ten times as many fish from the stage do to the answer?', options: ['Moved it to the true share', 'Made it steadier round the same wrong value'], answer: 1, why: 'The stage reaches only the shallows, whatever the size of the net.' },
+    recall: () => ({ prompt: 'If you still fish only in the shallows, what does a larger sample reduce?', options: ['The scatter from one sample to the next', 'The bias from sampling only the shallows', 'Both'], answer: 0, why: 'Scatter falls with the square root of the sample size. An error built into where the sample comes from stays the same size.' }),
+    apply: { prompt: 'Two polls ask residents whether to expand the harbour. One polls 50,000 online volunteers. The other draws 800 people at random from a register of all residents. Everyone selected answers truthfully. Which poll gives an unbiased estimate of the share of residents in favour?', options: ['The volunteers because there are more', 'The random draw because everyone has the same chance of selection', 'Both designs guarantee it'], answer: 1, why: 'Under these assumptions the random sample share is correct on average. Volunteers may differ systematically from other people. Either individual estimate could be closer by chance.' },
+    again: { prompt: 'What happened when you caught ten times as many fish from the landing stage?', options: ['The estimates centred on the true share', 'The estimates clustered more tightly around the same biased average'], answer: 1, why: 'The stage reaches only the shallows, whatever the size of the net.' },
   },
   {
     id: 'lighthouse-log', title: 'The log of the old light', lesson: 'm02-forking-data',
     async run(api, seed) {
       const { col } = api, nights = M.logbook(seed), post = M.posteriors(nights);
-      api.say('An old light stood here once, and on some nights its lamp was found out. The log gives each night\'s weather and how the lamp was found. Three explanations are pinned to the wall, each with how often it would leave the lamp out:');
+      api.say('Some nights the lighthouse lamp went out. The keeper recorded the weather and whether the lamp was still lit. Three explanations are pinned to the wall. Each predicts how often the lamp goes out.');
       api.row(h('ul', { class: 'field-list' }, M.HYPOTHESES.map(q => h('li', {}, h('b', {}, q.name), `: out on ${Math.round(q.out.fog * 100)} in 100 foggy nights and ${Math.round(q.out.clear * 100)} in 100 clear ones.`))));
       api.stage('Say what you expect');
-      const guess = await api.ask('Before opening the log: suppose a night reads "clear, lamp still lit". Which explanation does that count against most?', M.HYPOTHESES.map(q => q.name));
+      const guess = await api.ask('The lamp stayed lit on a clear night. Under which explanation is that result least likely?', M.HYPOTHESES.map(q => q.name));
       api.stage('Read the log');
       api.say('Each explanation starts with probability ⅓. The weather follows the same law under all three. Given the weather and the explanation, lamp outcomes are independent across nights.');
       const p = api.canvas(560, 200, 'How plausible each explanation is after the nights read so far');
@@ -275,8 +275,8 @@ export const SITES = [
       api.say('Damp generated this simulated log. For each explanation we multiplied its previous weight by the probability of the lamp outcome given that night’s weather, then rescaled the weights to sum to 1. Nothing was ever struck out, and a night that all three make about equally probable hardly moved the bars.');
       return {};
     },
-    recall: () => ({ prompt: 'A night with the same positive probability under every explanation does what to the three bars?', options: ['Leaves them as they were', 'Pulls them back towards equal', 'Favours whichever leads'], answer: 0, why: 'All three are multiplied by the same number, and rescaling to add to 1 undoes it.' }),
-    apply: { prompt: 'Two explanations stand at one half each. Then something is seen that is three times as probable under the first as under the second. Where does the first stand now?', options: ['0.60', '0.75', '0.90'], answer: 1, why: 'Three parts to one part: 3 ÷ (3 + 1) = 0.75.' },
+    recall: () => ({ prompt: 'Suppose all three explanations give the observed result the same nonzero probability. What happens to the bars?', options: ['They stay the same', 'They move closer to equal heights', 'The tallest bar gains ground'], answer: 0, why: 'All three are multiplied by the same number, and rescaling to add to 1 undoes it.' }),
+    apply: { prompt: 'Two explanations start out equally likely. A new observation is three times as likely under the first as under the second. What is the updated probability of the first explanation?', options: ['0.60', '0.75', '0.90'], answer: 1, why: 'Three parts to one part: 3 ÷ (3 + 1) = 0.75.' },
     again: { prompt: 'Last time, how did one night in the log change the plausibility of an explanation?', options: ['It was multiplied by how probable that night was under it, then all were rescaled', 'It gained a point if the night agreed with it'], answer: 0, why: 'Multiply by the probability of what was seen, then rescale so the three add to 1.' },
   },
   {
@@ -324,8 +324,8 @@ export const SITES = [
       api.say(`The curve fits noise as well as the trend. Here the mean level starts at ${fmt(M.GAUGE.level,1)} and rises by ${fmt(M.GAUGE.rise)} per unit of rain. Even the true line has population RMSE ${fmt(M.GAUGE.noise,1)} from fresh noise. Twelve readings can give a smaller or larger error by chance.`);
       return {};
     },
-    recall: () => ({ prompt: 'What had the curve through every old reading learned that the straight line had not?', options: ['The noise in those twelve readings', 'The true trend', 'Nothing'], answer: 0, why: 'Fitting the old readings exactly means fitting their noise, which new readings do not share.' }),
-    apply: { prompt: 'One model has 3 parameters, another 30, and the second fits the data in hand far better. What do you need to know before preferring it?', options: ['How each does on data that was not used to fit it', 'Which has the smaller error on the data in hand', 'Nothing more: the better fit wins'], answer: 0, why: 'A more flexible model can fit training noise. For prediction, compare errors on fresh data from the intended setting using the same loss.' },
+    recall: () => ({ prompt: 'The curve passed through every old reading. What did it fit more closely than the straight line did?', options: ['The noise in those twelve readings', 'The true trend', 'Nothing'], answer: 0, why: 'Fitting the old readings exactly means fitting their noise, which new readings do not share.' }),
+    apply: { prompt: 'A model with 30 parameters fits the training data far better than one with 3. What else do you need to know before choosing it for prediction?', options: ['How each does on data that was not used to fit it', 'Which has the smaller error on the data in hand', 'Nothing more: the better fit wins'], answer: 0, why: 'A more flexible model can fit training noise. For prediction, compare errors on fresh data from the intended setting using the same loss.' },
     again: { prompt: 'Across many runs of this linear simulation, which fit usually predicts fresh readings better?', options: ['The curve, since it fitted the old ones exactly', 'The least-squares line, since the true mean is linear'], answer: 1, why: 'The curve had fitted the noise as well as the trend.' },
   },
   {
@@ -343,7 +343,7 @@ export const SITES = [
       draw();
       api.say(`Each dot is a day. When A ran high, B ran high too: the correlation over the forty days is ${fmt(M.corr(seen))}.`);
       api.stage('Say what you expect');
-      const guess = await api.ask('Now you wind sluice A by hand and hold channel A high, whatever the weather. What will channel B do?', ['Rise with A, as in the log', 'Go on as the weather sends it, ignoring A', 'Fall']);
+      const guess = await api.ask('Now you wind sluice A by hand and hold channel A high, whatever the weather. What will channel B do?', ['Rise with A, as in the log', 'Keep responding to the weather as before', 'Fall']);
       api.stage('Wind the sluice');
       const hold = async (level, name) => {
         await api.press(`Hold A ${name} for twenty days`);
@@ -361,9 +361,9 @@ export const SITES = [
       api.say(`In the log, on days when A was seen above its usual level B averaged ${fmt(M.meanB(hi))}, against ${fmt(M.meanB(lo))} on the other days: seeing A high suggests heavier rain. Setting A does not change the weather or feed B. The two sets of twenty days have different weather and noise, so their averages can differ by chance.`);
       return {};
     },
-    recall: () => ({ prompt: 'Which question could the forty days in the log answer?', options: ['What B is likely to be on a day A is seen to be high', 'What B will do if someone sets A high', 'Both'], answer: 0, why: 'The log records what happens when the weather sets both. It cannot say what happens when a hand sets one.' }),
+    recall: () => ({ prompt: 'Which question could the forty days in the log answer?', options: ['How high B usually is on days when you observe a high level in A', 'How B responds when someone raises A by hand', 'Both'], answer: 0, why: 'The log records what happens when the weather sets both. It cannot say what happens when a hand sets one.' }),
     apply: { prompt: 'Fires attended by more engines show more damage on average. From that association alone, what would sending fewer engines do?', options: ['Reduce damage', 'Leave damage unchanged', 'The effect cannot be determined'], answer: 2, why: 'Larger fires may draw more engines and cause more damage. Engines might also limit damage. The association alone cannot separate those paths.' },
-    again: { prompt: 'Last time, A and B rose and fell together in the log. Why did setting A leave the distribution of B unchanged?', options: ['A common cause moved both, and your hand left it alone', 'You did not hold A for long enough'], answer: 0, why: 'The reservoir fed both channels. Setting A leaves the reservoir, and so B, as it was.' },
+    again: { prompt: 'Last time, A and B rose and fell together in the log. Why did setting A leave the distribution of B unchanged?', options: ['Both depended on the reservoir, which you left unchanged', 'You did not hold A for long enough'], answer: 0, why: 'The reservoir fed both channels. Setting A leaves the reservoir, and so B, as it was.' },
   },
   {
     id: 'beam-frame', title: 'The beam frame', lesson: 'mm06-linear-maps',
@@ -371,7 +371,7 @@ export const SITES = [
       const { col } = api, target = M.targetFor(seed);
       api.say('A frame of brass rods carries a figure cut from slate. Two cranks set where the frame sends the two unit arrows: e₁, one step to the right, and e₂, one step up. The figure goes wherever they take it. The dashed outline on the wall is the shape to match.');
       api.stage('Say what you expect');
-      const guess = await api.ask('Which is the smallest sufficient set of images for determining a linear map of the plane?', ['Where it sends e₁ and e₂', 'Where it sends every corner of the figure', 'Where it sends any one point']);
+      const guess = await api.ask('Which is the smallest set of points whose images completely determine a linear map of the plane?', ['Where it sends e₁ and e₂', 'Where it sends every corner of the figure', 'Where it sends any one point']);
       api.stage('Turn the cranks');
       const Mx = [[1, 0], [0, 1]], cranks = [];
       const p = api.canvas(420, 420, 'The figure as the frame now sends it, and the outline to match');
@@ -429,7 +429,7 @@ export const SITES = [
     },
     recall: () => ({ prompt: 'A linear map sends e₁ to (2, 0) and e₂ to (1, 1). Where does it send the point (1, 2)?', options: ['(4, 2)', '(3, 1)', '(2, 2)'], answer: 0, why: 'One step of the first column plus two of the second: (2, 0) + 2 × (1, 1) = (4, 2).' }),
     apply: { prompt: 'A 2 × 2 matrix has determinant 0. What has it done to the figure?', options: ['Flattened it onto a line or a point', 'Left it as it was', 'Turned it upside down'], answer: 0, why: 'Areas are multiplied by 0, so nothing with area is left: the two columns lie along one line.' },
-    again: { prompt: 'Last time, what did the two columns of the matrix turn out to be?', options: ['Where the map sends e₁ and e₂', 'The lengths of the figure\'s sides'], answer: 0, why: 'The first column is the image of e₁, the second the image of e₂.' },
+    again: { prompt: 'What do the two columns of the matrix tell you?', options: ['Where the map sends e₁ and e₂', 'The lengths of the figure\'s sides'], answer: 0, why: 'The first column is the image of e₁, the second the image of e₂.' },
   },
 ];
 

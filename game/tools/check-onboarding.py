@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.set_default_timeout(6000)
         page.goto(base)
         page.evaluate("""localStorage.setItem('octopi-game-world', JSON.stringify({
-            hints: {move:true}, keys:'ESDF', reduced:true
+            hints: {move:true}, keys:'ESDF', speed:'Instant'
         }))""")
 
         def click(text):
@@ -60,8 +60,18 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                 if os.environ.get('OCTOPI_TEST_SHOTS'):
                     page.locator('.vn-figure').evaluate('e=>e.decode()')
                     page.screenshot(path=Path(os.environ['OCTOPI_TEST_SHOTS'])/'welcome.png')
+                # Leave motion on so a repeated harbour entrance is observable.
+                page.add_init_script("""window.harbourFades = 0; window.dialogFades = 0;
+                    document.addEventListener('animationstart', e => {
+                        if (e.target.matches('.vn-scrim')) window.dialogFades++;
+                        if (e.target.matches('.landing-scene .vn-scrim')) window.harbourFades++;
+                    });""")
                 page.reload()
                 page.wait_for_selector('.world-dialog .vn-box')
+                page.wait_for_function('window.harbourFades === 1')
+                harbour = page.locator('.landing-scene .vn-scrim')
+                harbour.evaluate('el => Promise.all(el.getAnimations().map(a => a.finished))')
+                passenger = page.locator('.vn-figure').element_handle()
                 for _ in range(4): page.keyboard.press('Enter')
                 click('What is a Sounder?')
                 page.keyboard.press('Enter')
@@ -70,10 +80,17 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                 assert 'Spend 8' in page.locator('.vn-text').inner_text()
                 click('Have we met?')
                 page.keyboard.press('Enter')
+                harbour.evaluate('el => Promise.all(el.getAnimations().map(a => a.finished))')
+                assert page.evaluate('window.harbourFades') == 1, 'Asking a question restarted the harbour entrance'
+                assert passenger.evaluate('el => el.isConnected'), 'The Passenger was replaced between questions'
                 click('Step ashore')
             elif slot == 3:
                 page.set_viewport_size({'width':390,'height':844})
                 for _ in range(4): page.locator('.vn-text').tap()
+                page.get_by_role('button',name='Have we met?').tap()
+                page.locator('.vn-text').tap()
+                assert page.get_by_role('button',name='Have we met?').count() == 0
+                assert page.evaluate('window.harbourFades') == 1
                 page.get_by_role('button',name='Step ashore').tap()
                 page.set_viewport_size({'width':1280,'height':900})
             else:
@@ -101,6 +118,11 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             if person:
                 page.wait_for_selector('.world-dialog .vn-box')
                 assert page.locator('.vn-name').inner_text()==person
+                if port in ('Golem Reef','Arrowhead Keys'):
+                    for _ in range(2): page.keyboard.press('Enter')
+                    face=page.locator('.vn-figure').element_handle()
+                    page.locator('.vn-choices button').first.click()
+                    assert face.evaluate('el=>el.isConnected'),port
                 page.keyboard.press('Escape')
             else:
                 assert page.locator('.world-dialog').is_hidden()
@@ -111,6 +133,54 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         click('Recall the crossing')
         assert 'Mind the gap' in page.locator('.vn-text').inner_text()
         page.keyboard.press('Escape')
+
+        # A follow-up should leave the current conversation mounted.
+        scrim = page.locator('.world-dialog .vn-scrim')
+        def fades():
+            return scrim.evaluate('''async el=>{
+                await Promise.all(el.getAnimations().map(a=>a.finished));
+                return window.dialogFades;
+            }''')
+        def visit(kind, who):
+            page.evaluate("([kind,id])=>{const w=window.__octopi.world;w.travel(w.find(kind,id))}", [kind,who])
+            page.wait_for_selector('.world-dialog .vn-box')
+            for _ in range(12):
+                if page.locator('.vn-choices').is_visible(): break
+                page.keyboard.press('Enter')
+            page.wait_for_selector('.vn-choices:visible')
+        resets=[]
+        def follow_up(action):
+            face=page.locator('.vn-figure').element_handle()
+            before=fades()
+            if action=='Escape': page.keyboard.press('Escape')
+            else: click(action)
+            if fades()!=before or not face.evaluate('el=>el.isConnected'): resets.append(action)
+        visit('resident','passenger')
+        follow_up('Read the harbour signal strip')
+        assert 'First watch' in page.locator('.vn-text').inner_text()
+        page.keyboard.press('Escape')
+        for action in ('Not now','Escape'):
+            visit('keeper','f01-randomness')
+            follow_up(action)
+            click('Close')
+            assert page.locator('.world-dialog').is_hidden()
+
+        visit('keeper','f01-randomness')
+        page.locator('.vn-choices button',has_text='Field riddles').click()
+        field=page.locator('.field-riddle[open]')
+        face=field.locator('.duel-portrait').element_handle()
+        for i in range(3):
+            field.locator('input').fill('-100')
+            field.locator('button[type=submit]').click()
+            field.get_by_role('button',name='Next field riddle' if i<2 else 'Continue').click()
+            if i<2 and not face.evaluate('el=>el.isConnected'): resets.append('Next field riddle')
+        page.wait_for_selector('.field-riddle',state='detached')
+        visit('keeper','f01-randomness')
+        follow_up('Find another keeper')
+        assert 'different keeper' in page.locator('.vn-text').inner_text()
+        click('Close')
+        assert page.locator('.world-dialog').is_hidden()
+        assert not resets,resets
         leave()
         print('Migrated first landing, independent new slots, shared key bindings and replacement passed.')
     finally:

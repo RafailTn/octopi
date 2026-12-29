@@ -111,16 +111,16 @@ export function seaBook(go) {
 export const council = [
   ['The storm reaches the council windows. The Black Manifest lies open. How much trust do you put in the surviving captains’ accounts?',
     ['Use their survival rate for the entire fleet.','Report who is missing and seek independent distress logs.'],1,'Genuine accounts can still leave out the very ships most at risk.'],
-  ['The Discarded Chart trembles against the glass. Should the council ignore the faint current?',
+  ['The Discarded Chart trembles against the glass. How should the council investigate the faint current?',
     ['Compare storm buoys with independent gauges and check the timing.','Restore the arrow and declare it the cause.'],0,'The omitted signal merits a check. A small variance neither rules out danger nor proves it.'],
-  ['Mother-of-Pearl offers the Thousand Forecasts. The chair asks whether the sea must rise.',
-    ['Give the single most likely level as a promise.','Show the weighted range, including the dangerous tail.'],1,'A most likely outcome can still leave a serious risk of catastrophe.'],
-  ['Open channels are beside the worst floods. The Order of Closure awaits a signature.',
-    ['Account for earlier water levels and check the direction of flow.','Close every channel on the strength of the association.'],0,'Worsening conditions prompted opening. A comparison needs comparable circumstances and a defensible model of the outlets.'],
+  ['Mother-of-Pearl offers the Thousand Forecasts. The chair asks, “Must the sea rise?”',
+    ['Give the single most likely level as a promise.','Show the possible water levels and their probabilities, including the risk of a dangerous rise.'],1,'A most likely outcome can still leave a serious risk of catastrophe.'],
+  ['The worst floods were near open channels. What should the council do before signing the Order of Closure?',
+    ['Account for earlier water levels and check the direction of flow.','Use the flood map alone to justify closing every channel.'],0,'Rising water prompted the crews to open the channels. Compare sites with similar starting conditions and check how water flowed through the outlets.'],
   ['There is time to move the infirmary, at a cost. Which advice will you sign?',
     ['Compare evacuation risks with the cost of delay across forecasts. Set a trigger and keep measuring.','Wait for the sea to settle the dispute.'],0,'Waiting also has costs. Compare harms before the outcome is known.'],
   ['The Last Watchmaker asks, “You have spent centuries trying to prove that you could have saved us. Tell me, Sounder. What evidence would allow you to know that?”',
-    ['A single reconstruction in which nobody drowned.','Comparable storms, reliable measurements and justified assumptions could narrow the range. That other night remains unobserved.'],1,'An Engine run is conditional on its assumptions. Good advice can end badly, and luck can reward a poor decision.']
+    ['A single reconstruction in which nobody drowned.','Comparable storms, reliable measurements and justified assumptions could narrow the range. We can never observe that same night twice.'],1,'An Engine run is conditional on its assumptions. Good advice can end badly, and luck can reward a poor decision.']
 ];
 function firstDrawing() {
   const page=h('div',{class:'sea-sun',role:'img','aria-label':'Fresh ink on a blank page. A sun with nine uneven rays.'});
@@ -168,11 +168,16 @@ export function observatory(host,go) {
     clear(box).append(h('h1',{},m.sunrise?'The first morning':'The Forgotten Observatory'));
     if(m.sunrise) {
       view.classList.add('dawn');
+      const lightLabel=()=>m.night?'Show the morning on the islands':'Keep the islands moonlit';
+      const lighting=button(lightLabel(),()=>{
+        P.remember({night:!m.night});
+        lighting.textContent=lightLabel();
+      },'ghost');
       box.append(p('The search wheel stops. The shelves stay lit. You lift the last octopus free of the brass contacts. For once the moon goes out on time.'),
         p('Sunlight reaches a blank page. A wet arm draws nine crooked rays. You let it keep the extra one.'),
         firstDrawing(),minutes(),morningPost(m,q.done),
         ...(letters.length?[fold('Letters from the first morning · '+letters.length,letters.map(testimony))]:[]),
-        button(m.night?'Show the morning on the islands':'Keep the islands moonlit',()=>{P.remember({night:!m.night});render();},'ghost'),back);
+        lighting,back);
     } else if(m.council===council.length) {
       box.append(minutes(),p('The Archive and the search have separate switches. The octopus has drawn a small circle around one of them.'),
         fold('Follow the brass wires',

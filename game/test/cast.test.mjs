@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL_VOICES, keeperVoice, line } from '../lib/cast.js';
+import { ALL_VOICES, keeperCue, keeperVoice, line } from '../lib/cast.js';
 import { tracks, unitEntries } from '../../content/course.js';
 import { keeperFor, rosters } from '../lib/keepers.js';
 import { readFileSync } from 'node:fs';
@@ -30,6 +30,33 @@ test('lines are deterministic and fill their placeholders', () => {
   assert.equal(line(v, 'no-such-pool', 'z'), '');
 });
 
+test('keeper instructions follow the task even when steps share a phase', () => {
+  const voice = keeperVoice('Index Ray');
+  const cue = (kind, phase) => keeperCue(voice, {kind, phase}, 'seed');
+  assert.equal(cue('read', 'hook'), '');
+  assert.equal(cue('predict', 'hook'), line(voice, 'hook', 'seed'));
+  assert.equal(cue('predict', 'explore'), line(voice, 'hook', 'seed'));
+  assert.equal(cue('recall', 'recap'), line(voice, 'recap', 'seed'));
+  assert.notEqual(cue('recap', 'recap'), cue('recall', 'recap'));
+  assert.match(cue('table', 'transfer'), /cell/);
+  assert.match(cue('order', 'practice'), /arrows/);
+});
+
+test('every line in a voice pool uses only placeholders supplied by the game', () => {
+  for (const [name, voice] of Object.entries(ALL_VOICES)) {
+    for (const [pool, lines] of Object.entries(voice)) {
+      if (!Array.isArray(lines)) continue;
+      const vars = pool.startsWith('greet') ? {title:'The Signalman’s Coin', district:'The Strand'}
+        : pool.startsWith('finish') ? {right:3, of:4}
+        : pool === 'carry' ? {title:'The Signalman’s Coin', questions:'1 question'} : {};
+      for (const template of lines) {
+        const where = name + '.' + pool;
+        for (const [,key] of template.matchAll(/\{(\w+)\}/g)) assert.ok(key in vars, where + ' needs ' + key);
+        assert.ok(line({[pool]:[template]},pool,'seed',vars).trim(),where);
+      }
+    }
+  }
+});
 
 test('32 local keepers have matching lesson voices and portrait cells', () => {
   const names = new Set(), pictures = new Set();

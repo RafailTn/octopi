@@ -21,9 +21,9 @@ export default {
         const m = sum(xs) / 7, mt = sum(typed) / 7;
         return {
           kind: 'numeric', title: 'One extra zero',
-          body: md`Seven soundings from the Flats: **${xs.join(', ')}**. When they were typed in, the largest, ${max}, was entered as **${max * 10}**.
+          body: md`The crew recorded seven soundings on the Flats. The original values were **${xs.join(', ')}**. The clerk typed **${max * 10}** in place of **${max}**.
 
-What is the mean of the values as typed?`,
+What is the mean of the seven values including the typing error?`,
           answer: { value: mt, tol: 0.05 }, digits: 2,
           hints: [md`Add the seven typed values, with ${max * 10} in place of ${max}, and divide by 7.`, md`The true values add up to ${sum(xs)}. The typo adds ${max * 9} to that.`],
           feedback: {
@@ -46,7 +46,7 @@ What is the mean of the values as typed?`,
         const ss = sum(ys.map(y => (y - mean) ** 2)), sd = Math.sqrt(ss / 4);
         return {
           kind: 'numeric', title: 'A standard deviation',
-          body: md`Five tide readings: **${ys.join(', ')}**. What is their standard deviation? Use $n - 1$ in the denominator.`,
+          body: md`The five tide readings are **${ys.join(', ')}**. What is their sample standard deviation? Use $n - 1$ in the denominator.`,
           answer: { value: sd, tol: 0.05 }, digits: 2,
           hints: [md`The mean is ${mean}. Find each value's distance from it and square it.`, md`The squared distances add up to ${ss}. Divide by 4, then take the square root.`],
           feedback: {
@@ -72,7 +72,7 @@ What is the mean of the values as typed?`,
           kind: 'choice', title: 'Two exams',
           body: md`${asha ? lineA : lineB} ${asha ? lineB : lineA}
 
-The Academy compares standardised scores. Who is more standard deviations above their own exam mean?`,
+Compare the scores in standard deviations above each exam’s mean. Who has the higher standardised score?`,
           options: [
             { text: 'Asha', correct: asha, misconception: asha ? undefined : 'raw-not-relative', why: asha ? md`${zText} ${nA} is further above the class mean, measured in SDs.` : md`Asha has the higher raw score, but her exam was centred higher. ${zText}` },
             { text: 'Ben', correct: !asha, misconception: asha ? 'raw-not-relative' : undefined, why: asha ? md`Ben has the higher raw score, but his exam was centred higher. ${zText}` : md`${zText} ${nA} is further above the class mean, measured in SDs.` },
@@ -89,7 +89,7 @@ The Academy compares standardised scores. Who is more standard deviations above 
         const b = a * f, mid = a * Math.sqrt(f), arith = (a + b) / 2;
         return {
           kind: 'numeric', title: 'Halfway on a log axis',
-          body: md`Two port cities have average incomes of **${big(a)}** and **${big(b)}**, in the same currency. On a logarithmic axis, which value sits exactly halfway between them?`,
+          body: md`Two ports report average incomes of **${big(a)}** and **${big(b)}** in the same currency. What income lies halfway between them on a logarithmic scale?`,
           answer: { value: mid, rel: 0.01 }, digits: 0,
           hints: [md`On a log axis, equal distances are equal ratios, not equal differences.`, md`Halfway means the same ratio on each side: find $m$ with $m / ${a} = ${b} / m$.`],
           feedback: {
@@ -112,7 +112,7 @@ The Academy compares standardised scores. Who is more standard deviations above 
           kind: 'choice', title: 'Mean against median',
           body: md`${s.text}
 
-Suppose a few unusually distant observations pulled the mean away from an otherwise symmetric cluster without appreciably changing the median. Which explanation fits?`,
+Most values form a symmetric cluster. A few extreme values shift the mean but barely move the median. Which shape would explain the difference?`,
           options: [
             { text: 'A long tail of high values', correct: right, why: right ? md`A few very high values pull the mean up while the median, the middle value, hardly moves. That explains this gap. The two summaries alone cannot establish tail shape.` : md`A long tail of high values would pull the mean **above** the median. Here the mean is below it.` },
             { text: 'A long tail of low values', correct: !right, why: right ? md`A long tail of low values would pull the mean **below** the median. Here the mean is above it.` : md`A few very low scores pull the mean down while the median hardly moves. That explains this gap. The two summaries alone cannot establish tail shape.` },

@@ -10,8 +10,26 @@ import { morningLine } from '../lib/first-morning.js';
 import { investigate } from '../lib/concordance.js';
 import { council } from '../lib/sea-book.js';
 import { fieldProblem } from '../lib/territories.js';
+import { landings } from '../lib/landings.js';
+import { guardians } from '../lib/riddles.js';
 
 let branches=0, states=0, lines=0, orderings=0, field=0, considered=0;
+// Check the words the player will see after names and numbers are filled in.
+// "Null" is a valid word in statistics, especially in the field riddles.
+function prose(text, where) {
+  assert.ok(typeof text==='string' && text.trim(),where);
+  assert.doesNotMatch(text,/\b(?:undefined|NaN)\b|\[object Object\]|\$\{|\{[a-z][a-zA-Z]*\}|[ \t]+[,.?!]/,where+' — '+text);
+}
+for(const [island,port] of Object.entries(landings)) {
+  for(const entry of port.lines) prose(entry.text ?? entry,island);
+  for(const [label,replies] of port.topics ?? []) {
+    prose(label,island);
+    for(const reply of replies) prose(reply,island);
+  }
+  for(const [prompt,,hint,reason] of guardians[island]) {
+    for(const text of [prompt,hint,reason]) prose(text,island);
+  }
+}
 function visit(tale, progress) {
   states++;
   if (finished(progress,tale)) { branches++; return; }
@@ -25,14 +43,29 @@ function visit(tale, progress) {
     }
   }
 }
-for (const tale of tales) visit(tale,storyState({}));
+for (const tale of tales) {
+  for (const step of tale.steps) {
+    const key=tale.id+'/'+step.id;
+    prose(step.verb,key);
+    if(step.choices || step.order) prose(step.prompt,key);
+    if(step.order) prose(step.hint,key);
+    if(step.choices) {
+      for(const [,label,result] of step.choices) {
+        prose(label,key);
+        prose(result,key);
+      }
+    } else prose(step.result,key);
+  }
+  visit(tale,storyState({}));
+}
 
 for (const [i,hearing] of hearings.entries()) {
+  prose(hearing.charge,hearing.title);
   let accepted=0;
   for (const evidence of hearing.evidence) for (const option of [0,1]) {
     const feedback=adviceResult(i,evidence[0],option,...council[i].slice(2));
     if (feedback===null) accepted++;
-    else assert.ok(feedback.length);
+    else prose(feedback,hearing.title);
     considered++;
   }
   assert.equal(accepted,1);
@@ -48,15 +81,23 @@ for (const track of tracks) {
       for (const sunrise of story.complete ? [true,false] : [false]) {
         const mem={sunrise,council:sunrise?6:0,voices:{[person.id]:{count}}};
         const dialogue=conversation(person,story,mem,[],storyState({}));
-        assert.ok(dialogue.length && dialogue.every(line=>line && !/undefined|\bnull\b/.test(line)),person.id);
-        assert.equal(!!morningLine(person.id,mem),sunrise && count>0);
+        assert.ok(dialogue.length,person.id);
+        for(const text of dialogue) {
+          prose(text,person.id);
+          assert.doesNotMatch(text,/\bnull\b/,person.id);
+        }
+        const morning=morningLine(person.id,mem);
+        assert.equal(!!morning,sunrise && count>0);
+        if(morning) prose(morning,person.id);
         lines++;
       }
     }
   }
   for (let pos=0;pos<16;pos++) for (let attempt=0;attempt<400;attempt++) {
     const [prompt,value,reason]=fieldProblem(track.id,pos,attempt);
-    assert.ok(prompt && reason && Number.isFinite(value));
+    prose(prompt,track.id);
+    prose(reason,track.id);
+    assert.ok(Number.isFinite(value));
     field++;
   }
 }

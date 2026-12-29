@@ -40,15 +40,15 @@ const letterWriters = {
   envelope:'post', ember:'nurse', thimble:'ferry', sounder:'operator'
 };
 const letters = {
-  knocking:'I have taken the kettle off the fire. I can make another when someone knocks.',
-  voyage:'I have crossed the channel twice since. Neither crossing is advice.',
+  knocking:'I’ve taken the kettle off the fire. I can make a fresh pot of tea when someone knocks.',
+  voyage:'I’ve made it across that channel twice since. I still wouldn’t tell you it’s safe.',
   boots:'Three families have come to stand with me under the awning. I stitched an extra strip to it this morning.',
   nine:'The first stranger filled three pages. I gave her the chair with the good back.',
-  colour:'A length of wool, wound round a letter. Hold it against the sky just before rain.',
+  colour:'I’ve wound a length of wool around this letter. Hold it against the sky just before rain.',
   brothers:'We bought one pear between us. This time I watched them divide it.',
   mountain:'I put a window into the back wall. There is a whole valley on that side.',
   window:'At the change of watch a folded paper bird came in. I have left the latch alone.',
-  unfinished:'I made the second thumb myself. I can hold a pencil now.',
+  unfinished:'I made my second thumb myself. I can hold a pencil now.',
   cathedral:'We sang under the new roof today. At the last note we all fell silent. The thing under the floor carried on.',
   footprints:'I have put the broom away. Little wet feet came through the clearing last night.',
   children:'Nothing grew yesterday. I put that in the book too.',
@@ -138,9 +138,9 @@ function evidenceScene(host,q,t,s,resolved,close,changed,replay=false) {
     if(key==='nine/carbon') scene.append(h('p',{class:'quest-lead'},
       q.done['envelope/reply']?'He keeps the completed mail receipt in his own book and hands you the court slip.':q.done['envelope/take']?'He ties the dispatch apart from the blue letter. Each delivery keeps its own receipt.':'The Postman folds the slip into the bundle. A blue envelope stays dry in his bag.'));
     if(key==='envelope/open') scene.append(h('p',{class:'quest-lead'},
-      q.done['window/pane']?'The Keeper leaves the restored latch open. The letter tells you only what her sister asked.':'The Keeper keeps the signed receipt by the old glass. The dome can be repaired another day.'));
+      q.done['window/pane']?'The Keeper leaves the restored latch open. The letter tells you only what her sister asked.':'The signed receipt stays by the old glass. The dome can be repaired another day.'));
     if(key==='nine/page' && P.investigations().find(c=>c.id==='foundations').count>=4)
-      scene.append(h('p',{class:'quest-lead'},'The Hydra gave twenty alarms a chance to ring. These nine pages pass along one voice. The Widow leaves their single dispatch beside your rubbing.'));
+      scene.append(h('p',{class:'quest-lead'},'The Hydra had twenty separate chances to raise an alarm. These nine pages repeat one account. The Widow leaves their single dispatch beside your rubbing.'));
     if(!replay && (key==='knocking/wreck' || key==='voyage/pins')) {
       const count=P.investigations().find(c=>c.id==='foundations').count;
       if(key==='knocking/wreck' && count>0) scene.append(h('p',{class:'quest-lead'},

@@ -8,7 +8,7 @@ Use the comparison after free recall. Preserve the original problem, data and ou
 
 ### Strand of Lost Ledgers · Signal register
 
-The log shows a clean watch. Which runs, flags and unusual readings deserve a second look?
+The watch log says all was well. Which signals, warnings and unusual readings deserve a second look?
 
 | Record | Keeper | Commission | Comparison |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ The log shows a clean watch. Which runs, flags and unusual readings deserve a se
 
 ### Court of a Hundred Witnesses · Sounding table
 
-How far can a court trust the reports of the crews that made it back?
+What can the court learn from the crews that returned? Whose accounts are missing?
 
 | Record | Keeper | Commission | Comparison |
 | --- | --- | --- | --- |
@@ -70,7 +70,7 @@ What distance and angle would bring the mirror back to its old mark?
 
 ### Gallery of Frozen Axles · Projection lantern
 
-Which movements can the old projector distinguish, and which has it lost?
+Which movements change the projected shadow? Which leave it unchanged?
 
 | Record | Keeper | Commission | Comparison |
 | --- | --- | --- | --- |
@@ -143,7 +143,7 @@ The fleet needs a ruler for a fresh strip of sky. Which calibration will hold be
 
 ### The Folded Sky · Chart press
 
-What disappears when the academy folds a sky into a smaller plate?
+Which details disappear when the Academy compresses a star chart?
 
 | Record | Keeper | Commission | Comparison |
 | --- | --- | --- | --- |
@@ -155,7 +155,7 @@ What disappears when the academy folds a sky into a smaller plate?
 
 ### Winter Sorting House · Sorting drum
 
-The shipping labels have washed off. How much support does a grain of polishing grit give each shell bed?
+The shipping labels have washed off. What can a grain of polishing grit tell you about which shell bed it came from?
 
 | Record | Keeper | Commission | Comparison |
 | --- | --- | --- | --- |
@@ -180,7 +180,7 @@ Which boundary gives the inspector room for error when sorting lenses for Frost 
 
 ### Wood of First Firing · Forecast kiln
 
-Can the first Golem produce a watch like the one it claims to understand?
+Can the first Golem simulate a night’s watch that looks like the actual log?
 
 | Record | Keeper | Commission | Comparison |
 | --- | --- | --- | --- |
@@ -210,7 +210,7 @@ How much of the pattern can the gauge explain, and where does its fit fail?
 
 ### Orchard of Clay · Control ledger
 
-Which apparent relationships survive a change in what the Foundry holds fixed?
+Which relationships change when the Foundry accounts for other variables?
 
 | Record | Keeper | Commission | Comparison |
 | --- | --- | --- | --- |
@@ -256,7 +256,7 @@ Did the Pilgrim explore the whole valley or keep crossing the same ground?
 
 ### Vault of Many Moulds · Mould rack
 
-Which mould can reproduce the counts, gaps and ordered reports in the kiln records?
+Which model fits each kind of record, from counts to waiting times to ordered ratings?
 
 | Record | Keeper | Commission | Comparison |
 | --- | --- | --- | --- |
@@ -275,7 +275,7 @@ Which mould can reproduce the counts, gaps and ordered reports in the kiln recor
 
 ### The Rootbound Kilns · Spool loom
 
-When can a quiet village borrow information from its neighbours?
+When can records from nearby villages improve an estimate for a village with little data?
 
 | Record | Keeper | Commission | Comparison |
 | --- | --- | --- | --- |
@@ -325,7 +325,7 @@ Did the alarm change the tide, or did the rising water bring the alarm?
 
 ### Arcade of Messengers · Dispatch board
 
-Which messages carried an effect, and which made two events look related?
+Which messages changed what happened at the gates? Which only made two events look connected?
 
 | Record | Keeper | Commission | Comparison |
 | --- | --- | --- | --- |
@@ -386,4 +386,4 @@ Which arrows can the engineers defend, and what would another observation settle
 | c28-hidden-confounding | Brass Engineer (station) | The Unseen Operator | Cut the hidden cause’s link to X and compare slopes |
 | c29-project | Stringless Puppet (station) | The Final Petition | Compare tutoring estimates with and without adjustment |
 
-**Guardian discovery** — Engineering drawings show emergency outlets could drain water under a favourable head and admit it under a reverse head. We lack continuous levels on both sides.
+**Guardian discovery** — Water could flow either way through the emergency outlets, depending on which side was higher. We lack continuous water levels on both sides.

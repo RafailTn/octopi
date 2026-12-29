@@ -9,7 +9,7 @@ const Z = normal(0, 1);
 const FAMILIES = [
   { text: 'the unknown probability that a seed germinates, with middle values more plausible than values near 0 or 1', answer: 'beta' },
   { text: 'the waiting time until the next call at a help desk where calls follow a Poisson process at a steady rate', answer: 'exp' },
-  { text: 'the error of a kitchen scale: small, as likely to be above as below the true weight, with large errors rare', answer: 'normal' },
+  { text: 'the error of a kitchen scale if small errors are common, large errors are rare and the errors are symmetric around zero', answer: 'normal' },
 ];
 const FAMILY_WHY = {
   beta: { beta: md`A beta density can favour the middle of the unit interval. It models uncertainty about a probability. A count of germinated seeds would be discrete.`, exp: md`An exponential describes positive waiting times with no upper limit. A share cannot go above 1.`, normal: md`A normal curve gives weight to values below 0 and above 1, which a share can never take.`, uniform: md`A uniform says every share is equally plausible. It is a special case of the beta, but it cannot express that some shares are more likely than others.` },
@@ -30,7 +30,7 @@ export default {
         const rule = { 1: 0.34, 2: 0.475 };
         return {
           kind: 'numeric', title: 'Between two heights',
-          body: md`Heights in the infirmary’s survey population are roughly normal with **mean ${mu} cm** and **SD ${sd} cm**. About what share of people are between **${a} cm and ${b} cm** tall?`,
+          body: md`Heights in the infirmary survey are approximately normally distributed with a **mean of ${mu} cm** and a **standard deviation of ${sd} cm**. What fraction of people are between **${a} cm and ${b} cm** tall?`,
           answer: { value: p, tol: 0.012 }, digits: 3,
           hints: [md`Say each limit in SDs from the mean: ${a} cm is ${j} SD below it and ${b} cm is ${l} SD above it.`, md`About 68% of a normal lies within 1 SD of the mean and 95% within 2 SD, split equally between the two sides.`],
           feedback: {
@@ -47,7 +47,7 @@ export default {
         const p = 2 * (1 - Z.cdf(k));
         return {
           kind: 'numeric', title: 'Far from the mean',
-          body: md`Bolt lengths from the gate workshop’s machine are roughly normal with **mean ${mu} mm** and **SD ${sd} mm**. A bolt is rejected if it is more than **${k * sd} mm** away from ${mu} mm, in either direction. About what share of bolts are rejected?`,
+          body: md`The workshop makes bolts with approximately normally distributed lengths. The mean is **${mu} mm** and the standard deviation is **${sd} mm**. Inspectors reject bolts more than **${k * sd} mm** shorter or longer than the mean. About what fraction do they reject?`,
           answer: { value: p, tol: k === 1 ? 0.01 : 0.006 }, digits: 3,
           hints: [md`${k * sd} mm is ${k} SD. What share of a normal lies within ${k} SD of the mean?`, md`Everything outside that band is rejected: both tails together.`],
           feedback: {
@@ -80,7 +80,7 @@ export default {
       id: 'tall-density',
       step: {
         kind: 'choice', title: 'A tall curve',
-        body: md`The Weather Station’s density curve for a measurement reaches a height of **2.5** at its peak. What does that tell you?`,
+        body: md`A probability density curve at the Weather Station peaks at **2.5**. Which statement must be true?`,
         options: [
           { text: 'A density can reach 2.5. Its total area must still be 1.', correct: true, why: md`Probability is area, not height. A uniform distribution on an interval 0.4 units wide has height $1 / 0.4 = 2.5$ everywhere, and its area is $0.4 \times 2.5 = 1$.` },
           { text: 'Something is wrong: no probability can be more than 1', misconception: 'density-is-probability', why: md`The height of a density is not a probability. Only areas under it are, and those stay at or below 1. A narrow distribution has to be tall to enclose an area of 1.` },

@@ -49,7 +49,7 @@ export class StepView {
         b.setAttribute('aria-pressed', String(b.dataset.confidence === this.confidence));
       });
       if (this.tries || this.assist || attempt.hintsShown) {
-        this.hintEl.append(h('p', {class:'muted small'}, 'Continue your attempt. Your earlier hints and attempts still count.'));
+        this.hintEl.append(h('p', {class:'muted small'}, 'Pick up where you left off. Your earlier tries and hints still count.'));
       }
     }
   }
@@ -156,8 +156,8 @@ export class StepView {
   buildPlan() {
     this.planning = true;
     this.hintEl.hidden = true;
-    const prompt = this.step.plan || 'What would you conclude, and why? Sketch your reasoning or think it through before comparing the options.';
-    this.draft = h('textarea', { class: 'recall', rows: 3, placeholder: 'Private notes', 'aria-label': prompt });
+    const prompt = this.step.plan || 'What’s your answer, and why? You can jot down a thought or go straight to the options.';
+    this.draft = h('textarea', { class: 'recall', rows: 3, placeholder: this.step.plan ? 'Write your plan here' : 'Optional notes', 'aria-label': prompt });
     this.draft.addEventListener('input', () => this.onChange());
     this.inputEl.append(h('label', { class: 'plan' }, prompt, this.draft));
   }
@@ -217,7 +217,7 @@ export class StepView {
 
   buildNumeric() {
     const step = this.step;
-    this.numEl = h('input', { class: 'numeric', type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: step.placeholder || 'your answer', 'aria-label': 'answer' });
+    this.numEl = h('input', { class: 'numeric', type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: step.placeholder || 'Number or fraction', 'aria-label': 'answer' });
     this.numEl.addEventListener('input', () => { this.response = this.numEl.value; this.onChange(); });
     this.inputEl.append(h('div', { class: 'numeric-row' }, step.prefix ? h('span', { class: 'unit', html: renderInline(step.prefix) }) : null, this.numEl, step.unit ? h('span', { class: 'unit', html: renderInline(step.unit) }) : null));
   }
@@ -280,7 +280,7 @@ export class StepView {
     if (this.ctx.caseNotes?.plan) this.inputEl.append(h('details', { class: 'case-plan' },
       h('summary', {}, 'Revisit your original plan'), h('p', {}, this.ctx.caseNotes.plan)));
     this.compared = false;
-    this.textEl = h('textarea', { class: 'recall', rows: 4, placeholder: 'Write it from memory, in your own words. Nobody marks this.', 'aria-label': 'your answer from memory' });
+    this.textEl = h('textarea', { class: 'recall', rows: 4, placeholder: 'Write what you remember. You’ll compare it with a model answer and rate it yourself.', 'aria-label': 'your answer from memory' });
     this.textEl.addEventListener('input', () => { this.response = this.textEl.value; this.onChange(); });
     this.inputEl.append(this.textEl);
   }
@@ -295,7 +295,7 @@ export class StepView {
       return b;
     });
     this.optDisplay = this.optEls;
-    this.fbEl.append(h('div', { class: 'ratings', role: 'group', 'aria-label': 'How did your answer compare?' }, h('span', { class: 'confidence-label', text: 'Against the model answer, yours:' }), this.optEls));
+    this.fbEl.append(h('div', { class: 'ratings', role: 'group', 'aria-label': 'How did your answer compare?' }, h('span', { class: 'confidence-label', text: 'How did your answer compare?' }), this.optEls));
   }
 
   rate(value) {
@@ -317,7 +317,7 @@ export class StepView {
       });
       return b;
     });
-    this.confEl = h('div', { class: 'confidence', role: 'group', 'aria-label': 'How sure are you? Optional.' }, h('span', { class: 'confidence-label', text: 'How sure?' }), this.confBtns);
+    this.confEl = h('div', { class: 'confidence', role: 'group', 'aria-label': 'How sure are you? Optional.' }, h('span', { class: 'confidence-label', text: 'How sure are you? (optional)' }), this.confBtns);
     this.inputEl.append(this.confEl);
   }
 
@@ -336,10 +336,10 @@ export class StepView {
 
   get primaryLabel() {
     if (this.passed) return 'Continue';
-    if (this.planning) return this.picks ? 'Compare options' : 'Commit plan';
+    if (this.planning) return this.picks ? 'Show options' : 'Use this plan';
     const k = this.step.kind;
     if (k === 'example' && this.linesShown < this.lines.length) return this.linesShown ? 'Next line' : 'Show the first line';
-    return { predict: 'Lock in', explore: 'Continue', recall: 'Compare' }[k] || 'Check';
+    return { predict: 'Check prediction', explore: 'Continue', recall: 'Compare answers' }[k] || 'Check';
   }
 
   check() {
@@ -707,7 +707,7 @@ export class Player {
       onChange: () => this.sync(),
     });
     if (this.mixed && this.run?.results[key]) {
-      this.view.hintEl.append(h('p',{class:'muted small'},'Your first result is recorded. Revisit this calculation to continue.'));
+      this.view.hintEl.append(h('p',{class:'muted small'},'Your first result is saved. Answer again to continue.'));
     }
     this.stage.scrollTop = 0;
     if (this.isScene) this.sceneStep(frame);

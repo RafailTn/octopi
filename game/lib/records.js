@@ -14,25 +14,27 @@ function register(spec) {
   return {...spec,params:{...p,groups:typeof p.groups==='function'?groups:groups(),rest:'intact, clear',
     ...(p.readout?{readout:s=>{
       const [trueFlags,,falseFlags]=groups(s);
-      return `The lamp flags **${trueFlags.count+falseFlags.count}** manuscripts. **${trueFlags.count}** are corrupt. Corrupt share among flags **${fmt(p.out(s).ppv,2)}**.`;
+      return `Of the **${trueFlags.count+falseFlags.count}** manuscripts the lamp flags, **${trueFlags.count}** are corrupt. That’s a share of **${fmt(p.out(s).ppv,2)}**.`;
     }}:{})}};
 }
 const manuscripts={
   s12:{replace:["For the screening test","For the manuscript lamp"]},
   s0:{title:'The inspection register',body:c=>`The Seahorse Cartographer unrolls the Archivist’s register. A lamp inspected **${number(c.total)}** manuscripts. **${pct(c.prev)}** are corrupt. This is the **base rate**.
 
-The lamp flags **${pct(c.sens)}** of corrupt manuscripts (**sensitivity**). It clears **${pct(c.spec)}** of intact ones (**specificity**), wrongly flagging the other **${pct(1-c.spec)}**. The burning order covers every flag.`},
-  s1:{title:'One page on the pyre',body:c=>`A manuscript is flagged. Given a corruption rate of ${pct(c.prev)}, sensitivity ${pct(c.sens)} and specificity ${pct(c.spec)}, what is the probability it is corrupt? Give your prediction as a decimal or percentage.`,
-    reveal:'Set the matches down. Sort the flags by what the lamp actually found.'},
+The lamp flags **${pct(c.sens)}** of corrupt manuscripts (**sensitivity**). It clears **${pct(c.spec)}** of intact ones (**specificity**), wrongly flagging the other **${pct(1-c.spec)}**. The Archivist plans to burn every flagged manuscript.`},
+  s1:{title:'One page on the pyre',body:c=>`The lamp flags ${pct(c.sens)} of corrupt manuscripts and clears ${pct(c.spec)} of intact ones. Only ${pct(c.prev)} of all manuscripts are corrupt.
+
+If the lamp flags a manuscript, what is the probability it’s corrupt? Give your estimate as a decimal or a percentage.`,
+    reveal:'Put down the matches. Let’s count how many flagged manuscripts are actually corrupt.'},
   'ppv-from-icons':{title:'Audit the flagged pile',body:c=>`The lamp inspected ${number(c.total)} manuscripts. It flagged **${c.t.tp}** of the **${c.t.pos}** corrupt manuscripts and **${c.t.fp}** of the **${c.t.neg}** intact ones. Each mark is one manuscript.
 
 Among all flagged manuscripts, what share are corrupt?`,
-    hints:['The pile contains both kinds of flag.',c=>`Divide ${c.t.tp} by the sum of ${c.t.tp} and ${c.t.fp}.`],
-    feedback:{right:c=>`Only ${c.t.tp}/${c.t.flagged} = ${fmt(c.t.ppv,3)} are corrupt. Even a ${pct(1-c.spec)} error rate flags ${c.t.fp} intact manuscripts because there are so many more of them. The Archivist stays the burning order.`,
-      wrong:c=>`Start with all ${c.t.tp} + ${c.t.fp} flags. Only ${c.t.tp} of those are corrupt. The whole register of ${number(c.total)} is a different denominator.`}},
+    hints:['Count all the flagged manuscripts, including the intact ones.',c=>`Divide ${c.t.tp} by the sum of ${c.t.tp} and ${c.t.fp}.`],
+    feedback:{right:c=>`Only ${c.t.tp}/${c.t.flagged} = ${fmt(c.t.ppv,3)} are corrupt. Even a ${pct(1-c.spec)} error rate flags ${c.t.fp} intact manuscripts because there are so many more of them. The Archivist puts the burning order on hold.`,
+      wrong:c=>`Start with all ${c.t.tp} + ${c.t.fp} flags. Only ${c.t.tp} of those are corrupt. Use the number flagged as your denominator, instead of all ${number(c.total)} manuscripts.`}},
   s3:{title:'Recalibrate the lamp',body:c=>`Try the lamp on batches of ${number(c.total)} manuscripts. Vary the corruption rate and specificity. Sensitivity stays at ${pct(c.sens)}. Watch the two flagged groups change.`,
-    goal:'Make at least half the flagged manuscripts corrupt.',feedback:{right:(c,w)=>`The share is now ${pct(w.ppv)}. On the whole-percent dials, at the original specificity the base rate needs to reach ${c.prevNeeded}%. At the original base rate the lamp needs ${c.specNeeded}% specificity. Even perfect sensitivity alone would only give ${pct(c.ppvPerfectSens)}.`}},
-  s4:{body:c=>`Call corruption $D$ and a flag $+$. The highlighted groups contain ${c.t.tp} corrupt flags and ${c.t.fp} intact flags.
+    goal:'Adjust the settings until at least half the flagged manuscripts are corrupt.',feedback:{right:(c,w)=>`The share is now ${pct(w.ppv)}. With specificity at its original setting, the base rate dial needs to reach ${c.prevNeeded}%. At the original base rate the lamp needs ${c.specNeeded}% specificity. Even perfect sensitivity alone would only give ${pct(c.ppvPerfectSens)}.`}},
+  s4:{body:c=>`Call corruption $D$ and a flag $+$. The lamp flagged ${c.t.tp} corrupt manuscripts and ${c.t.fp} intact ones.
 
 - **Joint probability** of corruption and a flag, $P(D,+)=${c.t.tp}/${c.total}=${fmt(c.joint,3)}$.
 - **Marginal probability** of a flag, $P(+)=${c.t.flagged}/${c.total}=${fmt(c.margPos,3)}$.
@@ -47,14 +49,25 @@ True flags account for ${fmt(c.sens)} × ${fmt(c.prev)} = ${fmt(c.bayesTrue,3)} 
   s6:{title:'A second opinion from the infirmary'},
   'count-table':{replace:['A spam filter checks','The Archive’s correspondence desk uses a spam filter. It checks']},
   'ppv-from-rates':{replace:['An inspection camera checks parts on a production line','An inspection camera checks lamp parts on the Foundry’s production line']},
-  'which-conditional':{body:c=>`Of ${number(c.total)} manuscripts, ${c.t.pos} are corrupt, ${c.t.flagged} flagged and ${c.t.tp} both. The clerk calculated ${c.t.tp}/${c.t.pos} and ${c.t.tp}/${c.t.flagged}. Which question does ${fmt(c.t.tp/c.t.pos,2)} answer?`,
+  'which-conditional':{body:c=>`Of ${number(c.total)} manuscripts, ${c.t.pos} are corrupt. The lamp flagged ${c.t.flagged} manuscripts, including ${c.t.tp} that are corrupt. The clerk calculated ${c.t.tp}/${c.t.pos} and ${c.t.tp}/${c.t.flagged}. Which question does ${fmt(c.t.tp/c.t.pos,2)} answer?`,
     choices:['Among corrupt manuscripts, what share are flagged?','Among flagged manuscripts, what share are corrupt?','What share of the entire register is both corrupt and flagged?'],
     reasons:[c=>`The denominator is all ${c.t.pos} corrupt manuscripts. This is sensitivity.`,c=>`That would use all ${c.t.flagged} flags as the denominator.`,c=>`That joint probability uses all ${number(c.total)} manuscripts as the denominator.`]},
 };
 const edits={
   'f02-conditional':manuscripts,
-  'f01-randomness':{s0:{title:'The first watch',replace:['A fair coin was flipped ten times','At Lantern Point the signalman flipped a fair coin ten times']},
-    s1:{replace:['Suppose you keep flipping','Suppose you keep flipping the signal coin']}},
+  'f01-randomness':{s0:{title:'The first watch',replace:['A fair coin was flipped ten times','At Lantern Point, the signalman flipped a fair coin ten times']},
+    s1:{body:`The signalman extends the watch from 10 flips to 10,000. After each flip, divide the number of heads by the total number of flips so far. This gives the **proportion** of heads.
+
+What do you expect that proportion to do as the watch continues?`}},
+  'f03-discrete':{s1:{body:c=>`The harbour exam has ${c.n} questions. A student guesses independently on each one, with a ${pct(c.p)} chance of getting it right. It takes at least ${c.pass} correct answers to pass.
+
+What is the chance of passing? Give your estimate as a decimal or a percentage.`}},
+  'm13-spurious':{s1:{body:c=>`Across the states in the survey, a marriage rate one standard deviation above the mean is associated with a divorce rate ${fmt(c.mM.bM.mean,2)} standard deviations above the mean.
+
+Now compare states with **the same median age at marriage**. How strongly is the marriage rate associated with the divorce rate in that comparison?`}},
+  'm18-counterfactual-plots':{s1:{body:c=>`In the state records, a difference of one standard deviation in marriage rates corresponds to a difference of ${fmt(c.raw.M.slope,2)} standard deviations in divorce rates. States with higher marriage rates tend to have higher divorce rates.
+
+Suppose a campaign raises every state’s marriage rate by one standard deviation without changing the age at marriage. In the model, age at marriage influences both rates. How does the model predict the divorce rate will change?`}},
   'mm02-matrices':{s0:{title:'The beam plate',replace:['A **matrix** is','The beam frame carries a **matrix**. This is']},
     s1:{replace:['Where must it send','Where will the beam strike for input']},
     s2:{replace:['The grid shows','The calibration screen shows']},
@@ -121,7 +134,7 @@ const caseTitles={
 };
 export const caseTitle=id=>caseTitles[id];
 const caseData={
-  'f08-pvalue':['A shop randomly assigns','A chandlery testing two checkout layouts randomly assigns'],
+  'f08-pvalue':['A shop randomly assigns','A chandlery wants to compare two checkout layouts. It randomly assigns'],
   'mm12-eigenvectors':['A simplified model updates','The mountain survey’s simplified model updates'],
   'm08-ppc':['Calls on 12 equal shifts','Village calls to the Foundry on 12 equal shifts'],
   'c08-chains-forks-colliders':['Two judges independently','Two Directorate judges independently'],

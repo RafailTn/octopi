@@ -3,7 +3,7 @@ import { ROSTERS } from './battle.js';
 import { PASS } from './gates.js';
 
 export const letter = 'When you reach the Observatory, they will ask you whether the sea must rise. Whatever you do, do not answer too quickly. And please, this time, remember the people who stayed behind.';
-export const oath = 'Let no one carry an instrument beyond their understanding of its use.';
+export const oath = 'Before you take an instrument through this gate, show me you know how to use it.';
 export const cases = {
   foundations: {
     house:'The Archive', question:'The Heron Archivist suspects a forgery. Why does every ship in the register come home?',
@@ -60,10 +60,10 @@ export const cases = {
       'A bell summoned a courier, who carried an order to the gates. The minister stayed dry.',
       'The inquiry heard only from districts that could still send a messenger.',
       'The Watchmaker lays the physicians’ registers side by side. Different patients arrived at the two doors.',
-      'Engineering drawings show emergency outlets could drain water under a favourable head and admit it under a reverse head. We lack continuous levels on both sides.'
+      'Water could flow either way through the emergency outlets, depending on which side was higher. We lack continuous water levels on both sides.'
     ],
     document:'Order of Closure', pieces:['The bell schedule','A ministerial seal','Testimony refused at the door','A carbon copy of the order'],
-    resolution:'The council saw worse floods beside open channels and ordered closure. Danger itself prompted opening. The Sluice Works illustrates a common cause, but cannot tell us what closure did that night. The Watchmaker disconnects the nightly order.',
+    resolution:'The council saw worse floods beside open channels and ordered closure. The crews opened the channels because the water was already rising. The Sluice Works illustrates a common cause, but cannot tell us what closure did that night. The Watchmaker disconnects the nightly order.',
     drawing:['A key with teeth on the wrong side','A hand at the starting lever, its cuff wet with ink']
   }
 };
@@ -79,7 +79,7 @@ export function investigate(track, best, position, seen, finals={}) {
   const lead = pending ? 'Your checkpoint is on file. Return to the guardian at '+story.names[next]+' for the final riddle.' : complete ? story.resolution : next < 0
     ? 'The district records are in order. Track down ' + ROSTERS[id][count].name + ' for the next fragment.'
     : (count === 4 ? 'The document is safe. To interpret it, ' : 'To follow the evidence, ') +
-      'meet the guardian at ' + story.names[next] + '. Finish two commissions there, score 80% on the checkpoint and solve the final riddle.';
+      'meet the guardian at ' + story.names[next] + '. Finish two commissions there. Score at least '+Math.round(PASS*100)+'% on the checkpoint, then solve the final riddle.';
   return { ...story,id,passed,count,complete,lead,pending,visited:pending || !!seen || count>0 || passed.some(Boolean),
     fragments:story.pieces.slice(0,count), foes:ROSTERS[id].slice(0,count) };
 }

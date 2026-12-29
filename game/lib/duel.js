@@ -2,8 +2,8 @@ import { portraitOf } from './vn.js';
 import { h, button } from '../../app/runtime/dom.js';
 import { correct, numericAnswer } from './riddles.js';
 
-const answerFormat = 'Enter a number or fraction. Round to four decimal places if needed.';
-const invalidAnswer = 'Use a number or a fraction with a nonzero denominator.';
+const answerFormat = 'Enter a number or a fraction like 1/4. Round decimals to four places if needed.';
+const invalidAnswer = 'Use a number or a fraction with a nonzero denominator, such as 1/4.';
 
 function challenge(problem, award, close, afterword, note) {
   const answer = h('input', { type:'text', autocomplete:'off', required:true, 'aria-label':'Answer' });
@@ -15,7 +15,7 @@ function challenge(problem, award, close, afterword, note) {
   const help = note && h('details', {class:'guardian-method',hidden:true},
     h('summary',{},'Show the method'),
     h('p',{},note.method),
-    h('p',{},'Related commission · '+note.title+'. You can return later without repeating this checkpoint.'));
+    h('p',{},'Related commission · '+note.title+'. You can return to this riddle without repeating the checkpoint.'));
   if (help) form.insertBefore(help,submit);
   let solved = false;
   form.onsubmit = e => {
@@ -63,18 +63,20 @@ export function duel(title, problem, finish, leave, award, speaker, afterword, n
 // leaves on the feedback screen. Only a fresh prompt can earn more credit.
 export function fieldDialog(speaker, next, finish) {
   const dialog=h('dialog',{class:'last-riddle field-riddle','aria-label':'Field riddles'});
+  const round=h('div');
+  dialog.append(h('div',{class:'duel-heading'},portraitOf(speaker,'duel-portrait'),
+    h('div',{},h('small',{},'FIELD RIDDLE'),h('h2',{},speaker.name))),round);
   function render() {
     const {problem, status, answer}=next();
     const input=h('input',{type:'text',required:true,autocomplete:'off','aria-label':'Answer'});
     const feedback=h('p',{role:'status'});
     const submit=h('button',{class:'btn primary',type:'submit'},'Answer');
     const progress=h('p',{},status);
-    const instructions=h('label',{},answerFormat+' A wrong answer uses a turn here.',input);
+    const instructions=h('label',{},answerFormat+' Each answer uses one turn, even if it’s wrong.',input);
     const form=h('form',{},h('p',{},problem[0]),
       instructions,
       feedback,submit,button('Back to the island',()=>dialog.close(),'ghost'));
-    dialog.replaceChildren(h('div',{class:'duel-heading'},portraitOf(speaker,'duel-portrait'),
-      h('div',{},h('small',{},'FIELD RIDDLE'),h('h2',{},speaker.name))),progress,form);
+    round.replaceChildren(progress,form);
     let result=null;
     form.onsubmit=e=>{
       e.preventDefault();

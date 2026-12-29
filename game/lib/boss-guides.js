@@ -21,7 +21,7 @@ export const guides = {
   },
   'forking-paths-hydra':{
     lesson:'f12-many-tests', concept:'Independent tests and complements',
-    example:'Each of three bells rings independently with chance p. Exactly one rings with chance 3p(1 − p)². Take zero and one ring away from certainty to find the chance of two or more.',
+    example:'Each of three bells rings independently with chance p. Exactly one rings with chance 3p(1 − p)². For the chance of two or more rings, subtract the probabilities of zero and one ring from 1.',
     warn:'The heads start counting over one another.',
     release:'Nineteen mouths fall silent. The last repeats the call sign of a vanished ship.'
   },
@@ -63,7 +63,7 @@ export const guides = {
   },
   'divergence-djinn':{
     lesson:'m29-diagnostics', concept:'Effective sample size',
-    example:'For a stationary chain, divide its length by 1 + 2 times the sum of positive-lag correlations. If the sum is 1/4, 600 draws carry about 400 independent draws’ worth of information about the mean.',
+    example:'For a stationary chain, add up the correlations at positive lags. Divide the number of draws by (1 + 2 × that sum). If the sum is 1/4, 600 draws carry about 400 independent draws’ worth of information about the mean.',
     warn:'One footfall returns from both sides of the cistern.',
     release:'The last echo reaches the drain. The water has drawn another coast around the rim.'
   },

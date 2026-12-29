@@ -33,7 +33,7 @@ import { allLessons, findLesson, findTrack, unitEntries, unitKey, BOOKS } from '
 import * as UI from './lib/ui.js';
 import { frame as storyFrame } from './lib/story.js';
 import { keeperSpeaker, guardianSpeaker, mobSpeaker, creatureSpeaker } from './lib/speakers.js';
-import { line } from './lib/cast.js';
+import { line, keeperCue } from './lib/cast.js';
 import { hintFor } from './lib/hints.js';
 import { byId as companionById } from './lib/companions.js';
 import { typeOfLesson } from './lib/types.js';
@@ -272,7 +272,7 @@ function gameFor(mode, { district = '', framed = true, island, unit, setter = nu
       if (!framed) return '';
       const st = it.lesson.steps[it.index], sp = speaker(it), seed = `${mode}#${it.lesson.id}#${stepKey(st, it.index)}`;
       if (st.kind === 'read' && !surface) return '';
-      const text = sp?.kind === 'keeper' ? line(sp.voice, st.phase, seed, { district: district || stories[sp?.island || island]?.house || '' })
+      const text = sp?.kind === 'keeper' ? keeperCue(sp.voice, st, seed)
         : sp?.voice?.frame ? line(sp.voice, 'frame', seed)
         : storyFrame({ mode, island: current?.api?.island, lessonId: it.lesson.id, stepId: stepKey(st, it.index), phase: st.phase, kind: st.kind, district: district || stories[sp?.island || island]?.house || '' });
       return text ? { text, speaker: sp } : '';
@@ -367,21 +367,21 @@ function intro(meta, lesson, ctx) {
     mascot('read', 'intro-mascot'),
     h('p', { class: 'eyebrow' }, `${ISLANDS[track.id].name} · ${stories[track.id].names[Number(meta.unitKey.split('/')[1])]}`),
     h('h1', {}, lesson.title),
-    h('p', {class:'case-brief'}, h('b', {}, lesson.inquiry.title + ' · '), lesson.inquiry.question),
+    h('p', {class:'case-brief'}, h('b', {}, lesson.inquiry.title), lesson.inquiry.question),
     lesson.question ? h('p', { class: 'intro-question', html: renderInline(lesson.question) }) : null,
-    h('p', { class: 'intro-summary' }, h('span', { class: 'label' }, 'After this you can '), h('span', { html: renderInline(lesson.summary.replace(/^[A-Z]/, c => c.toLowerCase())) })),
+    h('p', { class: 'intro-summary' }, h('span', { class: 'label' }, 'You’ll learn to '), h('span', { html: renderInline(lesson.summary.replace(/^[A-Z]/, c => c.toLowerCase())) })),
     phases.length ? h('ol', { class: 'intro-phases', 'aria-label': 'How the commission runs' }, phases.map(ph => h('li', {}, PHASE_LABEL[ph]))) : null,
     h('p', { class: 'intro-meta muted' }, `About ${lesson.minutes || meta.minutes} minutes, ${n} steps.${st.status !== 'new' && st.status !== 'started' ? ` You have ${STATUS_WORD[st.status]} this commission.` : ''}`),
-    skip.size ? h('p', { class: 'note' }, `You were strong on the prerequisites, so ${plural(skip.size, 'supported practice step')} will be skipped.`) : null,
+    skip.size ? h('p', { class: 'note' }, `You’ve already shown you know the basics. We’ll skip ${plural(skip.size, 'guided practice step')}.`) : null,
     P.isDone(meta.id) ? h('p', { class: 'note' }, 'This record is already filed. Repeat commissions earn no extra credit.') : null,
     prereqs.length ? h('div', { class: 'intro-prereqs' }, h('h2', {}, 'Builds on'),
       h('ul', {}, prereqs.map(p => h('li', {}, h('a', { href: `#/lesson/${p.id}` }, lessonTitle(p.id)), h('span', { class: 'muted' }, P.isDone(p.id) ? ` ${STATUS_WORD[P.lessonStatus(p.id).status]}` : ' not finished yet')))),
-      open.length ? h('p', { class: 'note' }, `This commission uses ${open.length === 1 ? 'an idea' : 'ideas'} from ${open.length === 1 ? 'a commission' : 'commissions'} you have not finished. You can still go ahead.`) : null) : null,
+      open.length ? h('p', { class: 'note' }, 'You can start now or finish the earlier work first.') : null) : null,
     h('div', { class: 'intro-actions' },
       button(warm.length ? `Start with ${plural(warm.length, 'warm-up question')}` : 'Start', () => start(true), 'primary'),
       warm.length ? button('Skip the warm-up', () => start(false), 'ghost') : null,
       P.isDone(meta.id) && Bank.hasBank(meta.id) ? button(`Trial · ${plural(Bank.bankSize(meta.id), 'problem')}`, () => go('/trial/' + meta.id), 'ghost') : null),
-    warm.length ? h('p', { class: 'muted small' }, 'The warm-up asks about earlier commissions. Recalling them now is what keeps them.') : null);
+    warm.length ? h('p', { class: 'muted small' }, 'The optional warm-up helps you remember earlier commissions.') : null);
   app.querySelector('.btn.primary')?.focus();
 }
 
@@ -405,10 +405,10 @@ function keeperIntro(meta, lesson, ctx, resumeAt) {
     resumeAt > 0 ? greet : saltKeeper(meta.id,P.progress().game,done) || campaignKeeper(meta.id,lesson.inquiry.id.split('/')[0],done) || greet,
     {text: lesson.inquiry.title + ' · ' + lesson.inquiry.question, narr:true},
     resumeAt > 0 ? null : lesson.question ? { text: `${line(v, 'intro', meta.id)} ${lesson.question}`, inline: true } : null,
-    open.length ? { text: `It builds on ${open.map(p => `“${lessonTitle(p.id)}”`).join(' and ')}, which you have not finished. You can still go ahead.`, narr: true } : null,
-    skip.size && resumeAt === 0 ? { text: `You were strong on the prerequisites, so ${plural(skip.size, 'supported practice step')} will be skipped.`, narr: true } : null,
+    open.length ? { text: `This commission builds on ${open.map(p => `“${lessonTitle(p.id)}”`).join(' and ')}, which you have not finished. You can still go ahead.`, narr: true } : null,
+    skip.size && resumeAt === 0 ? { text: `You’ve already shown you know the basics. We’ll skip ${plural(skip.size, 'guided practice step')}.`, narr: true } : null,
     done ? { text: 'This record is already filed. Repeat commissions earn no extra credit.', narr: true } : null,
-    warm.length ? { text: `The Noise stirs: ${plural(warm.length, 'riddle')} from earlier commissions ${warm.length === 1 ? 'is' : 'are'} waiting. Recalling them now is what keeps them.`, narr: true } : null,
+    warm.length ? { text: `You can warm up with ${plural(warm.length, 'riddle')} from earlier commissions.`, narr: true } : null,
     { text: `About ${lesson.minutes || meta.minutes} minutes, ${plural(lesson.steps.length - skip.size, 'step')}.`, narr: true },
   ];
   surface.talk({
@@ -420,7 +420,7 @@ function keeperIntro(meta, lesson, ctx, resumeAt) {
       done && Bank.hasBank(meta.id) ? { label: `Trial · ${plural(Bank.bankSize(meta.id), 'problem')}`, run: () => trial(meta.id) } : null,
     ].filter(Boolean),
     closeLabel: 'Not now',
-    onClose: () => { const said = line(v, 'farewell', `${meta.id}#bye`); if (said) surface?.talk({ speaker: sp, lines: [said] }); },
+    farewell: line(v, 'farewell', `${meta.id}#bye`),
   });
 }
 
@@ -541,7 +541,7 @@ function review({ setter = null } = {}) {
   tally = UI.newTally();
   runMixed({
     title: 'Review', keys, game: gameFor('review', { setter }),
-    onDone: results => sessionDone('Review done', results, 'Right answers move to a longer gap. Misses come back tomorrow.', setter?.voice ? { speaker: setter, say: line(setter.voice, 'done', results.length) } : {}),
+    onDone: results => sessionDone('Review done', results, 'You’ll see missed questions again tomorrow. Correct answers come back later.', setter?.voice ? { speaker: setter, say: line(setter.voice, 'done', results.length) } : {}),
   });
 }
 
@@ -644,7 +644,7 @@ async function checkpoint(trackId, i) {
   if (!keys) return unavailable();
   tally = UI.newTally();
   runMixed({
-    title: 'Checkpoint · need '+Math.ceil(P.PASS*keys.length)+'/'+keys.length+' unaided', checkpointKey:key, keys,
+    title: 'Checkpoint · Target '+Math.ceil(P.PASS*keys.length)+' of '+keys.length+' right unaided on the first try', checkpointKey:key, keys,
     game: gameFor('checkpoint', { district: u.title, island: t.id, unit: Number(i) }),
     // A checkpoint only ever pulls a missed question forward; it never postpones one.
     record: (r, it) => (P.independent(r) ? P.checkpointAnswer(it.key, r) : P.recordReview(it.key, r)),
@@ -755,7 +755,7 @@ function pool(last = null) {
 
 function camp() {
   setCurrent(null);
-  screen('intro game-screen', UI.campScreen({ go, rerender: camp }), button('Change traveller', chooseTraveller, 'ghost'));
+  screen('intro game-screen', UI.campScreen({ go }), button('Change traveller', chooseTraveller, 'ghost'));
 }
 
 // ---- the field journal: what has been found and tried on the islands --------------

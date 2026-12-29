@@ -1,7 +1,7 @@
 // A lesson may change how a resident reads a clue. Never infer a resident's
 // decision from a grade, a solved board, a transcript or another person's tale.
 export const comments = {
-  fen:['f09-power','I keep a watch for a bell we might miss as well as a bell that lies. Neither list can tell me if my brother rang it.'],
+  fen:['f09-power','I keep two lists now. False alarms on one, calls we might have missed on the other. Neither tells me if my brother rang that bell.'],
   orra:['f10-intervals','Give me the narrowest interval you like. Where on those slips is there room for the captains who never came in?'],
   post:['f11-correlation','I tried the botanist’s ruler on our station book. The line runs right off the last reading. I stopped my pen there.'],
   widow:['f12-many-tests','The Librarian put every test back on the docket. Who kept the papers that never made it into my bundle?'],
@@ -34,12 +34,12 @@ export const comments = {
   pearl:['m40-new-clusters','A new bed hasn’t told us how it grows. I want to leave room for a surprise.'],
   name:['m01-golems','They wrote down exactly what I should say. There’s no line in the firing book for choosing my own name.'],
   nurse:['m42-measurement-missing','There’s a gap in the kiln book. Someone was ill that night. A blank can’t tell you the kiln was cold.'],
-  maro:['c01-confounding','Every time I heard the current turn I pulled that rope. Did the court ask about the current?'],
+  maro:['c01-confounding','Every time I heard the current turn, I pulled that rope. Did the court ask about the current?'],
   rain:['c03-do','Watching a night when the bell rang is one thing. Pulling it yourself on a quiet night is another.'],
   courier:['c11-frontdoor','They followed my route. Did they check for another runner? A letter can travel more than one way.'],
   scribe:['c06-graphs','I drew an arrow from the signature to the box. You can ask me why it belongs there. I had the key.'],
-  clerk:['c08-chains-forks-colliders','Once I close the door, I see talent and wealth differently. I have no book of everyone who knocked.'],
-  engineer:['c14-assumptions','If nobody on my street was heard, whose testimony inside would you put beside mine?'],
+  clerk:['c08-chains-forks-colliders','I only see the talent and wealth of the people I let in. I’ve no record of everyone who knocked.'],
+  engineer:['c14-assumptions','The court heard nobody from my street. Whose case could they compare with mine?'],
   village:['c15-matching','I looked for a patient just as ill who stayed on our shore. I couldn’t always find one.'],
   hospital:['c16-propensity-ipw','Give the rare arrivals more weight if you must. But no weight puts a missing patient into this ward.'],
   operator:['c04-counterfactuals','I can turn the key once. Neither position shows me what the other would have done that night.'],

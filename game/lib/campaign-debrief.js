@@ -19,7 +19,7 @@ export function campaignKeeper(id,island,filed) {
   const record=studyRecord(id,island);
   if(!record) return null;
   const {clue,testimony}=studyContext(record,P.progress());
-  if(!filed) return testimony?'I have the papers from “'+record.tale.title+'”. Try the original exercise before you compare the two.':null;
+  if(!filed) return testimony?'I have the papers from “'+record.tale.title+'”. Try this exercise first. Then compare your results with those papers.':null;
   const lead=clue?'The guardian’s entry is beside your comparison.':testimony?'Lay your findings beside “'+record.tale.title+'”.':
     'I’ll leave the comparison with the district papers in your Journal.';
   return record.action+'. '+lead;
@@ -37,8 +37,8 @@ function wrecklight(record,ctx,host) {
       const watch=(title,code)=>{
         const field=h('output',{});
         const bell=key(title,()=>{
-          text.textContent=code==='false'?'An alarm in a no-effect trial. The denominator is all trials with no effect.':
-            'Silence in a trial with the specified real effect. The denominator is trials with that effect.';
+          text.textContent=code==='false'?'A false alarm means the bell rang when there was no effect. Count these among all trials with no effect.':
+            'A missed call means the bell stayed silent despite a real effect. Count these among all trials with that effect.';
           for(const k of strip.querySelectorAll('button')) k.setAttribute('aria-pressed',String(k===bell));
         });
         strip.append(h('div',{},bell,field));

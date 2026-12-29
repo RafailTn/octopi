@@ -2,14 +2,14 @@
 const checks = {
   'mm18-jacobians': {
     title: 'The chain rule',
-    question: 'A lens maps two coordinates to three readings. A second lens maps the three to one. What shape is the combined Jacobian?',
+    question: 'A lens maps two coordinates to three readings. A second lens maps the three to one. How many rows and columns does the Jacobian of the combined map have?',
     choices: ['2 rows, 1 column', '1 row, 2 columns'],
     correct: 1,
-    reason: 'Outputs count rows and inputs count columns. The product (1 × 3)(3 × 2) has shape 1 × 2.',
+    reason: 'Each output gets a row and each input gets a column. The product (1 × 3)(3 × 2) has shape 1 × 2.',
   },
   'c07-assumptions-graph': {
     title: 'The causal Markov condition',
-    question: 'The graph separates two signals given smoke. What licenses the corresponding conditional independence claim?',
+    question: 'Smoke d-separates two signals in the graph. What lets you conclude that the signals are conditionally independent given smoke?',
     choices: ['The graph and the Markov assumption', 'A near-zero correlation in a small sample'],
     correct: 0,
     reason: 'Under the Markov assumption, separation in the graph implies independence in the distribution. A sample correlation alone cannot establish that.',
@@ -26,7 +26,7 @@ const checks = {
     question: 'Two patients have the same estimated treatment probability. Must their measured characteristics match?',
     choices: ['No, different profiles can yield one score', 'Yes, the score identifies a unique profile'],
     correct: 0,
-    reason: 'A single number compresses several measurements. Population balance under the true propensity does not imply identical individuals.',
+    reason: 'A single number compresses several measurements. The true score balances groups on average. Two individuals with the same score can still differ.',
   },
 };
 export function readingCheck(id, step) {

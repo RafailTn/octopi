@@ -3,14 +3,14 @@
 const replies={
   fen:['knocking/answer','I slept through the first bell. Now I keep waking to put the kettle on.',{
     name:'I let the rubbing dry under his cup. The name is safe. I wish I could say the same of him.',
-    hatch:'I put the shell by his cup. The hinge in it still answers my elbow.'}],
+    hatch:'I put the shell by his cup. If I tap the table with my elbow, I still hear that hinge.'}],
   pip:['knocking/answer','Look how far the tide went out while we were asleep.','I’m lending shells out in pairs now. Somebody ought to stay and listen from this end.'],
-  orra:['voyage/pins','My logbook curled up in the sun. We had to weight it with a knife.','There’s a boat on the short channel already. I wrote down the time it left, before it could come back.'],
+  orra:['voyage/pins','My logbook curled up in the sun. We had to hold it flat with a knife.','There’s a boat on the short channel already. I wrote down the time it left, before it could come back.'],
   net:['voyage/pins','Sun on the net shows every hole I missed last night.','The first skiff through the wreckage brought me two new oars. I cut seventeen and twenty-three into the handles.'],
-  sella:['boots/appeal','He used to wake up just before the light. My hands keep reaching across.','The clerk came under our awning. He took his boots off before he asked me for the name of the maker.'],
+  sella:['boots/appeal','He used to wake up just before the light. I still reach for him when I wake.','The clerk came under our awning. He took his boots off before he asked me for the name of the maker.'],
   bottle:['boots/appeal','All the bottles on the windowsill are throwing little suns on the wall.','They sent the bottle back. I’m keeping the label. One charge, whichever side faces up.'],
   widow:['nine/page','I left the curtains open. It took me a long time to remember what for.',{
-    name:'His name is dry. I have lent my pen to the woman behind me.',
+    name:'The ink on his name is dry. I’ve lent my pen to the woman behind me.',
     source:'I stitched the slip in again. By sunrise somebody had written a new account on the back.'}],
   post:['envelope/reply','My first dry round. I keep ducking under eaves out of habit.','She signed for it. I’ve put the receipt where a little sun can get at it.'],
   passenger:['sounder/key','This time I bought a ticket for the return crossing. Just in case.',{

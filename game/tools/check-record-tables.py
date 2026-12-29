@@ -163,6 +163,12 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             assert post.locator('article').count()==1
             open_fold(post.locator('details').first)
             assert ('rubbing dry' in post.inner_text())==completed
+            sun=page.locator('.sea-sun').element_handle()
+            for label,night in [('Keep the islands moonlit',True),('Show the morning on the islands',False)]:
+                page.get_by_role('button',name=label).click()
+                assert sun.evaluate('el=>el.isConnected'), 'Changing island lighting restarted the drawing'
+                assert post.evaluate('el=>el.open && el.querySelector("details").open')
+                assert page.evaluate("import('/octopi/game/runtime/progress.js').then(P=>P.memories().night)")==night
             if not completed:
                 page.evaluate("""async()=>{
                   const P=await import('/octopi/game/runtime/progress.js');

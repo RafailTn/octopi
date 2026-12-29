@@ -50,10 +50,10 @@ export function portraitOf(sp, cls) {
   }, h('i', {}), h('i', {}), h('i', {}));
 }
 
-// The world's dialog: fills `host` (positioned over the map) and returns an
-// object with show() and close().
+// The world's dialog. Use show() to enter a scene and reply() for another
+// turn with the same speaker, backdrop and close handler.
 export function vnDialog(host, { onClose }) {
-  let lines = [], at = 0, typing = null, actions = [], isOpen = false, voice = null, after = null;
+  let lines = [], at = 0, typing = null, isOpen = false, speaker = null, after = null, farewell = null;
   const portrait = h('div', { class: 'vn-portrait' });
   const name = h('div', { class: 'vn-name' });
   const title = h('div', { class: 'vn-title' });
@@ -92,7 +92,7 @@ export function vnDialog(host, { onClose }) {
       typing = null;
       complete();
     } else {
-      typing = typeInto(text, live.textContent, complete, l.narr ? {} : voice || {});
+      typing = typeInto(text, live.textContent, complete, l.narr ? {} : speaker?.voice || {});
     }
   }
   function advance() {
@@ -107,43 +107,49 @@ export function vnDialog(host, { onClose }) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); advance(); }
   });
 
+  function showTurn(opts) {
+    isOpen = false;
+    typing?.finish();
+    isOpen = true;
+    farewell = opts.farewell || null;
+    name.textContent = speaker?.name || opts.title || '';
+    title.textContent = speaker?.name && opts.title && opts.title !== speaker.name ? opts.title : '';
+    title.hidden = !title.textContent;
+    host.setAttribute('aria-label', opts.title || speaker?.name || 'Dialog');
+    lines = (opts.lines || []).filter(Boolean);
+    if (!lines.length) lines = [''];
+    at = 0;
+    choices.replaceChildren(...(opts.actions || []).filter(Boolean));
+    if (opts.report) choices.prepend(opts.report);
+    if (opts.closeLabel !== null) choices.append(button(opts.closeLabel || 'Close', () => controller.close(), 'ghost'));
+    if (opts.debrief) choices.append(opts.debrief);
+    render();
+    box.focus({ preventScroll: true });
+  }
+
   const controller = {
     advance,
-    // show({ title, speaker, lines, actions, closeLabel, onClose }): actions
+    reply(opts) { if (isOpen) showTurn(opts); },
+    // show({ title, speaker, lines, actions, closeLabel, farewell, onClose }): actions
     // are buttons; a close button is added unless closeLabel is null
     show(opts) {
-      isOpen = false;
-      typing?.finish();
-      isOpen = true;
-      lines = (opts.lines || []).filter(Boolean);
-      if (!lines.length) lines = [''];
-      at = 0;
-      actions = (opts.actions || []).filter(Boolean);
       after = opts.onClose || null;
-      const sp = opts.speaker;
-      leave.hidden = !sp?.residentId;
-      voice = sp?.voice || null;
+      speaker = opts.speaker;
+      leave.hidden = !speaker?.residentId;
       clear(portrait);
-      host.classList.toggle('has-speaker', Boolean(sp?.art || sp?.residentId));
-      const pic = portraitOf(sp, 'vn-figure');
+      host.classList.toggle('has-speaker', Boolean(speaker?.art || speaker?.residentId));
+      const pic = portraitOf(speaker, 'vn-figure');
       if (pic) portrait.append(pic);
-      name.textContent = sp?.name || opts.title || '';
-      title.textContent = sp?.name && opts.title && opts.title !== sp.name ? opts.title : '';
-      title.hidden = !title.textContent;
-      choices.replaceChildren(...actions);
-      if (opts.report) choices.prepend(opts.report);
-      if (opts.closeLabel !== null) choices.append(button(opts.closeLabel || 'Close', () => this.close(), 'ghost'));
-      if (opts.debrief) choices.append(opts.debrief);
-      host.setAttribute('aria-label', opts.title || sp?.name || 'Dialog');
       host.hidden = false;
       // restart the entrance animation
       host.classList.remove('vn-in'); void host.offsetWidth; host.classList.add('vn-in');
-      render();
-      box.focus({ preventScroll: true });
+      showTurn(opts);
       box.scrollIntoView({ block: 'nearest' });
     },
     close() {
       if (!isOpen) return;
+      // Declining a commission gives the keeper one last line before we leave.
+      if (farewell) return showTurn({ lines: [farewell] });
       isOpen = false;
       typing?.finish();
       host.hidden = true;
@@ -152,7 +158,7 @@ export function vnDialog(host, { onClose }) {
       then?.();
     },
     // close without running the dialog's own onClose (an action took over)
-    dismiss() { after = null; this.close(); },
+    dismiss() { after = farewell = null; this.close(); },
     get open() { return isOpen; },
   };
   return controller;

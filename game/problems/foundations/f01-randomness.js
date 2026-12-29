@@ -26,7 +26,7 @@ export default {
         const one = 0.5 ** n, p = 2 * one;
         return {
           kind: 'numeric', title: 'All the same',
-          body: md`At Lantern Point a fair coin is flipped independently **${n} times**. What is the probability that all ${n} flips land the same way, either all heads or all tails?`,
+          body: md`At Lantern Point you flip a fair coin **${n} times**. The flips are independent. What is the probability of getting either all heads or all tails?`,
           answer: { value: p, tol: 0.0015 }, digits: 4,
           hints: [md`All heads has probability $0.5^{${n}}$: separate flips are independent, so their probabilities multiply.`, md`All tails is just as likely, and the two cannot both happen. Add them.`],
           feedback: {
@@ -45,7 +45,7 @@ export default {
           kind: 'numeric', title: 'An early excess',
           body: md`The signalman’s fair coin has come up heads **${H} times in its first ${N} flips**, ${d} more than half. It is then flipped **${M} more times**, independently.
 
-What proportion of heads do you expect over all ${total} flips? Give at least three decimal places or a fraction.`,
+Given the flips you’ve already seen, what fraction of all ${total} flips do you expect to be heads? Give at least three decimal places or a fraction.`,
           answer: { value: p, tol: 0.00051 }, digits: 3,
           hints: [md`The coin has no memory: over the next ${M} flips you expect ${M / 2} heads, no more and no fewer.`, md`Expected heads in total: $${H} + ${M / 2}$. Divide by ${total}.`],
           feedback: {
@@ -61,7 +61,7 @@ What proportion of heads do you expect over all ${total} flips? Give at least th
       id: 'forecast-meaning',
       step: {
         kind: 'choice', title: 'A forecast',
-        body: md`The Weather Station says there is a **30% chance of rain** tomorrow in your town. In the long-run frequency sense, what does that claim?`,
+        body: md`The Weather Station says there is a **30% chance of rain** tomorrow in your town. Over many days with that same forecast, what would you expect to see?`,
         options: [
           { text: 'Of the many days with a forecast like this one, it rains on about 30% of them', correct: true, why: md`A probability is a long-run share. Tomorrow either has rain or not; the 30% describes how often rain follows forecasts like this one, which you could check against a record of past forecasts.` },
           { text: 'It will rain for about 30% of tomorrow', misconception: 'share-of-the-day', why: md`That would be a statement about how long it rains, not how likely rain is. A 30% forecast can be followed by rain all day, or by none.` },
@@ -78,7 +78,7 @@ What proportion of heads do you expect over all ${total} flips? Give at least th
         const none = (5 / 6) ** n, p = 1 - none;
         return {
           kind: 'numeric', title: 'At least one six',
-          body: md`The harbour lottery’s fair six-sided die is rolled independently **${n} times**. What is the probability of getting **at least one six**?`,
+          body: md`You roll the harbour lottery’s fair six-sided die **${n} times**. Each roll is independent. What is the probability of getting **at least one six**?`,
           answer: { value: p, tol: 0.005 }, digits: 3,
           hints: [md`It is easier to find the chance of **no** six at all, then take it away from 1.`, md`No six on one roll has probability $5/6$. For ${n} independent rolls, multiply: $(5/6)^{${n}}$.`],
           feedback: {
@@ -94,9 +94,9 @@ What proportion of heads do you expect over all ${total} flips? Give at least th
       id: 'two-hospitals',
       step: {
         kind: 'choice', title: 'Two hospitals',
-        body: md`Two coastal hospitals record every birth. The larger has **45 births a day**, the smaller **15**. Treat each baby as a boy or a girl with equal chance, independently. Over a year, each hospital counts the days on which **more than 60%** of the babies born were boys.
+        body: md`Two coastal hospitals record every birth. The larger hospital records **45 births a day** and the smaller one **15**. In this model, each birth independently has a 50% chance of being a boy. Over a year, each hospital counts the days on which **more than 60%** of the babies born were boys.
 
-Which hospital do you expect to record more such days?`,
+Which hospital do you expect to have more days above that 60% threshold?`,
         options: [
           { text: 'The smaller hospital', correct: true, why: md`Small samples swing further from the long-run share. With 15 births, more than 60% boys means 10 or more, which happens on about ${pct(pSmall)} of days. With 45 births it means 28 or more, about ${pct(pLarge)} of days.` },
           { text: 'The larger hospital', why: md`More births a day make the daily share steadier, not wilder. More than 60% boys happens on about ${pct(pLarge)} of days at the larger hospital and ${pct(pSmall)} at the smaller.` },

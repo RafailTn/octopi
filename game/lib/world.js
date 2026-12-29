@@ -258,10 +258,10 @@ export function mountWorld(host, opts) {
     return P.pendingCheckpoint(unitKey(track, i)) || unitInfo(i).done >= 2 ? 'ready' : 'waiting';
   };
   function guardInstructions(i) {
-    if (P.pendingCheckpoint(unitKey(track, i))) return 'Checkpoint saved. Return to this guardian to resume the final riddle.';
+    if (P.pendingCheckpoint(unitKey(track, i))) return 'Your checkpoint score is saved. Resume the final riddle with this guardian.';
     const { done } = unitInfo(i);
     const start = done < 2 ? `Finish two commissions in ${track.units[i].title} (${done}/2). ` : '';
-    return start + `Score ${Math.round(P.PASS * 100)}% or more on the checkpoint and solve the final riddle.`;
+    return start + `Score at least ${Math.round(P.PASS * 100)}% on the checkpoint. Only answers you get right on your first try without help count. Then solve the final riddle.`;
   }
   const GUARD_FILL = { passed: '--s5', ready: '--s1', waiting: '--s2' };
   const mobName = id => mobFor(id)?.name || creatureFor(id);
@@ -487,6 +487,9 @@ export function mountWorld(host, opts) {
   }
   const close = () => vn.close();
   const narr = text => (text ? { text, narr: true } : null);
+  const readSignalStrip = () => vn.reply({
+    title: 'The sea wall', lines: watchNotes(victories>0,currentSignal()).map(narr)
+  });
   function halt() { heldDirs = []; route = null; pending = null; dest = null; stick = null; me.b.vx = me.b.vy = 0; }
 
   function enterRoom(v) {
@@ -542,17 +545,27 @@ export function mountWorld(host, opts) {
       && (k.kind==='scout' || canOpen(k.id)));
   }
 
-  function startField(o) {
-    const speaker=postVoice(o);
-    const v=P.gameView(island);
-    if(v.readyForVisits) return hallClue(currentHall());
+  function fieldDirections(o,v) {
     const others=localKeepers(v).filter(k=>k.id!==o.id);
     const alternative=others.find(k=>!v.visits.includes(visitKey(k))) || others[0];
     const change=alternative ? 'Try '+(alternative.title || commission(alternative.id).title)+' in '+
       roomAt(map,alternative.x,alternative.y).title+'.' : 'Find another local keeper.';
-    if(needsChange(v,o.id)) return show(v.hall,[
-      'Another keeper must take the next answer. '+change
-    ],alternative?[button('Mark keeper',()=>{ mark=alternative.id; vn.dismiss(); showMap(alternative); },'primary')]:[],speaker);
+    return {alternative,change};
+  }
+  function fieldReferral(o,v) {
+    const {alternative,change}=fieldDirections(o,v);
+    return {title:v.hall, lines:['Answer one field riddle with a different keeper before returning. '+change],
+      actions:alternative?[button('Mark keeper',()=>{ mark=alternative.id; vn.dismiss(); showMap(alternative); },'primary')]:[]};
+  }
+  function startField(o) {
+    const speaker=postVoice(o);
+    const v=P.gameView(island);
+    if(v.readyForVisits) return hallClue(currentHall());
+    if(needsChange(v,o.id)) {
+      const {title,lines,actions}=fieldReferral(o,v);
+      return show(title,lines,actions,speaker);
+    }
+    const {change}=fieldDirections(o,v);
     halt();
     setOpen(true);
     fieldDialog(speaker,()=>{
@@ -560,7 +573,7 @@ export function mountWorld(host, opts) {
       const left=fieldLimit-(before.field.last===o.id?before.field.run:0);
       return {
         problem:fieldProblem(island,before.position,before.field.attempt),
-        status:before.monster+' · '+UI.progressLabel(before)+' · '+left+' left here',
+        status:before.monster+' · '+UI.progressLabel(before)+' · '+left+(left===1?' turn':' turns')+' left here',
         answer:right=>{
           if(!P.fieldAnswer(before,o.id,right)) return null;
           const after=P.gameView(island);
@@ -620,8 +633,7 @@ export function mountWorld(host, opts) {
         const papers=dispatches(o,P.isDone);
         if(papers.length)actions.push(button('Compare field notes · '+papers.length,
           ()=>inspectRecords(dispatchDesk(o,papers,closeOverlay)),'ghost compare-dispatches'));
-        if(o.id==='passenger') actions.push(button('Read the harbour signal strip',()=>
-          show('The sea wall',watchNotes(victories>0,currentSignal()),[]),'ghost small'));
+        if(o.id==='passenger') actions.push(button('Read the harbour signal strip',readSignalStrip,'ghost small'));
         if (o.id===landings[island].id) actions.push(button('Recall the crossing',()=>portScene(false),'ghost small'));
         return show(territory(o),lines,actions,{name:o.name,residentId:o.id,
           emptyHand:o.id==='operator' && operatorEmpty(story.count,storiesHere.q.done)});
@@ -648,8 +660,7 @@ export function mountWorld(host, opts) {
           actions.push(button('Consult '+currentCase.house.replace(/^The /,'the ')+' records',
             ()=>inspectRecords(openRecordDesk(island,map.rooms[o.room],closeOverlay)),'ghost open-case-table'));
         }
-        if(skiff && map.rooms[o.room].key==='x0') actions.push(button('Read the harbour signal strip',()=>
-          show('The sea wall',watchNotes(victories>0,currentSignal()),[]),'ghost small'));
+        if(skiff && map.rooms[o.room].key==='x0') actions.push(button('Read the harbour signal strip',readSignalStrip,'ghost small'));
         return show(o.site?.name || PROP_NAME[o.prop] || 'A landmark', [repair?.change || o.site?.look || LOOK[o.prop] || 'It has stood here longer than the shelves.',
           actions.length?null:witness(P.investigations().find(c=>c.id===island))],actions);
       }
@@ -670,7 +681,7 @@ export function mountWorld(host, opts) {
         if (available.has(o.id) && !gate) return opts.play('lesson', o.id);
         return show(commission(o.id).title, [
           line(sp.voice, 'greetFirst', o.id, { title: commission(o.id).title }),
-          gate ? `But it lies beyond the gate guardian of ${stories[gate.track].names[gate.unit]} on ${ISLANDS[gate.track].name}. Score ${pass}% or more on that checkpoint and solve the final riddle.`
+          gate ? `This commission is beyond the gate guardian of ${stories[gate.track].names[gate.unit]} on ${ISLANDS[gate.track].name}. Score ${pass}% or more on that checkpoint and solve the final riddle.`
             : 'This one is not written yet. Come back another time.',
         ], [], sp);
       }
@@ -684,7 +695,7 @@ export function mountWorld(host, opts) {
           passed ? stories[island].clues[o.unit] : oath,
           passed ? line(gv, 'passed', u.title) : line(gv, 'greet', u.title, vars),
           passed || pendingFinal ? null : line(gv, done < 2 ? 'waiting' : 'ready', u.title, vars),
-          !passed ? narr(guardInstructions(o.unit) + (nextU ? ` Then the way to ${nextU.title} opens.` : ' Then you have the last district clue.')) : null,
+          !passed ? narr(guardInstructions(o.unit) + (nextU ? ` Then the way to ${nextU.title} opens.` : ' You’ll earn the last district clue.')) : null,
           cp ? narr(`Your best so far is ${Math.round(100 * cp.best)}%.`) : null,
         ], [pendingFinal || done >= 2 ? button(pendingFinal ? 'Resume final riddle' : passed ? 'Face the guardian again' : 'Face the guardian', () => { vn.dismiss(); opts.play('checkpoint', { track: track.id, unit: o.unit }); }, 'primary') : null], sp);
       }
@@ -723,8 +734,8 @@ export function mountWorld(host, opts) {
         const sp = mobSpeaker(o.id), mv = sp.voice, title = 'the fading register';
         return show(sp.name, [
           line(mv, 'spot', `${o.id}#${P.today()}`),
-          line(mv, 'carry', o.id, { n: o.due, title }),
-          narr(`A review session brings back every due riddle, ${P.dueCount()} in all, mixed together.`),
+          line(mv, 'carry', o.id, { questions: plural(o.due, 'question'), title }),
+          narr(P.dueCount() === 1 ? 'One question is due for review.' : `Review all ${P.dueCount()} questions due today in a mixed order.`),
         ], [button('Answer the riddles', () => { vn.dismiss(); opts.play('review', null, sp); }, 'primary')], sp, 'Not now');
       }
     }
@@ -1997,7 +2008,8 @@ export function mountWorld(host, opts) {
       const o=keepers.find(k=>k.id===id && fieldKeeper(k) && k.territory===v.index &&
         Math.hypot(me.tile.x-k.x,me.tile.y-k.y)<2);
       if (!o || v.readyForVisits) return null;
-      return {label:needsChange(v,id)?'Find another keeper':'Field riddles · '+v.monster,run:()=>startField(o)};
+      if(needsChange(v,id)) return {label:'Find another keeper',reply:fieldReferral(o,v)};
+      return {label:'Field riddles · '+v.monster,run:()=>startField(o)};
     },
     pos: () => ({ x: me.tile.x, y: me.tile.y }),
     // for the checks: exact position, speed, the camera and the tile size
@@ -2028,11 +2040,15 @@ export function mountWorld(host, opts) {
         dirty = true;
       },
     },
-    // a dialog from main.js: actions are { label, run, primary }
-    talk({ title = '', speaker = null, lines = [], actions = [], closeLabel = 'Close', onClose = null, debrief = null, report = null }) {
+    // Actions either supply the next reply or leave the conversation to run a task.
+    talk({ title = '', speaker = null, lines = [], actions = [], closeLabel = 'Close', farewell = null, onClose = null, debrief = null, report = null }) {
       setOpen(true); halt();
-      vn.show({ title, speaker, closeLabel, onClose, lines, debrief, report,
-        actions: actions.map(a => button(a.label, () => { vn.dismiss(); a.run(); }, a.primary ? 'primary' : 'ghost')) });
+      vn.show({ title, speaker, closeLabel, farewell, onClose, lines, debrief, report,
+        actions: actions.map(a => button(a.label, () => {
+          if (a.reply) return vn.reply(a.reply);
+          vn.dismiss();
+          a.run();
+        }, a.primary ? 'primary' : 'ghost')) });
     },
     busy: () => lock || speedOf(me.b) > 0.01 || Boolean(route),
   };

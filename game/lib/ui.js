@@ -89,7 +89,7 @@ export function portrait(c, cls = '') {
 }
 
 export const progressLabel = v => v.pending ? 'Door open'
-  : `${v.commissionsRequired ? v.commissions + '/' + v.commissionsRequired + ' records or ' : ''}${v.solved}/${v.required} riddles · ${v.visits.length}/${v.visitsRequired} places`;
+  : `${v.commissionsRequired ? v.commissions + '/' + v.commissionsRequired + ' commissions or ' : ''}${v.solved}/${v.required} riddles · ${v.visits.length}/${v.visitsRequired} places`;
 
 const marks = (n, max, on, off) => Array.from({ length: max }, (_, i) => (i < n ? on : off)).join('');
 
@@ -209,9 +209,9 @@ function companionCard(c, { owned = true, extra = null } = {}) {
 }
 
 const HOW = [
-  'Companions help with riddles of their own type: chance, inference, algebra, calculus, models or causes. Ask the wrong one and you get a joke.',
-  'During a question, press Ask a companion (or A). Common companions give a strategy, rare ones the keeper\'s own hints, legendary ones cross out options or narrow the answer down.',
-  'A useful hint makes the answer assisted. Only unaided answers count towards mastery and checkpoints. Asking uses a daily hint, even for a joke.',
+  'Each companion has a speciality. Ask about a different subject and you’ll get a joke.',
+  'Choose Ask a companion or press A during a question. Common companions suggest a strategy. Rare companions share the keeper’s hints. Legendary companions can rule out answers.',
+  'Every request uses one daily hint, even if you get a joke. Useful hints make your answer assisted. Only unaided first tries count towards mastery and checkpoints.',
   'A companion can add bonus points when you solve a new commission question with their help.',
 ];
 
@@ -262,13 +262,20 @@ export function pullResult(r, { first }) {
 
 // ---- camp ---------------------------------------------------------------------------------
 
-export function campScreen({ go, rerender }) {
+export function campScreen({ go }) {
   const v = P.gameView();
-  const party = new Set(v.party);
+  let party = v.party;
+  const chips = new Map();
+  function updateChip(id, chip) {
+    const active = party.includes(id);
+    chip.disabled = !active && party.length >= GACHA.party;
+    chip.setAttribute('aria-pressed', String(active));
+    chip.textContent = active ? '✓ In the party' : chip.disabled ? 'Party full' : 'Bring along';
+  }
   const toggle = id => {
-    const next = party.has(id) ? v.party.filter(x => x !== id) : [...v.party, id];
-    P.setParty(next);
-    rerender();
+    party = P.setParty(party.includes(id) ? party.filter(x => x !== id) : [...party, id]);
+    // Keep the selected card in view and the keyboard on its button.
+    for (const [member, chip] of chips) updateChip(member, chip);
   };
   const owned = COMPANIONS.filter(c => v.owned[c.id]);
   const order = Object.keys(TYPES);
@@ -281,9 +288,9 @@ export function campScreen({ go, rerender }) {
     h('div', { class: 'intro-actions' }, button('Tide Pool', () => go('/pool'), 'ghost')),
     h('div', { class: 'companion-grid' }, all.map(c => {
       if (!v.owned[c.id]) return companionCard(c, { owned: false });
-      const inParty = party.has(c.id);
-      const full = !inParty && v.party.length >= GACHA.party;
-      const b = h('button', { class: 'chip', type: 'button', 'aria-pressed': String(inParty), disabled: full, onClick: () => toggle(c.id) }, inParty ? '✓ In the party' : full ? 'Party full' : 'Bring along');
+      const b = h('button', { class: 'chip', type: 'button', onClick: () => toggle(c.id) });
+      chips.set(c.id, b);
+      updateChip(c.id, b);
       return companionCard(c, { extra: h('div', { class: 'companion-actions' }, b, h('span', { class: 'muted small' }, `${P.chargesLeft(c.id)} of ${plural(P.maxCharges(c.id), 'hint')} left today`)) });
     })),
   ];

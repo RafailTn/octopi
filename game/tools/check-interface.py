@@ -92,6 +92,24 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             p.locator('.companion-card').first.wait_for()
             fit(page)
 
+        # Changing a party member near the bottom must not restart the Camp screen.
+        owned = {name: {'n': 1} for name in ['laplace','bernoulli','pascal','alhaytham']}
+        camp = {'traveller': 'female', 'gacha': {'owned': owned, 'party': ['laplace','bernoulli']}}
+        Path(state, 'progress-3.json').write_text(json.dumps({'version': 2, 'game': camp}))
+        p.goto(base + '?slot=3#/camp')
+        chips = p.locator('.companion-card .chip')
+        last = chips.last
+        last.focus()
+        visible_focus()
+        assert p.evaluate('window.scrollY > 0')
+        last.press('Enter')
+        assert last.get_attribute('aria-pressed') == 'true'
+        assert chips.nth(2).is_disabled()
+        assert last.evaluate('el=>document.activeElement===el && window.scrollY>0')
+        last.press('Enter')
+        assert last.get_attribute('aria-pressed') == 'false' and chips.nth(2).is_enabled()
+        visible_focus()
+
         # Enter a real chamber with a disposable unlocked encounter. Substitute
         # the roster names in the same header to exercise the longest labels.
         foe = {'monster': 0, 'visits': ['h', 'x0'], 'solved': 10}

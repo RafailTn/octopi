@@ -24,6 +24,8 @@ cp ~/.local/state/octopi/progress.json ~/.local/state/octopi-game/
 
 See the [four-island continuity review](docs/lore-review.md) for the connections between commissions, witnesses, chambers and the council. Contains spoilers.
 
+The [dialogue and puzzle writing guide](docs/dialogue-and-puzzle-writing.md) compares how other games present choices and gives examples, checks and a short playtest for Octopi.
+
 ## How it plays
 
 ### Playing the campaign

@@ -8,9 +8,9 @@ const pick = (rng, xs) => xs[rng.int(xs.length)];
 const choose = (n, k) => { let c = 1; for (let i = 1; i <= k; i++) c = (c * (n - k + i)) / i; return Math.round(c); };
 
 const SCENARIOS = [
-  { text: 'The number of faulty chips among **5 chosen at random, without putting any back**, from a tray of **30 chips that contains 4 faulty ones**.', answer: 'hyper' },
-  { text: 'The number of sixes in **20 independent rolls** of a fair die.', answer: 'binom' },
-  { text: 'The number of emails arriving in an inbox in **one hour**, when they arrive independently at a steady average rate of **6 an hour**, with no fixed number that could arrive.', answer: 'pois' },
+  { text: 'A tray holds **30 chips**, including **4 faulty ones**. The clerk chooses **5 at random without replacement** and counts the faulty chips in the sample.', answer: 'hyper' },
+  { text: 'The clerk rolls a fair die **20 times** independently and counts the sixes.', answer: 'binom' },
+  { text: 'Emails arrive independently at a steady average rate of **6 per hour**. The clerk counts all messages that arrive in **one hour**.', answer: 'pois' },
 ];
 const WHY = {
   binom: { hyper: md`The binomial needs the same chance on every try. Drawing without replacement from a small tray changes the chance after each faulty chip is taken out, which is what the hypergeometric allows for.`, binom: md`A fixed number of independent tries (20 rolls), each with the same chance of success (1/6): a binomial count.`, pois: md`There is no fixed number of tries here and no upper limit on the count: that calls for the Poisson, not the binomial.` },
@@ -31,7 +31,7 @@ export default {
         const p = binomial(n, 1 / m).pdf(k), c = choose(n, k);
         return {
           kind: 'numeric', title: 'Exactly right by guessing',
-          body: md`The pilots’ exam has **${n} questions**, each with **${m} options** and one right answer. A student guesses independently on each question, with all options equally likely.
+          body: md`The pilots’ exam has **${n} questions**. Each has **${m} options** and one correct answer. A student guesses independently on each question, choosing each option with equal probability.
 
 What is the probability of getting **exactly ${k}** right?`,
           answer: { value: p, tol: 0.003 }, digits: 3,
@@ -68,7 +68,7 @@ What is the probability of getting **exactly ${k}** right?`,
         const ways = choose(R, k) * choose(B, n - k), all = choose(N, n);
         return {
           kind: 'numeric', title: 'A handful of marbles',
-          body: md`The signalman’s bag holds **${R} red** and **${B} blue** marbles. You take **${n}** at random, without putting any back. What is the probability that exactly **${k}** of them are red?`,
+          body: md`The signalman’s bag holds **${R} red** and **${B} blue** marbles. You draw **${n} marbles** at random without replacement. What is the probability that exactly **${k}** of them are red?`,
           answer: { value: p, tol: 0.003 }, digits: 3,
           hints: [md`Count the ways: choose ${k} of the ${R} red marbles and ${n - k} of the ${B} blue ones.`, md`Divide by the number of ways to choose any ${n} of the ${N}: $\binom{${N}}{${n}} = ${all}$.`],
           feedback: {
@@ -85,7 +85,7 @@ What is the probability of getting **exactly ${k}** right?`,
         const mu = rate * t, d = poisson(mu), p = d.pdf(0) + d.pdf(1);
         return {
           kind: 'numeric', title: 'A quiet spell',
-          body: md`Calls reach the harbour help desk as a Poisson process with a constant rate of **${rate} an hour**. What is the probability of **at most one** call in a period of **${t === 1 ? 'one hour' : `${t} hours`}**?`,
+          body: md`Calls to the harbour help desk follow a Poisson process at a steady rate of **${rate} per hour**. What is the probability of **at most one** call in a period of **${t === 1 ? 'one hour' : `${t} hours`}**?`,
           answer: { value: p, tol: 0.005 }, digits: 3,
           hints: [md`Over ${t === 1 ? 'one hour' : `${t} hours`} the expected number of calls is ${fmt(mu, 1)}. Use a Poisson distribution with that mean.`, md`$P(X \le 1) = P(0) + P(1) = e^{-${fmt(mu, 1)}}\,(1 + ${fmt(mu, 1)})$.`],
           feedback: {

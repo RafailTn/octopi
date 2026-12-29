@@ -10,10 +10,10 @@ export const landings = {
     id:'passenger', title:'The last ferry to Driftwood',
     lines:[
       'Mind the gap, Sounder. This is Driftwood Isle. Last winter we tied up at the foot of the sea wall. Now we tie up at the top.',
-      'Here, unfold this rubbing of the harbour register. See those two holes? A hooked brass staple held the page. The salt took half the writing. Who was allowed to write “All home”?',
+      'Look at this rubbing of the harbour register. A hooked brass staple left those two holes. Salt blurred the headings, but “All home” is still clear. Who was allowed to write in that book?',
       {id:'fenCups',text:'If everyone came home, why does Old Fen still set two cups out every night? His brother’s boat was due the evening the beacon went dark.'},
-      'Four islands once kept watch together. We called it the Concordance. The night it broke, the Observatory sent one last order. Nobody here agrees what it said.',
-      'Your lantern can read the old ink. Help the '+firstKeeper+' check the signal log. Or find Pip at Lantern Point. There’s something knocking under the boards.'
+      'The four islands once kept watch together. We called it the Concordance. The night it broke, the Observatory sent one last order. Nobody here agrees on what it said.',
+      'Your lantern reveals the old ink. For your first commission, find the '+firstKeeper+' and check the signal log. Or visit Pip at Lantern Point to investigate the knocking under the boards.'
     ],
     topics:[
       ['What is a Sounder?',[
@@ -22,7 +22,7 @@ export const landings = {
       ]],
       ['Why is my lantern moving?',[
         'There’s a little octopus in there. Hold the glass against your letter. See how the ink reaches back?',
-        'Keepers pay Living Ink for work like checking that log. Spend '+RARITIES.common.cost+' at the Tide Pool and a scholar’s echo can walk with you.'
+        'Keepers pay Living Ink for work like checking that log. Spend '+RARITIES.common.cost+' ink at the Tide Pool to recruit a scholar as a companion.'
       ]],
       ['Have we met?',[
         'On the crossing you fell asleep with your hand over the flame. I had to prise your fingers loose.',
@@ -43,10 +43,10 @@ export const landings = {
       'Could you look at the firing records in the Wood of First Firing? I’d like to know who still asks for me.'],
     topics:[
       ['Where do I start?',[
-        'Look for the old light’s log in the Wood of First Firing. The '+keeperFor('m02-forking-data','modelling').name+' can show you how one observation changes the weight of an explanation.',
+        'Look for the old light’s log in the Wood of First Firing. The '+keeperFor('m02-forking-data','modelling').name+' can show you how a single observation can make one explanation more likely than another.',
         'There are eight keepers in the Wood. Farther inland, the writing desks carry your questions back here. You can hear the nib scratching at both ends.'
       ]],
-      ['Who else is being fired?',[
+      ['Who else is going into the kiln?',[
         'Blank is still soft enough to make a mark. The Mould Maker has a knife to cut the whorls. I wish someone would ask Blank first.'
       ]]
     ]
@@ -63,7 +63,7 @@ export const landings = {
       ]],
       ['How do I test the court’s claim?',[
         'Ask the '+keeperFor('c01-confounding','causal').name+' at the Warning Quays about the physicians’ letters. Two tallies can rise together for all sorts of reasons.',
-        'At the Sluice Works you can raise a channel by hand. Keep the model and the night book on separate pages. We still have to live with what happened here.'
+        'At the Sluice Works you can raise a channel by hand. That model shows what could happen. We still need the night book to find out what actually happened here.'
       ]]
     ]
   }
@@ -72,13 +72,15 @@ export const landings = {
 export function welcome(island, {vn, button, leave, heard}) {
   const port = landings[island], resident = residents.find(r=>r.id===port.id);
   const remaining = new Set(port.topics);
-  function speak(lines) {
-    vn.show({title:port.title, speaker:{name:resident.name,residentId:resident.id},
-      lines:lines.map(line=>line.id ? {...line,onRead:()=>heard(line.id)} : line), onClose:leave, closeLabel:'Step ashore',
+  function turn(lines) {
+    return {
+      title:port.title,
+      lines:lines.map(line=>line.id ? {...line,onRead:()=>heard(line.id)} : line), closeLabel:'Step ashore',
       actions:[...remaining].map(topic=>button(topic[0],()=>{
         remaining.delete(topic);
-        speak(topic[1]);
-      },'ghost small'))});
+        vn.reply(turn(topic[1]));
+      },'ghost small'))
+    };
   }
-  speak(port.lines);
+  vn.show({speaker:{name:resident.name,residentId:resident.id}, onClose:leave, ...turn(port.lines)});
 }

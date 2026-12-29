@@ -16,7 +16,7 @@ export const tales = [
     act('shell','pip','Take the pierced shell','Pip threads a shell onto your lantern. Beneath the hiss there are two sharp knocks, then something heavier.'),
     act('code','fen','Hold the shell to Fen’s ear','“Two knuckles. An elbow. My brother came home carrying fish that way.” Fen turns the shell over. Scratched inside, almost worn away, is your own name.'),
     act('crossing','passenger','Show the passenger the shell','“You had it on the last crossing. You tied a sounding line to it and lowered it from the lighthouse. You made me promise to stop you going down.”'),
-    sort('wreck','foundations/x0','Sound the submerged wreck','Lower the shell through the lighthouse well. Answer the knocks the way Fen remembers them.',
+    sort('wreck','foundations/x0','Sound the submerged wreck','Reach the lighthouse well and lower the shell until you hear the knocks. Tap out the rhythm Fen remembers.',
       ['Elbow','First knuckle','Second knuckle'],[1,2,0],'Two light taps, first knuckle then second. The weight of an elbow comes last.',
       'The line goes taut. A loose hatch taps the hull with each wave. The shell catches on a plate under the weed. Living Ink climbs the wet line and leaves a rubbing on your palm. “Fenner, deckhand.” The hatch swings free.'),
     decide('answer','fen','Bring Fen the rubbing','“I can still hear him. What did you find down there?”',[
@@ -26,7 +26,7 @@ export const tales = [
   local('voyage','foundations',1,'The Impossible Voyage','x1','The Net Mender runs a skiff between the Flats and Lantern Point.',[
     act('chart','orra','Borrow Orra’s lucky chart','Orra pricks one red pin through the route in the handbook. “Go and count what came up in the mender’s nets.”'),
     act('wreckage','net','Open the discarded catch','Under a tarpaulin are two splintered keels, both stamped with the date of Orra’s crossing. “The board only takes a chart if somebody brings it home.”'),
-    keep('pins','foundations/x1','Mark the wreckage on the chart','Hold the pages up to the lamp. Leave one pin on the chart for each vessel you can account for.',
+    keep('pins','foundations/x1','Mark the wreckage on the chart','Check the records under the lamp. Pin one record for each vessel, even if the same voyage appears twice.',
       ['Orra’s log','Reprint of Orra’s log','Keel 17','Keel 23'],[0,2,3],'Keep the original log and both numbered keels.',
       'You can account for three vessels so far. One log reached the board. The mender marks a sheltered channel through the wreckage. A skiff now runs from the drying stage to the lighthouse and back.')
   ],['x1','x0','Take the mender’s skiff']),
@@ -41,7 +41,7 @@ export const tales = [
   local('nine','foundations',3,'Nine Conclusions','1','A narrow shelf at the well holds the names the court left out.',[
     act('bundle','widow','Untie the nine reports','The widow turns over each report. All nine carry the same blot. “They call him the deceased. His name was Iven. Who sent these?”'),
     act('carbon','post','Trace the sender','The Postman finds nine envelopes and a single dispatch slip. One voice passed through nine desks.'),
-    decide('page','foundations/1','Bind a tenth page','The well holds the court’s book open. The widow has left you her pen.',[
+    decide('page','foundations/1','Bind a tenth page','The court’s book lies open beside the well. The Widow has left you her pen. What will you write?',[
       ['name','Write his name in her hand','“Iven.” Four letters occupy a whole page. At the next bell the widow brings a second pen for the next family.'],
       ['source','Bind in the dispatch slip','One source, nine copies. The widow writes “Iven” beside the blot, then opens a shelf for other families.']])
   ]),
@@ -50,7 +50,7 @@ export const tales = [
     act('thread','prism','Take a thread of the lost scarf','The polisher stretches a frayed thread across the gap between blue and green. It casts two shadows.'),
     act('fork','choir','Hold the fork to the beam','The choir leader touches a tuning fork to the frame. The second shadow shakes while the first stays still. A loose plate answers the vibration.'),
     act('marks','apprentice','Read the scratched mount','“Wind the frame before you set its angle. Only then open the shutter.” A nail mark cuts each brass dial.'),
-    sort('light','maths/0','Align the beam frame','Repeat the apprentice’s sequence. Opening the shutter too soon burns the thread.',
+    sort('light','maths/0','Align the beam frame','Work the controls in the order the apprentice showed you. Open the shutter too soon and the thread will burn.',
       ['Set angle','Open shutter','Wind frame'],[2,0,1],'Wind, set, then let the light through.',
       'The thread casts one shadow. A green-blue line runs across the snow to the Mirror Stair. The polisher has enough colour to finish a sleeve.')
   ]),
@@ -59,7 +59,7 @@ export const tales = [
     act('sound','brother2','Ask where the knife fell','“Through a crack. I heard it land above me.” The second brother traces the same nick on the back of your hand.'),
     act('chalk','miner','Mark the repeated stair','You borrow a stick of chalk. Your mark appears an instant later on the ceiling of the shaft. “People on the other stair call this the floor.”'),
     act('peel','brother3','Bring the rubbings together','The third brother lays his rubbing of the nick over yours. “I burned the peel under the grate. I was alone.” A blue flame shines through both sheets.'),
-    decide('stone','maths/2','Carve the stair column','Three accounts share one knife. There is no surviving clock.',[
+    decide('stone','maths/2','Carve the stair column','All three brothers remember one knife. No clock survived to settle the order. How will you record their accounts?',[
       ['shared','Carve the detail they share','A knife with a nick catches the lantern light. Each brother signs beside it.'],
       ['separate','Cut three separate accounts','The brothers read one another’s memories without agreeing on a floor. They leave the stone between them bare.']])
   ]),
@@ -67,7 +67,7 @@ export const tales = [
     act('cord','neris','Take Neris’s survey rope','“The fog makes every ridge look like the highest one. I marked the overlooks from the bottom up.”'),
     act('knots','pilgrim','Read the pilgrim’s knots','From the lower cairn to the shrine, the knots mark 40, 65 and 110 fathoms above the same shore.'),
     act('plumb','hermit','Check the fixed point','The hermit lets a plumb line down a crack in the snow. “The view moves every time I take a step. This mark has stayed put for thirty winters.”'),
-    sort('traverse','maths/5','Stake the traverse','Trace the ascent by height above the sea, starting at the lowest mark.',
+    sort('traverse','maths/5','Stake the traverse','Place the stakes in order of height above sea level. Start with the lowest mark.',
       ['Shrine · 110','Cairn · 40','Saddle · 65'],[1,2,0],'The cairn is lowest. The saddle lies below the shrine.',
       'The three knots line up with the old shore marks. Neris rigs a handline across the gap from the pass to the traverse.')
   ],['4','5','Follow Neris’s handline']),
@@ -75,14 +75,14 @@ export const tales = [
     act('key','pockets','Search the lining of the winter coat','The woman lets you open a pocket sewn shut from the inside. A square key fits the paper locks on the cartographer’s chart.'),
     act('plate','cartographer','Unfold the uncut chart','The cartographer lifts a pasted square from the smallest village. “Someone cut this by hand. The chart press leaves no glue.”'),
     act('rubbing','snow','Borrow the village rubbing','The sculptor took a rubbing before the last thaw. A single square is lit in every house.'),
-    keep('pane','maths/x0','Restore the observatory window','Fit the panes that show the village before the thaw. On the clean copy the village is gone.',
+    keep('pane','maths/x0','Restore the observatory window','Choose the two panes that still show the village before the thaw. The village is missing from the clean copy.',
       ['Original chart','Clean copy','Winter rubbing'],[0,2],'Look beneath the pasted corner and through the sculptor’s paper.',
       'Light strikes a line of houses missing from the copy. A latch turns. The Window Keeper leaves the pane ajar.')
   ]),
   local('unfinished','modelling',0,'The Unfinished','0','The kiln door stands open. Blank’s own mark sits above it.',[
     act('clay','blank','Offer Blank a lump of clay','“They keep making me copies of their hands.” Blank presses a thumb into the clay. The print has no whorls. “Please ask the Mould Maker to wait before cutting any.”'),
     act('permission','mould','Ask the Mould Maker to wait','The maker puts down the knife. “Leave the hollow where the thumb was. Blank will show you at the forecast kiln.”'),
-    decide('fire','modelling/0','Set Blank’s mark in the kiln','Blank offers a print and a ring of clay. Which will you fire for the threshold?',[
+    decide('fire','modelling/0','Set Blank’s mark in the kiln','Blank offers a thumbprint and a clay ring. Which mark will you fire for the doorway?',[
       ['print','Fire the print','A smooth thumbprint seals the lintel. Blank runs a finger over it every time the door opens.'],
       ['ring','Fire the ring around the print','The print stays soft inside a fired circle. Every morning Blank presses it into a new shape.']])
   ]),
@@ -91,7 +91,7 @@ export const tales = [
     act('cut','fern','Guide the pruning claw','An amber slit narrows in the brass housing. The claw shears three rotten ribs away. On the sound wood below, a green stain runs down to the frog pond.'),
     act('marsh','frog','Mark the waterline in the nave','The attendant sets a frog on the lowest rib. It leaps at once to dry ground. A line of green prints marks how far the flood reached.'),
     act('rafters','shepherd','Walk the ribs of the nave','“The wide rib takes the greatest load, the side rib the next, the crown the least.” The choir has moved outside.'),
-    sort('roof','modelling/1','Brace the cathedral roof','Hang the loads from the wide rib to the crown, heaviest first.',
+    sort('roof','modelling/1','Brace the cathedral roof','Start at the wide rib and work towards the crown. Hang the loads from heaviest to lightest.',
       ['Reeds · 4','Bark · 9','Spores · 1'],[1,0,2],'Bark goes on the wide rib. Spores hang from the crown.',
       'Three ribs take the weight. The choir comes back inside. When they stop singing, something beneath the floor holds the last note.')
   ]),
@@ -120,7 +120,7 @@ export const tales = [
   local('hands','causal',1,'The Minister’s Hands','1','A wax dispatch box records the courier’s part in every order.',[
     act('wax','courier','Trace the red wax','The courier opens a coat stiff with wax. A seal has left its mirror image above the heart.'),
     act('ledger','scribe','Lift the page from the ledger','“The minister signed, the courier carried, the operator turned.” The scribe had polished the middle name away.'),
-    sort('relay','causal/1','Reseal the order','Pass the dispatch from the signature to the gate, including the person who carried it.',
+    sort('relay','causal/1','Reseal the order','Who handled the dispatch? Select each person in order, from the one who signed it to the one who received it at the gate.',
       ['Gate operator','Courier','Minister'],[2,1,0],'The courier carries the minister’s seal to the operator.',
       'The scribe binds the courier’s receipt into the ledger. A clean pair of hands can still begin an order.')
   ]),
@@ -154,7 +154,7 @@ export const tales = [
     act('blue','neris','Copy the mountain testimony','Neris remembers two blue sails stretched over a camp.'),
     act('mast','tender','Copy the forest testimony','The Trail Tender saw a mast without sails pass into the woods.'),
     act('home','ferry','Copy the ferryman’s testimony','The Ferryman brought the crew home before they sailed.'),
-    decide('file','foundations/h','File the four incompatible voyages','Four witnesses. One departure date. No shared ending. How will you keep the accounts?',[
+    decide('file','foundations/h','File the four incompatible voyages','Four witnesses agree on the departure date. Each remembers a different ending. How will you keep their accounts?',[
       ['layers','Lay the four voyages over one another','Four wakes cross on a single page. One ends at the jetty before it starts. The ink in your lantern recoils.'],
       ['leaves','Bind four separate logbooks','The archive accepts four volumes under a single number. In the silence between them, you hear a fifth hull creak.']])
   ]), unordered:4},

@@ -18,9 +18,9 @@ export default {
         const share = tp / (tp + fp);
         return {
           kind: 'numeric', title: 'Positive results',
-          body: md`The court reviews an infirmary file. A screening test is used on **${big(N)} people**. The condition affects **${pct(p, 1)}** of them. The test detects **${pct(se)}** of the people who have it, and wrongly flags **${pct(f)}** of the people who do not.
+          body: md`The infirmary screens **${big(N)} people** for a condition. The condition affects **${pct(p, 1)}** of them. The test detects **${pct(se)}** of the people who have it, and wrongly flags **${pct(f)}** of the people who do not.
 
-Of the people who test positive, what share actually have the condition?`,
+What fraction of those who test positive have the condition?`,
           answer: { value: share, tol: 0.01 }, digits: 3,
           hints: [md`Work in counts. How many of the ${big(N)} have the condition, and how many of those test positive?`, md`How many of the ${big(healthy)} without the condition are flagged anyway? The positives are the two groups added together.`],
           feedback: {
@@ -42,7 +42,7 @@ Of the people who test positive, what share actually have the condition?`,
           kind: 'table', title: 'An inspection machine',
           body: md`The lamp factory makes **${big(N)} parts** a day, and **${pct(d)}** of them are defective. An inspection machine rejects **${pct(se)}** of defective parts, and also rejects **${pct(f)}** of good parts by mistake.
 
-Fill in how many parts of each kind are rejected and passed in a day.`,
+Fill in the table. For each kind of part, enter how many the machine rejects and how many it passes each day.`,
           rows: ['defective', 'good'], cols: ['rejected', 'passed'],
           cells: [[{ value: tp, tol: 0 }, { value: fn, tol: 0 }], [{ value: fp, tol: 0 }, { value: tn, tol: 0 }]],
           hints: [md`Start with the row totals: ${pct(d)} of ${big(N)} is ${big(bad)} defective parts, which leaves ${big(good)} good ones.`, md`Each row splits its total: ${pct(se)} of the ${big(bad)} defective parts are rejected, and ${pct(f)} of the ${big(good)} good parts.`],
@@ -60,9 +60,9 @@ Fill in how many parts of each kind are rejected and passed in a day.`,
         const one = ppvOf(p, se, f), two = ppvOf(one, se, f);
         return {
           kind: 'numeric', title: 'Positive twice',
-          body: md`In the infirmary’s screening exercise a condition affects **${pct(p)}** of people. A test detects **${pct(se)}** of cases and wrongly flags **${pct(f)}** of people without the condition. Someone tests positive, takes the same test again, and is positive a second time. Assume the two results are independent once you know whether the person has the condition.
+          body: md`In the infirmary’s screening exercise, a condition affects **${pct(p)}** of people. A test detects **${pct(se)}** of cases and wrongly flags **${pct(f)}** of people without the condition. One person tests positive twice on the same test. Assume the two results are independent once you know whether the person has the condition.
 
-What is the probability that this person has the condition?`,
+Given both positive results, what is the probability that this person has the condition?`,
           answer: { value: two, tol: 0.01 }, digits: 3,
           hints: [md`Treat the people who tested positive once as a new group. What share of them have the condition? That share is the starting point for the second test.`, md`After one positive, ${pct(one, 1)} have the condition. Repeat the same calculation with that as the base rate.`],
           feedback: {
@@ -78,7 +78,7 @@ What is the probability that this person has the condition?`,
       id: 'which-way-round',
       step: {
         kind: 'choice', title: 'Which way round?',
-        body: md`The correspondence clerk’s report on a spam filter says: "**98% of spam emails are flagged** by the filter." Which probability is that number?`,
+        body: md`The correspondence clerk reports that the filter flags **98% of spam emails**. Which probability does 98% represent?`,
         options: [
           { text: md`$P(\text{flagged} \mid \text{spam})$`, correct: true, why: md`The sentence starts from spam emails and gives the share of them that are flagged. The group you start from goes after the bar.` },
           { text: md`$P(\text{spam} \mid \text{flagged})$`, misconception: 'confusion-of-inverse', why: md`That is the share of flagged emails that are spam, which depends on how much ordinary mail is flagged too. It can be far from 98%.` },
@@ -95,7 +95,7 @@ What is the probability that this person has the condition?`,
         const p = f / (se + f);
         return {
           kind: 'numeric', title: 'When half are real',
-          body: md`The ship’s doctor uses a test that detects **${pct(se)}** of people who have a condition, and wrongly flags **${pct(f)}** of people who do not. How common would the condition have to be for **exactly half** of the positive results to be real? Give the share of people who have it.`,
+          body: md`The ship’s doctor uses a test that detects **${pct(se)}** of people who have a condition, and wrongly flags **${pct(f)}** of people who do not. Suppose **exactly half** of those who test positive have the condition. What fraction of the whole population has it?`,
           answer: { value: p, tol: 0.003 }, digits: 3,
           hints: [md`Half the positives are real when there are as many true positives as false positives.`, md`True positives: $${se}\,p$. False positives: $${f}\,(1 - p)$. Set them equal and solve for $p$.`],
           feedback: {

@@ -10,7 +10,7 @@ export const reports = {
   'foundations/0': [
     'The lamp flagged 20 pages. Four of those were corrupt. Two more corrupt pages passed through.',
     'One in five flagged pages was corrupt.', 'Four in six flagged pages were corrupt.',
-    'Only the 20 pages under the lamp belong in the denominator. Four in six measures how often the lamp caught corruption.'],
+    'Use all 20 flagged pages as the denominator. Four out of six is the fraction of corrupt pages the lamp caught.'],
   'foundations/1': [
     'Only returning crews gave evidence. A narrow interval puts their mean delay near two hours.',
     'Check the fate of the missing crews before speaking for the fleet.', 'File two hours for the whole fleet because the interval is narrow.',
@@ -20,7 +20,7 @@ export const reports = {
     'Mark (0, 2).', 'Mark (0, 1).',
     'The stretch gives (2, 0) before the turn. Reversing the plates would leave the final height at one.'],
   'maths/1': [
-    'A mirror rides along the horizontal axis on a flat Euclidean chart. Its old mark is at (3, 4). The keeper wants the shortest straight reach from the rail.',
+    'A mirror slides along the horizontal axis. Where on the rail is the mirror closest to its old mark at (3, 4) in a straight line?',
     'Anchor at (3, 0).', 'Anchor at (0, 0).',
     'The perpendicular from the mark meets the rail at (3, 0). Any sideways displacement adds distance.'],
   'maths/2': [
@@ -28,7 +28,7 @@ export const reports = {
     'Inspect the z axle.', 'Inspect the y axle.',
     'Changes along z vanish in this projection. A movement along y would shift the shadow.'],
   'maths/3': [
-    'For small changes the error rises by about three times the first dial’s movement minus four times the second’s. The dials have the same scale. You may move just one of them by one small tick.',
+    'One tick up on the first dial raises the error by about 3. One tick up on the second lowers it by about 4. A tick down reverses the change. You may move one dial by one tick.',
     'To raise the error most, turn only the second dial down one tick.', 'To raise the error most, turn only the first dial up one tick.',
     'With one dial and one small tick, the second dial turned down adds about four units of error. The first turned up adds three.'],
   'maths/4': [
@@ -36,7 +36,7 @@ export const reports = {
     'The first reading still determines the second.', 'The needles are independent.',
     'Opposite signs cancel in the correlation. Knowing X still tells you the exact value of X squared.'],
   'maths/5': [
-    'The brake must stay between marks zero and four. The cost at mark x is the square of the distance from six.',
+    'You can set the brake anywhere from mark zero to mark four, including both ends. The cost at mark x is the square of the distance from six.',
     'Set the brake at four.', 'Set the brake at six.',
     'Six minimises the unrestricted cost. Four is the closest reachable point and gives the lowest feasible cost.'],
   'maths/6': [
@@ -56,7 +56,7 @@ export const reports = {
     'Use cut B for the wider margin.', 'Use cut A for the wider margin.',
     'The nearest points set the margin. Cut B leaves three millimetres of clearance on this sample.'],
   'modelling/0': [
-    'The Golem gets the average watch right. In a thousand simulated watches it never produces a silence as long as the one in the log.',
+    'The Golem predicts the mean number of signals per watch correctly. In a thousand simulated watches it never produces a silence as long as the one in the log.',
     'Investigate how the Golem models long gaps.', 'Certify the whole watch from its average.',
     'The average hides the order of the signals. The longest gap is a check on a feature that these replicas fail to reproduce.'],
   'modelling/1': [
@@ -74,7 +74,7 @@ export const reports = {
   'modelling/4': [
     'Four long sampling chains began in different valleys. Each looks steady, but two remain near one peak and two near another.',
     'Investigate poor mixing before reporting a mean.', 'Average the four traces and declare convergence.',
-    'Stable traces inside separate valleys need not represent the relative mass of the peaks. Between-chain disagreement is a warning.'],
+    'A chain can look stable while it’s stuck near one peak. If chains disagree, their average may give each peak the wrong weight.'],
   'modelling/5': [
     'Every crate holds exactly twelve vessels. The clerk counts how many crack under the same test. Assume independent cracks with a common chance.',
     'Use a binomial count with twelve trials.', 'Use a Poisson count with no upper bound.',
@@ -92,7 +92,7 @@ export const reports = {
     'Silencing the alarm alone leaves the tide unchanged in this model.', 'Silencing the alarm lowers the tide because quiet hours are usually dry.',
     'Observing silence gives information about the water. Forcing silence breaks the alarm’s link to its trigger.'],
   'causal/1': [
-    'A dispatch reaches the minister exactly when a leak, a strike or both occur. The two events occur independently. Among dispatches with no leak, a strike is certain.',
+    'The minister gets a dispatch if and only if there’s a leak, a strike or both. The two events occur independently. Among dispatches with no leak, a strike is certain.',
     'Restricting the ledger to dispatches links the two events.', 'The dispatches prove that leaks prevent strikes.',
     'The dispatch is a common effect. Selecting on it creates an association between its independent causes.'],
   'causal/2': [
@@ -112,12 +112,14 @@ export const reports = {
 export function districtReport(file, P) {
   const report = reports[file.id];
   if (!report) return null;
-  if (file.found < 2) return h('p', {class:'muted'}, 'Collect two records here to weigh a final exhibit.');
+  if (file.found < 2) return h('p', {class:'muted'}, 'Collect two records to examine the final exhibit. Each commission you finish in this district gives you one record.');
   const [exhibit, supported, alternative, explanation] = report;
   const panel = h('section', {class:'district-report'}, h('h4',{},'Final exhibit · optional'), h('p',{},exhibit));
   const result = h('div', {role:'status',tabindex:'-1'});
+  const question = h('p',{},'Which conclusion does the evidence support?');
   const choices = h('div', {class:'report-choices'});
   const showFinding = () => {
+    question.remove();
     choices.replaceChildren();
     result.replaceChildren(h('strong',{},'Filed · '+supported), h('p',{},explanation));
   };
@@ -131,7 +133,7 @@ export function districtReport(file, P) {
     const rack=h('div',{class:'page-rack','aria-hidden':'true'});
     group.onchange=()=>{
       const n=group.value==='flags'?20:group.value==='corrupt'?6:0;
-      reading.textContent=n?'4 both flagged and corrupt out of '+n+' on this tray.':'';
+      reading.textContent=n?'Of the '+n+' pages in this tray, 4 are both flagged and corrupt.':'';
       rack.replaceChildren(...Array.from({length:n},(_,i)=>h('span',{},i<4?'✦':'·')));
     };
     panel.append(h('label',{},'Inspection lamp ',group),rack,reading);
@@ -146,7 +148,7 @@ export function districtReport(file, P) {
     });
     panel.append(desk);
   }
-  panel.append(choices,result);
+  panel.append(question,choices,result);
   if (P.quests().findings?.[file.id]) showFinding();
   else {
     const claims = [supported,alternative];
