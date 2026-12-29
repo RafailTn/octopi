@@ -13,6 +13,7 @@ import {pilotDebrief} from './lib/pilot-debrief.js';
 import {seaBook,observatory} from './lib/sea-book.js';
 import {letter,localTrack,cases as stories} from './lib/concordance.js';
 import { duel } from './lib/duel.js';
+import { fadeScene } from './lib/vn.js';
 import { guardians } from './lib/riddles.js';
 import { guardianNote } from './lib/guardian-notes.js';
 // Octopi, the game: the island world, lesson
@@ -85,7 +86,6 @@ function expose() {
 // run the same way on either; only how they start, end and are left differs.
 let surface = null;     // the world's scene while the world is on screen, else null (the page)
 let session = null;     // the player running in the world's scene
-let pendingMark = null; // the next lesson to mark on the map when the world is drawn again
 function endSession() {
   if (!session) return;
   session.destroy();
@@ -97,32 +97,41 @@ function startPlayer(opts) {
   setCurrent(new Player(app, opts));
 }
 function leaveSession() { if (surface) surface.leave(); else go('/'); }
-function loading(text) { if (!surface) { setCurrent(null); screen('boot', text); } }
+function loading(text) {
+  const host = surface, path = route();
+  if (host) host.wait();
+  else { setCurrent(null); screen('boot', text); }
+  // A slow response must not replace a different page or a new island.
+  return () => host === surface && path === route();
+}
 function endScreen(spec) { if (surface) surface.end(spec); else pageEnd(spec); }
 
-// The world's scene. The world stays mounted underneath; at the end the setter
-// says how it went, and the world is drawn again so rings, monsters and mobs
-// show the new state.
+// The island stays mounted through the questions, farewell and return.
 function worldSurface(w) {
-  let refresh = render;
+  function closePlayer() {
+    if (!session) return;
+    fadeScene(session.root);
+    endSession();
+    w.scene.close();
+  }
   return {
+    wait() { closePlayer(); w.scene.wait(); },
+    closeRiddle: w.scene.closeRiddle,
+    refresh: w.refreshProgress,
     play(opts) {
       endSession();
-      refresh = opts.game?.mode === 'review' ? w.refreshEncounters : render;
       session = new Player(w.scene.open(), { ...opts, layout: 'scene' });
       expose();
     },
     leave() {
       const sp = session?.speaker;
-      endSession();
-      w.scene.close();
+      closePlayer();
       const said = sp?.voice ? line(sp.voice, 'leave', Date.now()) : '';
-      if (said) w.talk({ speaker: sp, lines: [said], onClose: refresh });
-      else refresh();
+      if (said) w.talk({ speaker: sp, lines: [said], onClose: w.refreshProgress });
+      else w.refreshProgress();
     },
     end(spec) {
-      endSession();
-      w.scene.close();
+      closePlayer();
       const lines = [...(spec.say || []).filter(Boolean)];
       // Keep the keeper's voice. Put counters and references together so
       // the player needn't advance through each one to reach the next action.
@@ -137,23 +146,26 @@ function worldSurface(w) {
           h('ul',{},spec.sources.map(text=>h('li',{},text)))) : null);
       w.talk({
         title: spec.heading, speaker: spec.speaker || null, lines, report, debrief: spec.debrief,
-        actions: (spec.actions || []).map(a => ({ label: sceneLabel(a), primary: a.kind === 'primary', run: () => sceneGo(a.to) })),
-        closeLabel: 'Back to the island', onClose: refresh,
+        actions: (spec.actions || []).map(a => ({
+          label: sceneLabel(a), primary: a.kind === 'primary',
+          returnToMap: a.to.startsWith('/lesson/'), run: () => sceneGo(a.to),
+        })),
+        closeLabel: 'Back to the island', onClose: w.refreshProgress,
       });
     },
-    talk: o => w.talk(o),
+    talk(o) { closePlayer(); w.talk(o); },
   };
 }
 const sceneLabel = a => (a.to.startsWith('/lesson/') ? `Mark on map · ${a.label}` : a.label);
 // Where a finish choice leads, from inside the world: more scenes, or a mark on the map.
 function sceneGo(to) {
+  current.api.refreshProgress();
   const m = to.match(/^\/(lesson|trial|case)\/([a-z0-9-]+)$/);
-  if (m?.[1] === 'lesson') { pendingMark = m[2]; return render(); }
+  if (m?.[1] === 'lesson') return current.api.markKeeper(m[2]);
   if (m?.[1] === 'trial') return trial(m[2]);
   if (m?.[1] === 'case') return runCase(m[2]);
   if (to === '/review') return review();
   if (to === '/pool') return go('/pool');
-  return render();
 }
 // Started from something on the island.
 function playInWorld(kind, arg, setter) {
@@ -195,39 +207,48 @@ function chooseTraveller() {
     h('div', {}, option('male','Male'), option('female','Female')),
     h('p', {}, 'You can change your appearance at camp.'));
 }
-// Desk pages can borrow the app surface without destroying the walking scene.
-// A new traveller or party needs a new sprite set on return.
-let parked=null;
-const equipment=()=>JSON.stringify([P.traveller(),P.gameView().party]);
+// Direct shortcuts return to the island. Links from the pause menu reopen
+// the desk over the same walking scene, even after changing companions.
+let parked=null, returnFromPage=null;
 const deskPages=new Set(['/journal','/pool','/camp','/reference']);
-function fromDesk(path){
-  if(path==='/review')return review();
+function parkWorld(reopenDesk){
   current.api.suspend();
-  parked={world:current,node:app.firstElementChild,equipment:equipment()};
+  parked={world:current,node:app.firstElementChild,reopenDesk,scrollY:window.scrollY};
   current=surface=null;
   expose();
+}
+function fromDesk(path){
+  if(path==='/review')return review();
+  parkWorld(true);
   go(path);
+}
+function retireParked(){
+  returnFromPage={...parked.world.api.returnPose(),scrollY:parked.scrollY};
+  parked.world.destroy();
+  parked=null;
 }
 function world() {
   if(parked){
-    const old=parked;
-    parked=null;
-    if(old.equipment===equipment()){
+    const old=parked, pos=old.world.api.pos(), saved=P.worldPos();
+    if(worldDay===P.today() && old.world.api.island===saved?.island && pos.x===saved.x && pos.y===saved.y){
+      parked=null;
       clear(app).append(old.node);
       setCurrent(old.world);
-      current.api.reopenDesk();
+      current.api.resume(old.reopenDesk);
+      window.scrollTo(0,old.scrollY);
       return;
     }
-    old.world.destroy();
+    retireParked();
   }
   if (!TEST && !P.traveller()) return chooseTraveller();
+  const returnPose=current?.api?.returnPose() ?? returnFromPage;
+  returnFromPage=null;
   setCurrent(null);
   P.settle();
   worldDay = P.today();
   clear(app);
   window.scrollTo(0, 0);
-  const mark = pendingMark; pendingMark = null;
-  setCurrent(mountWorld(app, { go, fromDesk, play: playInWorld, mark, available, nextLesson, eligible: canRedo, titleOf: lessonTitle, rerender: () => render() }));
+  setCurrent(mountWorld(app, { go, fromDesk, play: playInWorld, returnPose, available, nextLesson, eligible: canRedo, titleOf: lessonTitle, rerender: () => render() }));
 }
 
 const nextLesson = island => allLessons().find(l => (!island || l.track === island) && available.has(l.id) && !P.isDone(l.id) && !P.lessonGate(l.id)) || null;
@@ -325,15 +346,17 @@ async function openLesson(id) {
   const meta = findLesson(id);
   if (!meta || !available.has(id)) return go('/');
   tally = UI.newTally();
-  loading('Unsealing the record…');
+  const stillHere = loading('Unsealing the record…');
   let loaded;
   try { loaded = await loadLesson(meta.track, id); }
   catch (err) {
+    if (!stillHere()) return;
     window.__octopi.errors.push(`load ${id}: ${err.message}`);
     if (surface) return surface.talk({ title: meta.title, lines: [{ text: `This commission could not be loaded: ${err.message}`, narr: true }] });
     screen('home', h('p', {}, `This commission could not be loaded: ${err.message}`), button('Back to the island', () => go('/')));
     return;
   }
+  if (!stillHere()) return;
   const {ctx}=loaded;
   const lesson=present(loaded.lesson,current?.api?.island);
   lesson.inquiry = assignment(meta.id, current?.api?.island || meta.track, P.isDone);
@@ -550,11 +573,9 @@ async function trial(id) {
   const meta = findLesson(id);
   if (meta && P.lessonGate(id)) return lockedScreen(P.lessonGate(id), `The trial of ${lessonTitle(id)}`);
   if (!meta || !available.has(id) || !P.isDone(id) || !Bank.hasBank(id)) return go(meta ? `/lesson/${id}` : '/');
-  loading('Loading trial…');
-  const host = surface, path = route();
+  const stillHere = loading('Loading trial…');
   const bank = await Bank.loadBank(id).catch(() => null);
-  // A slow response must not replace a different page or a new conversation.
-  if (host !== surface || path !== route() || current?.api?.dialogOpen()) return;
+  if (!stillHere()) return;
   if (!bank) {
     const text = 'The trial problems could not be opened. Your trial record is unchanged.';
     const retry = () => trial(id);
@@ -601,14 +622,16 @@ async function checkpoint(trackId, i) {
   const bar = P.unitBarrier(t, Number(i));
   if (bar >= 0) return lockedScreen({ track: t.id, unit: bar, title: t.units[bar].title }, `The checkpoint of ${u.title}`);
   const key = unitKey(t, Number(i));
+  const returnToIsland = () => surface ? surface.refresh() : go('/world');
   function finalRiddle(onPass) {
-    if (surface) endSession(); else setCurrent(null);
+    if (surface) surface.wait(); else setCurrent(null);
+    const done = action => () => { surface?.closeRiddle(); action(); };
     const score = P.pendingCheckpoint(key);
     const invite=key==='foundations/0' && P.gameView(t.id).position>=2 && !P.quests().harbour?.stance;
     duel('Guardian of ' + u.title + ' · ' + score.right + '/' + score.total, guardians[t.id][Number(i)],
-      onPass, () => go('/world'), () => P.finishCheckpoint(key), guardianSpeaker(t.id, Number(i), u.title), invite?deskInvitation:null, guardianNote(t.id,i));
+      done(onPass), done(returnToIsland), () => P.finishCheckpoint(key), guardianSpeaker(t.id, Number(i), u.title), invite?deskInvitation:null, guardianNote(t.id,i));
   }
-  if (P.pendingCheckpoint(key)) return finalRiddle(() => go('/world'));
+  if (P.pendingCheckpoint(key)) return finalRiddle(returnToIsland);
   const done = completedRecords(t,u);
   if (done.length < 2) {
     const text = `Finish two commissions in ${u.title} before facing the guardian (${done.length} of 2 complete).`;
@@ -616,8 +639,9 @@ async function checkpoint(trackId, i) {
     setCurrent(null);
     return screen('intro', h('h1', {}, 'The guardian waits'), h('p', {}, text), button('Return to the island', () => go('/world'), 'primary'));
   }
-  loading('Loading checkpoint…');
+  const stillHere = loading('Loading checkpoint…');
   const unavailable = () => {
+    if (!stillHere()) return;
     const text = 'A checkpoint record could not be opened. The guardian has left the score unchanged. Try again when the record is available.';
     if (surface) return surface.talk({ title: 'Checkpoint interrupted', lines: [{text,narr:true}] });
     screen('home', h('p', {}, text), button('Retry checkpoint', () => checkpoint(trackId,i)), button('Back to the island', () => go('/')));
@@ -626,6 +650,7 @@ async function checkpoint(trackId, i) {
   for (const l of done) {
     try {
       const { lesson } = await loadLesson(l.track, l.id);
+      if (!stillHere()) return;
       const transfer = [], practice = [];
       lesson.steps.forEach((s, j) => {
         if (s.phase === 'transfer' || (s.phase === 'practice' && !s.support)) {
@@ -802,9 +827,8 @@ function journal() {
 async function render() {
 
   const r = route();
-  if(parked&&!deskPages.has(r)&&r!=='/'&&r!=='/world'){
-    parked.world.destroy();parked=null;
-  }
+  if (current?.api && deskPages.has(r) && !session && !current.api.dialogOpen()) parkWorld(false);
+  if (parked && !deskPages.has(r) && r!=='/' && r!=='/world') retireParked();
   window.__octopi.route = r;
   window.__octopi.ready = false;
   // a page route while the island is on screen: leave the island for the page

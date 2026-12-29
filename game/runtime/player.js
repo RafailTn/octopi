@@ -832,7 +832,11 @@ export class Player {
     }
     if (e.ctrlKey) return;
     if (typing && !(tag === 'INPUT' && e.target.type === 'range')) return;
-    if (e.key === 'Escape') this.onExit?.();
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation(); // The same key must not also dismiss the farewell or open the map menu.
+      if (!e.repeat) this.onExit?.();
+    }
     else if (/^[1-9]$/.test(e.key) && this.view.optEls) { const b = (this.view.optDisplay || this.view.optEls)[Number(e.key) - 1]; if (b && !b.disabled) b.click(); }
     else if ((e.key === 'h' || e.key === 'H') && !this.hintBtn.hidden) this.view.showHint();
     else if ((e.key === 'a' || e.key === 'A') && !this.askBtn.hidden) this.toggleAsk();

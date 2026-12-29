@@ -78,9 +78,11 @@ try:
             return k
 
         # 1. a keeper: greeting dialog, the lesson in the scene, the finish dialog
+        page.evaluate(f"window.originalWorld = {w}; void 0")
         page.evaluate(f"{w}.travel({w}.find('keeper', '{LESSON}'))")
         through_dialog()
         page.wait_for_selector(".scene:not([hidden]) .scene-lesson", timeout=8000)
+        standing = page.evaluate(f"{w}.state()")
         if route() not in ("", "#/"): problems.append(f"the lesson changed the route to {route()}")
         n = play_scene(shots_at=set())
         print(f"lesson steps in the scene: {n}")
@@ -117,6 +119,9 @@ try:
         assert page.evaluate(f"{w}.dialogOpen()")
         page.screenshot(path=str(shots / "scene-signal.png"))
         page.locator(".vn-choices .btn", has_text="Back to the island").click(); page.wait_for_timeout(800)
+        assert page.evaluate(f"{w} === window.originalWorld")
+        after = page.evaluate(f"{w}.state()")
+        assert all(after[k] == standing[k] for k in ("x", "y", "face"))
 
         # 2. a mob's review encounter
         mob = page.evaluate(f"(() => {{ const m = {w}.actors.find(a => a.kind === 'creature'); return m ? {{ x: m.x, y: m.y }} : null }})()")
@@ -124,12 +129,16 @@ try:
         else:
             page.evaluate(f"{w}.travel({w}.actors.find(a => a.kind === 'creature'))")
             through_dialog()
+            standing = page.evaluate(f"{w}.state()")
             k = play_scene()
             print(f"review riddles in the scene: {k}")
             if route() not in ("", "#/"): problems.append(f"the review changed the route to {route()}")
             page.wait_for_selector(".world-dialog:not([hidden])", timeout=8000)
             through_dialog(click_primary=False)
             page.locator(".vn-choices .btn", has_text="Back to the island").click(); page.wait_for_timeout(1500)
+            assert page.evaluate(f"{w} === window.originalWorld")
+            after = page.evaluate(f"{w}.state()")
+            assert all(after[k] == standing[k] for k in ("x", "y", "face", "cam"))
             if any(v["due"] == "2000-01-01" for v in read()["review"].values()): problems.append("the review answers were not recorded")
         problems += [f"page error: {e}" for e in errs]
 finally:

@@ -70,7 +70,7 @@ import { ambient } from './ambient.js';
 import { openMap, placeRoom } from './mapview.js';
 import { findById, LOOK } from './discoveries.js';
 import { siteById, openSite } from './fieldwork/index.js';
-import { vnDialog } from './vn.js';
+import { fadeScene, vnDialog } from './vn.js';
 import { AVATARS, makeFollower, walkIndex } from './follower.js';
 import * as UI from './ui.js';
 import { tracks, unitEntries, unitKey, findLesson, findTrack } from '../../content/course.js';
@@ -229,7 +229,7 @@ function opaqueBox(g, n) {
 }
 
 // ---- the island ------------------------------------------------------------------
-// opts: { go, play, available, nextLesson, eligible, titleOf, rerender, mark }
+// opts: { go, play, available, nextLesson, eligible, titleOf, rerender, returnPose }
 export function mountWorld(host, opts) {
   const { go, available } = opts;
   const saved = P.worldPos();
@@ -265,13 +265,14 @@ export function mountWorld(host, opts) {
   }
   const GUARD_FILL = { passed: '--s5', ready: '--s1', waiting: '--s2' };
   const mobName = id => mobFor(id)?.name || creatureFor(id);
-  let mark = opts.mark || null;    // the next commission's keeper, marked after a finish
+  let mark = null;                 // the next commission's keeper, marked after a finish
   // how much of each room has been learned (0 to 1): thins its mist and lights its lamps
-  const learnedShare = map.rooms.map(r => {
+  const roomProgress = () => map.rooms.map(r => {
     if (r.unit < 0) return 1;
     const info = unitInfo(r.unit);
     return guardState(r.unit) === 'passed' ? 1 : info.entries.length ? info.learned / info.entries.length : 1;
   });
+  let learnedShare = roomProgress();
   // a keeper's number within its district, shown on a plaque over its head
   const orderOf = new Map();
   track.units.forEach((u, i) => unitEntries(track, u).filter(Boolean).forEach((e, k) => orderOf.set(`${i}#${e.id}`, k + 1)));
@@ -280,7 +281,8 @@ export function mountWorld(host, opts) {
   const keepers = map.objects.filter(o => o.kind === 'keeper').sort((a, b) => Number(a.linked) - Number(b.linked));
   const remote=new Set(keepers.filter(o=>isStation(o.id,island)));
   const postVoice=o=>o.kind==='scout' ? {name:o.title+' · Speaking tube',art:scenery('desk')} : keeperSpeaker(o.id,island);
-  const nextKeeper = keepers.find(o => !o.linked && canOpen(o.id) && !P.isDone(o.id));
+  const findNextKeeper = () => keepers.find(o => !o.linked && canOpen(o.id) && !P.isDone(o.id));
+  let nextKeeper = findNextKeeper();
   const dock = map.objects.find(o=>o.kind==='dock');
   const boat = berth(dock,map.spawn);
   const wrecks = wrecksFor(map);
@@ -341,13 +343,21 @@ export function mountWorld(host, opts) {
   const safe = p => !blocked(p.x,p.y) && reachable(p);
   const start = saved?.island === island && walkable(map,saved.x,saved.y)
     ? [saved,...around(saved.x,saved.y)].find(safe) || map.spawn : map.spawn;
-  const me = { b: body(start.x + 0.5, start.y + 0.5), face: start === map.spawn && map.spawn.face ? map.spawn.face : [0, 1], phase: 0, moving: false, tile: { x: start.x, y: start.y }, idle: 0 };
+  // Saves use whole tiles. During a live rebuild (e.g. after unlocking a gate)
+  // keep the exact point only if it still belongs to the same safe tile.
+  const pose = opts.returnPose;
+  const returning = pose?.island === island && start === saved &&
+    Math.floor(pose.x) === start.x && Math.floor(pose.y) === start.y &&
+    !collides(pose.x, pose.y, blocked);
+  const me = { b: returning ? body(pose.x, pose.y) : body(start.x + 0.5, start.y + 0.5),
+    face: returning ? pose.face : start === map.spawn && map.spawn.face ? map.spawn.face : [0, 1],
+    phase: 0, moving: false, tile: { x: start.x, y: start.y }, idle: 0 };
   let route = null, pending = null, dest = null, dirty = true, open = false, clock = 0;
   let heldDirs = [], lock = false, stick = null, pointerDown = null, snapCam = true;
   const effects = [];        // footprints, ripples, rustling reeds, "!" bubbles: { kind, x, y, t0, ms, who? }
-  const avatar = AVATARS.indexOf(P.gameView(island).party[0]);
-  let lead = avatar < 0 ? null : makeFollower(me.b, blocked);
-  const cam = camera();
+  let avatar = -1, lead = null;
+  const cam = returning ? { ...pose.cam } : camera();
+  let holdView = returning;
   const files=track.units.map((_,i)=>districtCase(island,i).title);
   function logPosition(){
     const area=roomAt(map,me.tile.x,me.tile.y);
@@ -397,8 +407,8 @@ export function mountWorld(host, opts) {
   const stage = h('div', { class: 'world-stage' }, canvas, where, prompt, banner, announcement, hint, tools, sceneEl, dialog, overlay);
   const places = h('details', { class: 'world-places' }, h('summary', {}, 'Places on this island'), placeList());
   // The final guardian has no gate beyond it, but still holds a campaign clue.
-  const casesHere = P.investigations();
-  const currentCase = casesHere.find(c => c.id === island);
+  let casesHere = P.investigations();
+  let currentCase = casesHere.find(c => c.id === island);
   const nextUnit = currentCase.passed.indexOf(false);
   const guardian = map.objects.find(o => o.kind === 'guardian' && o.unit === nextUnit);
   // Once all four fragments are safe, the repeating boss roster is optional.
@@ -416,7 +426,7 @@ export function mountWorld(host, opts) {
     if (unfinished) return { target: dock, text: 'Dock · ' + ISLANDS[unfinished.id].name };
     return { text: P.memories().sunrise ? 'Field journal' : 'Journal · Forgotten Observatory' };
   }
-  const followUp = campaignAction();
+  let followUp = campaignAction();
   const hudContents = () => UI.worldHud({ ...opts, island, due: P.dueCount(), rerender: refreshEncounters,
     discovered: known(currentHall()),
     followUp: followUp && { text: followUp.text, run: () => {
@@ -431,15 +441,22 @@ export function mountWorld(host, opts) {
       hallClue(door);
     } });
   const hud = h('div', { class: 'world-top' }, hudContents());
+  let mapScroll = 0;
   function setOpen(value) {
+    // Focusing a long reply or a riddle can scroll the document on short screens.
+    // Preserve the walking view through nested replies and scene changes.
+    if (value && !open) mapScroll = window.scrollY;
+    if (!value && open && window.scrollY !== mapScroll) window.scrollTo(0, mapScroll);
     open = value;
     // Keep keyboard and pointer navigation out of the background during dialogue.
     canvas.inert = hint.inert = tools.inert = places.inert = hud.inert = leadPanel.inert = value;
   }
-  const leadPanel = h('details',{class:'sea-lead'}, h('summary',{},stories[island].house+' · '+stories[island].question),
+  const leadContents = () => [h('summary',{},stories[island].house+' · '+stories[island].question),
     currentCase.complete?null:h('p',{},witness(currentCase)),
-    h('p',{},currentCase.lead),button('Read the letter and evidence',()=>go('/journal'),'ghost small'));
+    h('p',{},currentCase.lead),button('Read the letter and evidence',()=>go('/journal'),'ghost small')].filter(Boolean);
+  const leadPanel = h('details',{class:'sea-lead'}, leadContents());
   clear(host).append(h('div', { class: P.memories().sunrise && !P.memories().night ? 'world dawn' : 'world' }, hud, stage, leadPanel, places));
+  if (returning) window.scrollTo(0, pose.scrollY);
   let col = colours(map.climate);
   const sketches = new Map();
   const offPalette = onPalette(() => { col = colours(map.climate); sketches.clear(); ground = null; dirty = true; });
@@ -490,7 +507,10 @@ export function mountWorld(host, opts) {
   const readSignalStrip = () => vn.reply({
     title: 'The sea wall', lines: watchNotes(victories>0,currentSignal()).map(narr)
   });
-  function halt() { heldDirs = []; route = null; pending = null; dest = null; stick = null; me.b.vx = me.b.vy = 0; }
+  function halt() {
+    heldDirs = []; route = null; pending = null; dest = null; stick = null; me.b.vx = me.b.vy = 0;
+    holdView = true;
+  }
 
   function enterRoom(v) {
     halt();
@@ -584,17 +604,19 @@ export function mountWorld(host, opts) {
           return {more,message};
         },
       };
-    },()=>{
-      setOpen(false);
-      hud.replaceChildren(...hudContents());
-      places.querySelector('.world-place-groups').replaceWith(placeList());
-      dirty=true;
-      canvas.focus({preventScroll:true});
-    });
+    },()=>{ closeRiddle(); refreshProgress(); });
+  }
+
+  function closeRiddle() {
+    fadeScene(stage);
+    setOpen(false);
+    canvas.focus({preventScroll:true});
+    dirty=true;
   }
 
   const visitKey = o => o.kind + ':' + (o.id ?? o.unit);
   function interact(o) {
+    halt(); // Stop at the point of interaction, before any record starts loading.
     const dx = o.x + 0.5 - me.b.x, dy = o.y + 0.5 - me.b.y;
     me.face = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dy) || 1];
     dirty = true;
@@ -618,6 +640,7 @@ export function mountWorld(host, opts) {
         return startField(o);
       }
       case 'resident': {
+        setOpen(true);
         stage.scrollIntoView({block:'nearest'});
         const story=P.investigations().find(c=>c.id===island);
         const reply=morningLine(o.id,P.memories(),storiesHere.q.done);
@@ -650,9 +673,10 @@ export function mountWorld(host, opts) {
         if (!st) return;
         setOpen(true); halt();
         return openSite(overlay, st, { lessonDone: id => P.isDone(id), record: patch => P.recordField(o.id, patch), state: P.journalView().field[o.id] || {}, titleOf: id => commission(id).title,
-          close: () => { overlay.hidden = true; clear(overlay); setOpen(false); canvas.focus({ preventScroll: true }); dirty = true; } });
+          close: closeOverlay });
       }
       case 'landmark': {
+        setOpen(true);
         stage.scrollIntoView({block:'nearest'});
         const actions=storiesHere.actions(o), repair=storiesHere.repair(o);
         const siteKey=map.rooms[o.room].key;
@@ -821,7 +845,8 @@ export function mountWorld(host, opts) {
         const x=n.x+dx,y=n.y+dy;
         return (x!==m.x || y!==m.y) && blocked(x,y);
       }));
-      if (!n || pinched || !spaced(n.x,n.y,people,m) || (n.x === me.tile.x && n.y === me.tile.y)) { arrive(m); continue; }
+      if (!n || pinched || !spaced(n.x,n.y,people,m) ||
+          collides(me.b.x, me.b.y, (x,y) => x === n.x && y === n.y)) { arrive(m); continue; }
       occ.delete(tileKey(m.x, m.y));
       m.from = { x: m.x, y: m.y }; m.x = n.x; m.y = n.y; m.t = 0;
       occ.set(tileKey(m.x, m.y), m);
@@ -877,6 +902,29 @@ export function mountWorld(host, opts) {
     if (r) { room = r; P.markSeen(island, r.key); }
   }
 
+  // Most activity changes the records, lamps and guide on this same map.
+  // Changing the gates or the roster also changes who can stand on each tile.
+  function refreshProgress() {
+    P.settle();
+    const cases = P.investigations();
+    const updated = cases.find(c => c.id === island);
+    if (victories !== P.gameView(island).position ||
+        updated.passed.some((passed,i) => passed !== currentCase.passed[i])) {
+      // The old stage goes away when a gate opens. Let its fade finish on the new one.
+      const veil = stage.querySelector(':scope > .island-return');
+      opts.rerender();
+      if (veil) host.querySelector('.world-stage')?.append(veil);
+      return;
+    }
+    casesHere = cases;
+    currentCase = updated;
+    followUp = campaignAction();
+    learnedShare = roomProgress();
+    nextKeeper = findNextKeeper();
+    leadPanel.replaceChildren(...leadContents());
+    refreshEncounters();
+  }
+
   // Reviews change the due list, not the terrain. Keep the traveller,
   // follower and camera where they stopped, even halfway across a tile.
   function refreshEncounters() {
@@ -929,7 +977,14 @@ export function mountWorld(host, opts) {
       next: marker || (prefs.guide ? guideTarget() : null),
       travel: o => { closeOverlay(); travel(o); }, close: () => { closeOverlay(); if(fromDesk)pause(); } });
   }
-  function closeOverlay() { overlay.hidden = true; clear(overlay); setOpen(false); canvas.focus({ preventScroll: true }); dirty = true; }
+  function closeOverlay() {
+    fadeScene(overlay);
+    overlay.hidden = true;
+    clear(overlay);
+    setOpen(false);
+    canvas.focus({ preventScroll: true });
+    dirty = true;
+  }
   let bannerTimer = 0;
   discover();
   function announce(title) {
@@ -1001,6 +1056,7 @@ export function mountWorld(host, opts) {
     if (open) {
       if (e.key === 'Escape') {
         e.preventDefault();
+        if (e.repeat) return;
         if (!overlay.hidden) overlay.querySelector('[data-close]')?.click();
         else close();
       }
@@ -1119,11 +1175,13 @@ export function mountWorld(host, opts) {
     const level = prefs.zoom;
     const T = Math.max(26 + level*8, Math.min(68 + level*8, Math.round(w * prefs.scale / 100 / ZOOMS[level])));
     if (T !== view.T) snapCam = true; // Settings can also change the view while paused.
+    // A replacement canvas needs sizing, but that alone isn't a camera cut.
+    if (returning && !view.w && pose.view.w === w && pose.view.h === hh && pose.view.T === T) snapCam = false;
     view.T = T; view.w = w; view.h = hh;
     const g = canvas.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.imageSmoothingEnabled = false;
-    follow(cam, { x: me.b.x, y: me.b.y - 0.35, vx: me.b.vx, vy: me.b.vy }, { w: w / T, h: hh / T }, { w: map.width, h: map.height }, dt / 1000, { reduced, walk: MOVE.walk, snap: snapCam });
+    if (!holdView || snapCam) follow(cam, { x: me.b.x, y: me.b.y - 0.35, vx: me.b.vx, vy: me.b.vy }, { w: w / T, h: hh / T }, { w: map.width, h: map.height }, dt / 1000, { reduced, walk: MOVE.walk, snap: snapCam });
     snapCam = false;
     const ox = Math.round(cam.x * T * dpr) / dpr, oy = Math.round(cam.y * T * dpr) / dpr;
     g.fillStyle = col.water;
@@ -1668,11 +1726,20 @@ export function mountWorld(host, opts) {
     drawWalker(g, fx, fy, T * 1.05, { face: actor.face, phase: actor.phase, moving: actor.moving, idle: reduced ? 0 : actor.idle, col, wading: actor === me && tileAt(map, actor.tile.x, actor.tile.y) === TILE.SHALLOW });
   }
 
-  const companions = lead && new Image();
-  if (companions) {
-    companions.onload = redraw;
-    companions.src = '/octopi/game/img/night/companions.png';
+  let companions = null;
+  function syncFollower() {
+    const next = AVATARS.indexOf(P.gameView(island).party[0]);
+    if (avatar === next) return;
+    avatar = next;
+    if (avatar < 0) { lead = null; return; }
+    lead ??= makeFollower(me.b, blocked);
+    if (!companions) {
+      companions = new Image();
+      companions.onload = redraw;
+      companions.src = '/octopi/game/img/night/companions.png';
+    }
   }
+  syncFollower();
   function follower(g, T, actor = me, companion = lead) {
     if (!companions.naturalWidth) return;
     const p=companion.p, size=1.18*T;
@@ -1929,6 +1996,7 @@ export function mountWorld(host, opts) {
     // a click's route that is going nowhere (something stepped in the way) is dropped
     if (route && input && !moving) { me.stuck = (me.stuck || 0) + dt; if (me.stuck > 350) { route = null; dest = null; pending = null; } } else me.stuck = 0;
     if (moving) {
+      holdView = false;
       me.idle = 0;
       // advance by distance travelled so the cadence follows acceleration
       const length = me.face[0] ? STEP_LENGTH : .80;
@@ -1974,10 +2042,12 @@ export function mountWorld(host, opts) {
   const arriving = P.memories().arrival===island;
   if (!arriving) showHint();
   if (fresh || saved?.x<0) announce(ISLANDS[island].name+' · '+stories[island].house);
-  // a marked lesson on another island: say where it is
-  if (mark && !map.objects.some(o => fieldKeeper(o) && o.id === mark)) {
-    const m = findLesson(mark), other = m && ISLANDS[m.track];
-    if (other) setTimeout(() => show('The next shelf', [narr(`“${commission(m.id).title}” is kept on ${other.name}. The dock in the harbour sails there.`)], []), 0);
+  function markKeeper(id) {
+    mark = id;
+    dirty = true;
+    if (map.objects.some(o => fieldKeeper(o) && o.id === id)) return;
+    const m = findLesson(id), other = m && ISLANDS[m.track];
+    if (other) show('The next shelf', [narr(`“${commission(m.id).title}” is kept on ${other.name}. The dock in the harbour sails there.`)], []);
     mark = null;
   }
   canvas.focus({ preventScroll: true });
@@ -2000,9 +2070,20 @@ export function mountWorld(host, opts) {
   }
 
   const api = {
-    island, map, actors, refreshEncounters,
-    suspend(){ paused=true;onBlur();clearTimeout(hintTimer); },
-    reopenDesk(){ paused=false;pause(); },
+    island, map, actors, refreshEncounters, refreshProgress, markKeeper,
+    returnPose: () => ({
+      island, x:me.b.x, y:me.b.y, face:[...me.face], cam:{...cam}, view:{...view},
+      scrollY:open ? mapScroll : window.scrollY,
+    }),
+    suspend(){ paused=true;onBlur();halt();clearTimeout(hintTimer); },
+    resume(reopenDesk){
+      paused=false;
+      syncFollower();
+      api.refreshProgress();
+      if (!canvas.isConnected) return; // A changed gate or boss replaced this island.
+      if (reopenDesk) pause();
+      else showHint();
+    },
     fieldAction(id) {
       const v=P.gameView(island);
       const o=keepers.find(k=>k.id===id && fieldKeeper(k) && k.territory===v.index &&
@@ -2023,6 +2104,8 @@ export function mountWorld(host, opts) {
     dialogOpen: () => open,
     sceneOpen: () => sceneOpen,
     scene: {
+      wait() { halt(); setOpen(true); },
+      closeRiddle,
       open() {
         if (vn.open) vn.dismiss();
         setOpen(true); sceneOpen = true; halt();
@@ -2032,10 +2115,11 @@ export function mountWorld(host, opts) {
         return sceneEl;
       },
       close() {
-        sceneOpen = false; setOpen(false);
+        sceneOpen = false;
         clear(sceneEl);
         sceneEl.hidden = true;
         stage.classList.remove('in-scene');
+        setOpen(false);
         canvas.focus({ preventScroll: true });
         dirty = true;
       },
@@ -2046,6 +2130,7 @@ export function mountWorld(host, opts) {
       vn.show({ title, speaker, closeLabel, farewell, onClose, lines, debrief, report,
         actions: actions.map(a => button(a.label, () => {
           if (a.reply) return vn.reply(a.reply);
+          if (a.returnToMap) fadeScene(dialog);
           vn.dismiss();
           a.run();
         }, a.primary ? 'primary' : 'ghost')) });

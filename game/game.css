@@ -264,6 +264,10 @@
 
 /* ---- the scene: lessons and riddles inside the world (player.js layout 'scene') ---- */
 .world-canvas { height: max(420px, calc(100vh - 7.6rem)); }
+@media (prefers-reduced-motion: no-preference) {
+  .world-stage:not(.in-scene) .world-canvas { transition: filter .2s ease-out; }
+}
+.island-return { position:absolute; inset:0; pointer-events:none; background:#10142542; }
 .world-stage.in-scene .world-canvas { filter: blur(2px) brightness(.5) saturate(.8); }
 .world-stage.in-scene .world-where, .world-stage.in-scene .world-prompt { display: none; }
 .scene { position: absolute; inset: 0; z-index: 1; }
@@ -417,7 +421,7 @@ body:has(.world) { background: #101020; }
 .traveller-picker button:is(:hover,:focus-visible) { background:#343055; border-color:#ffd47e; }
 .traveller-picker span { width:min(32vw,12rem); aspect-ratio:1; background:url('/octopi/game/img/night/travellers.png') 0 0 / 400% 400%; image-rendering:pixelated; }
 .traveller-picker .female span { background-position:0 66.66667%; }
-.last-riddle::backdrop { background:#080717cf; }
+.last-riddle::backdrop, .island-return.from-riddle { background:#080717cf; }
 .last-riddle small { color:#ffd27b; letter-spacing:.16em; }
 .last-riddle label, .last-riddle input { display:block; width:100%; }
 .last-riddle input { background:#111020; color:#fff; font:inherit; border:1px solid #9687b0; padding:.75rem; margin-top:.5rem; box-sizing:border-box; }
@@ -610,7 +614,7 @@ body:has(.traveller-picker) { background:#0f1020; }
   .sea-sun path { stroke-dasharray:400; animation:ink-sun 2.8s ease-out both; }
 }
 @keyframes ink-sun { from { stroke-dashoffset:400; } to { stroke-dashoffset:0; } }
-.world.dawn .world-canvas {filter:brightness(1.24) sepia(.24)}
+.world.dawn .world-stage:not(.in-scene) .world-canvas {filter:brightness(1.24) sepia(.24)}
 .world-banner {white-space:normal;width:max-content;max-width:90%;text-align:center;overflow-wrap:anywhere}
 @media (max-width: 600px) {
   .world-banner { top:calc(44px + 1.5rem); padding:.5rem .65rem; font-size:1.07rem; line-height:1.35; }

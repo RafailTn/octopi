@@ -20,6 +20,25 @@ const PACE = 22, PAUSE = 140;
 
 const lineOf = l => (typeof l === 'string' ? { text: l } : l);
 
+// Hand control back synchronously. Let only the old backdrop dissolve behind
+// the next speaker, without retaining a second copy of the lesson or its inputs.
+export function fadeScene(root) {
+  const stage = root?.closest('.world-stage');
+  if (!stage?.animate || prefs.reduced || reducedMotion()) return;
+  const scrim = root.querySelector(':scope > .vn-scrim');
+  const shade = getComputedStyle(scrim || root);
+  const veil = h('div', { class: 'island-return', 'aria-hidden': 'true' });
+  if (root === stage) veil.classList.add('from-riddle');
+  if (scrim || root.classList.contains('world-overlay')) {
+    veil.style.background = shade.background;
+    veil.style.imageRendering = shade.imageRendering;
+  }
+  stage.querySelector(':scope > .island-return')?.remove();
+  stage.append(veil);
+  const fade = veil.animate([{ opacity: shade.opacity }, { opacity: 0 }], { duration: 180, easing: 'ease-out' });
+  fade.onfinish = fade.oncancel = () => veil.remove();
+}
+
 // Types text into el in the speaker's rhythm; returns { done(), finish() }.
 export function typeInto(el, text, onEnd, { pace = PACE, pause = PAUSE } = {}) {
   if (reducedMotion() || prefs.reduced || prefs.speed==='Instant' || !pace) { el.textContent = text; onEnd?.(); return { done: () => true, finish() {} }; }
@@ -146,19 +165,20 @@ export function vnDialog(host, { onClose }) {
       showTurn(opts);
       box.scrollIntoView({ block: 'nearest' });
     },
-    close() {
+    close(animate = true) {
       if (!isOpen) return;
       // Declining a commission gives the keeper one last line before we leave.
       if (farewell) return showTurn({ lines: [farewell] });
       isOpen = false;
       typing?.finish();
+      if (animate) fadeScene(host);
       host.hidden = true;
       const then = after; after = null;
       onClose?.();
       then?.();
     },
     // close without running the dialog's own onClose (an action took over)
-    dismiss() { after = farewell = null; this.close(); },
+    dismiss() { after = farewell = null; this.close(false); },
     get open() { return isOpen; },
   };
   return controller;
