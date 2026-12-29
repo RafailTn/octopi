@@ -85,18 +85,22 @@ boss('saddle-wyvern',[
  [14,18,1,1,1],[19,12,1,0,2],[25,8,2,-1,4],[28,9,3,-2,5],
  [23,21,5,4,0],[13,14,1,0,1],[7,7,-1,-4,0],[9,10,0,-3,-1],
  [11,10,1,-2,1],[15,13,3,-1,1],[21,19,6,1,0],[25,27,9,3,-1],[30,33,12,5,-2],[33,36,14,6,-2]
-],({stamp,pen,line,poly,ball},[l,r,fold,y,lean])=>{
+],({stamp,pen,line,poly,ball},[l,r,fold,y,lean],frame)=>{
   for(const s of sides){
     const t=s<0?l:r,p=(u,v,w)=>[64+s*u,v,w],w=59-fold;
     const k=32-fold*.45,root=p(11,58+y,6),wrist=p(k,t,4);
     const tips=[p(16,63+y),p(39-fold*.72,81+(t-15)*.64),p(w,88+(t-15)*.54),p(w+1,46+(t-15)*.74)];
-    const seams=[p(27-fold*.58,55+(t-15)*.7),p(49-fold*.87,63+(t-15)*.8),p(w-3,51+(t-15)*.67)];
+    const slack=s>0?([2,5][frame-12]??0):0;
+    const seams=[p(27-fold*.58,55+(t-15)*.7-slack*.6),p(49-fold*.87-slack*.4,63+(t-15)*.8-slack),p(w-3,51+(t-15)*.67)];
     for(let i=0;i<3;i++){
       const [a,b]=tips[i],[c,d]=seams[i],[e,f]=tips[i+1],[h,j]=wrist;
-      poly(night[0],h,j,a,b,c,d,e,f);
+      const edge=(x,y,u,v)=>slack&&i<2
+        ? [x,y,(x+c)/2,(y+d)/2-slack*.6,c,d,(u+c)/2,(v+d)/2-slack*.6,u,v]
+        : [x,y,c,d,u,v];
+      poly(night[0],h,j,...edge(a,b,e,f));
       for(const [color,depth] of [[night[1],1],[night[2],.79],[violet[2],.55],[violet[3],.24]]){
         const x=c+(h-c)*.16,z=d+(j-d)*.13;
-        poly(color,h,j,x+(a-x)*depth,z+(b-z)*depth,c,d,x+(e-x)*depth,z+(f-z)*depth);
+        poly(color,h,j,...edge(x+(a-x)*depth,z+(b-z)*depth,x+(e-x)*depth,z+(f-z)*depth));
       }
     }
     for(const [i,[a,b]] of tips.entries())pen(night,wrist,[a*.57+wrist[0]*.43+s*(i===0?-5:5),b*.45+t*.55,2.4],[a,b,.6]);

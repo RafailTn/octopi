@@ -36,8 +36,57 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
           const g=canvas.getContext('2d',{willReadFrequently:true});
           g.imageSmoothingEnabled=false;
           let count=0;
+          // Interior landmarks in the 96px resident cells. These stay
+          // covered even when a wrist, hood or prop moves off the torso.
+          const seams={
+            fen:[38,74], pip:[66,68], orra:[65,34], net:[51,66], sella:[59,65],
+            bottle:[52,46], widow:[32,51], post:[63,66], passenger:[58,46],
+            apprentice:[56,54], prism:[54,69], choir:[63,55], brother1:[61,59],
+            brother2:[62,58], brother3:[27,43], miner:[58,51], neris:[62,49],
+            pilgrim:[19,43], hermit:[26,48], pockets:[52,59], cartographer:[46,74],
+            astronomer:[34,53], snow:[53,62], window:[54,56], blank:[36,58],
+            mould:[63,71], shepherd:[36,44], counter:[57,55], tired:[50,29],
+            tender:[63,73], student:[45,71], garden:[72,66], pearl:[37,63],
+            name:[57,45], fern:[45,29], crier:[31,41], nurse:[58,43], frog:[58,65],
+            maro:[60,63], rain:[41,46], courier:[66,71], scribe:[60,44], clerk:[49,50],
+            engineer:[67,61], village:[30,39], hospital:[51,74], operator:[40,43],
+            ferry:[67,47]
+          };
+          // Trace eight-connected ink through partly transparent edge
+          // pixels. Ignore isolated antialiasing but never solid colour.
+          function checkBody(frame,id,tick) {
+            const n=96, ink=frame.getContext('2d').getImageData(0,0,n,n).data;
+            const [x,y]=seams[id], start=y*n+x, at=id+' tick '+tick;
+            if(ink[4*start+3]<200) throw Error(at+' has an open seam');
+            const seen=new Uint8Array(n*n), queue=[start];
+            seen[start]=1;
+            for(let j=0;j<queue.length;j++){
+              const i=queue[j];
+              for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+                const k=i+dy*n+dx;
+                if(seen[k] || k<0 || k>=n*n || Math.abs(k%n-i%n)>1 || ink[4*k+3]<80)continue;
+                seen[k]=1;
+                queue.push(k);
+              }
+            }
+            let bottom=0, amber=0;
+            for(let i=0;i<seen.length;i++){
+              const k=4*i;
+              if(ink[k+3]<180)continue;
+              const x=i%n, y=Math.floor(i/n);
+              if(!seen[i])throw Error(at+' detached ink at '+[x,y]);
+              bottom=y;
+              if(id==='fern' && y>=25 && y<50 && x>=56 && x<78 &&
+                 ink[k]>196 && ink[k+1]>120 && ink[k+2]<140)amber++;
+            }
+            if(id==='fern' && amber<8)throw Error(at+' lost the amber slit');
+            return bottom;
+          }
           function check(source,n,x,y,rig) {
             const draw=idleFrame(source,x*n,y*n,n,rig);
+            // Remove only effects that can intentionally leave the body.
+            const plain=rig.kind==='resident' && idleFrame(source,x*n,y*n,n,{...rig,accent:null});
+            let floor;
             const outlines=new Set();
             let rest, maxChange=0;
             // Keep scenery fixed even when a creature moves directly above it.
@@ -57,6 +106,11 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             for(let f=0;f<=36;f+=(etched || rig.kind==='boss' ? .5 : 1)) {
               g.clearRect(0,0,56,56);
               const frame=draw(f*rig.step-rig.phase+1);
+              if(plain){
+                const y=checkBody(plain(f*rig.step-rig.phase+1),rig.id,f);
+                floor ??= y;
+                if(floor!==y) throw Error(label+' moved its feet on tick '+f);
+              }
               if(stationary && !movedByTravel && f>=5) {
                 const control=stationary(f*rig.step-rig.phase+1);
                 const alpha=control.getContext('2d').getImageData(0,0,n,n).data;
@@ -107,6 +161,10 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
           const bosses=await image('night/bosses');
           for(const o of residents)
             check(locals,96,o.cell%8,Math.floor(o.cell/8),rigFor(o.kind,o.island,o.cell,o.id));
+          const operator=residents.find(o=>o.id==='operator');
+          const alternate=rigFor('resident',operator.island,operator.cell,operator.id);
+          alternate.accent=null;
+          check(await image('night/operator-empty'),96,0,0,alternate);
           const {bossFields}=await import(lib+'boss-motion.js');
           const {layersFor}=await import(lib+'idle-parts.js');
           const {detents}=await import(lib+'chamber-motion.js');

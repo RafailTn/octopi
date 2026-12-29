@@ -551,7 +551,22 @@ async function trial(id) {
   if (meta && P.lessonGate(id)) return lockedScreen(P.lessonGate(id), `The trial of ${lessonTitle(id)}`);
   if (!meta || !available.has(id) || !P.isDone(id) || !Bank.hasBank(id)) return go(meta ? `/lesson/${id}` : '/');
   loading('Loading trial…');
-  const bank = await Bank.loadBank(id);
+  const host = surface, path = route();
+  const bank = await Bank.loadBank(id).catch(() => null);
+  // A slow response must not replace a different page or a new conversation.
+  if (host !== surface || path !== route() || current?.api?.dialogOpen()) return;
+  if (!bank) {
+    const text = 'The trial problems could not be opened. Your trial record is unchanged.';
+    const retry = () => trial(id);
+    if (surface) return surface.talk({
+      title: 'Trial interrupted', lines: [{ text, narr: true }],
+      actions: [{ label: 'Retry trial', run: retry, primary: true }], closeLabel: 'Back to the island',
+    });
+    screen('home', h('p', { role: 'alert' }, text), button('Retry trial', retry, 'primary'),
+      button('Back to the island', () => go('/')));
+    app.querySelector('button').focus();
+    return;
+  }
   const order = Bank.trialOrder(bank.problems, P.trialState(id));
   const steps = order.map(p => Bank.instantiate(p, P.trialSeed(id, p.id)));
   const lesson = { id, title: lessonTitle(id), misconceptions: bank.misconceptions || {}, steps };
@@ -623,12 +638,13 @@ async function checkpoint(trackId, i) {
   }
   const rng = new RNG(`${key}#${P.checkpointState(key)?.runs || 0}`);
   const shuffled = rng.shuffle(pools).map(p => [...rng.shuffle(p.transfer), ...rng.shuffle(p.practice)]);
-  const keys = [];
-  while (keys.length < CHECKPOINT_SIZE && shuffled.some(p => p.length)) for (const p of shuffled) if (p.length && keys.length < CHECKPOINT_SIZE) keys.push(p.shift());
-  if (!keys.length) return go('/');
+  const sample = [];
+  while (sample.length < CHECKPOINT_SIZE && shuffled.some(p => p.length)) for (const p of shuffled) if (p.length && sample.length < CHECKPOINT_SIZE) sample.push(p.shift());
+  const keys = P.checkpointKeys(key, rng.shuffle(sample), pools.flatMap(p => [...p.transfer, ...p.practice]));
+  if (!keys) return unavailable();
   tally = UI.newTally();
   runMixed({
-    title: 'Checkpoint · need '+Math.ceil(P.PASS*keys.length)+'/'+keys.length+' unaided', checkpointKey:key, keys: rng.shuffle(keys),
+    title: 'Checkpoint · need '+Math.ceil(P.PASS*keys.length)+'/'+keys.length+' unaided', checkpointKey:key, keys,
     game: gameFor('checkpoint', { district: u.title, island: t.id, unit: Number(i) }),
     // A checkpoint only ever pulls a missed question forward; it never postpones one.
     record: (r, it) => (P.independent(r) ? P.checkpointAnswer(it.key, r) : P.recordReview(it.key, r)),
@@ -841,8 +857,24 @@ async function boot() {
   });
   // The test tools play every lesson on an empty file: no guardians unless asked for.
   if (TEST && !params.has('locks')) P.setGates(false);
-  try { available = new Set(await (await fetch('/octopi/content/available.json')).json()); } catch { available = new Set(); }
   if (TEST && params.has('all')) available = new Set(allLessons().map(l => l.id));
+  else {
+    try {
+      const response = await fetch('/octopi/content/available.json');
+      if (!response.ok) throw new Error('Course list unavailable');
+      const ids = await response.json();
+      if (!Array.isArray(ids)) throw new Error('Invalid course list');
+      available = new Set(ids);
+      // Developer previews can use a partial course. A live voyage needs
+      // the complete list so that missing items never shrink a checkpoint.
+      if (!TEST && allLessons().some(l => !available.has(l.id))) throw new Error('Incomplete course list');
+    } catch {
+      screen('home', h('p', {role:'alert'}, 'The full commission list could not be loaded. Your voyage is on file.'),
+        button('Retry loading commissions', () => location.reload(), 'primary'));
+      app.querySelector('button').focus();
+      return;
+    }
+  }
   await Bank.loadIndex();
   if (!TEST) {
     await P.requeue(async id => {

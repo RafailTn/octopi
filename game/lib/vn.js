@@ -14,6 +14,7 @@ import { renderInline } from '../../app/runtime/md.js';
 import { reducedMotion } from '../../app/widgets/draw2d.js';
 import { bossFigure } from './boss-portrait.js';
 import { prefs } from './preferences.js';
+import { residentPortrait } from './operator.js';
 
 const PACE = 22, PAUSE = 140;
 
@@ -39,7 +40,7 @@ export function typeInto(el, text, onEnd, { pace = PACE, pause = PAUSE } = {}) {
 
 export function portraitOf(sp, cls) {
   if (sp?.residentId) return h('img', { class: cls + ' remnant-portrait', alt: '',
-    src: `/octopi/game/img/dialogue/${sp.residentId}.webp` });
+    src: residentPortrait(sp.residentId,sp.emptyHand) });
   if (!sp?.art) return null;
   if (sp.art.boss) return bossFigure(sp.art.boss,cls);
   if (sp.art.image) return h('img',{class:cls,alt:'',src:sp.art.image});
@@ -79,7 +80,12 @@ export function vnDialog(host, { onClose }) {
       l.onRead?.();
       if (at < lines.length - 1) { more.hidden = false; return; }
       choices.hidden = false;
-      choices.querySelector('.btn')?.focus({ preventScroll: true });
+      // On a short screen the end of the line may fill the entire box.
+      // Keep that text in view until the player tabs or advances to the choices.
+      const first = choices.querySelector('button:enabled');
+      if (first && first.getBoundingClientRect().bottom <= Math.min(innerHeight, box.getBoundingClientRect().bottom)) {
+        first.focus({ preventScroll: true });
+      }
     };
     if (live.childElementCount) {
       text.replaceChildren(...live.cloneNode(true).childNodes);
@@ -93,6 +99,7 @@ export function vnDialog(host, { onClose }) {
     if (!isOpen) return;
     if (typing && !typing.done()) return typing.finish();
     if (at < lines.length - 1) { at += 1; render(); }
+    else choices.querySelector('button:enabled')?.focus();
   }
   box.addEventListener('click', e => { if (!e.target.closest('.btn')) advance(); });
   box.addEventListener('keydown', e => {
@@ -133,6 +140,7 @@ export function vnDialog(host, { onClose }) {
       host.classList.remove('vn-in'); void host.offsetWidth; host.classList.add('vn-in');
       render();
       box.focus({ preventScroll: true });
+      box.scrollIntoView({ block: 'nearest' });
     },
     close() {
       if (!isOpen) return;

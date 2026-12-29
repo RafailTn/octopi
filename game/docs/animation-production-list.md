@@ -74,7 +74,7 @@ All 85 identities now have exported cels. The [review record](animation-release.
 | `guardian/modelling-0` | Bayesian updating (ch. 1–3) | Compare lamp and book | 18 |
 | `guardian/modelling-1` | Linear models (ch. 4) | Follow the slope | 18 |
 | `guardian/modelling-2` | Many variables and DAGs (ch. 5–6) | Plant the branching shield | 18 |
-| `guardian/modelling-3` | Overfitting and interactions (ch. 7–8) | Catch the loose net | 18 |
+| `guardian/modelling-3` | Overfitting and interactions (ch. 7–8) | Prune the overgrown vine | 18 |
 | `guardian/modelling-4` | Markov chain Monte Carlo (ch. 9) | Pull a trailing link | 18 |
 | `guardian/modelling-5` | Generalised linear models (ch. 10–12) | Crank the brass cylinder | 18 |
 | `guardian/modelling-6` | Multilevel models (ch. 13–14) | Settle the armour tiers | 18 |

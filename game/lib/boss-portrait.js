@@ -16,6 +16,10 @@ export function bossFigure(ref,cls) {
     display:'block',backgroundImage:'url('+ref.src+')',backgroundRepeat:'no-repeat',
     backgroundSize:n*100+'% '+n*100+'%',
     backgroundPosition:pos(cell%n)+' '+pos(Math.floor(cell/n)),
-    imageRendering:'pixelated'
+    imageRendering:'pixelated',
+    // Clip one of the Ogre's 128 rows, rounding up to clear the last
+    // partial pixel on phones. Leave the other three shadow edges free.
+    ...(cls==='vn-figure'&&cell===frames.get('overdispersion-ogre').cell
+      ? {clipPath:'inset(round(up, 0.78125%, 1px) -100% -100%)'} : {})
   }});
 }

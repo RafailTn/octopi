@@ -44,5 +44,9 @@ export function numericAnswer(raw) {
 
 export function correct(problem, raw) {
   const n=numericAnswer(raw);
-  return n!==null && Math.abs(n - problem[1]) <= .00005;
+  if (n === null) return false;
+  const target = problem[1];
+  // Compare to the inclusive endpoints directly. Subtracting two nearby
+  // decimals first can reject the exact four-place answer shown by the duel.
+  return n >= target - .00005 && n <= target + .00005;
 }

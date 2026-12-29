@@ -74,6 +74,7 @@ animal('foundations-1',[
  for(let j=0;j<4;j++)l(j%2?moon:gold,15+j,f-4,14+j,f-8,20+j,f-6,23+j,f-4);
  l(deep,19,f+1,22,f+3,24,f+3);l(moon,20,f-2,24,f-3);eye(23,f,i===3);l(ink,23,f+4,26,f+3);d(light,25,f+3);
  o(x,y,10,11,metal);o(x,y,8,9);l(gold,x-7,y+3,x-8,y-2,x-5,y-7,x,y-9,x+5,y-7);
+ l(gold,x+8,y+3,x+6,y+7,x+3,y+9,x,y+9);
  p(deep,x-4,y+5,x-2,y+2,x-4,y-2,x-2,y-5,x+2,y-5,x+5,y,x+3,y,x+3,y+3,x,y+3,x+2,y+6);
  l(rim,x-3,y-3,x,y-5,x+2,y-4,x+4,y-1);p(fur,x-2,y-3,x+1,y-4,x+4,y,x+2,y,x+2,y+2,x,y+2,x-2,y);d(light,x+1,y-2);l(gold,x-3,y+5,x,y+3,x+3,y+5);
  b([[26,25-h,2],[x-3,y-10,2],[x+2,y-10,2],[x+5,y-8,1]]);
@@ -100,7 +101,11 @@ animal('foundations-2',[
  }
  paw(22,s,4,false,far);paw(34,h+3,0,true,far);
  b([[13,y-5,5],[19,s,7],[27,h,9],[32,h+1,8]]);
- for(let a=0;a<12;a++)l(a%3===0?moon:shade,16+a*1.5,s-5-(a>3?3:0),19+a*1.5,s-7-(a>3?3:0));
+ // Fur follows the shoulder at the nape, then the rump as the nose rises.
+ for(let a=0;a<12;a++){
+  const y0=a<4?s-5:Math.max(s-8,h-7+Math.max(0,a-8));
+  l(a%3===0?moon:shade,16+a*1.5,y0,19+a*1.5,y0-2);
+ }
  for(let m=0;m<5;m++){l(moon,19+m*2,h-2,21+m*2,h-4);l(shade,25+m*2,h,27+m*2,h-2)}
  paw(30,h+3,4,true,skin);paw(17,s+2,0,false,skin);
  b([[16,s,6],[11,y-4,5],[7,y,2]]);
@@ -137,7 +142,8 @@ animal('maths-0',[
   p(ink,23,26,A-3,B-w+1,X-6,Y-1,X,Y,X-3,Y+6,A+6,B+w,25,28);
   p(Y>=25?shade:fur,25,26,A-2,B-w+2,X-5,Y,X-1,Y+1,X-4,Y+5,A+6,B+w-1,26,27);
   l(moon,26,25,A-3,B-w+2,X-6,Y);l(ink,25,26,A,B,X-2,Y+1);
-  p(deep,X-9,Y+1,X-2,Y+1,X-7,Y+5);
+  if(Y<25)p(deep,X-10,Y+1,X-2,Y+1,X-7,Y+6);
+  else p(deep,X-9,Y+1,X-2,Y+1,X-7,Y+5);
   l(shade,A-3,B-w+2,A,B,A+6,B+w-1);l(shade,A+4,B-2,A+6,B+3);
  }
  o(22,28,7,6);o(23,27,4,4);o(14,29,5,5);o(15,28,3,4,far);eye(15,28);
@@ -223,6 +229,8 @@ animal('modelling-0',[
   P(a<15?shade:fur,3,26,a-6,t+1,a-2,t,a-1,t+2,a-2,t+7,a-5,t+12,5,31);
   L(moon,3,26,a-6,t+1,a-2,t);L(deep,4,29,a-8,t+4,a-2,t+4);
   L(deep,4,29,a-7,t+9,a-5,t+12);L(gold,6,31,a-6,t+12);
+  // The return of the curved vein disappears behind the leading fold.
+  if(a>=15)L(deep,a-8,t+4,a-9,t+6,a-8,t+8,a-7,t+9);
   o(X(a-5),t+5,2,2,far);d(light,X(a-5),t+4);
   L(ink,2,25,6,20,11,17-k);L(deep,3,36,7,41,10,49-k);
   b([[X(1),24,1],[X(5),17,1.8],[X(13-k),12-k,1]]);
@@ -342,6 +350,7 @@ animal('causal-1',[
    b([[a-6,v-6+m,1.4],[a+q,v,2],[a+5,v+6+m,1.4]],metal);
    b([[a+5,v-6+m,1.6],[a+q,v,2],[a-4,v+7+m,1.7]]);
   }
+  if(a===20)l(ink,a+q-3,v+2,a+q-2,v+3,a+q+1,v+4,a+q+3,v+2);
   o(a+q,v,3,3,metal);l(ink,a+q-2,v+1,a+q+1,v-1);
   l(deep,a+q,v,a+q+6,v+11,a+q+4,v+16,a+q+7,v+19);
   p(bronze,a+q+5,v+18,a+q+9,v+20,a+q+7,v+16);

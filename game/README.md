@@ -214,7 +214,16 @@ The research behind this is in `docs/exploration-research.md`.
 
 ## Checks
 
+The [professional audit](docs/professional-audit/08-final-report.md) includes a
+[self-contained visual fieldbook](docs/professional-audit/visual-review/index.html)
+and a [reproducible verification procedure](docs/professional-audit/07-verification.md).
+Use the isolated procedure for a full run. The register check regenerates
+review pictures and the validator writes the bank index.
+
 ```
+node game/tools/audit-learning.mjs game/docs/professional-audit/evidence/learning.json
+node game/tools/audit-stories.mjs
+node game/tools/audit-puzzles.mjs
 node --test --test-isolation=none game/test/*.test.mjs test/engine/*.test.mjs test/content/*.test.mjs
 .pixi/envs/default/bin/python game/tools/check-voyages.py
 .pixi/envs/default/bin/python game/tools/check-onboarding.py

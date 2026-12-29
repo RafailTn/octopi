@@ -76,6 +76,97 @@ function placeLabels(plot, curves) {
   return out;
 }
 
+// Keep the same SVG nodes through refits so the active point retains both
+// keyboard focus and pointer capture. The HTML controls also reach coincident dots.
+function pointControls(plot, container, st, onChange) {
+  const layer = plot.layer('dragpoints');
+  plot.svg.setAttribute('role', 'group');
+  const axes = plot.o.yTicks?.length === 0 && !plot.o.yLabel ? ['x'] : ['x', 'y'];
+  const domain = axis => axis === 'x' ? plot.xd : plot.yd;
+  let active = 0, drag = null;
+
+  function move(i, values) {
+    for (const axis of axes) {
+      const [lo, hi] = domain(axis);
+      if (Number.isFinite(values[axis])) st.points[i][axis] = Math.min(hi, Math.max(lo, values[axis]));
+    }
+    onChange();
+  }
+
+  function nudge(i, axis, steps) {
+    const [lo, hi] = domain(axis);
+    move(i, { [axis]: st.points[i][axis] + steps * (hi - lo) / 100 });
+  }
+
+  function stop() {
+    if (drag?.dot.hasPointerCapture(drag.id)) drag.dot.releasePointerCapture(drag.id);
+    drag = null;
+  }
+
+  const dots = st.points.map((_, i) => {
+    const dot = s('circle', { class: 'dot draggable', r: 6, stroke: 'var(--background)', 'stroke-width': 1.5, tabindex: 0 });
+    dot.addEventListener('focus', () => { active = i; sync(); });
+    dot.addEventListener('keydown', e => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const axis = { ArrowLeft: 'x', ArrowRight: 'x', ArrowUp: 'y', ArrowDown: 'y' }[e.key];
+      if (!axes.includes(axis)) return;
+      e.preventDefault();
+      nudge(i, axis, (e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 1) * (e.shiftKey ? 10 : 1));
+      // Only follow the point when it is the control being operated. Keep the
+      // separate coordinate buttons and sliders in view when they move it.
+      dot.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+    dot.addEventListener('pointerdown', e => {
+      if (drag || e.button !== 0) return;
+      e.preventDefault();
+      dot.focus({ preventScroll: true });
+      dot.setPointerCapture(e.pointerId);
+      drag = { dot, id: e.pointerId };
+    });
+    dot.addEventListener('pointermove', e => {
+      if (drag?.dot === dot && drag.id === e.pointerId) move(i, plot.pointer(e));
+    });
+    for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      dot.addEventListener(event, e => { if (drag?.id === e.pointerId && drag.dot === dot) stop(); });
+    }
+    layer.append(dot);
+    return dot;
+  });
+
+  const picker = h('select', { 'aria-label': 'Point to move', onChange: e => { active = e.target.selectedIndex; sync(); } },
+    dots.map((_, i) => h('option', {}, `Point ${i + 1}`)));
+  // Enter confirms a choice in the native menu, not an assessment submission.
+  picker.addEventListener('keydown', e => { if (e.key === 'Enter') e.stopPropagation(); });
+  if (dots.length > 1) container.append(h('span', { class: 'ctl point-picker' }, picker));
+  const controls = axes.map(axis => {
+    const input = h('input', { type: 'range', step: 'any', 'aria-label': `${axis} coordinate`,
+      onInput: () => move(active, { [axis]: Number(input.value) }) });
+    const output = h('output');
+    const key = dir => h('button', { type: 'button', class: 'btn small',
+      'aria-label': `${dir < 0 ? 'Decrease' : 'Increase'} ${axis}`, onClick: () => nudge(active, axis, dir) }, dir < 0 ? '−' : '+');
+    container.append(h('div', { class: 'ctl point-axis' }, output, key(-1), input, key(1)));
+    return () => {
+      [input.min, input.max] = domain(axis);
+      input.value = st.points[active][axis];
+      output.textContent = `${axis} ${num(st.points[active][axis], 2)}`;
+    };
+  });
+
+  function sync() {
+    dots.forEach((dot, i) => {
+      const pt = st.points[i];
+      dot.setAttribute('cx', plot.sx(pt.x));
+      dot.setAttribute('cy', plot.sy(pt.y));
+      dot.setAttribute('fill', color(pt.color ?? 0));
+      dot.setAttribute('aria-label', `Point ${i + 1}, ${axes.map(a => a + ' ' + num(pt[a], 2)).join(', ')}. Use arrow keys to move. Hold Shift for larger steps.`);
+      dot.classList.toggle('selected', dots.length > 1 && i === active);
+    });
+    picker.selectedIndex = active;
+    controls.forEach(update => update());
+  }
+  return { sync, stop };
+}
+
 function create(el, p, api) {
   const st = defaults(p);
   const f = frame(el, 'fnplot');
@@ -91,7 +182,7 @@ function create(el, p, api) {
   const legendEl = h('div', { class: 'legend' });
   f.plot.append(legendEl);
   const handles = {};
-  let dragPoint = null;
+  let points;
 
   const render = () => {
     const v = p.view(st) || {};
@@ -145,20 +236,9 @@ function create(el, p, api) {
     for (const l of v.hlines || []) plot.hline(g, l.y, { color: l.color ?? 'var(--foreground)', dash: l.dash === true ? '5 4' : l.dash || '', label: l.label, width: l.width ?? 1.5 });
     for (const t of v.texts || []) plot.text(g, t.x, t.y, t.text, { anchor: t.anchor || 'start', dx: t.dx || 0, dy: t.dy || 0 });
 
-    // draggable data points (state.points), e.g. to pull a regression line around
-    if (st.points && p.draggablePoints !== false) {
-      const dp = plot.layer('dragpoints');
-      st.points.forEach((pt, i) => {
-        const c = s('circle', { class: 'dot draggable', cx: plot.sx(pt.x), cy: plot.sy(pt.y), r: 6, fill: color(pt.color ?? 0), stroke: 'var(--background)', 'stroke-width': 1.5, tabindex: 0 });
-        c.addEventListener('pointerdown', e => {
-          c.setPointerCapture(e.pointerId); dragPoint = i;
-          const move = ev => { const q = plot.pointer(ev); pt.x = Math.min(plot.xd[1], Math.max(plot.xd[0], q.x)); pt.y = Math.min(plot.yd[1], Math.max(plot.yd[0], q.y)); render(); emit(); };
-          const up = () => { dragPoint = null; window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
-          window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
-          e.preventDefault();
-        });
-        dp.append(c);
-      });
+    if (st.points?.length && p.draggablePoints !== false) {
+      points ??= pointControls(plot, f.controls, st, () => { render(); emit(); });
+      points.sync();
     }
     legendEl.replaceChildren();
     if (legend.length > 1 || (direct && legend.length) || v.legend) Plot.legend(legendEl, v.legend || legend);
@@ -186,8 +266,13 @@ function create(el, p, api) {
   emit();
   return {
     getState: () => ({ ...st, ...derive(p, st) }),
-    setState(patch) { Object.assign(st, patch); ctl.sync(); render(); emit(); },
-    destroy() {},
+    setState(patch) {
+      points?.stop();
+      Object.assign(st, patch);
+      if (patch.points) st.points = patch.points.map(pt => ({ ...pt }));
+      ctl.sync(); render(); emit();
+    },
+    destroy() { points?.stop(); },
   };
 }
 

@@ -40,7 +40,9 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                 page.wait_for_selector(".world-dialog:visible .remnant-portrait")
                 portrait=page.locator(".world-dialog:visible img.remnant-portrait")
                 portrait.evaluate("img => img.decode()")
-                assert portrait.get_attribute("src")==f"/octopi/game/img/dialogue/{person}.webp"
+                # This save has cleared all four Arrowhead encounters.
+                plate = "operator-empty" if person == "operator" else person
+                assert portrait.get_attribute("src")==f"/octopi/game/img/dialogue/{plate}.webp", person
                 assert portrait.evaluate("img => img.naturalWidth >= 384 && img.naturalHeight >= 384")
                 assert not page.locator(".world-tools").is_visible()
                 if i==0:

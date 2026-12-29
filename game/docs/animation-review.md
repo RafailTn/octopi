@@ -80,7 +80,7 @@ The browser test compares posed engravings with a zero-travel control, checks lo
 | Reef | Bayesian updating | Compare lamp and book | Read the page by the raised lamp. |
 | Reef | Linear models | Follow the slope | Hold the diagonal rod still while the head and shoulder follow it. |
 | Reef | Many variables and DAGs | Plant the branching shield | Brace the shield and trace the branching pattern. |
-| Reef | Overfitting and interactions | Catch the loose net | Soften the net reversal and carry the highlights on its knots. |
+| Reef | Overfitting and interactions | Prune the overgrown vine | Keep the pruning blade distinct from the forked stem as it turns. |
 | Reef | Markov chain Monte Carlo | Pull a trailing link | Pull the chain in two stages and light successive links. |
 | Reef | Generalised linear models | Crank the brass cylinder | Keep the spark on the end of the crank. |
 | Reef | Multilevel models | Settle the armour tiers | Settle the armour in tiers around the planted pole. |

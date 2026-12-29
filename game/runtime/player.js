@@ -93,6 +93,18 @@ export class StepView {
       if (this.wstate === null) this.wstate = this.widget.getState();
       this.updateLive();
       this.updateInstrument = mountInstrument(this);
+      // Reuse the same SVG and its coordinate transforms. Zoom is purely
+      // presentational and must never emit a response or recreate the widget.
+      const plot = this.widgetEl.querySelector(':is(.fnplot,.dagw) > .w-plot');
+      if (plot) {
+        const zoom = button('Enlarge plot', () => {
+          const large = plot.classList.toggle('enlarged');
+          zoom.textContent = large ? 'Fit plot' : 'Enlarge plot';
+          if (large) plot.tabIndex = 0;
+          else plot.removeAttribute('tabindex');
+        }, 'small ghost plot-zoom');
+        plot.before(zoom);
+      }
     }
     if (step.plan || (step.phase === 'transfer' && step.kind === 'choice')) {
       this.buildPlan();
@@ -218,7 +230,17 @@ export class StepView {
     const draw = () => {
       clear(this.orderEl);
       this.order.forEach((itemIdx, pos) => {
-        const move = d => { if (this.passed) return; const j = pos + d; if (j < 0 || j >= this.order.length) return; [this.order[pos], this.order[j]] = [this.order[j], this.order[pos]]; draw(); this.orderEl.children[j]?.querySelector(d < 0 ? '.up' : '.down')?.focus(); this.onChange(); };
+        const move = d => {
+          if (this.passed) return;
+          const j = pos + d;
+          if (j < 0 || j >= this.order.length) return;
+          [this.order[pos], this.order[j]] = [this.order[j], this.order[pos]];
+          draw();
+          const row = this.orderEl.children[j];
+          const same = row.querySelector(d < 0 ? '.up' : '.down');
+          (same.disabled ? row.querySelector('button:enabled') : same).focus();
+          this.onChange();
+        };
         this.orderEl.append(h('li', { class: `order-item${itemIdx === this.placed ? ' placed' : ''}` },
           h('span', { class: 'order-text', html: renderInline(items[itemIdx]) }),
           h('span', { class: 'order-btns' },
@@ -234,16 +256,21 @@ export class StepView {
   buildTable() {
     const step = this.step, cells = val(step.cells, this.ctx);
     const rows = val(step.rows, this.ctx) || [], cols = val(step.cols, this.ctx) || [];
-    this.cellEls = cells.map(row => row.map(c => {
+    // The active question owns one table. Associate only the given headings
+    // with an input, never a neighbouring answer or the grading target.
+    const rowId = i => 'answer-row-' + i, colId = j => 'answer-col-' + j;
+    this.cellEls = cells.map((row, i) => row.map((c, j) => {
       if (!c) return null;
       if (c.given) return h('span', { class: 'given', text: c.text ?? num(c.value, c.digits ?? 3) });
-      const inp = h('input', { class: 'numeric cell', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'table cell' });
+      const headings = [rows[i] && rowId(i), cols[j] && colId(j)].filter(Boolean);
+      const inp = h('input', { class: 'numeric cell', type: 'text', inputmode: 'decimal', autocomplete: 'off',
+        'aria-label': `Row ${i + 1}, column ${j + 1}`, 'aria-describedby': headings.join(' ') || null });
       inp.addEventListener('input', () => { this.response = this.readTable(); this.onChange(); });
       return inp;
     }));
     this.inputEl.append(h('table', { class: 'grid2 fill' },
-      cols.length ? h('thead', {}, h('tr', {}, rows.length ? h('th', {}) : null, cols.map(c => h('th', { html: renderInline(c) })))) : null,
-      h('tbody', {}, cells.map((row, i) => h('tr', {}, rows.length ? h('th', { html: renderInline(rows[i] ?? '') }) : null, row.map((c, j) => h('td', {}, this.cellEls[i][j])))))));
+      cols.length ? h('thead', {}, h('tr', {}, rows.length ? h('th', {}) : null, cols.map((c, j) => h('th', { id: colId(j), scope: 'col', html: renderInline(c) })))) : null,
+      h('tbody', {}, cells.map((row, i) => h('tr', {}, rows.length ? h('th', { id: rowId(i), scope: 'row', html: renderInline(rows[i] ?? '') }) : null, row.map((c, j) => h('td', {}, this.cellEls[i][j])))))));
   }
 
   readTable() { return this.cellEls.map(row => row.map(e => (e && e.tagName === 'INPUT' ? e.value : null))); }
@@ -559,7 +586,6 @@ export class Player {
       this.stage,
       h('footer', { class: 'lesson-foot' }, this.backBtn, h('span', { class: 'spacer' }), this.askBtn, this.hintBtn, this.mainBtn));
     clear(container).append(this.root);
-    if (this.isScene) requestAnimationFrame(() => this.mainBtn.focus({ preventScroll: true }));
     this.keys = e => this.onKey(e);
     document.addEventListener('keydown', this.keys);
     this.buildBar();
@@ -574,8 +600,8 @@ export class Player {
   buildScene(flag) {
     this.portraitEl = h('div', { class: 'scene-portrait' });
     this.speakerEl = h('div', { class: 'vn-name' });
-    this.speechEl = h('div', { class: 'scene-speech', 'aria-live': 'polite' });
-    this.cardEl = h('div', { class: 'scene-card' }, this.stage);
+    this.speechEl = h('div', { class: 'scene-speech', 'aria-live': 'polite', tabindex: -1 });
+    this.cardEl = h('div', { class: 'scene-card', tabindex: -1 }, this.stage);
     this.root = h('div', { class: `scene-lesson${this.mixed ? ' mixed' : ''}` },
       h('header', { class: 'scene-top' },
         h('div', { class: 'lesson-title' }, this.nameEl, this.bar),
@@ -585,6 +611,14 @@ export class Player {
       h('div', { class: 'scene-talk' }, this.portraitEl,
         h('div', { class: 'vn-box scene-box' }, this.speakerEl, this.speechEl),
         h('div', { class: 'scene-choices' }, this.backBtn, this.askBtn, this.hintBtn, this.mainBtn)));
+  }
+
+  focusScene() {
+    const reading = this.root.classList.contains('talking') ? this.speechEl : this.cardEl;
+    const button = this.mainBtn.getBoundingClientRect();
+    const inView = button.top >= 0 && button.bottom <= Math.min(innerHeight, this.root.getBoundingClientRect().bottom);
+    if (!this.mainBtn.disabled && inView) this.mainBtn.focus({ preventScroll: true });
+    else reading.focus();
   }
 
   // The setter of this item steps in (only when it changes).
@@ -679,6 +713,7 @@ export class Player {
     if (this.isScene) this.sceneStep(frame);
     else window.scrollTo(0, 0);
     this.sync();
+    if (this.isScene && this.root.isConnected) this.focusScene();
     this.onStep?.(it.index, this.pos);
   }
 
@@ -761,7 +796,7 @@ export class Player {
     const v = this.view;
     if (!v) return;
     if (this.typing && !this.typing.done()) this.typing.finish();
-    if (!v.passed) { v.check(); this.sync(); if (v.passed) this.mainBtn.focus({ preventScroll: this.isScene }); return; }
+    if (!v.passed) { v.check(); this.sync(); if (v.passed) this.mainBtn.focus(); return; }
     if (this.pos < this.items.length - 1) this.go(this.pos + 1);
     else this.finish();
   }
@@ -789,6 +824,7 @@ export class Player {
     if (e.defaultPrevented || e.metaKey || e.altKey || !this.view) return;
     const tag = e.target.tagName, typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
     if (e.key === 'Enter') {
+      if (tag === 'SELECT') return; // A menu owns Enter even when Continue is enabled.
       if (tag === 'TEXTAREA' && !e.ctrlKey) return;   // Enter is a new line there; Ctrl+Enter submits
       if ((tag === 'BUTTON' && e.target !== this.mainBtn) || tag === 'SUMMARY' || tag === 'A') return;
       if (!this.mainBtn.disabled) { e.preventDefault(); this.primary(); }

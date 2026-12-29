@@ -6,6 +6,7 @@ import { districtReport } from './district-report.js';
 import { h,button,clear } from '../../app/runtime/dom.js';
 import { tales, finished, beatKey, progressOf, storyState, description, readySteps, validEvidence, solveAction } from './quests.js';
 import { residents } from './remnants.js';
+import { operatorEmpty, residentPortrait } from './operator.js';
 import { mountWell, rubbing } from './sounding.js';
 import { mountBench, rainLabel } from './salt-workbench.js';
 import { devices } from './quest-devices.js';
@@ -115,7 +116,9 @@ function evidenceScene(host,q,t,s,resolved,close,changed,replay=false) {
   clear(host).append(box);
   host.hidden=false;
   box.append(h('header',{},heading,leave),h('h2',{},s.verb));
-  if(portrait) box.append(h('img',{class:'quest-face',src:'/octopi/game/img/dialogue/'+s.at+'.webp',alt:portrait.name}));
+  const emptyHand=()=>s.at==='operator' && operatorEmpty(P.gameView('causal').position,q.done);
+  const face=portrait && h('img',{class:'quest-face',src:residentPortrait(s.at,emptyHand()),alt:portrait.name});
+  if(face) box.append(face);
   box.append(scene,result);
   function confirm(answer) {
     if(!(replay?validEvidence(s,answer):solveAction(q,t,s,answer,resolved))) {
@@ -124,6 +127,7 @@ function evidenceScene(host,q,t,s,resolved,close,changed,replay=false) {
       return;
     }
     save();
+    if(face && emptyHand()) face.src=residentPortrait(s.at,true);
     changed();
     const done=finished(q,t);
     scene.replaceChildren(h('p',{},description(q,t,s)));

@@ -35,7 +35,6 @@ const EMPTY = () => ({ version: 2, lessons: {}, review: {}, days: {}, misconcept
 let state = EMPTY();
 let saveTimer = null;
 let readOnly = false;
-let needsRequeue = false;
 let loaded = false;      // false when the saved file could not be read: then nothing is saved on its own
 
 export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -62,7 +61,8 @@ function migrate(p) {
   const out = EMPTY();
   for (const [id, l] of Object.entries(p.lessons || {})) out.lessons[id] = { ...l };
   for (const d of Object.keys(p.days || {})) out.days[d] = 1;
-  needsRequeue = true;
+  // Even an autosave while lessons are loading must retain the migration work.
+  out.reviewMigration = Object.keys(out.lessons);
   return out;
 }
 
@@ -80,7 +80,6 @@ export async function initProgress({ ephemeral = false, onSaveError = () => {} }
   notify = onSaveError;
   writer = crypto.randomUUID();
   state = EMPTY();
-  needsRequeue = false;
   readOnly = ephemeral;
   loaded = ephemeral;
   if (!ephemeral) {
@@ -315,6 +314,38 @@ export function assessmentRun(scope, retainMarks = false) {
   };
 }
 
+// Keep a checkpoint's original draw until it closes. Finishing another
+// commission between visits must not remove a miss or change the denominator.
+export function checkpointKeys(district, sample, eligible) {
+  const scope = 'checkpoint/' + district;
+  const run = assessmentRun(scope, true).run;
+  const known = new Set([...Object.keys(run.results), ...Object.keys(run.attempts)]);
+  const pool = new Set(eligible);
+  if (!sample.length || [...known].some(key => !pool.has(key))) return null;
+  if (run.keys !== undefined) {
+    const keys = run.keys;
+    if (!Array.isArray(keys) || !keys.length || new Set(keys).size !== keys.length ||
+        keys.some(key => !pool.has(key)) || [...known].some(key => !keys.includes(key))) return null;
+    // A previous draw shorter than today's must include the complete pools
+    // of at least two lessons. A truncated assessment cannot count as one.
+    const lessons = new Set(keys.map(key => splitKey(key)[0]));
+    if (lessons.size < 2 || (keys.length < sample.length &&
+        eligible.some(key => lessons.has(splitKey(key)[0]) && !keys.includes(key)))) return null;
+    return keys;
+  }
+  // Earlier versions stored marks but no draw. Retain every touched item
+  // and fill the remaining places in the current deterministic sample order.
+  const missing = [...known].filter(key => !sample.includes(key));
+  const keys = [...sample];
+  for (let i = keys.length - 1; i >= 0 && missing.length; i--) {
+    if (!known.has(keys[i])) keys[i] = missing.pop();
+  }
+  run.keys = [...keys, ...missing];
+  (game().assessments ||= {})[scope] = run;
+  save();
+  return run.keys;
+}
+
 export function saveAttempt(id, key, trace) {
   const run = lessonState(id).run;
   if (!run || run.results[key] || !run.required.includes(key)) return;
@@ -427,15 +458,18 @@ export function saveResume(id, step) {
 // left the course, or to undefined when it cannot be read just now (then
 // nothing about it is touched).
 export async function requeue(stepsOf) {
-  if (!needsRequeue) return;
-  for (const id of Object.keys(state.lessons)) {
+  if (!state.reviewMigration) return;
+  const pendingIds = [];
+  for (const id of state.reviewMigration) {
     let have;
     try { have = await stepsOf(id); } catch { have = undefined; }
     if (have === null) { delete state.lessons[id]; continue; }
-    if (!have || !state.lessons[id].done) continue;
+    if (!state.lessons[id]?.done) continue;
+    if (!have?.length) { pendingIds.push(id); continue; }
     for (const sid of have) if (!state.review[keyOf(id, sid)]) state.review[keyOf(id, sid)] = { box: 0, due: today(), n: 0 };
   }
-  needsRequeue = false;
+  if (pendingIds.length) state.reviewMigration = pendingIds;
+  else delete state.reviewMigration;
   save();
 }
 

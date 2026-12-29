@@ -1,0 +1,454 @@
+== Baseline Node summary ==
+ℹ tests 425
+ℹ suites 0
+ℹ pass 425
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 43237.285142
+
+== Final Node summary ==
+ℹ tests 436
+ℹ suites 0
+ℹ pass 436
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 79913.758253
+
+== Course and banks ==
+✓ f01-randomness (15 steps)
+✓ f02-conditional (13 steps)
+✓ f03-discrete (15 steps)
+✓ f04-continuous (15 steps)
+✓ f05-summaries (15 steps)
+✓ f06-sampling-variation (13 steps)
+✓ f07-clt (12 steps)
+✓ f08-pvalue (13 steps)
+✓ f09-power (15 steps)
+✓ f10-intervals (15 steps)
+✓ f11-correlation (15 steps)
+✓ f12-many-tests (15 steps)
+✓ mm01-systems (14 steps)
+✓ mm02-matrices (14 steps)
+✓ mm03-elimination (13 steps)
+✓ mm04-span-independence (14 steps)
+✓ mm05-basis-rank (13 steps)
+✓ mm06-linear-maps (14 steps)
+✓ mm34-affine-spaces (15 steps)
+✓ mm07-norms-inner-products (14 steps)
+✓ mm08-angles-orthogonality (14 steps)
+✓ mm09-projections (15 steps)
+✓ mm35-complements-function-spaces (14 steps)
+✓ mm10-rotations (14 steps)
+✓ mm11-determinant-trace (14 steps)
+✓ mm12-eigenvectors (14 steps)
+✓ mm13-cholesky-diagonalisation (15 steps)
+✓ mm14-svd (14 steps)
+✓ mm15-low-rank (13 steps)
+✓ mm16-derivatives-taylor (14 steps)
+✓ mm17-gradients (13 steps)
+✓ mm18-jacobians (15 steps)
+    warning: steps 4-6: three read steps in a row
+✓ mm36-matrix-gradients (13 steps)
+✓ mm19-backpropagation (13 steps)
+✓ mm20-hessians (13 steps)
+✓ mm40-expectation-independence (16 steps)
+✓ mm21-multivariate-gaussian (14 steps)
+✓ mm22-conjugacy-change-of-variables (14 steps)
+✓ mm23-gradient-descent (13 steps)
+✓ mm24-lagrange (13 steps)
+✓ mm25-convexity (15 steps)
+✓ mm41-inequality-duality (15 steps)
+✓ mm26-mle-map (15 steps)
+✓ mm37-graphical-models (15 steps)
+✓ mm27-least-squares-projection (14 steps)
+✓ mm38-bayesian-linear-regression (14 steps)
+✓ mm28-pca (13 steps)
+✓ mm29-pca-practice (16 steps)
+✓ mm42-latent-pca (10 steps)
+✓ mm30-mixtures (14 steps)
+✓ mm31-em (15 steps)
+✓ mm32-svm-margin (15 steps)
+✓ mm33-svm-kernels (15 steps)
+✓ mm39-svm-numerical (14 steps)
+✓ m01-golems (12 steps)
+✓ m02-forking-data (14 steps)
+✓ m03-globe (12 steps)
+✓ m04-grid (13 steps)
+✓ m05-quap (12 steps)
+✓ m06-intervals (13 steps)
+✓ m07-loss (11 steps)
+✓ m08-ppc (14 steps)
+✓ m09-why-normal (13 steps)
+✓ m10-gaussian-model (13 steps)
+✓ m11-linear-regression (14 steps)
+✓ m12-splines (14 steps)
+✓ m13-spurious (13 steps)
+✓ m18-counterfactual-plots (13 steps)
+✓ m14-masked (12 steps)
+✓ m15-categorical (12 steps)
+✓ m16-multicollinearity (12 steps)
+✓ m17-post-treatment (14 steps)
+✓ m20-overfitting (14 steps)
+✓ m21-entropy (14 steps)
+✓ m22-regularising (14 steps)
+✓ m23-waic (14 steps)
+✓ m24-prediction-vs-causation (15 steps)
+✓ m25-interactions (14 steps)
+✓ m26-continuous-interactions (14 steps)
+✓ m27-metropolis (12 steps)
+✓ m28-hmc (13 steps)
+✓ m29-diagnostics (14 steps)
+✓ m30-maxent-links (16 steps)
+✓ m31-logistic (14 steps)
+✓ m32-aggregated-binomial (13 steps)
+✓ m33-poisson (15 steps)
+✓ m34-multinomial-survival (11 steps)
+✓ m54-censored-survival (10 steps)
+✓ m35-overdispersion (13 steps)
+✓ m36-zero-inflation (13 steps)
+✓ m37-ordered (14 steps)
+✓ m51-ordered-predictors (15 steps)
+✓ m38-partial-pooling (13 steps)
+✓ m39-funnel (14 steps)
+✓ m40-new-clusters (14 steps)
+✓ m41-varying-slopes (14 steps)
+✓ m47-cross-classified-slopes (15 steps)
+✓ m44-social-relations (12 steps)
+✓ m45-gaussian-processes (14 steps)
+✓ m52-phylogenetic-gp (14 steps)
+✓ m42-measurement-missing (13 steps)
+✓ m53-imputing-missing (13 steps)
+✓ m48-discrete-absences (14 steps)
+✓ m46-mechanistic (13 steps)
+✓ m49-hidden-minds (14 steps)
+✓ m50-nut-cracking (13 steps)
+✓ m43-science-selection (12 steps)
+✓ c01-confounding (12 steps)
+✓ c02-scm (14 steps)
+✓ c03-do (13 steps)
+✓ c04-counterfactuals (14 steps)
+✓ c06-graphs (14 steps)
+✓ c07-assumptions-graph (15 steps)
+    warning: steps 4-6: three read steps in a row
+✓ c08-chains-forks-colliders (15 steps)
+✓ c09-d-separation (15 steps)
+✓ c10-backdoor (15 steps)
+✓ c11-frontdoor (13 steps)
+✓ c12-do-calculus-iv (16 steps)
+✓ c13-four-steps (15 steps)
+✓ c14-assumptions (15 steps)
+    warning: steps 4-6: three read steps in a row
+✓ c15-matching (15 steps)
+✓ c16-propensity-ipw (15 steps)
+    warning: steps 4-6: three read steps in a row
+✓ c17-meta-learners (14 steps)
+✓ c18-x-learner (15 steps)
+✓ c19-doubly-robust (15 steps)
+✓ c20-double-ml (15 steps)
+✓ c30-tmle (13 steps)
+✓ c21-trees-uplift (15 steps)
+✓ c34-policy-value (12 steps)
+✓ c31-deep-causal (12 steps)
+✓ c22-synthetic-control (15 steps)
+✓ c23-where-graphs-come-from (14 steps)
+✓ c24-discovery-assumptions (13 steps)
+✓ c25-pc (14 steps)
+✓ c26-ges (15 steps)
+✓ c27-lingam (13 steps)
+✓ c32-notears (13 steps)
+✓ c33-deci (14 steps)
+✓ c28-hidden-confounding (13 steps)
+✓ c29-project (16 steps)
+
+140 valid (1932 steps), 0 with errors, 0 not written yet, of 140 in the course.
+151 game appearances checked, including linked records.
+✓ bank f01-randomness (5 problems)
+✓ bank f02-conditional (5 problems)
+✓ bank f03-discrete (5 problems)
+✓ bank f04-continuous (5 problems)
+✓ bank f05-summaries (5 problems)
+5 problem banks valid (25 problems), 0 with errors.
+
+== Fingerprint ==
+2481 claim evaluations and 1710 presented and mixed grading checks passed
+files 217 matched
+lessons 140 matched
+appearances 151 matched
+records 4 matched
+
+== Stories ==
+{
+  branches: 74,
+  states: 209,
+  lines: 7092,
+  orderings: 24,
+  field: 25600,
+  considered: 36
+}
+
+== Campaign ==
+┌─────────────┬────────┐
+│ (index)     │ Values │
+├─────────────┼────────┤
+│ islands     │ 4      │
+│ districts   │ 25     │
+│ appearances │ 151    │
+│ homes       │ 140    │
+│ linked      │ 11     │
+│ steps       │ 1932   │
+│ graded      │ 792    │
+│ widgets     │ 506    │
+└─────────────┴────────┘
+
+== Encounter coverage ==
+| Door | Commissions | Graded | Without skippable practice | Required | Field posts |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Broken Beacon | 2 | 10 | 10 | 10 | 3 |
+| The Net Loft | 3 | 18 | 18 | 15 | 5 |
+| Saltstone Customs | 3 | 15 | 15 | 15 | 3 |
+| Wrecklight Keep | 4 | 22 | 22 | 20 | 4 |
+| Prism Vault | 7 | 39 | 32 | 10 | 7 |
+| The Still Engine | 11 | 61 | 49 | 15 | 11 |
+| Meridian Spire | 11 | 64 | 53 | 20 | 11 |
+| Frost Observatory | 8 | 45 | 37 | 25 | 9 |
+| The Hollow Kiln | 8 | 41 | 33 | 10 | 8 |
+| Spore Cathedral | 4 | 22 | 18 | 15 | 5 |
+| The Spiral Cistern | 10 | 50 | 40 | 20 | 10 |
+| The Sunken Forge | 15 | 86 | 71 | 25 | 15 |
+| The Bell Sluice | 4 | 22 | 18 | 10 | 5 |
+| Courier Tower | 7 | 43 | 37 | 15 | 7 |
+| The Blind Registry | 13 | 79 | 66 | 20 | 14 |
+| The Sunspire | 9 | 54 | 45 | 25 | 9 |
+
+== Atlas summary ==
+Distinct atlas drawings: 1594
+
+== full-voyage ==
+Chamber foundations 0
+  Chamber foundations 1
+foundations 0 guardian
+  Chamber foundations 2
+  Chamber foundations 3
+foundations 1 guardian
+Filed 12
+maths 0 guardian
+  Chamber maths 0
+maths 1 guardian
+maths 2 guardian
+  Chamber maths 1
+maths 3 guardian
+maths 4 guardian
+maths 5 guardian
+  Chamber maths 2
+maths 6 guardian
+maths 7 guardian
+maths 8 guardian
+  Chamber maths 3
+maths 9 guardian
+Filed 54
+  Chamber modelling 0
+modelling 0 guardian
+modelling 1 guardian
+  Chamber modelling 1
+modelling 2 guardian
+modelling 3 guardian
+modelling 4 guardian
+  Chamber modelling 2
+modelling 5 guardian
+modelling 6 guardian
+  Chamber modelling 3
+modelling 7 guardian
+Filed 107
+  Chamber causal 0
+causal 0 guardian
+  Chamber causal 1
+causal 1 guardian
+causal 2 guardian
+  Chamber causal 2
+causal 3 guardian
+  Chamber causal 3
+causal 4 guardian
+Filed 140
+Fresh voyage to dawn and reload passed
+
+== reverse ==
+Chamber causal 0
+Deliberate checkpoint miss {'best': 0, 'last': '2026-12-29', 'runs': 1}
+causal 0 guardian
+  Chamber causal 1
+causal 1 guardian
+causal 2 guardian
+  Chamber causal 2
+causal 3 guardian
+  Chamber causal 3
+causal 4 guardian
+Filed 10
+  Chamber modelling 0
+modelling 0 guardian
+modelling 1 guardian
+  Chamber modelling 1
+modelling 2 guardian
+modelling 3 guardian
+modelling 4 guardian
+  Chamber modelling 2
+modelling 5 guardian
+modelling 6 guardian
+  Chamber modelling 3
+modelling 7 guardian
+Filed 26
+maths 0 guardian
+  Chamber maths 0
+maths 1 guardian
+maths 2 guardian
+  Chamber maths 1
+maths 3 guardian
+maths 4 guardian
+maths 5 guardian
+  Chamber maths 2
+maths 6 guardian
+maths 7 guardian
+maths 8 guardian
+  Chamber maths 3
+maths 9 guardian
+Filed 46
+  Chamber foundations 0
+  Chamber foundations 1
+foundations 0 guardian
+  Chamber foundations 2
+  Chamber foundations 3
+foundations 1 guardian
+Filed 54
+Fresh voyage to dawn and reload passed
+
+== doors ==
+Verified roster position 1
+Verified roster position 2
+Verified roster position 3
+Verified roster position 4
+
+== animated ==
+Verified roster position 1
+Verified roster position 2
+Verified roster position 3
+Verified roster position 4
+
+== quests ==
+The Knocking Below OK
+The Impossible Voyage OK
+Salt on His Boots OK
+Nine Conclusions OK
+The Missing Colour OK
+Three Brothers One Memory OK
+The Moving Mountain OK
+The Last Window OK
+The Unfinished OK
+The Growing Cathedral OK
+A Road Without Footprints OK
+Tomorrow’s Children OK
+The Bellman’s Trial OK
+The Minister’s Hands OK
+The Rejected Plans OK
+The Striped Blanket OK
+The Blue Envelope OK
+Ember OK
+The Thimble Expedition OK
+The Sounder’s Previous Lives OK
+All 20 stories, four shortcuts, transcript interruption, persistence and witness table OK
+Sella pre-pass and post-amendment appeals preserved all teaching records, boss and desk progress
+
+== concordance ==
+48 conversations, reload, council and dawn OK
+
+== instruments ==
+Passed f01-randomness
+Passed f02-conditional
+Passed f03-discrete
+Passed f04-continuous
+Passed f05-summaries
+Passed mm02-matrices
+Passed m08-ppc
+Passed c10-backdoor
+Passed long-run
+Passed two-nets
+All 25 optional findings passed
+Full course {'lessons': 140, 'boards': 294, 'swaps': 293, 'reflections': 4}
+Interrupted grading, review and recruitment passed
+
+== assessment-recovery ==
+Missing and partial manifest, partial v1 migration, full recovery, expanded checkpoint pool, failed reload and retained 6/7 before final passed
+Trial page and keeper retry restored the same hint with no automatic retries or new marks
+
+== interface ==
+Table questions and initially blank labelled cells [75, 270]
+Passed landing and scene focus, eight sizes, chamber, reorder, table labels, plot pan/zoom and drag.
+
+== resilience ==
+Incomplete path, interrupted stream and healthy read on the same server passed.
+Recovered 792 overdue keys. 234 distinct local paths, no external traffic.
+DAG add / cyclic reversal / remove / reverse / reset and keyboard focus passed.
+
+== point-controls ==
+Point remounts after GC [{'documents': 1, 'nodes': 346, 'jsEventListeners': 115}, {'documents': 1, 'nodes': 381, 'jsEventListeners': 115}, {'documents': 1, 'nodes': 381, 'jsEventListeners': 115}]
+F11 and MM32 keyboard grades at 1280 and 320, touch, F05 fixed row, cancellation and disposal passed
+
+== world-controls ==
+Touch 24 moves, 4.64 tiles
+320 2 [26, 34, 42]
+360 2 [26, 34, 42]
+390 2 [26, 34, 42]
+768 2 [36, 49, 63]
+1024 2 [49, 66, 84]
+1366 2 [57, 76, 84]
+1920 2 [57, 76, 84]
+2560 2 [57, 76, 84]
+320 1 [26, 34, 42]
+360 1 [26, 34, 42]
+390 1 [26, 34, 42]
+768 1 [36, 49, 63]
+1024 1 [49, 66, 84]
+1366 1 [57, 76, 84]
+1920 1 [57, 76, 84]
+2560 1 [57, 76, 84]
+World controls and delayed artwork passed
+
+== idles ==
+OK · 133 idle cycles at 56 pixels
+
+== guardian-cels ==
+foundations 2 guardians × four states reduced
+maths 10 guardians × four states reduced
+modelling 8 guardians × four states reduced
+causal 5 guardians × four states reduced
+foundations 2 guardians × four states animated
+maths 10 guardians × four states animated
+modelling 8 guardians × four states animated
+causal 5 guardians × four states animated
+
+== keeper-cels ==
+foundations animated OK
+maths animated OK
+modelling animated OK
+causal animated OK
+foundations reduced OK
+maths reduced OK
+modelling reduced OK
+causal reduced OK
+
+== creature-cels ==
+creature/foundations-0 {'idle': 3, 'alert': 4, 'walk': 8, 'settle': 4}
+creature/foundations-1 {'idle': 3, 'alert': 4, 'walk': 8, 'settle': 4}
+creature/foundations-2 {'idle': 3, 'alert': 4, 'walk': 8, 'settle': 4}
+creature/maths-0 {'idle': 3, 'alert': 4, 'walk': 8, 'settle': 4}
+creature/maths-1 {'idle': 2, 'alert': 4, 'walk': 8, 'settle': 4}
+creature/maths-2 {'idle': 3, 'alert': 4, 'walk': 8, 'settle': 4}
+creature/modelling-0 {'idle': 3, 'alert': 4, 'walk': 8, 'settle': 4}
+creature/modelling-1 {'idle': 2, 'alert': 4, 'walk': 8, 'settle': 4}
+creature/modelling-2 {'idle': 4, 'alert': 4, 'walk': 8, 'settle': 4}
+creature/causal-0 {'idle': 4, 'alert': 4, 'walk': 8, 'settle': 4}
+creature/causal-1 {'idle': 3, 'alert': 4, 'walk': 8, 'settle': 4}
+creature/causal-2 {'idle': 2, 'alert': 4, 'walk': 8, 'settle': 4}
+

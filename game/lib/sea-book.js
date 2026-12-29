@@ -10,6 +10,7 @@ import { currentSignal } from './lesson-instruments.js';
 import { landings } from './landings.js';
 import { letter, questions } from './concordance.js';
 import { residents } from './remnants.js';
+import { operatorEmpty, residentPortrait } from './operator.js';
 import { sideStories, storyLedger, letterFrom } from './quest-scenes.js';
 import { tales, taleById, finished, description } from './quests.js';
 import { hearings, adviceResult } from './council-evidence.js';
@@ -40,13 +41,14 @@ function districtFiles(c) {
 
 function morningPost(m,done) {
   if(!m.sunrise) return null;
+  const empty=operatorEmpty(P.gameView('causal').position,done);
   const mail=residents.filter(r=>morningLine(r.id,m,done));
   if(!mail.length)return null;
   return h('details',{class:'morning-post'},h('summary',{},'First morning · '+mail.length+' replies'),
     Object.keys(ISLANDS).flatMap(id=>{
       const here=mail.filter(r=>r.island===id);
       return here.length?[fold(ISLANDS[id].name+' · '+here.length,here.map(r=>
-        h('article',{'data-from':r.id},h('img',{src:'/octopi/game/img/dialogue/'+r.id+'.webp',alt:'',loading:'lazy'}),
+        h('article',{'data-from':r.id},h('img',{src:residentPortrait(r.id,empty),alt:'',loading:'lazy'}),
           h('div',{},h('strong',{},r.name),p(morningLine(r.id,m,done))))))]:[];
     }));
 }
@@ -136,13 +138,14 @@ export function observatory(host,go) {
   const m=P.memories(), box=h('section',{class:'sea-council'});
   const q=storyLedger(), exhibits=P.quests().council ||= {};
   const records=P.investigations();
+  const empty=operatorEmpty(records.find(c=>c.id==='causal').count,q.done);
   const evidence=campaignEvidence(P.progress());
   const letters=tales.filter(t=>finished(q,t));
   function testimony(t) {
     const {id,name,text}=letterFrom(t,q);
     const margin=marginFor(t.id,q);
     return h('article',{class:'council-letter'},
-      h('img',{src:'/octopi/game/img/dialogue/'+id+'.webp',alt:''}),
+      h('img',{src:residentPortrait(id,empty),alt:''}),
       h('div',{},h('strong',{},name+' · '+t.title),p(description(q,t,t.steps.at(-1))),h('blockquote',{},text),margin?p(margin):null));
   }
   function minutes() {

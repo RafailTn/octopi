@@ -70,6 +70,16 @@ export const bankSize = id => index?.[id]?.count || 0;
 export async function loadBank(lessonId) {
   const entry = index?.[lessonId];
   if (!entry) return null;
-  if (!banks.has(lessonId)) banks.set(lessonId, import(`../problems/${entry.track}/${lessonId}.js`).then(m => m.default));
+  if (!banks.has(lessonId)) {
+    const request = import(`../problems/${entry.track}/${lessonId}.js`).then(({ default: bank }) => {
+      if (bank?.lesson !== lessonId || !Array.isArray(bank.problems) ||
+          !bank.problems.length || bank.problems.length !== entry.count) throw new Error('Incomplete trial');
+      return bank;
+    }).catch(error => {
+      banks.delete(lessonId);
+      throw error;
+    });
+    banks.set(lessonId, request);
+  }
   return banks.get(lessonId);
 }

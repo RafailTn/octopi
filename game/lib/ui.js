@@ -75,12 +75,17 @@ export function monsterArt(id, cls = '') {
 // A portrait in a frame of the companion's rarity: the painted masks, tinted
 // with the colour of the companion's riddle type, or initials until it has one.
 const initials = c => c.short.split(/[\s-]+/).filter(w => /^[A-Z]/.test(w)).map(w => w[0]).join('').slice(0, 2) || c.short[0];
+// The five-pip die is absent from some system fonts. The adjacent subject
+// name remains the accessible label, independent of decorative symbols.
+const subjectMark = type => type === 'chance'
+  ? h('span', {class:'chance-die', 'aria-hidden':'true'})
+  : h('span', {'aria-hidden':'true'}, TYPES[type].mark);
 export function portrait(c, cls = '') {
   return h('span', { class: `portrait rarity-${c.rarity} type-${c.type} ${cls}`.trim(), 'aria-hidden': 'true' },
     PAINTED.has(c.id)
       ? h('span', { class: 'portrait-art', style: { '--img': `url(/octopi/game/img/portraits/${c.id}.png)` } }, h('i', {}), h('i', {}), h('i', {}))
       : h('span', { class: 'portrait-initials', text: initials(c) }),
-    h('span', { class: 'portrait-type', text: TYPES[c.type].mark }));
+    h('span', { class: 'portrait-type' }, subjectMark(c.type)));
 }
 
 export const progressLabel = v => v.pending ? 'Door open'
@@ -195,7 +200,8 @@ function companionCard(c, { owned = true, extra = null } = {}) {
   return h('div', { class: `companion-card rarity-${c.rarity}${owned ? '' : ' unknown'}` },
     owned ? portrait(c, 'portrait-large') : h('span', { class: 'portrait portrait-large unknown', 'aria-hidden': 'true' }, h('span', { class: 'portrait-initials', text: '?' })),
     h('div', { class: 'companion-body' },
-      h('p', { class: 'companion-rarity' }, `${RARITIES[c.rarity].mark} ${RARITIES[c.rarity].label} · ${TYPES[c.type].mark} ${TYPES[c.type].label}`),
+      h('p', { class: 'companion-rarity' }, `${RARITIES[c.rarity].mark} ${RARITIES[c.rarity].label} · `,
+        h('span', {class:'companion-subject'}, subjectMark(c.type), ' '+TYPES[c.type].label)),
       h('h3', {}, owned ? c.name : 'Not yet found'),
       owned ? h('p', { class: 'muted' }, `${c.years}. ${c.epithet}`) : h('p', { class: 'muted' }, `A ${RARITIES[c.rarity].label.toLowerCase()} companion for ${TYPES[c.type].label.toLowerCase()} riddles.`),
       owned && o?.n > 1 ? h('p', { class: 'muted small' }, `${o.n} bottles found: ${plural(P.maxCharges(c.id), 'hint')} a day.`) : null,

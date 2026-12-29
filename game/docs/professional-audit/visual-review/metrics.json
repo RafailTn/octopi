@@ -1,0 +1,15 @@
+[
+  ["Walking frame median (ms)", 16.7, 16.7],
+  ["Walking frame p95 (ms)", 16.7, 16.8],
+  ["Walking speed (tiles/s)", 4.38, 4.43],
+  ["First 120 ms (tiles)", 0.39, 0.39],
+  ["Stop after release (tiles)", 0.07, 0.15],
+  ["Reverse (ms)", 83, 78],
+  ["Largest camera step (tiles)", 0.084, 0.084],
+  ["Reduced-motion views", 3, 3],
+  ["Desk and journal · DOM nodes", "419 → 420", "416 → 415"],
+  ["Desk and journal · listeners", "97 → 97", "99 → 99"],
+  ["Desk and journal · JS MiB", "6.63 → 7.34", "6.47 → 7.50"],
+  ["Island circuit · final JS MiB", 7.42, 7.45],
+  ["Retained atlas references", 0, 0]
+]

@@ -9,7 +9,7 @@
 //   mode: 'condition' | 'edit' | 'do' | 'view'
 //        condition: click a node to adjust for it (toggle)
 //        do:        click a node to intervene on it (arrows into it are cut)
-//        edit:      click one node then another to add an arrow; the same pair again reverses it, a third time removes it
+//        edit:      choose two nodes to add an arrow, repeat to remove, reverse the order to reverse it
 //   conditioned: [], intervened: []  starting state
 //   showPaths: true, showVerdict: true,
 //   out(state, info) -> extra derived values
@@ -52,12 +52,40 @@ const derive = (p, st) => {
   return p.out ? { ...d, ...p.out(st, i) } : d;
 };
 
+// A direct cause can otherwise disappear into a chain of shorter arrows.
+// Prefer a straight segment. When it crosses a node, try an arc on either
+// side, keeping the arrowhead tangent to the curve at its destination.
+function arrow([x,y], [u,v], others, r, width, height) {
+  const length = Math.hypot(u-x,v-y) || 1;
+  const dx = (u-x)/length, dy = (v-y)/length;
+  const obstacles = others.map(([a,b]) => ({
+    t: ((a-x)*dx + (b-y)*dy)/length,
+    offset: (b-y)*dx - (a-x)*dy,
+  })).filter(p => p.t > 0 && p.t < 1);
+  for (const bend of [0, -4*r, 4*r, -6*r, 6*r]) {
+    // At fraction t along the chord a quadratic moves 2t(1-t) times the bend.
+    if (obstacles.some(({t,offset}) => Math.abs(offset - 2*t*(1-t)*bend) < r+7)) continue;
+    if (!bend) break;
+    const cx = (x+u)/2 - dy*bend, cy = (y+v)/2 + dx*bend;
+    const inset = (a,b,margin) => {
+      const k = margin/Math.hypot(cx-a,cy-b);
+      return [a+k*(cx-a), b+k*(cy-b)];
+    };
+    const start = inset(x,y,r+2), end = inset(u,v,r+5);
+    // The two halves lie inside the hulls formed by these split controls.
+    if ([start,end].some(([a,b]) => (a+cx)/2 < 4 || (a+cx)/2 > width-4 ||
+        (b+cy)/2 < 4 || (b+cy)/2 > height-4)) continue;
+    return s('path', {d:`M${start} Q${cx},${cy} ${end}`, fill:'none'});
+  }
+  return s('line', {x1:x+dx*(r+2),y1:y+dy*(r+2),x2:u-dx*(r+5),y2:v-dy*(r+5)});
+}
+
 function create(el, p, api) {
   const st = defaults(p);
   const f = frame(el, 'dagw');
   const mode = p.mode || 'condition';
   const W = p.width || 640, H = p.height || 300, R = 21, pad = 44;
-  const svg = s('svg', { class: 'plot dag', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'causal diagram' });
+  const svg = s('svg', { class: 'plot dag', viewBox: `0 0 ${W} ${H}`, role: mode === 'view' ? 'img' : 'group', 'aria-label': 'causal diagram' });
   svg.append(s('defs', {}, s('marker', { id: 'dag-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, s('path', { d: 'M0 0L10 5L0 10z', fill: 'context-stroke' }))));
   const gE = s('g'), gN = s('g');
   svg.append(gE, gN);
@@ -81,11 +109,15 @@ function create(el, p, api) {
       if (picked === null) picked = n;
       else if (picked === n) picked = null;
       else {
-        const a = picked, b = n, has = (u, v) => st.edges.some(e => e[0] === u && e[1] === v), drop = (u, v) => { st.edges = st.edges.filter(e => !(e[0] === u && e[1] === v)); };
-        if (has(a, b)) drop(a, b);
-        else if (has(b, a)) { drop(b, a); st.edges.push([a, b]); }
-        else st.edges.push([a, b]);
-        if (!D.isAcyclic({ nodes, edges: st.edges })) { drop(a, b); note = 'That arrow would create a cycle, so it was not added.'; } else note = '';
+        // A reversal is one edit. Rejecting its new direction must not
+        // delete the learner's previously valid edge.
+        const a = picked, b = n;
+        const next = st.edges.filter(([u,v]) => !(u === a && v === b) && !(u === b && v === a));
+        if (!st.edges.some(([u,v]) => u === a && v === b)) next.push([a,b]);
+        if (D.isAcyclic({nodes, edges:next})) {
+          st.edges = next;
+          note = '';
+        } else note = 'That arrow would create a cycle, so it was not added.';
         picked = null;
       }
     } else return;
@@ -95,14 +127,22 @@ function create(el, p, api) {
 
   const render = () => {
     const i = info(p, st);
+    const focused = gN.contains(document.activeElement) ? document.activeElement.dataset.node : null;
     clear(gE); clear(gN);
     const cut = new Set(st.intervened || []);
+    // Describe the visible givens only, including crossed-out arrows.
+    const arrows = i.original.edges.map(([a,b]) => `${a} to ${b}${cut.has(b) ? ' (cut)' : ''}`);
+    svg.setAttribute('aria-description', 'Nodes ' + nodes.join(', ') + '. ' +
+      (arrows.length ? 'Arrows ' + arrows.join(', ') : 'No arrows'));
     const hl = hover !== null && i.paths[hover] ? i.paths[hover].nodes : null;
     const onHl = (a, b) => hl && hl.some((n, k) => k > 0 && ((hl[k - 1] === a && n === b) || (hl[k - 1] === b && n === a)));
     for (const [a, b] of i.original.edges) {
-      const [x1, y1] = pos(a), [x2, y2] = pos(b), d = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / d, uy = (y2 - y1) / d;
+      const edge = arrow(pos(a), pos(b), nodes.filter(n => n !== a && n !== b).map(pos), R, W, H);
       const removed = cut.has(b), dashed = unobs.has(a) || unobs.has(b);
-      gE.append(s('line', { x1: x1 + ux * (R + 2), y1: y1 + uy * (R + 2), x2: x2 - ux * (R + 5), y2: y2 - uy * (R + 5), class: `dag-edge${removed ? ' removed' : ''}${onHl(a, b) ? ' hl' : ''}`, 'stroke-dasharray': removed ? '2 5' : dashed ? '6 4' : '', 'marker-end': 'url(#dag-arrow)' }));
+      edge.setAttribute('class', `dag-edge${removed ? ' removed' : ''}${onHl(a, b) ? ' hl' : ''}`);
+      edge.setAttribute('stroke-dasharray', removed ? '2 5' : dashed ? '6 4' : '');
+      edge.setAttribute('marker-end','url(#dag-arrow)');
+      gE.append(edge);
     }
     for (const n of nodes) {
       const [x, y] = pos(n), cond = st.conditioned.includes(n), doN = cut.has(n);
@@ -110,10 +150,18 @@ function create(el, p, api) {
       g.append(cond ? s('rect', { x: x - R, y: y - R, width: 2 * R, height: 2 * R, rx: 4 }) : s('circle', { cx: x, cy: y, r: R }));
       g.append(s('text', { x, y: y + 4.5, 'text-anchor': 'middle' }, doN ? `do(${n})` : n));
       g.addEventListener('click', () => click(n));
-      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); click(n); } });
+      g.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); click(n); }
+      });
       const role = [n === p.exposure && 'exposure (cause of interest)', n === p.outcome && 'outcome', unobs.has(n) && 'unobserved', cond && 'adjusted for', doN && 'set by intervention'].filter(Boolean).join(', ');
       tip(g, `<b>${p.labels?.[n] || n}</b>${role ? `<br>${role}` : ''}`);
+      if (mode === 'condition' && (unobs.has(n) || n === p.exposure || n === p.outcome)) {
+        g.setAttribute('aria-disabled','true');
+      } else if (mode !== 'view') {
+        g.setAttribute('aria-pressed',String(mode === 'edit' ? picked === n : mode === 'do' ? doN : cond));
+      }
       gN.append(g);
+      if (focused === n) g.focus({preventScroll:true});
     }
     key.innerHTML = [
       p.exposure && `<span class="legend-item"><span class="swatch dot" style="--c:var(--accent)"></span>exposure ${p.exposure}</span>`,
@@ -155,7 +203,7 @@ function create(el, p, api) {
     f.controls.append(reset);
   }
   render(); emit();
-  return { getState: () => ({ ...st, ...derive(p, st) }), setState(patch) { Object.assign(st, patch); picked = null; ctl.sync(); render(); emit(); }, destroy() {} };
+  return { getState: () => ({ ...st, ...derive(p, st) }), setState(patch) { Object.assign(st, patch); picked = null; note = ''; ctl.sync(); render(); emit(); }, destroy() {} };
 }
 
 export default { name: 'dag', defaults, derive, create };

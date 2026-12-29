@@ -1,0 +1,17 @@
+foundations | Noise Gremlin | 43046721 | 1
+foundations | The Outlier | 186 | 1
+foundations | Base Rate Basilisk | 112211 | 1
+foundations | Forking Paths Hydra | 200 | 1
+maths | Commutator Imp | 729 | 1
+maths | Singular Shade | 121 | 1
+maths | Saddle Wyvern | 5324 | 1
+maths | Dimension Leviathan | 203391 | 8
+modelling | Flat Prior Phantom | 4096 | 1
+modelling | Overdispersion Ogre | 3840 | 1
+modelling | Divergence Djinn | 1000 | 1
+modelling | Overfit Kraken | 192 | 1
+causal | The Confounder | 1323 | 1
+causal | Mediator Mimic | 5324 | 1
+causal | Collider Golem | 256 | 1
+causal | Simpson's Chimera | 194481 | 1
+Total boards 43579395

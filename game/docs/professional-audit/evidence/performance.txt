@@ -1,0 +1,74 @@
+== before world ==
+walk tiles/s: 4.38
+moved in first 120 ms (tiles): 0.39
+walk with Shift tiles/s: 4.37
+stopping distance (tiles): 0.07
+reverse direction (ms): 83
+camera: largest move in a frame (tiles): 0.084
+frame ms while walking (median, p95): [16.7, 16.7]
+foundations: rooms, size: [6, '103x62']
+maths: rooms, size: [12, '128x78']
+modelling: rooms, size: [10, '144x98']
+causal: rooms, size: [7, '82x122']
+reduced motion: views shown over the walk inland: 3
+OK
+
+== before memory ==
+[{'documents': 1, 'nodes': 419, 'jsEventListeners': 97, 'jsMiB': 6.63}, {'documents': 1, 'nodes': 418, 'jsEventListeners': 97, 'jsMiB': 6.8}, {'documents': 1, 'nodes': 419, 'jsEventListeners': 97, 'jsMiB': 7.07}, {'documents': 1, 'nodes': 419, 'jsEventListeners': 97, 'jsMiB': 7.32}, {'documents': 1, 'nodes': 420, 'jsEventListeners': 97, 'jsMiB': 7.31}, {'documents': 1, 'nodes': 420, 'jsEventListeners': 97, 'jsMiB': 7.34}]
+
+== before cel-memory ==
+0 foundations {'documents': 1, 'nodes': 2043, 'jsEventListeners': 44, 'jsMiB': 6.16} live atlas refs []
+0 maths {'documents': 1, 'nodes': 2049, 'jsEventListeners': 44, 'jsMiB': 6.53} live atlas refs []
+0 modelling {'documents': 1, 'nodes': 2063, 'jsEventListeners': 44, 'jsMiB': 6.72} live atlas refs []
+0 causal {'documents': 1, 'nodes': 2073, 'jsEventListeners': 44, 'jsMiB': 6.79} live atlas refs []
+1 foundations {'documents': 1, 'nodes': 2079, 'jsEventListeners': 44, 'jsMiB': 6.89} live atlas refs []
+1 maths {'documents': 1, 'nodes': 2082, 'jsEventListeners': 44, 'jsMiB': 7.13} live atlas refs []
+1 modelling {'documents': 1, 'nodes': 2085, 'jsEventListeners': 44, 'jsMiB': 7.17} live atlas refs []
+1 causal {'documents': 1, 'nodes': 2086, 'jsEventListeners': 44, 'jsMiB': 7.25} live atlas refs []
+2 foundations {'documents': 1, 'nodes': 2086, 'jsEventListeners': 44, 'jsMiB': 7.39} live atlas refs []
+2 maths {'documents': 1, 'nodes': 2086, 'jsEventListeners': 44, 'jsMiB': 7.37} live atlas refs []
+2 modelling {'documents': 1, 'nodes': 2086, 'jsEventListeners': 44, 'jsMiB': 7.43} live atlas refs []
+2 causal {'documents': 1, 'nodes': 2086, 'jsEventListeners': 44, 'jsMiB': 7.42} live atlas refs []
+
+== before walking repeats ==
+{"walk tiles/s": 4.46, "moved in first 120 ms (tiles)": 0.39, "walk with Shift tiles/s": 4.37, "stopping distance (tiles)": 0.07, "reverse direction (ms)": 84, "camera: largest move in a frame (tiles)": 0.084, "frame ms while walking (median, p95)": [16.7, 16.7]}
+{"walk tiles/s": 4.45, "moved in first 120 ms (tiles)": 0.39, "walk with Shift tiles/s": 4.37, "stopping distance (tiles)": 0.07, "reverse direction (ms)": 55, "camera: largest move in a frame (tiles)": 0.084, "frame ms while walking (median, p95)": [16.7, 16.8]}
+{"walk tiles/s": 4.39, "moved in first 120 ms (tiles)": 0.47, "walk with Shift tiles/s": 4.48, "stopping distance (tiles)": 0.07, "reverse direction (ms)": 87, "camera: largest move in a frame (tiles)": 0.084, "frame ms while walking (median, p95)": [16.7, 16.8]}
+
+== after world ==
+walk tiles/s: 4.43
+moved in first 120 ms (tiles): 0.39
+walk with Shift tiles/s: 4.35
+stopping distance (tiles): 0.15
+reverse direction (ms): 78
+camera: largest move in a frame (tiles): 0.084
+frame ms while walking (median, p95): [16.7, 16.8]
+foundations: rooms, size: [6, '103x62']
+maths: rooms, size: [12, '128x78']
+modelling: rooms, size: [10, '144x98']
+causal: rooms, size: [7, '82x122']
+reduced motion: views shown over the walk inland: 3
+OK
+
+== after memory ==
+[{'documents': 1, 'nodes': 416, 'jsEventListeners': 99, 'jsMiB': 6.47}, {'documents': 1, 'nodes': 422, 'jsEventListeners': 99, 'jsMiB': 6.85}, {'documents': 1, 'nodes': 419, 'jsEventListeners': 99, 'jsMiB': 7.12}, {'documents': 1, 'nodes': 418, 'jsEventListeners': 99, 'jsMiB': 7.3}, {'documents': 1, 'nodes': 416, 'jsEventListeners': 99, 'jsMiB': 7.47}, {'documents': 1, 'nodes': 415, 'jsEventListeners': 99, 'jsMiB': 7.5}]
+
+== after cel-memory ==
+0 foundations {'documents': 1, 'nodes': 2044, 'jsEventListeners': 44, 'jsMiB': 6.17} live atlas refs []
+0 maths {'documents': 1, 'nodes': 2050, 'jsEventListeners': 44, 'jsMiB': 6.56} live atlas refs []
+0 modelling {'documents': 1, 'nodes': 2064, 'jsEventListeners': 44, 'jsMiB': 6.77} live atlas refs []
+0 causal {'documents': 1, 'nodes': 2074, 'jsEventListeners': 44, 'jsMiB': 6.87} live atlas refs []
+1 foundations {'documents': 1, 'nodes': 2080, 'jsEventListeners': 44, 'jsMiB': 6.98} live atlas refs []
+1 maths {'documents': 1, 'nodes': 2083, 'jsEventListeners': 44, 'jsMiB': 7.13} live atlas refs []
+1 modelling {'documents': 1, 'nodes': 2086, 'jsEventListeners': 44, 'jsMiB': 7.19} live atlas refs []
+1 causal {'documents': 1, 'nodes': 2087, 'jsEventListeners': 44, 'jsMiB': 7.28} live atlas refs []
+2 foundations {'documents': 1, 'nodes': 2087, 'jsEventListeners': 44, 'jsMiB': 7.43} live atlas refs []
+2 maths {'documents': 1, 'nodes': 2087, 'jsEventListeners': 44, 'jsMiB': 7.44} live atlas refs []
+2 modelling {'documents': 1, 'nodes': 2087, 'jsEventListeners': 44, 'jsMiB': 7.45} live atlas refs []
+2 causal {'documents': 1, 'nodes': 2087, 'jsEventListeners': 44, 'jsMiB': 7.45} live atlas refs []
+
+== after walking repeats ==
+{"walk tiles/s": 4.39, "moved in first 120 ms (tiles)": 0.39, "walk with Shift tiles/s": 4.37, "stopping distance (tiles)": 0.07, "reverse direction (ms)": 84, "camera: largest move in a frame (tiles)": 0.084, "frame ms while walking (median, p95)": [16.7, 16.8]}
+{"walk tiles/s": 4.45, "moved in first 120 ms (tiles)": 0.39, "walk with Shift tiles/s": 4.38, "stopping distance (tiles)": 0.07, "reverse direction (ms)": 73, "camera: largest move in a frame (tiles)": 0.084, "frame ms while walking (median, p95)": [16.7, 16.8]}
+{"walk tiles/s": 4.45, "moved in first 120 ms (tiles)": 0.39, "walk with Shift tiles/s": 4.35, "stopping distance (tiles)": 0.15, "reverse direction (ms)": 74, "camera: largest move in a frame (tiles)": 0.084, "frame ms while walking (median, p95)": [16.7, 16.8]}
+

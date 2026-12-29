@@ -26,6 +26,18 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
               let area=0;
               for (let a=3;a<pixels.length;a+=4) area+=pixels[a]/255;
               if(area<c.width*c.height*.04) throw Error('Empty image '+key+' column '+i);
+              // An ear-only crop also passes the nonempty and uniqueness
+              // checks. Both bright eyes belong in the 112px head study.
+              if(key==='boss/noise-gremlin' && i===1){
+                for(const left of [14,75]){
+                  let eye=0;
+                  for(let y=42;y<60;y++)for(let x=left;x<left+23;x++){
+                    const p=(y*c.width+x)*4;
+                    if(pixels[p]>185 && pixels[p+3]>240)eye++;
+                  }
+                  if(eye<50)throw Error('Missing Gremlin eye at '+left);
+                }
+              }
               const raster=i+' '+c.toDataURL();
               if(seen.has(raster)) throw Error('Duplicate image '+key+' and '+seen.get(raster)+' column '+i);
               seen.set(raster,key);

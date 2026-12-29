@@ -3,7 +3,8 @@ import { signatures } from './signature-motion.js';
 import { bossFrame } from './boss-motion.js';
 import { chamberMotion } from './chamber-motion.js';
 import { keeperFrame } from './keeper-motion.js';
-import { layersFor } from './idle-parts.js';
+import { residentBody, drawResident } from './resident-motion.js';
+import { layersFor, linings, windowArch, people } from './idle-parts.js';
 
 // The pose names select timing tracks. Individual cutouts and pivots are
 // specified separately so two people doing the same job can hold different tools.
@@ -171,12 +172,24 @@ function cut(body,outline,backfill) {
 function closedEyes(head,eyes) {
   const g=surface(96);
   g.drawImage(head,0,0);
-  for(let i=0;i<eyes.length;i+=2) {
+  // The short eye at a turned cheek may end on a hat, beard or
+  // spectacle rim. Pick adjacent skin before either lid is painted.
+  const skin=[];
+  for(let i=0;i<eyes.length;i+=2){
     const x=eyes[i],y=eyes[i+1];
-    // Use the cheek colour from the sprite for the eyelid.
-    const [red,green,blue,a]=g.getImageData(x,y+3,1,1).data;
-    if(a<200) continue;
-    g.fillStyle=`rgb(${red},${green},${blue})`;
+    let best=null, light=-1;
+    for(const dy of [3,4]){
+      const [red,green,blue,a]=g.getImageData(x,y+dy,1,1).data;
+      if(a>200 && red+green+blue>light){best=[red,green,blue];light=red+green+blue;}
+    }
+    const near=skin[0];
+    skin.push(near && light<.72*(near[0]+near[1]+near[2])?near:best);
+  }
+  for(let i=0;i<eyes.length;i+=2){
+    const colour=skin[i/2];
+    if(!colour) continue;
+    const x=eyes[i],y=eyes[i+1];
+    g.fillStyle='rgb('+colour.join(',')+')';
     g.fillRect(x-2,y-2,4,5);
     g.fillStyle='#372536';
     g.fillRect(x-2,y+1,4,1);
@@ -232,6 +245,15 @@ function propEffect(g,rig,pose) {
   g.restore();
 }
 
+function paintPatches(g,shapes) {
+  for(const [ink,...points] of shapes) {
+    g.fillStyle=ink;
+    g.beginPath();
+    for(let i=0;i<points.length;i+=2) g.lineTo(points[i],points[i+1]);
+    g.fill();
+  }
+}
+
 // The same atlas cell always has the same layers, even where several
 // lessons use it. Only the exposure and output canvas belong to an actor.
 const sheets=new WeakMap();
@@ -242,32 +264,38 @@ function separate(source,sx,sy,n,rig) {
   const body=surface(n);
   body.drawImage(source,sx,sy,n,n,0,0,n,n);
   const {head,eyes,parts,still}=layersFor(rig);
-  const fixed=still && cut(body,still,false);
-  const noFill=['fen','pearl','miner','crier','operator','brother1','brother2','neris','tender','maro'];
-  const props=parts.map(part=>cut(body,part.outline,noFill.includes(rig.id)?null:'arm'));
-  // The atlas omits the coat under Fen’s lantern and the lining behind
-  // the bell. Restore those hidden pixels before swinging the props out.
-  if(rig.kind==='resident' && (rig.id==='fen'||rig.id==='crier')) {
-    const fen=rig.id==='fen';
+  // Deep overlaps (braids, veils, the window frame) have their own
+  // painted underlayers. Other collars bend with the neck.
+  const joined=rig.kind==='resident' && !['net','sella','widow','prism','miner','hermit','window','blank','counter','village'].includes(rig.id);
+  const fixed=!joined && still && cut(body,still,false);
+  if(rig.id==='window') {
+    const pane=fixed.getContext('2d');
+    pane.save();
+    pane.globalCompositeOperation='destination-over';
+    const arch=surface(n);
+    paintPatches(arch,windowArch);
+    pane.drawImage(arch.canvas,0,0);
+    pane.restore();
+  }
+  const lining=rig.kind==='resident' && linings[rig.id];
+  const props=parts.map(part=>cut(body,part.outline,lining?null:'arm'));
+  const face=!joined && head && cut(body,head.outline,'neck');
+  // Fill the regions uncovered by a moving limb once, after all cutouts
+  // have been lifted. Clip the lining to the original silhouette so it
+  // cannot close an opening in the net or paint beyond the clothing.
+  if(lining) {
+    const back=surface(n);
+    paintPatches(back,lining);
+    back.globalCompositeOperation='destination-in';
+    back.drawImage(source,sx,sy,n,n,0,0,n,n);
     body.save();
     body.globalCompositeOperation='destination-over';
-    body.fillStyle=fen?'#444451':'#46374b';
-    body.strokeStyle='#211c30';
-    body.lineWidth=2;
-    body.beginPath();
-    if(fen) {
-      body.moveTo(41,40); body.lineTo(34,48); body.lineTo(33,70);
-      body.lineTo(42,72); body.lineTo(46,45);
-    } else {
-      body.moveTo(24,44); body.lineTo(21,51); body.lineTo(36,61);
-      body.lineTo(40,52); body.lineTo(36,45);
-    }
-    body.closePath();
-    body.fill(); body.stroke(); body.restore();
+    body.drawImage(back.canvas,0,0);
+    body.restore();
   }
-  const face=head && cut(body,head.outline,'neck');
-  const closed=eyes?.length && closedEyes(face,eyes);
-  const layers={body:body.canvas,fixed,props,face,closed};
+  const torso=joined && residentBody(body,rig,people[rig.id],closedEyes);
+  const closed=face && eyes?.length && closedEyes(face,eyes);
+  const layers={body:body.canvas,fixed,props,face,closed,torso};
   cache.set(key,layers);
   return layers;
 }
@@ -304,7 +332,8 @@ export function idleFrame(source,sx,sy,n,rig) {
       return canvas;
     };
   }
-  const {body,fixed,props,face,closed}=separate(source,sx,sy,n,rig);
+  const {body,fixed,props,face,closed,torso}=separate(source,sx,sy,n,rig);
+  const drawBody=torso && drawResident(g,torso,rig);
   const {head,parts}=layersFor(rig);
   const hip=Math.round(n*.72), unit=n/96;
   const wide=rig.kind==='scout';
@@ -324,13 +353,19 @@ export function idleFrame(source,sx,sy,n,rig) {
     if(last===p.frame) return canvas;
     last=p.frame;
     g.clearRect(0,0,n,n);
+    // Let the keeper lean in front of the pane. The palm and sill are
+    // in the foreground and stay together as the sleeve moves.
+    const split=rig.id==='window'?51:0;
+    if(split) g.drawImage(fixed,0,0,n,split,0,0,n,split);
     // Leave an overlap at the belt so a tilted waist cannot open a gap.
-    g.drawImage(body,0,hip-1,n,n-hip+1,0,hip-1,n,n-hip+1);
+    const lean=(wide?0:rig.move==='doze'?-.065:.042)*p.lead;
+    if(rig.id==='courier') p.scarf=4*(sample(tracks.scan,(p.frame+35)%36)-p.gesture);
+    if(drawBody) drawBody(p,lean);
+    else g.drawImage(body,0,hip-1,n,n-hip+1,0,hip-1,n,n-hip+1);
     g.save();
     // The torso settles over the hips. Hands trail the first weight shift.
-    const lean=(wide?0:rig.move==='doze'?-.065:.042)*p.lead;
     pivot({x:48,y:69},lean,0,wide?Math.min(p.drop,2):p.drop);
-    g.drawImage(body,0,0,n,hip,0,0,n,hip);
+    if(!drawBody) g.drawImage(body,0,0,n,hip,0,0,n,hip);
     if(owner===body) propEffect(g,rig,p);
     if(face) {
       g.save();
@@ -340,7 +375,9 @@ export function idleFrame(source,sx,sy,n,rig) {
       g.restore();
     }
     props.forEach((layer,i)=>{
-      const part=parts[i], a=i===0?p.gesture:i===1?p.follow:p.lead;
+      const part=parts[i];
+      const a=rig.id==='pockets'?sample([0,0,17,0,20,1,21,.78,24,0],p.frame)
+        :i===0?p.gesture:i===1?p.follow:p.lead;
       g.save();
       pivot(part,part.angle*a*Math.PI/180,part.dx*a,part.dy*a);
       paint(layer);
@@ -349,7 +386,8 @@ export function idleFrame(source,sx,sy,n,rig) {
     });
     g.restore();
     if(fixed) {
-      paint(fixed);
+      if(split) g.drawImage(fixed,0,split,n,n-split,0,split,n,n-split);
+      else paint(fixed);
       if(owner===fixed) propEffect(g,rig,p);
     }
     return canvas;

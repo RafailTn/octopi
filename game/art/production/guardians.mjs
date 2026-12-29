@@ -7,7 +7,7 @@ import {sheet} from '../pilot/ink.mjs';
 import {GUARDIANS} from '../../lib/bestiary.js';
 import {mkdirSync} from 'node:fs';
 mkdirSync(new URL('../../img/production/',import.meta.url),{recursive:true});
-const palette=[0x19152e,0x281e38,0x422c47,0x603952,0x79516a,0x925970,0xab7086,0xc58b99,0xe5b2ab,0xcc8e5e,0xffcf82,0xffedbf];
+const palette=[0x19152e,0x281e38,0x422c47,0x603952,0x79516a,0x925970,0xab7086,0xc58b99,0xe5b2ab,0xcc8e5e,0xffcf82,0xffedbf,0xb3b4d7];
 const round=Math.round;
 let d,l,f,p,lit;
 function draw(key,A,B,H,Y,artist){
@@ -158,7 +158,9 @@ draw('foundations-1',
   for(let r=-6;r<=6;r+=2)for(let q=-7;q<=7;q+=2)
     if(q*q+r*r<49){d(4,c+q,t+r);d(5,c+q+1,t+r+1);}
   l(7,c-9,t-2,c-6,t-6,c-2,t-8,c+4,t-7);l(3,c+6,t+5,c+1,t+8,c-5,t+6);
-  l(9,c-6,t+1,c-2,t+3,c+4,t+2,c+6,t+1);hand(u,v);
+  l(9,c-6,t+1,c-2,t+3,c+4,t+2,c+6,t+1);
+  if(i>=6&&i<=9){l(9,c+4,t-7,c+7,t-5,c+9,t-2);d(10,c+7,t-5);}
+  hand(u,v);
  });
 function spear(x,y=2,b=62){
   rod(x,y+7,x,b,5);
@@ -182,6 +184,10 @@ draw('maths-0',
  (a,b,h,y)=>{
   const x=32+round(h/2),t=16+y,j=18+a;
   cape(x,t,24+b,49+b,3,55);stance(32,16,10);trunk(x,t);grid(x,t);
+  for(const z of [x-4,x+4]){
+    l(0,z,t+1,z,t+10);
+    for(let n=1;n<10;n+=3)l(6,z-1,t+n,z-1,t+n+1);
+  }
   arm(x+8,t,x+13,24+y,x+6,30+y);hand(x+6,30+y);
   arm(x-8,t,19+round(h/3),24+y,14,j);spear(14);hand(14,j);
   helm(32+h,12+y,Math.sign(h),'plume',b);
@@ -275,13 +281,15 @@ draw('maths-4',
  [0,1,1,0, 2,-2,-5,-6,-5,-3, -3,-1,1,3, 2,0,-1,0],
  [0,0,-1,-1, -2,-1,0,2,3,3, 2,1,0,-1, -1,0,1,2],
  [0,0,1,1, 2,1,0,0,1,2, 1,2,3,2, 2,1,0,0],
- (a,b,h,y)=>{
+ (a,b,h,y,i)=>{
   const x=32+h,t=14+y,j=13+a,k=27-round(a*.55)+b;
   cape(x,t,21,45+b,3,58);trunk(x,t,'linen',61);
   arm(x+7,t,48,27+y,49,26+b,4,true);urn(47,20+b);hand(49,26+b);
   hood(x,7+y,Math.sign(h));l(7,x-6,9+y,x+3,13+y,x+6,11+y);
   arm(x-7,t,20+round(a*.32),22-round(a*.2)+y,j,k,3,true);hand(j,k);
-  l(6,j-2,k,j-4,k-1,j-6,k);cab(j-3,k-3,2);
+  l(6,j-2,k,j-4,k-1,j-6,k);
+  if(i===8||i===9){cab(j-4,k-3,2);d(11,j-4,k-4);}
+  else cab(j-3,k-3,2);
  });
 // Ice slope: braced against a planted pick. Only the raised boot slips.
 draw('maths-5',
@@ -340,7 +348,12 @@ draw('maths-7',
   l(9,x+2,5+y,x+1,10+y,x+5,9+y);d(11,x+1,9+y);
   arm(x+7,t,46+round(a/2),25+y,u,v);hand(u,v);
   l(7,u+1,v,u+4,v-1);
-  if(a>=5){l(10,x+4,9+y,x+8,10+y);l(9,u-1,v-1,u+2,v-1);d(11,u+1,v-1);}
+  if(a>=5){
+    l(10,x+4,9+y,x+8,10+y);
+    const raised=i>=7&&i<=9,sight=raised?v-3:v-1;
+    if(raised)l(0,u-1,sight+1,u+3,sight+1,u+3,sight);
+    l(9,u-1,sight,u+2,sight);d(11,u+1,sight);
+  }
  });
 // Three hoods: left and right necks bow independently before the central
 // face answers. Interrupted consultation closes the middle hand on its clasp.
@@ -355,7 +368,10 @@ draw('maths-8',
   arm(26,t,19,29+y,14,23+y,4,true);rod(14,16,14,61);cab(14,14,4);hand(14,23+y);
   arm(43,t,47,24+y,u+3,j,4,true);hand(u+3,j);
   for(const s of [-1,1]){
-    const z=s===1?b:a,x=34+s*(11-round(z*.65)),k=11+z;
+    const z=s===1?b:a,k=11+z;
+    // The ready hold is also the reduced-motion pose. Keep the bowed
+    // right face clear of the centre hood at the end of the consultation.
+    const x=i===9 && s===1 ? 50 : 34+s*(11-round(z*.65));
     p(3,34+s*4,t+2,x-4,k-1,x+4,k-1,34+s*13,t+2);
     hood(x,k,-s*Math.sign(z));l(6,34+s*14,t,34+s*6,t+3,34,19+y);
   }
@@ -369,9 +385,11 @@ function shield(x,y,r,n,tree=false){
   for(let i=4;i<n-2;i+=5){d(8,x-r+1,y+i);d(6,x+r-1,y+i);}
   rod(x,y+5,x,y+n-5,tree?7:5);
   for(let j=11;j<n-6;j+=tree?10:6)for(const s of [-1,1]){
-    const k=x+s*(r-3);
+    if(tree&&r<=4)continue;
+    const tip=tree&&j===11,k=x+s*(r-(tip?4:3));
     l(tree?7:4,x,y+j,k,y+j-4,k,y+j-6);
-    l(tree?7:3,k-1,y+j-4,k,y+j-6,k+1,y+j-4);
+    if(tip)l(7,k-2,y+j-4,k,y+j-7,k+2,y+j-4);
+    else l(tree?7:3,k-1,y+j-4,k,y+j-6,k+1,y+j-4);
   }
   cab(x,y+6);
 }
@@ -476,6 +494,7 @@ function chain(knots){
     for(let j=0;j<n;j++){
       const a=round(x+(u-x)*j/n),b=round(y+(v-y)*j/n);
       oval(0,a,b,2,2);l(6,a-1,b,a,b-1,a+1,b);d(3,a,b+1);
+      if(i===4&&j<2)l(12,a-1,b,a,b-1);
     }
   }
 }
@@ -515,7 +534,9 @@ draw('modelling-5',
   helm(x+h,8+y,Math.sign(h));wheel(x,t+6,10,a,b);
   l(9,x-8,t+4,x-5,t,x,t-2,x+4,t-1);l(10,x-5,t,x-2,t-1);
   l(9,x,t+6,x+a,t+6+b);cab(x+a,t+6+b);
-  arm(41,t,46+round(a/2),23+y,u,v,2);rod(x+a,v,u+2,v,9);hand(u,v);
+  arm(41,t,46+round(a/2),23+y,u,v,2);rod(x+a,v,u+2,v,9);
+  if(a<=0)l(1,x+a+1,v+2,u-3,v+2);
+  hand(u,v);
  });
 // Tiered castle: descending weight is taken first at the foundation,
 // then the gallery, finally the upper battlement and crenellated crown.
@@ -533,13 +554,15 @@ draw('modelling-6',
  [0,1,1,0, 1,2,3,1,-1,-2, -1,0,1,2, 1,2,4,5],
  [0,-1,0,1, 1,0,-1,-2,-1,0, 1,1,0,-1, 1,2,3,4],
  [0,0,1,1, 1,2,3,2,0,-1, 0,1,2,2, 1,0,0,-1],
- (a,b,h,y)=>{
+ (a,b,h,y,i)=>{
   const x=33,t=16+y;
   boot(25,36,22,47,19,62,-1,5);boot(41,36,44,47,47,62,1,5);
   ashlar(x,13,11,30);
   arm(24,t,15,23+y,10,21+b);spear(10);hand(10,21+b);
   arm(42,t,49,22+b,52+round(b/2),32+b);hand(52+round(b/2),32+b);
   gallery(x,38+a,15);gallery(x,28+b,13);gallery(x,18+y,12);
+  if(i>=16)for(let j=x-8;j<=x+8;j+=4)
+    l(1,j-1,28+y,j-1,27+y,j,26+y,j+1,27+y,j+1,28+y);
   helm(x+h,8+y,Math.sign(h),'brim');gallery(x+h,13+y,10);
  });
 // Survey captain: lift the brass sextant to the eye while the folded
@@ -603,8 +626,8 @@ draw('causal-1',
   l(6,u+a,v+b,u-b,v+a,u-a,v-b);l(5,u-a,v-b,u+b,v-a,u+a,v+b);
   cab(u,v);
  });
-// The door is stationary. Turn both wrists to present the key wards
-// side-on. The bow goes edge-on at the deepest point of the turn.
+// The jambs stay planted as the grille and lock withdraw to the right.
+// The key bow goes edge-on at the deepest point of the turn.
 draw('causal-2',
  [0,-1,-1,1, -2,-3,0,4,7,8, 6,4,3,2, 0,-3,-5,-6],
  [0,0,1,1, 1,2,1,-1,-2,-3, -2,-1,1,2, 0,2,4,6],
@@ -612,10 +635,15 @@ draw('causal-2',
  [0,1,1,0, 1,2,1,0,0,1, 1,2,3,2, 1,0,0,1],
  (a,b,h,y,i)=>{
   const x=28+h,t=15+y,u=17+a,v=17+b,q=42+a,k=39+b;
-  for(let z=32;z<=57;z+=5)rod(z,10,z,59,3);
-  for(const z of [13,29,53,60])rod(31,z,58,z,4);
+  const slide=i<14?0:[0,3,13,26][i-14];
+  if(slide)rod(32,10,32,59,3);
+  for(let z=32+slide;z<57;z+=5)rod(z,10,z,59,3);
+  rod(57,10,57,59,3);
+  for(const z of [13,60])rod(31,z,58,z,4);
+  if(slide<26)for(const z of [29,53])rod(31+slide,z,58,z,4);
   p(4,30,12,31,7,38,3,50,3,58,8,59,12,55,12,54,9,48,6,39,6,34,9,34,12);
-  l(7,31,10,34,6,40,4,49,4,56,8);cab(51,39,4);
+  l(7,31,10,34,6,40,4,49,4,56,8);
+  if(51+slide<57)cab(51+slide,39,4);
   cape(x,t,13+a,40,1);stance(28,15,8);trunk(x,t,'linen',53);helm(x,9+y,Math.sign(h),'brim');
   const j=u+4,m=v+4;
   arm(x-7,t,16+a,28+y,j,m,4,true);arm(x+7,t,41+h,24+y,u+17,v+15,4,true);

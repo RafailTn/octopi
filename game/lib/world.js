@@ -12,6 +12,7 @@ import { restoredStand } from './harbour-repairs.js';
 import { territory } from './sea-book.js';
 import { welcome, landings } from './landings.js';
 import { residents, conversation } from './remnants.js';
+import { operatorEmpty, operatorSprite } from './operator.js';
 import { storyScenes } from './quest-scenes.js';
 import { drawFenTable } from './fen-table.js';
 import { drawAftermath } from './quest-traces.js';
@@ -48,6 +49,7 @@ import { ISLANDS, keeperOf, creatureFor } from './story.js';
 import { guardianOf, mobFor } from './bestiary.js';
 import { drawGate, hitsGate } from './gatehouse.js';
 import { drawStructure } from './grounding.js';
+import { spareDoor, spareResident, spareDesk } from './world-fallbacks.js';
 import { noise, sceneryLayout } from './scenery-layout.js';
 import { coverAtlas } from './undergrowth.js';
 import { harbourView, walkFrame, palette, nightArt, terrain, vista, light as glow } from './night.js';
@@ -356,13 +358,17 @@ export function mountWorld(host, opts) {
   if (room) P.markSeen(island, room.key);
 
   // ---- DOM
-  const canvas = h('canvas', { class: 'world-canvas', tabindex: 0, role: 'img',
-    'aria-label': `Map of ${ISLANDS[island].name}. Arrow keys or W A S D walk, Enter talks to whatever is in reach, M opens the map, or use the list of places below.` });
+  const canvas = h('canvas', { class: 'world-canvas', tabindex: 0, role: 'img' });
+  function describeCanvas() {
+    canvas.setAttribute('aria-label', `Map of ${ISLANDS[island].name}. Arrow keys or ${prefs.keys.split('').join(' ')} walk, Enter talks to whatever is in reach, M opens the map, or use the list of places below.`);
+  }
+  describeCanvas();
   const where = h('p', { class: 'world-where' });
   const prompt = h('p', { class: 'world-prompt', 'aria-live': 'polite', hidden: true });
   const banner = h('p', { class: 'world-banner', 'aria-hidden': 'true', hidden: true });
+  const announcement = h('p', { class: 'sr-only', role: 'status', 'aria-atomic': 'true' });
   const hint = h('div', { class: 'world-hint', role: 'status', hidden: true });
-  const dialog = h('div', { class: 'world-dialog', role: 'dialog', 'aria-modal': 'false', hidden: true });
+  const dialog = h('div', { class: 'world-dialog', role: 'dialog', 'aria-modal': 'true', hidden: true });
   const vn = vnDialog(dialog, { onClose: () => { if (!sceneOpen) { setOpen(false); canvas.focus({ preventScroll: true }); } dirty = true; } });
   // the scene: lessons and riddles play here, over the island (main.js, player.js)
   const sceneEl = h('div', { class: 'scene', role: 'region', 'aria-label': 'Riddle', hidden: true });
@@ -382,13 +388,13 @@ export function mountWorld(host, opts) {
     if(open || lock || paused || chamber || sceneOpen)return;
     paused=true;onBlur();clearTimeout(hintTimer);
     disposeDesk=desk({island,where:where.textContent,investigation:P.worldPos()?.investigation,go:opts.fromDesk,map:()=>showMap(null,true),resume(){
-      paused=false;dirty=true;reduced=reducedMotion() || prefs.reduced;showHint();
+      paused=false;dirty=true;reduced=reducedMotion() || prefs.reduced;describeCanvas();showHint();
       canvas.focus({preventScroll:true});
     }});
   }
   const tools = h('div', { class:'world-tools',role:'toolbar','aria-label':'Map tools' },
     tool('Map','Map of the island (M)',()=>showMap()),tool('Journal','Field journal (J)',()=>go('/journal')),tool('Menu','Menu (Escape)',pause));
-  const stage = h('div', { class: 'world-stage' }, canvas, where, prompt, banner, hint, tools, sceneEl, dialog, overlay);
+  const stage = h('div', { class: 'world-stage' }, canvas, where, prompt, banner, announcement, hint, tools, sceneEl, dialog, overlay);
   const places = h('details', { class: 'world-places' }, h('summary', {}, 'Places on this island'), placeList());
   // The final guardian has no gate beyond it, but still holds a campaign clue.
   const casesHere = P.investigations();
@@ -428,7 +434,7 @@ export function mountWorld(host, opts) {
   function setOpen(value) {
     open = value;
     // Keep keyboard and pointer navigation out of the background during dialogue.
-    tools.inert = places.inert = hud.inert = leadPanel.inert = value;
+    canvas.inert = hint.inert = tools.inert = places.inert = hud.inert = leadPanel.inert = value;
   }
   const leadPanel = h('details',{class:'sea-lead'}, h('summary',{},stories[island].house+' · '+stories[island].question),
     currentCase.complete?null:h('p',{},witness(currentCase)),
@@ -617,7 +623,8 @@ export function mountWorld(host, opts) {
         if(o.id==='passenger') actions.push(button('Read the harbour signal strip',()=>
           show('The sea wall',watchNotes(victories>0,currentSignal()),[]),'ghost small'));
         if (o.id===landings[island].id) actions.push(button('Recall the crossing',()=>portScene(false),'ghost small'));
-        return show(territory(o),lines,actions,{name:o.name,residentId:o.id});
+        return show(territory(o),lines,actions,{name:o.name,residentId:o.id,
+          emptyHand:o.id==='operator' && operatorEmpty(story.count,storiesHere.q.done)});
       }
       case 'find': {
         const f = findById(o.id);
@@ -915,6 +922,7 @@ export function mountWorld(host, opts) {
   let bannerTimer = 0;
   discover();
   function announce(title) {
+    announcement.textContent = title;
     banner.textContent = title; banner.hidden = false;
     banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show');
     clearTimeout(bannerTimer);
@@ -979,7 +987,25 @@ export function mountWorld(host, opts) {
       return;
     }
     const tag = e.target?.tagName;
-    if (open) { if (e.key === 'Escape') { e.preventDefault(); if (!overlay.hidden) overlay.querySelector('[data-close]')?.click(); else close(); } return; }   // Enter and Space belong to the dialog
+    if (open) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (!overlay.hidden) overlay.querySelector('[data-close]')?.click();
+        else close();
+      }
+      if (e.key === 'Tab') {
+        const modal = vn.open ? dialog : overlay.querySelector('.world-map');
+        if (!modal) return; // Fieldwork and the other scenes manage their own controls.
+        const stops = [...modal.querySelectorAll('button, input, select, textarea, a[href], summary, [tabindex]')]
+          .filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert]') && el.getClientRects().length);
+        const edge = e.shiftKey ? stops[0] : stops.at(-1);
+        if (!stops.length || e.target === edge || !stops.includes(e.target)) {
+          e.preventDefault();
+          (e.shiftKey ? stops.at(-1) : stops[0])?.focus();
+        }
+      }
+      return;
+    }
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if(e.key==='Escape'){e.preventDefault();if(!e.repeat)pause();return;}
     const onMap = e.target === canvas || e.target === document.body;
@@ -1028,9 +1054,14 @@ export function mountWorld(host, opts) {
     }
     return gates.find(p => !p.part && hitsGate(p, fx, fy)) || (fy - y < 0.75 ? objectAt(x, y + 1) : null);
   }
+  // The inert canvas passes background taps to its stage during dialogue.
+  stage.addEventListener('pointerdown', e => {
+    if (e.target !== stage || !vn.open) return;
+    if (dialog.classList.contains('landing-scene')) vn.advance();
+    else close();
+  });
   const onPointer = e => {
-    if (open) { if (dialog.classList.contains('landing-scene')) vn.advance(); else if (overlay.hidden) close(); return; }
-    if (lock) return;
+    if (open || lock || (e.pointerType === 'touch' && !e.isPrimary)) return;
     canvas.focus({ preventScroll: true });
     canvas.setPointerCapture?.(e.pointerId);
     const { fx, fy } = tileUnder(e);
@@ -1046,7 +1077,14 @@ export function mountWorld(host, opts) {
     const { fx, fy } = tileUnder(e);
     stick = { x: fx, y: fy }; route = null; pending = null; dest = null;
   };
-  const onPointerUp = e => { if (pointerDown && e.pointerId === pointerDown.id) { pointerDown = null; stick = null; } };
+  const onPointerUp = e => {
+    if (e.pointerId !== pointerDown?.id) return;
+    pointerDown = null;
+    stick = null;
+    // A pinch or system gesture can cancel a tap before it becomes a drag.
+    // Discard the provisional route as well as steering in that case.
+    if (e.type !== 'pointerup') halt();
+  };
   window.addEventListener('keydown', onKey);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', onBlur);
@@ -1054,6 +1092,7 @@ export function mountWorld(host, opts) {
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('pointercancel', onPointerUp);
+  canvas.addEventListener('lostpointercapture', onPointerUp);
 
   // ---- drawing
   const view = { T: 32, w: 0, h: 0 };
@@ -1064,8 +1103,12 @@ export function mountWorld(host, opts) {
     if (!w || !hh) return;
     const dpr = Math.min(prefs.preset==='Economy'?1:2, window.devicePixelRatio || 1);
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(hh * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(hh * dpr); snapCam = true; }
-    const T = view.T = Math.max(34, Math.min(84, Math.round(w * prefs.scale / 100 / ZOOMS[prefs.zoom])));
-    view.w = w; view.h = hh;
+    // Reserve an eight-pixel step either side of the normal view, even on
+    // a phone or at the largest display scale. Keep the near limit at 84.
+    const level = prefs.zoom;
+    const T = Math.max(26 + level*8, Math.min(68 + level*8, Math.round(w * prefs.scale / 100 / ZOOMS[level])));
+    if (T !== view.T) snapCam = true; // Settings can also change the view while paused.
+    view.T = T; view.w = w; view.h = hh;
     const g = canvas.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.imageSmoothingEnabled = false;
@@ -1134,6 +1177,11 @@ export function mountWorld(host, opts) {
   const localsArt = new Image();
   localsArt.onload=redraw;
   localsArt.src='/octopi/game/img/night/remnants.png';
+  const operatorArt = island==='causal' ? new Image() : null;
+  if (operatorArt) {
+    operatorArt.onload=redraw;
+    operatorArt.src=operatorSprite;
+  }
   const art = nightArt(() => redraw(), P.gameView(island).index, map.climate);
   const reeds=coverAtlas(map.climate);
   const biome = ['coast', 'alpine', 'tropic', 'arid'].indexOf(map.climate);
@@ -1187,14 +1235,17 @@ export function mountWorld(host, opts) {
       if (o.kind==='resident') {
         cell=o.cell;
         size=96;
-        sx=cell%8*size;
-        sy=Math.floor(cell/8)*size;
+        if (source===localsArt) {
+          sx=cell%8*size;
+          sy=Math.floor(cell/8)*size;
+        }
       } else if (o.kind==='creature') {
         const mob=mobFor(o.id);
         home=mob.island;
         cell=mob.cell;
       } else if (o.kind!=='guardian') cell=keeperFor(o.id,island).cell;
       const rig=rigFor(o.kind,home,cell,o.id);
+      if (source===operatorArt) rig.accent=null;
       entry={source, rig, sx, sy, size, actor:performanceFor(rig,source.box)};
       idles.set(o,entry);
     }
@@ -1253,7 +1304,7 @@ export function mountWorld(host, opts) {
   function spriteOf(o) {
     if(remote.has(o)||o.kind==='scout'){
       const desk=scenery('desk');
-      return art.places?.[15] || sprite(desk.src,desk.fill,redraw);
+      return art.places?.[15] || sprite(desk.src,desk.fill,redraw) || spareDesk();
     }
     const cell = { camp: 3, case: 15 }[o.kind];
     if (cell != null && art.places) return art.places[cell];
@@ -1306,10 +1357,14 @@ export function mountWorld(host, opts) {
         const side=o.cell%2 ? 1 : -1;
         drawStructure(g,trace,fx+side*T*.56,fy-.05*T,T,[.78,.78]);
       }
-      if (localsArt.naturalWidth) {
-        if (reduced) g.drawImage(localsArt,o.cell%8*96,Math.floor(o.cell/8)*96,96,96,fx-size/2,fy-size,size,size);
-        else g.drawImage(idleSprite(o,localsArt),fx-size/2,fy-size,size,size);
-      }
+      const empty=o.id==='operator' && operatorEmpty(victories,storiesHere.q.done);
+      const source=empty ? operatorArt : localsArt;
+      if (source?.naturalWidth) {
+        if (reduced) {
+          const cell=empty ? 0 : o.cell;
+          g.drawImage(source,cell%8*96,Math.floor(cell/8)*96,96,96,fx-size/2,fy-size,size,size);
+        } else g.drawImage(idleSprite(o,source),fx-size/2,fy-size,size,size);
+      } else stand(g,spareResident(),fx,fy,T,[size/T,size/T]);
       g.fillStyle='#ffdfab'; g.strokeStyle='#171d38'; g.lineWidth=2;
       g.font='bold '+Math.round(.38*T)+'px serif'; g.textAlign='center';
       const marker=storiesHere.offersHere(o)?'◇':'···';
@@ -1326,7 +1381,12 @@ export function mountWorld(host, opts) {
       const [sheet, cell] = o.site?.sprite ?? LANDMARKS[o.prop];
       const size = landmarkSize(o.prop,o.site);
       const sprite = landmarkArt(art,art[sheet]?.[cell],o.site?.design);
-      if (!sprite) return drawProp(g, o.prop, fx, fy, T, col, { lit: true, clock, still: reduced });
+      if (!sprite) {
+        drawProp(g, o.prop, fx, fy, T, col, { lit: true, clock, still: reduced });
+        if (skiff && map.rooms[o.room].key==='x0' && o.prop==='lighthouse')
+          watchLamp(g,fx,fy-T*89/32,T,reduced?0:clock,victories>0,currentSignal(),light);
+        return;
+      }
       g.save();
       if (fy > (me.b.y + MOVE.hh) * T && fy - me.b.y*T < size*T && Math.abs(me.b.x*T-fx) < size*T*.45) g.globalAlpha = .4;
       const {baseline} = drawStructure(g,sprite,fx,fy,T,[size,size]);
@@ -1357,8 +1417,7 @@ export function mountWorld(host, opts) {
     if (o.kind === 'find') return findMark(g, o, cx, (oy + 0.7) * T, T);
     if (o.kind === 'site') return siteMark(g, o, fx, fy, T);
     if (o.kind === 'monster') {
-      const facade = landmarkArt(art,art.strongholds?.[biome],island+'/'+o.index,true);
-      if (!facade) return;
+      const facade = landmarkArt(art,art.strongholds?.[biome],island+'/'+o.index,true) || spareDoor();
       const size = SIZE.monster;
       g.save();
       if (me.b.y + MOVE.hh < oy+FOOT && me.b.y > oy-3.1 && Math.abs(me.b.x-ox-.5)<1.73) g.globalAlpha = .45;
@@ -1986,6 +2045,7 @@ export function mountWorld(host, opts) {
       atlases.clear();
       art.dispose();
       localsArt.onload=null;
+      if(operatorArt)operatorArt.onload=null;
       if(companions)companions.onload=null;
       chamber?.destroy();
       offPalette();

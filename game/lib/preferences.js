@@ -1,10 +1,31 @@
 import { h,button } from '../../app/runtime/dom.js';
 
 const key = 'octopi-game-world';
-export const prefs = {zoom:1, guide:true, quiet:false, weather:true, particles:true,
+const defaults = {zoom:1, guide:true, quiet:false, weather:true, particles:true,
   lighting:true, reduced:false, speed:'Normal', scale:100, text:100, preset:'Full', keys:'WASD',
   contrast:false, symbols:false, interact:'On arrival'};
-try { Object.assign(prefs,JSON.parse(localStorage.getItem(key))); } catch {}
+// The menu and storage share the same choices. Reject a bad value in
+// isolation so a damaged zoom cannot also reset a player's controls.
+const choices = {
+  scale:[85,100,115], preset:['Full','Economy'], zoom:[0,1,2], speed:['Normal','Fast','Instant'],
+  text:[100,115,130,150], keys:['WASD','ZQSD','ESDF'], interact:['On arrival','Confirm'],
+};
+export function restorePrefs(saved) {
+  const result = {...defaults};
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return result;
+  for (const name of Object.keys(defaults)) {
+    const value = saved[name], options = choices[name];
+    if (options ? options.includes(value) : typeof value === 'boolean') result[name] = value;
+  }
+  // Voyage one still imports hint history from the pre-slot browser save.
+  for (const name of ['move','talk','map']) {
+    if (typeof saved.hints?.[name] === 'boolean') (result.hints ??= {})[name] = saved.hints[name];
+  }
+  return result;
+}
+let saved;
+try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
+export const prefs = restorePrefs(saved);
 export function applySettings(){
   const root=document.documentElement;
   root.style.fontSize=prefs.text+'%';
@@ -17,7 +38,8 @@ export function savePrefs(){
 }
 export function settings(){
   const status=h('p',{role:'status'});
-  function row(label,name,options){
+  function row(label,name){
+    const options = choices[name];
     const el=options ? h('select',{},options.map((v,i)=>h('option',{value:i,selected:prefs[name]===v},String(v)))) :
       h('input',{type:'checkbox',checked:prefs[name]});
     el.onchange=()=>{prefs[name]=options ? options[el.selectedIndex] : el.checked;savePrefs();};
@@ -26,13 +48,13 @@ export function settings(){
   return h('div',{class:'preferences'},h('h3',{},'Graphics'),
     button('Toggle fullscreen',async()=>{try{await (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen());}
       catch{status.textContent='Fullscreen is unavailable in this browser.';}},'ghost'),status,
-    row('Display scale (%)','scale',[85,100,115]),row('Performance','preset',['Full','Economy']),
+    row('Display scale (%)','scale'),row('Performance','preset'),
     row('Detailed lighting','lighting'),row('Weather','weather'),row('Particles','particles'),
-    h('h3',{},'Gameplay'),row('Camera zoom (0–2)','zoom',[0,1,2]),row('Guidance','guide'),row('Quiet exploration','quiet'),
-    row('Dialogue speed','speed',['Normal','Fast','Instant']),
-    h('h3',{},'Accessibility'),row('Reduced motion','reduced'),row('Text size (%)','text',[100,115,130,150]),
+    h('h3',{},'Gameplay'),row('Camera zoom (0–2)','zoom'),row('Guidance','guide'),row('Quiet exploration','quiet'),
+    row('Dialogue speed','speed'),
+    h('h3',{},'Accessibility'),row('Reduced motion','reduced'),row('Text size (%)','text'),
     row('High contrast','contrast'),row('Emphasise indicators with symbols','symbols'),
     h('p',{},'Commission marks · + new, … started, ↻ practised, ✓ learned, ★ mastered, – unavailable.'),
-    h('h3',{},'Controls'),row('Movement keys','keys',['WASD','ZQSD','ESDF']),row('Tap interaction','interact',['On arrival','Confirm']),
+    h('h3',{},'Controls'),row('Movement keys','keys'),row('Tap interaction','interact'),
     h('p',{},'Arrow keys also walk. Tap the ground to travel or drag to steer. Enter or Space interacts. M opens the map, J the journal, + and − zoom. Escape closes a window or opens the desk.'));
 }

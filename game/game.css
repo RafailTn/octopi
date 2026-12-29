@@ -13,6 +13,12 @@
 .portrait-type { position: absolute; right: -.35rem; bottom: -.35rem; min-width: 1.15rem; height: 1.15rem; padding: 0 .15rem; border-radius: 999px; display: grid; place-items: center; font-size: .7rem; background: var(--surface); border: 1px solid var(--line-strong); color: var(--text); }
 .portrait-small { width: 1.8rem; height: 1.8rem; border-radius: 7px; font-size: .78rem; }
 .portrait-small .portrait-type { display: none; }
+.companion-subject { white-space: nowrap; }
+.chance-die { display:inline-grid; place-items:center; width:1em; height:1em; vertical-align:-.1em; border:1px solid currentColor; border-radius:.15em; }
+.chance-die::before {
+  content:""; width:.14em; height:.14em; background:currentColor;
+  box-shadow:-.23em -.23em, .23em -.23em, -.23em .23em, .23em .23em;
+}
 .portrait-large { width: 4.6rem; height: 4.6rem; border-radius: 14px; font-size: 1.5rem; }
 .portrait-large .portrait-type { font-size: .85rem; min-width: 1.5rem; height: 1.5rem; }
 .portrait.unknown { border-style: dashed; color: var(--text-soft); }
@@ -90,14 +96,15 @@
 .companion-greet { font-style: italic; color: var(--text); margin: .4rem 0 0; }
 .note.how ul { margin: .3rem 0 0; padding-left: 1.2rem; }
 .note.how li { margin-bottom: .35rem; }
-.companion-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1rem; margin-top: 1.6rem; }
-.companion-card { display: flex; gap: 1rem; align-items: flex-start; padding: 1rem 1.1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.companion-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1rem; margin-top: 1.6rem; }
+.companion-card { display: flex; flex-wrap:wrap; gap: 1rem; align-items: flex-start; padding: 1rem 1.1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .companion-card.rarity-rare { border-color: color-mix(in srgb, var(--s2) 55%, var(--line)); }
 .companion-card.rarity-legendary { border-color: color-mix(in srgb, var(--note) 60%, var(--line)); }
 .companion-card.unknown { border-style: dashed; background: transparent; }
 .companion-card h3 { font-size: 1.08rem; margin: .1rem 0 .3rem; }
 .companion-card p { margin: 0 0 .3rem; }
-.companion-body { min-width: 0; }
+.companion-body { min-width: 0; flex:1 1 11rem; overflow-wrap:anywhere; }
+.companion-actions .btn { max-width:100%; white-space:normal; }
 .companion-rarity { font-size: .76rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--text-soft); }
 .companion-actions { display: flex; flex-wrap: wrap; gap: .5rem .8rem; align-items: center; margin-top: .5rem; }
 .small { font-size: .88rem; }
@@ -133,7 +140,7 @@
 .hud-progress, .hud-fact { font-size: .9rem; color: var(--text-soft); font-variant-numeric: tabular-nums; }
 .hud-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-left: auto; }
 .world-stage { position: relative; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--well); }
-.world-canvas { display: block; width: 100%; height: clamp(340px, 66vh, 720px); touch-action: manipulation; cursor: pointer; }
+.world-canvas { display: block; width: 100%; height: clamp(340px, 66vh, 720px); touch-action: pinch-zoom; cursor: pointer; }
 .world-canvas:focus-visible { outline: 3px solid var(--accent-mark); outline-offset: -3px; }
 .world-where, .world-prompt { position: absolute; left: .7rem; margin: 0; padding: .3rem .7rem; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-s); font-size: .88rem; pointer-events: none; max-width: calc(100% - 1.4rem); }
 .world-where { top: .7rem; font-weight: 600; color: var(--text-strong); }
@@ -141,7 +148,7 @@
 .world-prompt[hidden] { display: none; }
 .world-dialog[hidden] { display: none; }
 .world-places summary { cursor: pointer; color: var(--text-soft); font-weight: 600; }
-.world-place-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .4rem 1.6rem; margin-top: .6rem; }
+.world-place-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); gap: .4rem 1.6rem; margin-top: .6rem; overflow-wrap:anywhere; }
 .world-place-group h3 { font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--text-soft); margin: .6rem 0 .2rem; }
 .world-place-group ul { list-style: none; margin: 0; padding: 0; }
 .btn.link { background: none; border: 0; padding: .15rem 0; min-height: 0; color: var(--accent-text); text-align: left; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
@@ -210,6 +217,47 @@
 .riddle-vn .vn-name { font-size: .85rem; }
 .riddle-vn .vn-text { min-height: 0; font-size: 1rem; }
 .riddle-vn.has-speaker .vn-box::before { content: ""; position: absolute; left: -9px; top: 1.6rem; width: 14px; height: 14px; background: inherit; border-left: 2px solid var(--line-strong); border-bottom: 2px solid var(--line-strong); transform: rotate(45deg); }
+/* Keep the action row on the page. Only genuinely two-dimensional material
+   (a wide formula or table) should require its own horizontal scroll. */
+.step-input:has(> table.grid2) { overflow-x:auto; }
+.step .numeric-row { flex-wrap:wrap; }
+.step .numeric-row .numeric { max-width:100%; }
+.lesson-foot { flex-wrap:wrap; }
+.lesson-foot .btn, .scene-choices .btn { white-space:normal; max-width:100%; }
+/* Reserve space when keyboard focus scrolls a control toward the sticky footer. */
+.lesson-stage :is(button,input,select,textarea,[tabindex]) { scroll-margin-block-end:5rem; }
+.plot-zoom { display:none; }
+@media (max-width:540px) {
+  .step .plot-zoom { display:block; min-height:44px; margin:0 0 .45rem auto; }
+  .step .w-plot.enlarged { overflow-x:auto; }
+  .step .w-plot.enlarged > svg.plot { min-width:40rem; }
+  .step .w-plot.enlarged .dot.draggable { scroll-margin-inline:.5rem; scroll-margin-block-start:.5rem; }
+  .step .w-plot.enlarged > :is(.legend,.dag-paths) { position:sticky; left:0; }
+  .lesson-head { position:static; }
+}
+@media (max-width: 48rem) {
+  .lesson-head .lesson-title { flex-basis:100%; order:-1; }
+  .lesson-head .foe-badge, .lesson-head .foe-text { min-width:0; }
+  .lesson-head .foe-name { flex:none; }
+  .lesson-head .foe-meter { overflow-wrap:anywhere; }
+  .lesson-foot { gap:.4rem; padding:.45rem .6rem; justify-content:flex-end; }
+  .lesson-foot .btn { padding:.45em .65em; min-height:44px; }
+  .lesson-foot .btn.primary { min-width:0; }
+  .step :is(.order,.options,.step-hints,.example-lines) { grid-template-columns:minmax(0,1fr); }
+  .step :is(.order-text,.option-text,.riddle-vn .vn-box,.w-controls .ctl) { min-width:0; overflow-wrap:anywhere; }
+  .step .order-item { display:grid; grid-template-columns:auto minmax(0,1fr); gap:.45rem; }
+  .step .order-btns { grid-column:2; justify-self:end; }
+  .step .order-btns button { min-width:44px; min-height:44px; }
+  .step .riddle-vn { flex-wrap:wrap; }
+  .step .riddle-vn .vn-box { flex-basis:12rem; }
+  .step .riddle-vn .vn-name { position:static; display:inline-block; transform:none; margin-bottom:.5rem; }
+  .step .riddle-vn .vn-box::before { display:none; }
+  .step .w-controls .ctl { flex-wrap:wrap; }
+  .step .ctl :is(input,select) { max-width:100%; }
+  .step .w { padding:.65rem; }
+  .step .goal { flex-wrap:wrap; overflow-wrap:anywhere; }
+  .step .option { gap:.5rem; padding:.6rem; }
+}
 @media (prefers-reduced-motion: reduce) {
   .vn-in .vn-box, .vn-in .vn-scrim, .vn-more { animation: none; }
 }
@@ -425,16 +473,18 @@ body:has(.traveller-picker) { background:#0f1020; }
   filter:drop-shadow(0 2px 1px #10071ac9);
 }
 .chamber-boss canvas { display:block; width:100%; height:100%; }
-.chamber-floor { position:absolute; inset:0; width:100%; height:100%; touch-action:none; outline:none; }
+.chamber-floor { position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
+.chamber-floor:focus-visible { outline:2px solid #ffd78d; outline-offset:-3px; }
+.chamber-header { position:absolute; inset:.8rem .8rem auto; display:flex; align-items:start; justify-content:space-between; gap:.4rem; pointer-events:none; }
 .chamber-label, .btn.chamber-exit, .btn.chamber-action {
-  position:absolute; background:#121022ec; color:#ffeac1; border:1px solid #c8a572;
+  background:#121022ec; color:#ffeac1; border:1px solid #c8a572;
   box-shadow:0 2px 6px #08071880; border-radius:.4rem;
 }
-.chamber-label { top:.8rem; left:.8rem; padding:.55rem .85rem; display:grid; pointer-events:none; }
+.chamber-label { padding:.55rem .85rem; display:grid; overflow-wrap:anywhere; }
 .chamber-label small, .chamber-challenge small { text-transform:uppercase; letter-spacing:.12em; color:#fbd489; font-size:.72rem; }
 .chamber-label strong { font:1.2rem Georgia,serif; }
-.btn.chamber-exit { top:.8rem; right:.8rem; }
-.btn.chamber-action { bottom:1rem; left:50%; transform:translateX(-50%); width:max-content; max-width:94%; }
+.btn.chamber-exit { margin-left:auto; pointer-events:auto; flex:none; }
+.btn.chamber-action { position:absolute; bottom:1rem; left:50%; transform:translateX(-50%); width:max-content; max-width:94%; }
 .chamber-action[hidden], .answering .chamber-exit { display:none; }
 /* Boss dialogue stays in the room. A machine takes the stage only on acceptance. */
 .puzzle-intro {
@@ -514,7 +564,9 @@ body:has(.traveller-picker) { background:#0f1020; }
 }
 @media (max-width:680px) {
   .world-stage.in-chamber { height:90dvh; }
-  .chamber-label { top:.6rem; left:.6rem; padding:.35rem .5rem; }
+  .chamber-header { inset:.5rem .5rem auto; }
+  .chamber-label, .btn.chamber-exit { padding:.35rem .5rem; }
+  .btn.chamber-exit { max-width:40%; min-height:44px; white-space:normal; }
   .chamber-label small { display:none; }
   .boss-room:has(.chamber-action:not([hidden])) .chamber-label, .answering .chamber-label { display:none; }
   .chamber-label strong { font-size:1rem; }
@@ -532,6 +584,9 @@ body:has(.traveller-picker) { background:#0f1020; }
   .world-dialog:not([hidden]):has(.remnant-portrait) { display:flex; flex-direction:column; justify-content:space-between; align-items:center; }
   .world-dialog:has(.remnant-portrait) .vn-portrait { position:static; flex:none; height:48%; }
   .world-dialog:has(.remnant-portrait) .vn-box { position:static; width:calc(100% - 1.6rem); margin-bottom:.9rem; max-height:45%; overflow:auto; }
+  .world-dialog .vn-choices .btn { min-height:44px; }
+  .world-dialog:has(.remnant-portrait):has(.vn-choices:not([hidden])) .vn-portrait { height:25%; }
+  .world-dialog:has(.remnant-portrait):has(.vn-choices:not([hidden])) .vn-box { max-height:70%; }
   .world-dialog:has(.remnant-portrait) .vn-name { position:static; display:inline-block; transform:none; margin-bottom:.45rem; }
 }
 .sea-lead { padding:.65rem 1rem; color:var(--muted); font-size:.94rem }
@@ -557,6 +612,10 @@ body:has(.traveller-picker) { background:#0f1020; }
 @keyframes ink-sun { from { stroke-dashoffset:400; } to { stroke-dashoffset:0; } }
 .world.dawn .world-canvas {filter:brightness(1.24) sepia(.24)}
 .world-banner {white-space:normal;width:max-content;max-width:90%;text-align:center;overflow-wrap:anywhere}
+@media (max-width: 600px) {
+  .world-banner { top:calc(44px + 1.5rem); padding:.5rem .65rem; font-size:1.07rem; line-height:1.35; }
+  .world-hint { gap:.4rem; padding:.45rem .6rem; }
+}
 
 /* A wide figure may scroll within its card. It must not size the stage. */
 .scene-lesson { grid-template-columns:minmax(0,1fr); }
@@ -573,6 +632,7 @@ body:has(.traveller-picker) { background:#0f1020; }
   .scene-choices .btn { padding:.4rem .55rem; }
 }
 @media (max-width:48rem) {
+  .world-stage:has(.world-banner:not([hidden])) :is(.world-where,.world-hint) { visibility:hidden; }
   .world-stage.in-scene { position:fixed; inset:0; z-index:12; }
   .world-stage.in-scene .world-canvas { height:100%; }
   .scene-top { flex-wrap:wrap; justify-content:flex-end; padding:.3rem .5rem; }

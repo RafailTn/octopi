@@ -78,7 +78,7 @@ sheet('index-ray',64,64,7,poses,({line:l,poly:p,dot:d},[x,y,u,v,h,eye,t,page])=>
   if(page){
     const [a,b,c,e,f,g,i,j]=leaves[page];
     p(ink,a,b,c,e,f,g,i,j);p(page<4?paper:fold,a,b-1,c+1,e,f+1,g+1,i-1,j);
-    l(white,a,b,c,e,f,g);l(edge,c+2,e,f+2,g+3,i-1,j);
+    l(white,a,b,c,e,f,g);l(edge,c+2,e,Math.min(f+2,63),g+3,i-1,j);
     if(page>=3)l(paper,c+2,e-1,i-1,j+1);
   }
 });

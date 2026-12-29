@@ -66,11 +66,12 @@ export function enterChamber(stage, room, party, paint, stop, leave) {
   }
   const scene = h('div', { class: 'chamber-art ' + room.island, style: { backgroundImage: `url(${chamberSheet(room.index)})` } }, boss);
   const canvas = h('canvas', { class: 'chamber-floor', tabindex: 0,
-    'aria-label': room.hall + '. Walk up to ' + room.monster + ' with arrows or WASD, then press Enter. Escape leaves.' });
+    'aria-label': room.hall + '. Walk up to ' + room.monster + ' with arrows or ' + prefs.keys.split('').join(' ') + ', then press Enter. Escape leaves.' });
   const action = button('Face ' + room.monster, begin, 'primary chamber-action');
   const exit = button('Leave room', leave, 'small ghost chamber-exit');
   const label = h('div', { class: 'chamber-label' }, h('small', {}, room.hall), h('strong', {}, room.monster));
-  const root = h('section', { class: 'boss-room', 'aria-label': room.hall }, scene, canvas, label, exit, action);
+  const header = h('header', { class: 'chamber-header' }, label, exit);
+  const root = h('section', { class: 'boss-room', 'aria-label': room.hall }, scene, canvas, header, action);
   stage.append(root);
   action.hidden = true;
   canvas.focus({preventScroll:true});

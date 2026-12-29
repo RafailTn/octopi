@@ -14,6 +14,9 @@ keeper(0,[
  ring(50,9,4);o(D,50,9,2);l(H,48,8,50,7,52,8);
  p(I,45+t,9,47+t,5,50+t,4,48+t,8,52+t,10,55+t,7,54+t,12,50+t,14);
  l(L,46+t,9,47+t,6,49+t,5);l(M,47+t,10,51+t,12,54+t,9);
+ // Shadow on the inside of the open jaw, below the fixed nut's highlight.
+ l(I,49+t,8,52+t,9,53+t,8);
+ l(H,50,7,51,8);
  glove(x,y);o(G,a,b,1);
 });
 
@@ -139,8 +142,9 @@ keeper(7,[
  [47,18,38,23,0,2],[47,17,38,22,1,2],[48,17,39,22,2,1],[48,18,39,23,2,0],
  [49,20,40,24,2,-1],[50,21,41,25,1,-2],[51,19,41,24,0,-2],[50,16,40,22,-1,-2],[48,15,39,21,-2,-1],[47,17,38,22,-1,1],
  [48,17,39,22,1,1],[50,16,41,21,2,0],[52,15,42,20,2,-1],[52,16,42,21,1,-1]
-],({print,l,p,ridge,ring,glove,o},[x,y,a,b,u,v])=>{
- print((r,t)=>r<40||t>35&&r<47);
+],({print,l,p,ridge,d,glove,o},[x,y,a,b,u,v])=>{
+ // Preserve the full hem and boot below the moving arms.
+ print((r,t)=>r<40||t>35);
  ridge(40,26,3,x+1,y+3,3,x+4,y,2);
  ridge(30,19,5,a,b,4,x-3,y+1,2);
  for(const s of [-1,1])ridge(x+4*s,y-11,1,x+4*s,y,1);
@@ -148,6 +152,10 @@ keeper(7,[
  p(T,x-3,y-9,x+3,y-9,x,y-6,x+3,y-2,x-3,y-2,x,y-6);
  l(G,x-2,y-8,x+2,y-8);l(W,x,y-7,x,y-3);l(G,x-2,y-2,x,y-3,x+2,y-2);
  ridge(x-5,y-11,1,x+5,y-11,1);ridge(x-5,y,1,x+5,y,1);
- ring(x,y-11,3);l(W,x,y-11,x+u,y-11+v);
+ l(I,x-3,y-8,x+3,y-8);
+ o(I,x,y-11,3);o(R,x,y-11,2);o(S,x,y-11,1);
+ const r=3/Math.hypot(u,v);
+ l(G,x,y-11,x+u,y-11+v);
+ d(W,x+Math.round(r*u),y-11+Math.round(r*v));
  glove(x-3,y+1);glove(x+4,y+1,-1);
 });

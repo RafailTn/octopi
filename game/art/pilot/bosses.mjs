@@ -160,7 +160,7 @@ const outlier=[
   [51,26,23,82,54,65,60,73,71,80,.09,3,.12,3,0],
   [50,27,24,84,48,69,54,76,71,82,0,4,0,2,0]
 ];
-function drawOutlier(row) {
+function drawOutlier(row,i) {
   const [sx,sy,ex,ey,wx,wy,gx,gy,hx,hy,curl,bow,eye,sweep,tension]=row;
   netLoft();
   // Flexed back, two long taut tendons, far triceps.
@@ -186,13 +186,16 @@ function drawOutlier(row) {
   line(hair[3],[x-4,y+9,.2],[x,y+8,.8],[x+4,y+9,.25]);
   // Iron hook hanging from a tarred rope. The hand can open around the ring.
   const ax=67, slack=(1-tension)*6;
-  const rope=[[ax,2,1.6],[ax+slack*.56,18,1.4],[hx+slack,hy-25,1.5],[hx,hy-11,1.5]];
-  relief(brass,rope,.52);
+  const lifting=i>=10&&i<=13;
+  const rope=[[ax,2,lifting?1:1.6],[ax+slack*.56,18,lifting?0.9:1.4],
+    [hx+slack,hy-25,lifting?1:1.5],[hx,hy-11,1.5]];
+  // Keep the tarred cord in shadow as the bright ring rises to the cheek.
+  relief(lifting?[brass[0],brass[1],brass[1],brass[2],brass[3]]:brass,rope,.52);
   const path=smooth(rope);
   for(let j=0;j<10;j++){
     const r=(j+.5)/10;
     const [xx,yy]=path[Math.round(r*(path.length-1))];
-    line(brass[3],[xx-1,yy+1,.5],[xx+1,yy-.5,.5]);
+    line(lifting?brass[2]:brass[3],[xx-1,yy+1,.5],[xx+1,yy-.5,.5]);
   }
   // The lifted weight leaves a visible cavity in the pyramid. On release
   // it seats between its neighbours before the hook swings clear.

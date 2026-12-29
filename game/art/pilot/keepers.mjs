@@ -103,7 +103,7 @@ const turtle=[
   [42,14,50,28,57,11,0,0,0], [40,12,49,27,51,9,0,1,1],
   [38,11,49,26,50,8,1,2,2], [38,12,48,27,49,9,0,2,1]
 ];
-sheet('turtle',64,64,7,turtle,({line:l,poly:p,dot:d},[x,y,wx,wy,qx,qy,lid,turn,r])=>{
+sheet('turtle',64,64,7,turtle,({line:l,poly:p,dot:d},[x,y,wx,wy,qx,qy,lid,turn,r],i)=>{
   // The desk, rails and round rear foot are painted even behind the hand.
   p(ink,4,36,19,25,32,33,30,56,24,62,18,55,18,41,12,55,6,57,3,53,6,46,3,49,0,50);
   p(deep,5,36,17,31,10,52,4,54,6,45,2,48);
@@ -182,6 +182,7 @@ sheet('turtle',64,64,7,turtle,({line:l,poly:p,dot:d},[x,y,wx,wy,qx,qy,lid,turn,r
   p(ink,wx,wy,qx-4,qy+1,qx,qy-1,qx+1,qy+4,mx+2,my+2);
   p(fold,wx,wy,qx-3,qy+2,qx,qy,qx,qy+4,mx+1,my+2);
   l(white,wx,wy,mx,my,qx,qy);l(paper,mx-1,my-1,qx-3,qy+2);
+  if(i>=5 && i<=7)l(ink,mx+1,my+2,qx,qy+4,qx+1,qy+2);
   l(sh,nx,ny,wx,wy);d(ink,nx,ny);d(edge,mx+1,my);
   l(lit,wx-3,wy,wx,wy-1,wx+2,wy,wx+1,wy+2);l(mid,wx-2,wy+2,wx,wy+1,wx+1,wy+2);d(paper,wx,wy);
 });

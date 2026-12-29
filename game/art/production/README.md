@@ -15,10 +15,15 @@ do
 done
 node game/art/production/guardians.mjs
 node game/art/production/creatures.mjs
+node game/art/production/travelling-party.mjs
 .pixi/envs/default/bin/python game/tools/inspect-cels.py
 .pixi/envs/default/bin/python game/tools/export-register.py
 .pixi/envs/default/bin/python game/tools/check-register-gallery.py
 ```
+
+The [night plate check](travelling-party.mjs) verifies the two travellers, six companion details, the postman’s trailing threads and Fern’s visor. Run it with `--write` to reapply those pixels after replacing the source plates. The [resident motion](../../lib/resident-motion.js) keeps the original colours through a turn. Calibrate each moving hand and its hidden clothing on the [96-pixel grid](../../lib/idle-parts.js). The [idle check](../../tools/check-idles.py) inspects the body without glints, mist or falling drops, then checks the normal composite at map size.
+
+The [Operator drawing source](operator.mjs) uses a browser canvas. Pass the decoded original `dialogue/operator.webp` and `night/remnants.png` images to `operatorPlates`. Save the returned field canvas as `night/operator-empty.png` and encode the portrait canvas as lossless `dialogue/operator-empty.webp`. The [story check](../../tools/check-operator.py) covers both choices, the first victory and a reload.
 
 [The pilot](../pilot/README.md) has its own exporters. The shared [manifest and player](../../lib/pilot-cels.js) keep the original nine entries available as `pilotCels`. Map and chamber lookups use `campaignCels`. The identity key with slashes changed to hyphens names each new PNG. The world fits the original engraving’s resting box at the foot anchor. Never refit a moving frame. The chamber keeps the entire 128 px cell on its dais.
 

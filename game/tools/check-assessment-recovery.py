@@ -1,0 +1,156 @@
+"""Dispose of a local v1 voyage after testing interrupted migration and assessment."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[2]
+with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
+    path = Path(state) / 'progress.json'
+    path.write_text(json.dumps({'version': 1, 'lessons': {
+        'f01-randomness': {'done': True, 'best': 1},
+        'f02-conditional': {'done': True, 'best': 1},
+    }}))
+    server = subprocess.Popen(['node', str(root/'game/server.mjs'), '--ready-file', '-', '--port', '0',
+                               '--no-idle-exit', '--no-runtime-file'], stdout=subprocess.PIPE,
+                              text=True, env={**os.environ, 'OCTOPI_GAME_STATE_DIR': state})
+    try:
+        url = json.loads(server.stdout.readline())['url']
+        browser = pw.chromium.launch()
+        page = browser.new_page(reduced_motion='reduce', bypass_csp=True)
+        page.set_default_timeout(12000)
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+
+        def disk():
+            assert page.evaluate("async () => (await import('/octopi/game/runtime/progress.js')).saveNow()")
+            return json.loads(path.read_text())
+
+        def checkpoint():
+            page.goto(url + '#/checkpoint/foundations/0')
+            page.wait_for_function("window.__octopi?.player?.game?.mode==='checkpoint' && window.__octopi.view?.()")
+            return page.evaluate('window.__octopi.player.items.map(i => i.key)')
+
+        manifest = '**/content/available.json'
+        lesson = '**/content/lessons/foundations/f02-conditional.js'
+        retry = page.get_by_role('button', name='Retry loading commissions')
+        page.route(manifest, lambda route: route.abort())
+        page.goto(url + '#/reference')
+        retry.wait_for()
+        assert len(disk()['reviewMigration']) == 2
+        page.unroute(manifest)
+        page.route(manifest, lambda route: route.fulfill(json=['f01-randomness']))
+        retry.click()
+        retry.wait_for()
+        assert len(disk()['reviewMigration']) == 2
+        page.unroute(manifest)
+        page.route(lesson, lambda route: route.abort())
+        retry.click()
+        page.wait_for_function('window.__octopi?.ready')
+        partial = disk()
+        assert partial['reviewMigration'] == ['f02-conditional'] and len(partial['review']) == 6
+        page.unroute(lesson)
+        page.reload()
+        page.wait_for_function('window.__octopi?.ready')
+        recovered = disk()
+        assert 'reviewMigration' not in recovered and len(recovered['review']) == 12
+        assert all(recovered['review'][k] == v for k, v in partial['review'].items())
+
+        original = checkpoint()
+        assert len(original) == 7
+        page.evaluate('window.__octopi.view().showHint();window.__octopi.view().autoSolve()')
+        scope = 'checkpoint/foundations/0'
+        marks = disk()['game']['assessments'][scope]
+        assert not marks['results'][original[0]]['firstTry']
+        page.goto(url + '#/lesson/f03-discrete')
+        page.get_by_role('button', name='Skip the warm-up', exact=True).click()
+        page.wait_for_function("window.__octopi?.player?.game?.mode==='lesson' && window.__octopi.view?.()")
+        complete = """async () => {
+          for (let i=0; i<50 && window.__octopi.player; i++) {
+            const p = window.__octopi.player;
+            await p.ready;
+            if (!p.view.passed) p.view.autoSolve();
+            p.primary();
+          }
+        }"""
+        page.evaluate(complete)
+        assert disk()['lessons']['f03-discrete']['done']
+        page.route(lesson, lambda route: route.abort())
+        page.goto(url + '#/checkpoint/foundations/0')
+        page.reload()
+        page.get_by_role('button', name='Retry checkpoint').wait_for()
+        interrupted = disk()
+        assert not interrupted['checkpoints'] and interrupted['game']['assessments'][scope] == marks
+        page.unroute(lesson)
+        page.reload()
+        assert checkpoint() == original
+        # The first mark persists even after solving that item unaided on replay.
+        page.evaluate(complete)
+        finished = disk()
+        assert finished['game']['finals']['foundations/0'] == {'right': 6, 'total': 7}
+        assert scope not in finished['game'].get('assessments', {})
+        assert not finished['checkpoints']
+        assert not errors and not page.evaluate('window.__octopi.errors')
+        print('Missing and partial manifest, partial v1 migration, full recovery, expanded checkpoint pool, '
+              'failed reload and retained 6/7 before final passed')
+
+        # Exercise the page and the keeper's dialogue. An outage must neither
+        # count as a new problem attempt nor clear a previous hint on retry.
+        bank = '**/game/problems/foundations/f01-randomness.js*'
+        retry = page.get_by_role('button', name='Retry trial', exact=True)
+        back = page.get_by_role('button', name='Back to the island', exact=True)
+        trial_ready = "window.__octopi?.player?.game?.mode==='trial' && window.__octopi.view?.()"
+        failures = []
+
+        def block_bank(route):
+            failures.append(route.request.url)
+            route.abort()
+
+        page.route(bank, block_bank)
+        page.goto(url + '#/trial/f01-randomness')
+        retry.wait_for()
+        assert back.is_visible() and disk()['game']['trials'] == finished['game']['trials']
+        page.unroute(bank)
+        retry.click()
+        page.wait_for_function(trial_ready)
+        assert len(failures) == 1
+        page.evaluate('window.__octopi.view().showHint()')
+        prior = disk()['game']
+        scope = 'trial/f01-randomness'
+        assert prior['assessments'][scope]['attempts']['f01-randomness#all-same']['hintsShown'] == 1
+        assert not page.evaluate('window.__octopi.errors')
+
+        page.route(bank, block_bank)
+        page.reload()
+        retry.wait_for()
+        back.click()
+        page.get_by_role('button', name='Female', exact=True).click()
+        page.wait_for_function('window.__octopi.world?.find("keeper","f01-randomness")')
+        page.evaluate("""() => {
+          const w=window.__octopi.world;
+          w.travel(w.find('keeper','f01-randomness'));
+        }""")
+        page.locator('.world-dialog:not([hidden])').wait_for()
+        for _ in range(15):
+            if page.locator('.world-dialog .vn-choices').is_visible():
+                break
+            page.locator('.world-dialog .vn-box').click(position={'x':30,'y':30})
+        page.get_by_role('button', name='Trial · 5 problems', exact=True).click()
+        retry.wait_for()
+        assert back.is_visible() and len(failures) == 3
+        interrupted = disk()
+        assert interrupted['game']['assessments'][scope] == prior['assessments'][scope]
+        assert interrupted['game']['trials'] == prior['trials'] and interrupted['review'] == finished['review']
+        page.unroute(bank)
+        retry.click()
+        page.wait_for_function(trial_ready)
+        assert page.evaluate('window.__octopi.world.sceneOpen() && window.__octopi.view().hintsShown===1')
+        assert not errors and not page.evaluate('window.__octopi.errors')
+        print('Trial page and keeper retry restored the same hint with no automatic retries or new marks')
+        browser.close()
+    finally:
+        server.terminate()
+        server.wait()

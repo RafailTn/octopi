@@ -8,6 +8,7 @@
 // Zero dependencies.
 
 import http from 'node:http';
+import { pipeline } from 'node:stream';
 import {readProgress,saveProgress,validSnapshot} from './storage.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -199,9 +200,11 @@ function mutationBlocked(req) {
 
 const server = http.createServer(async (req, res) => {
   if (req.headers.host !== host) return send(res, 403, 'Forbidden', { 'Content-Type': 'text/plain' });
-  let url;
-  try { url = new URL(req.url, origin); } catch { return send(res, 400, 'Bad request'); }
-  const p = decodeURIComponent(url.pathname);
+  let url, p;
+  try {
+    url = new URL(req.url, origin);
+    p = decodeURIComponent(url.pathname);
+  } catch { return send(res, 400, 'Bad request'); }
 
   try {
     if (p === '/api/palette' && req.method === 'GET') return sendJson(res, 200, readPalette());
@@ -282,7 +285,9 @@ const server = http.createServer(async (req, res) => {
     if (!real.startsWith(ROOT + path.sep) || !fs.statSync(real).isFile()) return send(res, 404, 'Not found');
     res.writeHead(200, { ...BASE_HEADERS, 'Content-Type': mime });
     if (req.method === 'HEAD') return res.end();
-    fs.createReadStream(real).pipe(res);
+    // The file can disappear after stat or the browser can leave mid-load.
+    // pipeline closes both ends on failure. Headers are already committed.
+    pipeline(fs.createReadStream(real), res, () => {});
   } catch (err) {
     send(res, 500, 'Server error');
   }

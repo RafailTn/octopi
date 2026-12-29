@@ -89,7 +89,11 @@ export function grade(step, ctx, response) {
       return { ok: true, close: Boolean(o && o.correct), why: o ? val(o.why, ctx) || '' : '', feedback: val(step.reveal, ctx, response) || '' };
     }
     case 'order': {
-      const ok = Array.isArray(response) && response.every((v, i) => v === i);
+      const items = val(step.items, ctx);
+      // Check the expected positions, since every() on the response skips
+      // holes and would accept an empty or truncated prefix.
+      const ok = Array.isArray(response) && response.length === items.length &&
+        items.every((_, i) => response[i] === i);
       return { ok, feedback: fb(ok ? 'right' : 'wrong', response) };
     }
     case 'table': {

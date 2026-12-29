@@ -103,7 +103,7 @@ keeper(5,[
  [4,58,59,59,0],[5,57,59,58,0],[6,55,58,57,-1],[6,54,57,56,-1],
  [4,56,59,57,0],[3,58,60,58,1],[7,57,58,59,2],[13,54,54,57,3],[17,51,49,53,2],[10,55,55,56,1],
  [4,57,59,57,-1],[3,53,60,54,-2],[2,48,61,49,-4],[3,49,60,50,-3]
-],({print,ridge,l,p,glove},[a,b,c,e,h])=>{
+],({print,ridge,l,p,glove},[a,b,c,e,h],i)=>{
  for(const [s,x,y] of [[1,a,b],[-1,c,e]]){
    const r=32-8*s,t=32-14*s;
    ridge(r,22,5,t,12+h,4,x+3*s,25+h,3);
@@ -117,7 +117,12 @@ keeper(5,[
    for(let j=0;j<3;j++)ridge(r-j*s,22,3,t+j*s,13+h+j*3,2,x+(j+2)*s,25+h+j*3,1);
  }
  print((x,y)=>x>=22&&x<42);
- for(const s of [-1,1]){ridge(32+s*7,23,2,32+s*10,27,2,32+s*16,29+h,1);glove(32+s*18,29+h,s);}
+ for(const s of [-1,1]){
+   const x=32+s*18,y=29+h;
+   if(i===7 || i===8)l(I,x-s*3,y-3,x-s*4,y,x-s*3,y+3);
+   ridge(32+s*7,23,2,32+s*10,27,2,32+s*16,y,1);
+   glove(x,y,s);
+ }
 });
 
 // Prism Wraith. Refract the lower point and split the robes under the eye.

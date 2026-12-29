@@ -23,7 +23,14 @@ export async function loadData(spec = {}) {
   const out = {};
   await Promise.all(Object.entries(spec).map(async ([key, name]) => {
     const path = `${name.startsWith('precomputed/') ? '' : 'data/'}${name}.json`;
-    if (!cache.has(path)) cache.set(path, fetchJson(path).then(toRows));
+    if (!cache.has(path)) {
+      // Share pending and successful reads. A transport or decoding error
+      // must leave the next visit free to try again.
+      cache.set(path, fetchJson(path).then(toRows).catch(error => {
+        cache.delete(path);
+        throw error;
+      }));
+    }
     out[key] = await cache.get(path);
   }));
   return out;
