@@ -12,7 +12,9 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
     path = Path(state) / 'progress.json'
     # Every checkpoint passed, so no gate guardian bars a case (the locks are checked in check-review.py).
     passed = {f'{t}/{i}': {'best': 1, 'runs': 1} for t in ('foundations', 'maths', 'modelling', 'causal') for i in range(12)}
-    path.write_text(json.dumps({'version': 2, 'lessons': {'f08-pvalue': {'done': True}}, 'checkpoints': passed}))
+    gacha = {'owned': {'gosset': {'n': 1}}, 'party': ['gosset']}
+    path.write_text(json.dumps({'version': 2, 'lessons': {'f08-pvalue': {'done': True}},
+                                'checkpoints': passed, 'game': {'gacha': gacha}}))
     server = subprocess.Popen(['node', str(root / 'game/server.mjs'), '--ready-file', '-', '--port', '0',
                                '--no-runtime-file', '--no-idle-exit'], stdout=subprocess.PIPE,
                               text=True, env={**os.environ, 'OCTOPI_GAME_STATE_DIR': state})
@@ -34,13 +36,17 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             page.locator('.plan textarea').fill('Private plan')
             main.click()
             if i == 0:
-                page.get_by_role('button', name='Hint', exact=True).click()
+                assert not page.get_by_role('button', name='Hint', exact=True).count()
+                page.get_by_role('button', name='Ask a companion', exact=True).click()
+                page.locator('.companion-pick', has_text='Gosset').click()
+                page.locator('.companion-hint.tier-rare').wait_for()
                 page.wait_for_timeout(500)
                 assert 'Private' not in path.read_text()
                 page.reload()
                 page.locator('.plan textarea').fill('Private plan')
                 main.click()
-                assert not page.evaluate('window.__octopi.view().firstTry')
+                assert page.evaluate("""window.__octopi.view().asked.has('gosset')
+                                      && window.__octopi.view().assist?.companion==='gosset'""")
             assert page.evaluate('window.__octopi.view().lesson.sourceId') == ('c10-backdoor' if key=='tutoring' else key)
             for _ in range(2 if key == 'tutoring' else 1):
                 page.locator('.numeric').wait_for()

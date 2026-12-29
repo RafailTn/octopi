@@ -10,7 +10,15 @@ A letter warns you that the council at the Forgotten Observatory will ask whethe
 
 On Driftwood Isle, every ship in the archive came home. So who sent the distress calls? On the Lattice, the stars seem to have moved. Across four islands, you'll compare what residents remember with what the official records say. Recover each island's document and work out what it means before you take the Last Forecast to the council.
 
-## Install and play
+## Play online
+
+[Open Octopi in your browser](https://octopi.resoluteberry256.chatgpt.site) and choose **New Voyage**. You can play the full campaign without installing anything or creating an account.
+
+The three online slots autosave in this browser profile. Clearing site data or ending a private browsing session can erase them. To keep a backup or switch devices, choose **Save Files** on the title screen, then **Export Voyage**. On the other device or in the desktop game, use **Import Voyage** and select a slot. The two editions do not sync automatically.
+
+See the [web build guide](game/README.md#build-and-check-the-web-edition) for self-hosting and testing.
+
+## Install and play locally
 
 You'll need Git, Node.js 18 or newer and a modern browser. The game runs locally. There's no package installation or build step.
 
@@ -66,7 +74,7 @@ The four islands contain **140 interactive lessons** and **16 boss rooms**. Keep
 | Open the Field Journal | **J** |
 | Open the Sounder’s Desk or close the current window | **Esc** |
 
-## Save and resume
+## Save and resume locally
 
 The game autosaves. Press **Esc** while exploring to save, return to the title, recruit companions, review or adjust settings. **Continue** resumes the most recent voyage. **Load Voyage** lets you choose any occupied slot. Each slot has a separate backup. A failed manual save keeps the game open.
 

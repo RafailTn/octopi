@@ -1,7 +1,7 @@
 // Port scenes have their own memory. Hearing a welcome never advances a
 // resident's optional story, grants a boss visit or counts as testimony.
 import { residents } from './remnants.js';
-import { RARITIES } from './companions.js';
+import { GACHA } from './gacha.js';
 import { keeperFor } from './keepers.js';
 
 const firstKeeper = keeperFor('f01-randomness','foundations').name;
@@ -22,7 +22,7 @@ export const landings = {
       ]],
       ['Why is my lantern moving?',[
         'There’s a little octopus in there. Hold the glass against your letter. See how the ink reaches back?',
-        'Keepers pay Living Ink for work like checking that log. Spend '+RARITIES.common.cost+' ink at the Tide Pool to recruit a scholar as a companion.'
+        'Keepers pay Living Ink for work like checking that log. At the Tide Pool, spend '+GACHA.cost+' ink to summon a scientist. When a question has you stumped, choose Ask a companion.'
       ]],
       ['Have we met?',[
         'On the crossing you fell asleep with your hand over the flame. I had to prise your fingers loose.',

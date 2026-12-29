@@ -89,7 +89,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
 
         for page in ['pool', 'camp']:
             p.goto(base + '?slot=1#/' + page)
-            p.locator('.companion-card').first.wait_for()
+            p.locator('.pool-draw' if page == 'pool' else '.companion-card').first.wait_for()
             fit(page)
 
         # Changing a party member near the bottom must not restart the Camp screen.

@@ -97,8 +97,13 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
 
         approach('pool')
         page.keyboard.press('Enter')
-        click('Recruit Pascal · 8 ink')
+        click('Summon · 8 ink')
         page.wait_for_selector('.pull')
+        assert page.locator('.pool-ink b').inner_text() == '42'
+        click('← Island')
+        returned()
+        click('Party · 2 hints')
+        assert 'Ask a companion' in page.locator('.note.how').inner_text()
         click('← Island')
         returned()
         page.keyboard.press('Escape')

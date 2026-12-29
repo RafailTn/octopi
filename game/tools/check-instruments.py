@@ -237,14 +237,31 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         ready()
         while not page.evaluate("window.__octopi.view().graded"):
             page.evaluate(advance)
-        page.evaluate("window.__octopi.view().showHint()")
+        # A player with no recruits can complete the first lesson unaided.
+        for label in ("Hint", "Another hint", "Ask a companion"):
+            assert not page.get_by_role("button", name=label, exact=True).count()
+        page.evaluate("document.activeElement.blur()")
+        page.keyboard.press("h")
+        assert page.evaluate("window.__octopi.view().firstTry")
+        assert not page.locator(".step-hints .hint").count()
+
+        # Resume an older save. Its free hint still affects the score, but
+        # the lesson must neither replay that hint nor offer another.
+        page.evaluate(P+""".then(P=>P.saveAttempt("f01-randomness", "five-heads",
+            {tries:0,hintsShown:1,asked:[],missed:[]}))""")
+        assert page.evaluate(P+".then(P=>P.saveNow())")
+        page.reload()
+        ready()
+        assert not page.evaluate("window.__octopi.view().firstTry")
+        assert not page.locator(".step-hints .hint").count()
+        assert not page.get_by_role("button", name="Another hint", exact=True).count()
         assert page.evaluate("window.__octopi.view().autoWrong()")
         assert page.evaluate(P+".then(P=>P.saveNow())")
         page.reload()
         ready()
         assert page.evaluate("window.__octopi.view().tries") == 1
-        assert page.evaluate("window.__octopi.view().hintsShown") == 1
-        assert "Multiply 0.5" in page.evaluate("window.__octopi.view().hintEl.innerText")
+        assert page.evaluate(P+".then(P=>P.progress().lessons['f01-randomness'].run.attempts['five-heads'].hintsShown)") == 1
+        assert not page.locator(".step-hints .hint").count()
         while page.evaluate("window.__octopi.view().kind!=='recap'"):
             page.evaluate(advance)
         assert page.evaluate(P+".then(P=>P.saveNow())")
@@ -261,11 +278,17 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         assert "From memory." not in json.dumps(file)
         page.goto(f"{base}#/pool")
         assert file["game"]["gacha"]["ink"] == 8
-        assert page.get_by_role("button", name="Recruit Laplace · 20 ink").is_disabled()
-        assert page.get_by_role("button", name="Recruit Bernoulli · 12 ink").is_disabled()
-        page.get_by_role("button", name="Recruit Pascal · 8 ink").click()
-        assert "Pascal joins your party" in page.locator(".pool-result").inner_text()
-        assert not page.get_by_role("button", name="Recruit Pascal").count()
+        summon = page.get_by_role("button", name="Summon · 8 ink", exact=True)
+        assert "Jacob Bernoulli" in page.locator(".pool-next").inner_text()
+        summon.click()
+        assert "Bernoulli joins your party" in page.locator(".pool-result").inner_text()
+        assert "Ask a companion" in page.locator(".pool-result").inner_text()
+        assert summon.is_disabled() and page.locator(".pool-ink b").inner_text() == "0"
+        assert page.evaluate(P+".then(P=>P.saveNow())")
+        page.reload()
+        assert summon.is_disabled()
+        page.get_by_role("button", name="Camp", exact=True).click()
+        assert "Bernoulli" in page.locator(".camp-party").inner_text()
         assert not errors, errors
         print("Interrupted grading, review and recruitment passed",flush=True)
         browser.close()

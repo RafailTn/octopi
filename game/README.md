@@ -1,10 +1,14 @@
 # Octopi — The Sea of Unwritten Things
 
-A standalone version of Octopi that sets the course out as a small
-adventure. It runs on its own server, port and progress file, and does not
-change the app: everything for it is in this folder. It uses the app's
-lessons (`content/`), engine (`engine/`), widgets and grading
-(`app/runtime/`, `app/widgets/`) and styles, importing them unchanged.
+Octopi runs as a static browser game or as a local desktop game. Both use the same campaign, lessons, engine, widgets and grading. The original study app has its own saves.
+
+## Play online
+
+[Open Octopi](https://octopi.resoluteberry256.chatgpt.site) in a modern browser with site storage enabled and choose **New Voyage**. Each browser profile gets three slots and automatic backups in IndexedDB. Anyone using the same profile on the same device can open those slots. No account is needed. Clearing site data or closing a private browsing session can erase them.
+
+To move a voyage, choose **Save & Return to Title**, then **Save Files** and **Export Voyage**. Choose the slot to download its JSON file. On the other device or in the desktop game, choose **Save Files** and **Import Voyage**, select that file, choose a slot and confirm. Use an empty slot to keep existing progress. Transfers include the traveller’s discoveries and study record. Settings and lesson notes stay local. The web edition also lets you export your current voyage from the desk, even if a save fails.
+
+## Play locally
 
 ```
 game/bin/octopi-game                   # open the game in its own window
@@ -38,11 +42,11 @@ After the Passenger’s welcome, follow the Index Ray to the first commission or
 
 After resolving any two islands, open **Journal → Investigations → Across the water**. Unfold a pair of documents to read the original guardian entries side by side. If you have investigated a related local story, expand its title for your latest note. These comparisons are optional and award no grades or ink. See the [campaign plan](docs/campaign-mystery-plan.md) and [regression checks](docs/wave-zero-baseline.md).
 
-Select **New Voyage** to choose a slot, traveller and opening letter. **Load Voyage** shows all three slots. **Continue** returns to the most recently saved voyage. The first slot uses the original file. The others use `progress-2.json` and `progress-3.json`. Each has a separate `.bak`. Explicit replacement keeps a `.previous` copy of the old campaign. Keep both windows open if a save fails, then resolve any conflict using the latest disk copy. Settings are local to the browser. Onboarding hints belong to each voyage.
+Select **New Voyage** to choose a slot, traveller and opening letter. **Load Voyage** shows all three slots. **Continue** returns to the most recently saved voyage. On desktop, the first slot uses the original file. The others use `progress-2.json` and `progress-3.json`. Each has a separate `.bak`. Explicit replacement keeps a `.previous` copy of the old campaign. Keep both windows open if a save fails, then resolve any conflict using the latest disk copy. Settings are local to the browser. Onboarding hints belong to each voyage.
 
 The Nameless Passenger meets you at the Driftwood jetty. Ask about your lantern and the Concordance, then choose **Step ashore**. Each new port has its own welcome. On an existing voyage, use **Recall the crossing** with the harbour resident or read the port account in the Journal under **Investigations**. A welcome grants no testimony, academic credit or visit progress.
 
-**Escape** opens the Sounder’s Desk during exploration. The map, Journal and settings return to the desk when opened there. **Save & Quit** waits for disk confirmation and shows a safe exit screen if the browser blocks closing the tab.
+**Escape** opens the Sounder’s Desk during exploration. The map, Journal and settings return to the desk when opened there. On desktop, **Save & Quit** waits for disk confirmation and shows a safe exit screen if the browser blocks closing the tab.
 
 Choose either traveller and visit the four institutions in any order. Read
 the letter in the Field Journal with **J**. Each district has keepers and a
@@ -63,7 +67,11 @@ and [campaign checklist](docs/sea/coverage.md).
 
 - **Gate guardians.** Each district after the first is barred until you score
   80% or more on the checkpoint of the district before it, within the same
-  track, and solve its final riddle. You can leave the riddle and return to it
+  track, and solve its final riddle. Guardians use new examples and figures
+  drawn from the subjects you’ve studied. Leaving and resuming keeps your
+  questions and first attempts. A fresh attempt after a failed checkpoint
+  changes the questions. Choose **Flag** to save a note with the exact
+  question and choices from that attempt. You can leave the final riddle and return to it
   without repeating the checkpoint. Previously opened gates stay open.
   Lessons behind an unpassed guardian cannot be opened, even ones
   finished before. However, their questions still come back in
@@ -105,7 +113,9 @@ and [campaign checklist](docs/sea/coverage.md).
   survives a reload. Field riddles give no ink and leave lesson grades and
   review dates alone.
 - **Study days.** A day away costs nothing. Corrections can earn ink while the learning record keeps independent first attempts separate from help and retries.
-- **Companions.** At the Tide Pool, choose a Common scientist for 8 ink, a Rare one for 12 or a Legendary one for 20. The first completed commission tops up a smaller balance to 8. The recap separates that gift from earnings and shows the available balance. Camp lets you equip up to three companions. Old duplicate bonuses survive migration.
+- **Summoning.** Press **Esc** and choose **Summoning · Tide Pool**. Each summon costs 8 ink. Your first completed commission tops up a smaller balance to 8. Your first summon brings Jacob Bernoulli, a Rare scientist who can help with Chance. After that, the usual odds are 70% Common, 25% Rare and 5% Legendary. The 30th summon is guaranteed to be Legendary if the previous 29 were not. The first two duplicates of a scientist each add one daily hint. Further duplicates refund 3 ink each.
+- **Summon animations.** Choose **Mute** to silence the film or **Skip** (Esc) to go straight to the result. Reduced motion skips automatic playback. In **Camp**, choose **Replay animation** on any scientist you own to watch again for free.
+- **Companion hints.** Only scientists in your party can give lesson hints. Open **Camp** to bring up to three scientists with you. On a graded question, finish any planning step, then choose **Ask a companion** or press **A**. Pick a scientist who knows the subject. Opening the list is free. Asking spends one of that scientist’s daily hints, even if they only tell a joke. A useful hint marks the answer as assisted. If you return to an unfinished question, earlier replies reappear after any planning step without using another hint.
 - **Trials.** Finished lessons with a problem bank offer extra problems, with
   fresh numbers each time, outside spaced review. A lesson's trial is passed
   when each problem has been right first time on two different days.
@@ -159,7 +169,7 @@ way, by the keeper or the gate guardian, in a small speech box.
   Golem Reef a wet forest with passing showers, Arrowhead Keys dry
   ground with palms and blowing dust. Each has a night palette, a tree
   silhouette and a harbour building. Weather respects reduced motion.
-- **The traveller** can be male or female. Choose on first arrival or change at camp. Your traveller carries a lantern. The octopus lives inside it. The lead scientist appears as a still echo beside you. Each completed lesson lights a pane at
+- **The traveller** can be male or female. Choose on first arrival or change at camp. Your traveller carries a lantern. The octopus lives inside it. The first scientist in your party walks with you on the islands and in boss chambers. Each completed lesson lights a pane at
   the harbour lodge. Completed fieldwork gives the telescope a blue glow.
   The game derives these changes from the same save as the lessons.
 - **Map and journal.** M opens a map that fills in as you walk and travels to
@@ -211,8 +221,28 @@ The research behind this is in `docs/exploration-research.md`.
 | `lib/bestiary.js` | gate guardians (one per district) and wandering mobs (three per island) |
 | `img/` | pictures in an engraving style: portraits, monsters, guardians, mobs, scenery and the mascot's poses (the app keeps its own mascot). Three masks each (silhouette, body, highlights), tinted with the theme, 384 px, alpha in eight levels to keep them small. Made with `codex exec` and `tools/mascot-split.sh`; `PAINTED` in `lib/bestiary.js` and `lib/scenery.js` lists which pictures exist; anything not listed is drawn as a shape |
 | `problems/` | the problem bank for trials, and its generated `index.json` |
+| `runtime/saves.js`, `runtime/browser-storage.js` | desktop requests and browser-local storage |
+| `lib/snapshots.js`, `lib/transfer.js` | shared save validation, revision checks and file transfers |
 | `server.mjs`, `bin/octopi-game` | server and launcher, adapted from the app's |
 | `test/`, `tools/` | unit tests, the bank validator and the browser checks |
+
+## Build and check the web edition
+
+From the repository root, run the following commands to create and preview the static site.
+
+```sh
+node game/tools/build-web.mjs
+python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
+```
+
+Open [the preview](http://127.0.0.1:8080/). For public hosting, serve only the contents of `dist/` at the root of an HTTPS origin. Keep `/octopi/` intact and serve `.js` and `.mjs` as JavaScript. Rebuild and redeploy after changing the game. Keep the same origin so returning players can access their saves. The local Node server is for one player's desktop. Exposing it would share save files among visitors.
+
+With Playwright and Chromium installed, run the following after building. Both checks start temporary servers and use disposable browser profiles.
+
+```sh
+.pixi/envs/default/bin/python game/tools/check-web.py
+.pixi/envs/default/bin/python game/tools/check-full-voyage.py --web
+```
 
 ## Checks
 
@@ -236,6 +266,9 @@ OCTOPI_ALL_INSTRUMENTS=1 .pixi/envs/default/bin/python game/tools/check-instrume
 node game/tools/coverage.mjs > game/docs/sea/coverage.md
 node game/tools/validate.mjs                           # every lesson, then the problem bank; writes game/problems/index.json
 .pixi/envs/default/bin/python game/tools/check-game.py           # end to end: review, guardians, lesson, checkpoint, world
+.pixi/envs/default/bin/python game/tools/check-summons.py       # all 18 films on desktop and web, after the web build
+.pixi/envs/default/bin/python game/tools/check-companion-hints.py  # saved replies, limits and party changes
+.pixi/envs/default/bin/python game/tools/check-assessment-recovery.py  # interrupted checkpoints and trials
 .pixi/envs/default/bin/python game/tools/check-investigations.py # the investigations in the game
 .pixi/envs/default/bin/python game/tools/check-doors.py          # solve locally with misses, then enter all 16 rooms
 .pixi/envs/default/bin/python game/tools/check-idles.py          # sprite motion, loops and foot placement
@@ -248,7 +281,7 @@ node game/tools/validate.mjs                           # every lesson, then the 
 .pixi/envs/default/bin/python game/tools/check-world.py          # walking: speeds, camera, every island, gates, fieldwork, journal, sizes
 ```
 
-With `?test` in the URL, progress is not saved and the guardians are off
+On the desktop server, with `?test` in the URL, progress is not saved and the guardians are off
 (add `&locks` to keep them), so the tools can play any lesson.
 
 ## Problem banks (trials)

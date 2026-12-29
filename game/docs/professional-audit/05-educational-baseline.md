@@ -13,6 +13,8 @@ Use `node game/tools/audit-learning.mjs game/docs/professional-audit/evidence/le
 
 Four fixed-date F01 records compare initial and later review boxes, due dates, attempts, mastery status, confidence, misconceptions, prior checkpoint and post-final score across independent, missed, assisted and revealed answers. They exercise deterministic transitions, not every possible learner history. The campaign audit separately compares live and original keys, sources, answers, checks and widget presence. Browser runs supplement this by playing the lesson flow. No real learner state is read.
 
+The current [reference](evidence/learning.json) includes the wording revisions in `27d8039`. Eight file or data fingerprints and 79 presentation digests changed. All 140 lesson records, the 151 island assignments and the four grading histories matched the original audit. To retrieve the original reference for a historical comparison, run `git show 10b53f2:game/docs/professional-audit/evidence/learning.json`.
+
 The old implementation sometimes lost marks and reviews. Correct those defects in dedicated transition tests. Preserve the reference for valid complete inputs. Reject malformed order arrays and honour the exact existing inclusive decimal boundary in field practice. Do not change numeric targets, authored options, tolerances, phase order, checkpoint threshold or sampling of a new checkpoint.
 
 ## Subject-matter review requested

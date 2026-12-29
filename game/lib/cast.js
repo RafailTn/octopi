@@ -188,12 +188,12 @@ const GUARDIAN = {
   traits: 'solemn, formal and fair, looking for proof of understanding',
   greet: ['Halt, traveller. I guard the records of {district}.', 'I am the guardian of {district}. Have you studied our records?'],
   waiting: ['Finish two commissions here before you face me.', 'I’ll wait while you finish two commissions in this district.'],
-  ready: ['My checkpoint draws on the commissions you’ve finished.', 'You’ve earned the right to try my checkpoint.'],
+  ready: ['The keepers taught you their methods. I’ll ask you to use them on fresh records.', 'You know the keepers’ records. Let’s see what you make of mine.'],
   frame: ['Consider the evidence carefully.', 'Choose your method.', 'Show me how you would solve this.'],
   right: ['Well chosen.', 'So be it.', 'The guardian nods.'],
   wrong: ['Not so. Mark the reason.', 'That road is closed. Hear why.', 'The guardian does not move.'],
   passed: ['You’ve earned passage. The way stands open.', 'I yield. Go on, and read well.'],
-  failed: ['Read the explanations and try the checkpoint again.', 'Study the questions you missed. I’ll be here.'],
+  failed: ['Study the records you missed. I’ll have new ones when you try again.', 'Review the keepers’ methods. Next time, I’ll change the questions.'],
   leave: ['Return when you’re ready.', 'We’ll meet again.'],
 };
 

@@ -10,21 +10,30 @@ from playwright.sync_api import sync_playwright
 
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--short',action='store_true',help='Reverse island order, two home records per district and territory, fail and retry a checkpoint.')
-short=parser.parse_args().short
+parser.add_argument('--web',action='store_true',help='Play the static build with browser saves.')
+args=parser.parse_args()
+short=args.short
 
 root = Path(__file__).resolve().parents[2]
 boards = json.loads((root / "game/test/boards.json").read_text())
 with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
-    server = subprocess.Popen(["node", str(root / "game/server.mjs"), "--ready-file", "-", "--port", "0",
-                               "--no-idle-exit", "--no-runtime-file"], stdout=subprocess.PIPE, text=True,
-                              env={**os.environ, "OCTOPI_GAME_STATE_DIR":state})
-    try:
+    if args.web:
+        from web_preview import serve_web
+        server,base = serve_web()
+    else:
+        server = subprocess.Popen(["node", str(root / "game/server.mjs"), "--ready-file", "-", "--port", "0",
+                                   "--no-idle-exit", "--no-runtime-file"], stdout=subprocess.PIPE, text=True,
+                                  env={**os.environ, "OCTOPI_GAME_STATE_DIR":state})
         base = json.loads(server.stdout.readline())["url"]
+    try:
         browser = pw.chromium.launch()
         page = browser.new_page(viewport={"width":1280,"height":900}, reduced_motion="reduce", bypass_csp=True)
         page.set_default_timeout(6500)
         errors = []
         page.on("pageerror", lambda e: (errors.append(str(e)),print(e.stack)))
+        if args.web:
+            page.on("response", lambda r: errors.append((r.status, r.url)) if r.status >= 400 else None)
+            page.on("request", lambda r: errors.append(r.url) if '/api/' in r.url or r.method != 'GET' else None)
         def click(text):
             page.get_by_role("button", name=text, exact=True).click()
 
@@ -132,7 +141,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                       await session();
                       if(!P.isDone(id))throw Error('Unfiled '+id);
                       await choose('Back to the island');
-                      await waitFor(()=>w() && w()!==prior);
+                      await waitFor(()=>w() && !w().dialogOpen() && !w().sceneOpen());
                     }""",lesson)
                     upcoming=unit[j+1:] or (units[i+1] if i+1<len(units) else [])
                     if not upcoming or upcoming[0][1]!=index:
@@ -144,7 +153,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                       await choose('Face the guardian');
                       await session(true);
                       await choose('Back to the island');
-                      await waitFor(()=>w() && w()!==prior);
+                      await waitFor(()=>w() && !w().dialogOpen() && !w().sceneOpen());
                       if(P.checkpointState('causal/0').best!==0||!P.lessonGate('c06-graphs'))throw Error("Bad barrier");
                       return P.checkpointState('causal/0')
                     }"""),flush=True)
@@ -168,7 +177,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                   if(!form.querySelector('input').disabled)throw Error(form.innerText);
                   form.requestSubmit();
                   await choose('Back to the island');
-                  await waitFor(()=>w() && w()!==prior);
+                  await waitFor(()=>w() && !w().dialogOpen() && !w().sceneOpen());
                   if(!(P.checkpointState(island+'/'+i)?.best>=.8))throw Error('Missing pass');
                 }""",[island,i])
             assert page.evaluate("P.saveNow()")
@@ -188,7 +197,10 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         assert page.evaluate("P.saveNow()")
         page.reload()
         page.wait_for_selector(".world.dawn")
-        saved=json.loads((Path(state)/"progress.json").read_text())
+        if args.web:
+            saved=page.evaluate("import('/octopi/game/runtime/saves.js').then(s => s.readVoyage(1))")
+        else:
+            saved=json.loads((Path(state)/"progress.json").read_text())
         assert total==(54 if short else 140)
         assert sum(bool(l.get("done")) for l in saved["lessons"].values())==total
         assert sum(c.get("best",0)>=.8 for c in saved["checkpoints"].values())==25
@@ -201,5 +213,9 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         print(page.url,page.locator("body").inner_text()[-600:],flush=True)
         raise
     finally:
-        server.terminate()
-        server.wait()
+        if args.web:
+            server.shutdown()
+            server.server_close()
+        else:
+            server.terminate()
+            server.wait()

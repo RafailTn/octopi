@@ -77,7 +77,9 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                 page.keyboard.press('Enter')
                 click('Why is my lantern moving?')
                 page.keyboard.press('Enter')
-                assert 'Spend 8' in page.locator('.vn-text').inner_text()
+                lantern = page.locator('.vn-text').inner_text()
+                assert 'spend 8 ink to summon a scientist' in lantern.lower(), lantern
+                assert 'Ask a companion' in lantern, lantern
                 click('Have we met?')
                 page.keyboard.press('Enter')
                 harbour.evaluate('el => Promise.all(el.getAnimations().map(a => a.finished))')

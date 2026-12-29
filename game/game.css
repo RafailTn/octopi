@@ -46,11 +46,28 @@
 @keyframes hit { 0% { transform: translateY(5px) scale(1.25); opacity: 0; } 40% { opacity: 1; } 100% { transform: none; opacity: 1; } }
 
 
-.btn.ask { white-space: nowrap; }
-.companion-picker { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .9rem; animation: pop .18s ease-out; }
-.companion-pick { display: inline-flex; align-items: center; gap: .55rem; text-align: left; padding: .35rem .8rem .35rem .45rem; min-height: 2.6rem; }
-.companion-pick-name { font-weight: 650; }
-.companion-pick-meta { font-weight: 400; font-size: .82rem; color: var(--text-soft); }
+.btn.ask { display:inline-flex; align-items:center; justify-content:center; gap:.55rem; padding:.4rem .65rem; border-color:var(--line-strong); }
+.btn.ask kbd { font:inherit; font-size:.8rem; color:var(--text-soft); border:1px solid var(--line-strong); border-radius:4px; padding:.08rem .3rem; }
+@media (max-width: 30rem) and (pointer:coarse) {
+  .btn.ask kbd { display:none; }
+}
+.companion-picker {
+  width:min(28rem, calc(100vw - 1.5rem)); max-height:90dvh; padding:1rem;
+  background:var(--surface); color:var(--text); border:2px solid var(--line-strong); border-radius:var(--radius);
+  overflow:auto; overflow-wrap:anywhere; overscroll-behavior:contain;
+}
+.companion-picker::backdrop { background:#080717bc; }
+.companion-picker header { display:flex; align-items:center; justify-content:space-between; gap:.7rem; }
+.companion-picker h2 { font-size:1.2rem; margin:0; }
+.companion-picker p { margin:.6rem 0; line-height:1.45; }
+.companion-pick { display:flex; align-items:center; flex-wrap:wrap; gap:.4rem .7rem; width:100%; margin-top:.5rem; text-align:left; padding:.7rem; }
+.companion-pick:disabled { opacity:1; color:var(--text-soft); border-color:var(--line); }
+.companion-pick-name { flex:1 1 10rem; min-width:0; font-weight:650; }
+.companion-pick-meta { display:block; font-size:.85rem; font-weight:400; color:var(--text-soft); }
+.companion-pick-action { margin-left:auto; font-size:.9rem; }
+.companion-pick:enabled .companion-pick-action { color:var(--accent-text); }
+.lesson .step-hints .companion-hint { scroll-margin-block:6rem 9rem; }
+.scene-card .step-hints .companion-hint { scroll-margin-block:.45rem; }
 .companion-hint { border-left-color: var(--s2); }
 .companion-hint.tier-legendary { border-left-color: var(--note); }
 .companion-hint.tier-joke { border-left-style: dashed; border-left-color: var(--line-strong); }
@@ -90,7 +107,44 @@
 
 /* ---- the Tide Pool and camp ---- */
 .game-screen { max-width: 52rem; }
-.pool-result { margin: 1.6rem 0; }
+.pool-header { display:flex; align-items:center; gap:1.25rem; flex-wrap:wrap; }
+.pool-art { flex:none; width:clamp(4rem,20vw,8rem); aspect-ratio:1; }
+.pool-header h1 { margin:0; }
+.pool-draw { margin:1.2rem 0; padding:1.1rem; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); }
+.pool-draw .intro-actions { margin-top:.8rem; }
+.pool-draw .btn { max-width:100%; overflow-wrap:anywhere; }
+.pool-draw p { margin-block:0; }
+.pool-next, .camp-party { font-weight:600; color:var(--text-strong); }
+.pool-result:empty { display:none; }
+.pool-result { margin:1.2rem 0; scroll-margin:.8rem; }
+.summon-film {
+  position:fixed; inset:0; margin:0; padding:0; border:0; max-width:none; max-height:none;
+  width:100%; height:100%; overflow:hidden; background:#050915; color:#e1edf6;
+}
+.summon-film[open] { display:grid; place-items:center; }
+.summon-film::backdrop { background:#050915; }
+body:has(.summon-film[open]) { overflow:hidden; }
+.summon-film video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+.summon-film .btn {
+  position:absolute; top:max(.85rem, env(safe-area-inset-top)); min-height:2.6rem; padding:.45em 1em;
+  border:1px solid #bbcfea66; border-radius:2rem; background:#050915bb; color:#e1edf6;
+  font-size:.9rem; font-weight:500;
+}
+.summon-film .btn:hover, .summon-film .btn:focus-visible { background:#18263f; border-color:#c8efff; }
+.summon-skip { right:max(.85rem, env(safe-area-inset-right)); }
+.summon-sound { left:max(.85rem, env(safe-area-inset-left)); }
+@media (orientation:portrait) {
+  .summon-film .btn { top:calc(50% + 28.125vw + 1rem); min-height:44px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  html:not(.game-reduced) .summon-film[open] { animation:summon-arrival .2s ease-out; }
+  @keyframes summon-arrival { from { opacity:0; } to { opacity:1; } }
+}
+.pool-odds summary, .note.how summary { cursor:pointer; color:var(--accent-text); }
+.note.how p { margin:0 0 .4rem; }
+.note.how kbd { font-weight:700; }
+.hud-party { display:inline-flex; align-items:center; flex-wrap:wrap; justify-content:center; gap:.5rem; }
+.hud-actions { max-width:100%; }
 .pull { display: grid; gap: .8rem; animation: pop .3s ease-out; }
 .pull-note { margin: 0; font-weight: 600; color: var(--text-strong); }
 .companion-greet { font-style: italic; color: var(--text); margin: .4rem 0 0; }

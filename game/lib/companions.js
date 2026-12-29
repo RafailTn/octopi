@@ -6,9 +6,9 @@
 // real quotation.
 
 export const RARITIES = {
-  common: { label: 'Common', mark: '◇', charges: 3, cost: 8 },
-  rare: { label: 'Rare', mark: '◆', charges: 2, cost: 12 },
-  legendary: { label: 'Legendary', mark: '✦', charges: 1, cost: 20 },
+  common: { label: 'Common', mark: '◇', charges: 3 },
+  rare: { label: 'Rare', mark: '◆', charges: 2 },
+  legendary: { label: 'Legendary', mark: '✦', charges: 1 },
 };
 
 export const COMPANIONS = [

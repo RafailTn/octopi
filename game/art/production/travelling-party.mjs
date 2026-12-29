@@ -83,7 +83,7 @@ function pen(sheet, size, index) {
   return (x,y,...colours) => colours.forEach((c,i) => sheet.put(x0+x+i,y0+y,c));
 }
 
-// Only column zero is used for the still echo. All coordinates are local.
+// These touch-ups affect the front-facing pose in column zero. Coordinates are local.
 const still = name => pen(companions,72,AVATARS.indexOf(name)*6);
 const gosset = still('gosset');
 gosset(31,19,0xe8a475,0xf4b27a,0xf9bc81);

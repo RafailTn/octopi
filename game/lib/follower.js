@@ -1,4 +1,5 @@
 import { footPose } from './profile.js';
+import { facing } from './motion.js';
 
 // Each row contains an idle pose and a stride for front, back and profile.
 export const AVATARS = [
@@ -27,7 +28,15 @@ export function makeFollower(body, blocked) {
       const d = Math.hypot(vx,vy);
       if (!d) { path.shift(); continue; }
       const move = Math.min(d, length-1);
-      p.face = Math.abs(vx) > Math.abs(vy) ? [Math.sign(vx),0] : [0,Math.sign(vy)];
+      // On a near-diagonal, treat both directions as held. Keep the
+      // matching view through rounding noise, but turn at actual corners.
+      if (move > 1e-8) {
+        const threshold = .9*Math.max(Math.abs(vx), Math.abs(vy));
+        p.face = facing(p.face, {
+          x: Math.abs(vx) >= threshold ? Math.sign(vx) : 0,
+          y: Math.abs(vy) >= threshold ? Math.sign(vy) : 0,
+        });
+      }
       length -= move;
       if (move === d) { p.x = a.x; p.y = a.y; path.shift(); }
       else { p.x += vx*move/d; p.y += vy*move/d; }

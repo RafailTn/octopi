@@ -4,3 +4,7 @@ node_modules/
 shots/
 /character-review-153/
 /summon-preview/
+/dist/
+/.site-octopi/
+
+__pycache__/

@@ -118,17 +118,22 @@ test('when the saved file cannot be read, nothing is saved on its own', async t 
   assert.equal(puts.length, 0);
 });
 
-test('recruitment spends ink and the companion joins the party', async t => {
-  await load(t, { version: 2, game: { gacha: { ink: 32 } } });
-  const r = P.recruit('bernoulli');
+test('a summon spends 8 ink and the companion joins the party', async t => {
+  await load(t, { version: 2, game: { gacha: { ink: 16 } } });
+  const r = P.pullCompanion();
   assert.equal(r.companion.id, 'bernoulli');
-  assert.equal(P.gameView().ink, 20);
+  assert.equal(P.gameView().cost, 8);
+  assert.equal(P.gameView().ink, 8);
   assert.deepEqual(P.gameView().party, ['bernoulli']);
   assert.equal(P.chargesLeft('bernoulli'), 2);
   assert.equal(P.spendHint('bernoulli'), true);
   assert.equal(P.chargesLeft('bernoulli'), 1);
-  assert.equal(P.recruit('laplace').companion !== undefined, true);
-  assert.equal(P.recruit('cayley'), null);
+  const next = P.pullCompanion({ uniform: () => .01, int: () => 0 });
+  assert.equal(next.companion.id, 'laplace');
+  assert.equal(P.gameView().ink, 0);
+  assert.equal(P.gameView().sinceLegendary, 0);
+  assert.equal(P.pullCompanion(), null);
+  assert.equal(P.gameView().pulls, 2);
 });
 
 test('an answer hits the monster of its own island; a passed checkpoint opens the next district', async t => {
@@ -183,12 +188,14 @@ test('a failed write warns and retries the latest snapshot', async t => {
   assert.deepEqual(Object.keys(puts.at(-1).game.journal.found), ['one','two']);
 });
 
-test('lesson completion and the first recruit are sent without waiting for the timer', async t => {
+test('lesson completion and the first summon are sent without waiting for the timer', async t => {
   const puts = await load(t, { version: 2 });
   P.completeLesson('f01-randomness', [answer('five-heads')]);
   assert.ok(puts.at(-1).lessons['f01-randomness'].done);
-  P.recruit('pascal');
-  assert.deepEqual(puts.at(-1).game.gacha.party, ['pascal']);
+  P.pullCompanion();
+  assert.deepEqual(puts.at(-1).game.gacha.party, ['bernoulli']);
+  assert.equal(puts.at(-1).game.gacha.ink, 0);
+  assert.equal(puts.at(-1).game.gacha.sinceLegendary, 1);
   assert.ok(puts[1]._save.seq > puts[0]._save.seq);
 });
 

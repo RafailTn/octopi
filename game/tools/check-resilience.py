@@ -172,16 +172,15 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         assert page.evaluate('__octopi.player.pos') == pos+1
         page.set_viewport_size({'width': 320, 'height': 568})
         page.evaluate("localStorage.setItem('octopi-game-world', JSON.stringify({text:150}))")
-        page.goto(base+'?slot=1#/pool')
-        cards = page.locator('.pool-choices .companion-card')
-        cards.first.wait_for()
-        cards.first.evaluate("e=>e.scrollIntoView()")
-        page.screenshot(path=shots/'320-recruit-xl.png')
-        page.get_by_label('Filter by subject').select_option('chance')
-        assert cards.count() > 0
-        for card in cards.all():
-            assert card.locator('.companion-subject').text_content().strip() == 'Chance'
-            assert card.locator('.chance-die[aria-hidden=true]').count() == 2
+        Path(state,'progress-2.json').write_text(json.dumps({'version':2, 'game':{'traveller':'female','gacha':{'ink':8}}}))
+        page.goto(base+'?slot=2#/pool')
+        page.get_by_role('button',name='Summon · 8 ink').click()
+        card = page.locator('.pool-result .companion-card')
+        assert card.locator('.companion-subject').text_content().strip() == 'Chance'
+        assert card.locator('.chance-die[aria-hidden=true]').count() == 2
+        page.locator('.pool-odds summary').click()
+        assert '70% Common' in page.locator('.pool-odds').inner_text()
+        page.screenshot(path=shots/'320-summon-xl.png',full_page=True)
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         assert not errors and not external, (errors, external)
         print(f'Recovered {len(review)} overdue keys. {len(local)} distinct local paths, no external traffic.')

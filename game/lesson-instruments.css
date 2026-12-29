@@ -20,15 +20,12 @@
   color: var(--text-strong);
 }
 .bench-keys { display: flex; flex-wrap: wrap; align-items: center; gap: .32rem; }
-.bench-keys .btn, .pool-choices .btn { min-height: 2.2rem; white-space: normal; max-width: 100%; }
+.bench-keys .btn { min-height: 2.2rem; white-space: normal; max-width: 100%; }
 .bench-keys button[aria-pressed=true] { border-color: var(--accent-mark); box-shadow: inset 0 -3px var(--accent-mark); font-weight: 700; }
 .bench-keys button[aria-pressed=true]::before { content: '✓ '; }
 .bench-status:empty, .kiln-log:empty { display: none; }
 .bench-reading, .kiln-log, .bench-status { font-variant-numeric: tabular-nums; color: var(--text-strong); }
 input.beam-column { outline: 1px dashed var(--accent-mark); outline-offset: 2px; }
-.pool-choices { grid-template-columns: repeat(auto-fit,minmax(min(100%,19rem),1fr)); }
-.pool-choices .companion-actions { flex-wrap: wrap; }
-.pool-choices .companion-actions p { flex: 1 0 100%; }
 .district-report { margin-block: 1rem; padding: .2rem .9rem .65rem; border-inline-start: .2rem solid var(--accent-mark); background: var(--well); }
 .district-report .report-choices { display: grid; gap: .45rem; }
 .district-report .report-choices .btn { text-align: left; min-height: 2.75rem; white-space: normal; line-height: 1.4; }

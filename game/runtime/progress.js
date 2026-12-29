@@ -1,4 +1,4 @@
-// Learner progress, kept on disk by the server (survives browser resets).
+// Learner progress, stored on disk in the app and in IndexedDB on the web.
 //
 // Review is a Leitner scheme with expanding gaps: an item answered right on the
 // first try moves up one box, a miss moves it down two and brings it back
@@ -13,8 +13,10 @@
 // top. It is fed by the same answers but never changes lessons, mastery or the
 // review schedule, and trial answers never enter review. Its rules live in
 // game/lib/. This is the game's own copy of app/runtime/progress.js; it is
-// saved by game/server.mjs to a separate file, never the app's.
+// kept separate from the study app in both editions.
 
+import { browserSaves, readVoyage, writeVoyage, saveFlag } from './saves.js';
+import { saveBase } from '../lib/snapshots.js';
 import { stepKey, REVIEWABLE } from '../../app/runtime/steps.js';
 import * as B from '../lib/battle.js';
 import * as Gc from '../lib/gacha.js';
@@ -67,7 +69,6 @@ function migrate(p) {
 }
 
 export const slot = new URLSearchParams(globalThis.location?.search).get('slot') ?? '1';
-const progressUrl = slot==='1' ? '/api/progress' : '/api/progress?slot='+encodeURIComponent(slot);
 export let savedAt = 0;
 let writer, base, notify, conflict, changed, sent, saved, pending, failures, attempt;
 
@@ -84,16 +85,15 @@ export async function initProgress({ ephemeral = false, onSaveError = () => {} }
   loaded = ephemeral;
   if (!ephemeral) {
     try {
-      const response = await fetch(progressUrl);
-      if (response.ok === false) throw new Error('Load failed');
-      const p = await response.json();
+      const p = await readVoyage(slot);
       if (!p || typeof p !== 'object' || Array.isArray(p)) throw new Error('Invalid save');
       savedAt = p._save?.time || 0;
-      base = p._save ? p._save.writer + '/' + p._save.seq : 'initial';
+      base = saveBase(p);
       state = migrate(p);
       loaded = true;
     } catch {
-      notify('Could not load your save. Reopen the game to retry. Your files have been left alone.');
+      notify(browserSaves ? 'Could not load this voyage. Allow site storage and retry. Your saves have been left alone.'
+        : 'Could not load your save. Reopen the game to retry. Your files have been left alone.');
       return null;
     }
   }
@@ -142,12 +142,11 @@ export function flushProgress(automatic = false, leaving = false) {
 }
 
 async function writeSnapshot(session, seq, request) {
-  const body = JSON.stringify({ ...state, _save: { writer, seq, time: Date.now() } });
   let res;
   try {
-    res = await fetch(progressUrl, {
-      method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Save-Base': base },
-      body, keepalive: (request.leaving || globalThis.document?.hidden === true) && new Blob([body]).size < 64000, signal: AbortSignal.timeout(10000),
+    const snapshot = { ...state, _save: { writer:session, seq, time:Date.now() } };
+    res = await writeVoyage(slot, snapshot, base, {
+      leaving: request.leaving || globalThis.document?.hidden === true,
     });
     await res.text?.();
   } catch {
@@ -166,7 +165,7 @@ async function writeSnapshot(session, seq, request) {
     sent = saved;
     failures++;
     if (!request.automatic || failures > 1) {
-      const reason = res ? `Save failed (HTTP ${res.status}).` : 'Cannot reach the game server.';
+      const reason = browserSaves ? 'Could not save in this browser. Check site storage and available space.' : res ? `Save failed (HTTP ${res.status}).` : 'Cannot reach the game server.';
       notify(reason + ' Progress is unsaved. Keep the game open while it retries.');
     }
     scheduleSave(failures === 1 ? 350 : 2000);
@@ -234,11 +233,11 @@ function fight(source, island, base, ink, key = null, assist = null, solved = tr
 // as the caller knows it; without one, the first island).
 export const gameView = (island = B.ISLAND_IDS[0]) => {
   const g = game();
-  return { ...B.view(g.battle, today(), island), islands: B.ISLAND_IDS.map(i => B.view(g.battle, today(), i)), ink: g.gacha.ink, earned: g.gacha.earned, pulls: g.gacha.pulls, sinceLegendary: g.gacha.sinceLegendary, nextCost: Gc.nextCost(g.gacha.owned), owned: { ...g.gacha.owned }, party: [...g.gacha.party] };
+  return { ...B.view(g.battle, today(), island), islands: B.ISLAND_IDS.map(i => B.view(g.battle, today(), i)), ink: g.gacha.ink, earned: g.gacha.earned, pulls: g.gacha.pulls, sinceLegendary: g.gacha.sinceLegendary, cost: Gc.GACHA.cost, owned: { ...g.gacha.owned }, party: [...g.gacha.party] };
 };
 
-export function recruit(id) {
-  const r = Gc.recruit(game().gacha, id);
+export function pullCompanion(rng = { uniform: Math.random, int: n => Math.floor(Math.random() * n) }) {
+  const r = Gc.pull(game().gacha, rng);
   if (r) { save(); flushProgress(); }
   return r;
 }
@@ -641,8 +640,8 @@ export function prereqStrength(ids = []) {
   return ids.reduce((s, id) => s + (state.lessons[id].best ?? 0), 0) / ids.length;
 }
 
-export function flagStep(lesson, step, note) {
-  return fetch('/api/flag', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lesson, step, note }) }).catch(() => {});
+export function flagStep(lesson, step, note, checkpoint) {
+  return saveFlag({lesson, step, note, checkpoint}).catch(() => {});
 }
 
 

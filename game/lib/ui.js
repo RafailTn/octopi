@@ -11,7 +11,10 @@ import { h, s, button } from '../../app/runtime/dom.js';
 import * as P from '../runtime/progress.js';
 import { COMPANIONS, RARITIES, PAINTED, byId } from './companions.js';
 import { TYPES } from './types.js';
-import { GACHA, price } from './gacha.js';
+import { GACHA } from './gacha.js';
+import { playSummon } from './summon.js';
+import { scenery } from './scenery.js';
+import { portraitOf } from './vn.js';
 import { ISLANDS } from './story.js';
 
 const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
@@ -155,7 +158,7 @@ export function addToTally(t, ev) {
   }
 }
 
-export const poolOffer = v => v.nextCost != null && v.ink >= v.nextCost
+export const poolOffer = v => v.ink >= v.cost
   ? `Visit the Tide Pool · ${v.ink} ink` : null;
 
 // sum: completeLesson's game summary, when the session was a lesson.
@@ -174,7 +177,7 @@ export function battleLine(t, { go, sum = null } = {}) {
     const gift = sum?.starterInk ? ` + ${sum.starterInk} from the keeper` : '';
     lines.push(`Ink earned · ${t.ink}${gift}. You now have ${v.ink} ink.`);
   }
-  if (sum && offer && !Object.keys(v.owned).length) lines.push(`You can recruit a Common companion at the Tide Pool for ${RARITIES.common.cost} ink.`);
+  if (sum && offer && !v.pulls) lines.push(`Summon ${byId(GACHA.first).name} at the Tide Pool for ${v.cost} ink. He can help with Chance questions.`);
   if (!lines.length) return null;
   return h('div', { class: 'battle-line' },
     h('span', { class: 'battle-line-art' }, monsterArt(v.monsterId)),
@@ -184,11 +187,17 @@ export function battleLine(t, { go, sum = null } = {}) {
 
 // ---- island battle updates ------------------------------------------------------------------
 
-export function worldHud({ visitHall, discovered, island, followUp }) {
+export function worldHud({ visitHall, visitParty, discovered, island, followUp }) {
   const v = P.gameView(island);
+  const lead = byId(v.party[0]);
+  const hints = v.party.reduce((total,id) => total + P.chargesLeft(id), 0);
   return [h('section', { class:'world-hud', 'aria-label':'The fight' },
     h('span', { class:'hud-foe', title:v.monster }, h('b', {},followUp ? 'Optional rematch · '+v.hall : v.hall),h('span',{class:'hud-progress'},progressLabel(v))),
     h('span',{class:'hud-actions'},
+      Object.keys(v.owned).length ? button([
+        lead ? portrait(lead, 'portrait-small') : null,
+        lead ? `Party · ${plural(hints, 'hint')}` : 'Choose party',
+      ], visitParty, 'small ghost hud-party') : null,
       followUp ? button(followUp.text, followUp.run, 'small primary') : null,
       button(!discovered ? 'Boss clue' : v.pending ? 'Enter boss room' : 'Visit boss room',visitHall,v.pending && !followUp ? 'small primary':'small ghost')))];
 }
@@ -204,60 +213,87 @@ function companionCard(c, { owned = true, extra = null } = {}) {
         h('span', {class:'companion-subject'}, subjectMark(c.type), ' '+TYPES[c.type].label)),
       h('h3', {}, owned ? c.name : 'Not yet found'),
       owned ? h('p', { class: 'muted' }, `${c.years}. ${c.epithet}`) : h('p', { class: 'muted' }, `A ${RARITIES[c.rarity].label.toLowerCase()} companion for ${TYPES[c.type].label.toLowerCase()} riddles.`),
-      owned && o?.n > 1 ? h('p', { class: 'muted small' }, `${o.n} bottles found: ${plural(P.maxCharges(c.id), 'hint')} a day.`) : null,
+      owned && o?.n > 1 ? h('p', { class: 'muted small' }, `${o.n} summons · ${plural(P.maxCharges(c.id), 'hint')} a day`) : null,
       extra));
 }
 
-const HOW = [
-  'Each companion has a speciality. Ask about a different subject and you’ll get a joke.',
-  'Choose Ask a companion or press A during a question. Common companions suggest a strategy. Rare companions share the keeper’s hints. Legendary companions can rule out answers.',
-  'Every request uses one daily hint, even if you get a joke. Useful hints make your answer assisted. Only unaided first tries count towards mastery and checkpoints.',
-  'A companion can add bonus points when you solve a new commission question with their help.',
-];
+function hintGuide() {
+  return h('div', { class: 'note how' },
+    h('p', {}, 'On a graded question, select ', h('strong', {}, 'Ask a companion'),
+      ' or press ', h('kbd', {}, 'A'), '. Choose a scientist who knows the subject.'),
+    h('details', {}, h('summary', {}, 'How hints work'),
+      h('ul', {},
+        h('li', {}, 'Common scientists suggest a strategy. Rare scientists give specific hints. Legendary scientists can narrow down the answer.'),
+        h('li', {}, 'Each request uses one daily hint. Ask outside a scientist’s subject and you’ll get a joke.'),
+        h('li', {}, 'A useful hint marks the answer as assisted. Only unaided first tries count towards mastery and checkpoints.'))));
+}
 
-export function poolScreen({ go, onPull }) {
-  const v = P.gameView();
-  const result = h('div', { class: 'pool-result', 'aria-live': 'polite' });
-  const choices = COMPANIONS.filter(c => !v.owned[c.id]).sort((a,b) => price(a)-price(b));
-  const cards = h('div', {class:'companion-grid pool-choices'});
-  const specialties = h('select', {'aria-label':'Filter by subject'},
-    h('option',{value:''}, 'All subjects'),
-    ...Object.entries(TYPES).map(([id,t]) => h('option',{value:id},t.label)));
-  const describe = {common:'A strategy', rare:'A specific hint', legendary:'Narrows the answer'};
-  function show() {
-    const visible = choices.filter(c => !specialties.value || c.type === specialties.value);
-    cards.replaceChildren(...visible.map(c => {
-      const choose = button(`Recruit ${c.short} · ${price(c)} ink`, () => {
-        const r = P.recruit(c.id);
-        if (r) onPull?.(r);
-      }, 'primary small');
-      choose.disabled = v.ink < price(c);
-      return companionCard(c, {extra:h('div', {class:'companion-actions'},
-        h('p',{class:'small'}, `${describe[c.rarity]} · ${plural(RARITIES[c.rarity].charges,'hint')} a day`), choose)});
-    }));
-    if (!visible.length) cards.append(h('p', {class:'muted'}, 'All these companions are at camp.'));
+export function poolScreen({ go }) {
+  const balance = h('b');
+  const next = h('p', { class: 'pool-next' });
+  const shortfall = h('p', { class: 'muted small' });
+  const result = h('div', { class: 'pool-result', tabindex: -1, role: 'region', 'aria-label': 'Summon result' });
+  let revealing = false;
+  const summon = button(`Summon · ${GACHA.cost} ink`, event => {
+    // A skipped or failed film can finish before the second click of a
+    // double-click. Keyboard activations have a click count of zero.
+    if (revealing || event.detail > 1) return;
+    const r = P.pullCompanion();
+    if (!r) return;
+    revealing = true;
+    result.replaceChildren();
+    update();
+    playSummon(r.companion, () => {
+      revealing = false;
+      if (!result.isConnected) return;
+      update();
+      result.replaceChildren(pullResult(r));
+      result.focus({ preventScroll: true });
+      result.scrollIntoView({ block: 'nearest' });
+    });
+  }, 'primary');
+  function update() {
+    const v = P.gameView();
+    balance.textContent = v.ink;
+    summon.disabled = revealing || v.ink < v.cost;
+    shortfall.hidden = v.ink >= v.cost;
+    if (!shortfall.hidden) {
+      shortfall.textContent = v.pulls ? `Earn ${v.cost - v.ink} more ink to summon again.`
+        : 'Finish your first commission to get enough ink for a summon.';
+    }
+    const remaining = GACHA.pity - v.sinceLegendary;
+    next.textContent = !v.pulls ? `Your first summon brings ${byId(GACHA.first).name}, a Rare scientist who helps with Chance questions.`
+      : remaining <= 1 ? 'Your next summon is guaranteed to be Legendary.'
+      : `Each summon brings a random scientist. You’ll get a Legendary in the next ${remaining} summons.`;
   }
-  specialties.addEventListener('change', show);
-  show();
+  update();
+  const { rare, legendary } = GACHA.rates;
   return [
     button('← Island', () => go('/'), 'ghost small'),
-    h('p', { class: 'eyebrow' }, ISLANDS.foundations.name),
-    h('h1', {}, 'The Tide Pool'),
-    h('p', { class: 'intro-question' }, 'An echo rises for every name written in the water. Choose a scientist to travel with you. Their dialogue is imagined.'),
-    h('p', { class: 'pool-ink' }, h('b', {}, String(v.ink)), ' ink · '+Object.values(RARITIES).map(r=>r.label+' '+r.cost).join(' · ')),
-    h('div', { class: 'intro-actions' }, button('Camp', () => go('/camp'), 'ghost'), specialties),
-    choices.length && v.ink < v.nextCost ? h('p', { class: 'muted' }, v.pulls ? `${v.nextCost - v.ink} more ink to recruit again.` : 'Finish your first commission to choose your first companion.') : null,
-    result, cards,
+    h('header', {class:'pool-header'},
+      portraitOf({art:scenery('pool')}, 'pool-art'),
+      h('div', {}, h('p', {class:'eyebrow'}, ISLANDS.foundations.name), h('h1', {}, 'The Tide Pool'),
+        h('p', { class:'pool-ink', 'aria-live':'polite' }, balance, ' Living Ink'))),
+    h('div', {class:'pool-draw'}, next,
+      h('div', { class: 'intro-actions' }, summon, button('Camp', () => go('/camp'), 'ghost')),
+      shortfall),
+    result,
+    h('details', {class:'pool-odds'}, h('summary', {}, 'Summon odds and duplicates'),
+      h('p', {}, `After your first summon, each bottle holds a random scientist. The usual odds are ${100 - 100*(rare+legendary)}% Common, ${100*rare}% Rare and ${100*legendary}% Legendary. After ${GACHA.pity-1} summons without a Legendary, the next one is guaranteed.`),
+      h('p', {}, `Each of the first ${GACHA.dupeMax} duplicates gives that scientist one extra hint per day. Later duplicates return ${GACHA.dupeRefund} ink each.`),
+      h('p', {class:'muted small'}, 'You earn ink in the game. The scientists’ dialogue is fictional.')),
   ];
 }
 
-export function pullResult(r, { first }) {
+function pullResult(r) {
   const c = r.companion;
-  const note = r.joined ? `${c.short} joins your party.` : `${c.short} waits at camp. Your party is full. Swap companions there.`;
+  const note = r.duplicate
+    ? r.extraCharge ? `${c.short} can now give one more hint each day.` : `${c.short} already has the maximum number of daily hints. You got ${r.refund} ink back.`
+    : r.joined ? `${c.short} joins your party.` : `Your party is full. Swap someone out at Camp to bring ${c.short} along.`;
   return h('div', { class: `pull rarity-${c.rarity}` },
-    companionCard(c, { extra: h('p', { class: 'companion-greet' }, `“${c.greet}”`) }),
     h('p', { class: 'pull-note' }, note),
-    first ? h('div', { class: 'note how' }, h('p', {}, h('b', {}, 'How companions work')), h('ul', {}, HOW.map(t => h('li', {}, t)))) : null);
+    companionCard(c, { extra: h('p', { class: 'companion-greet' }, `“${c.greet}”`) }),
+    hintGuide());
 }
 
 // ---- camp ---------------------------------------------------------------------------------
@@ -266,6 +302,13 @@ export function campScreen({ go }) {
   const v = P.gameView();
   let party = v.party;
   const chips = new Map();
+  const travelling = h('p', {class:'camp-party', 'aria-live':'polite'});
+  function showParty() {
+    travelling.textContent = party.length
+      ? `Travelling with you · ${party.map(id => byId(id).short).join(', ')}`
+      : 'You’re travelling alone. Select Bring along to add a scientist to your party.';
+  }
+  showParty();
   function updateChip(id, chip) {
     const active = party.includes(id);
     chip.disabled = !active && party.length >= GACHA.party;
@@ -274,24 +317,35 @@ export function campScreen({ go }) {
   }
   const toggle = id => {
     party = P.setParty(party.includes(id) ? party.filter(x => x !== id) : [...party, id]);
+    showParty();
     // Keep the selected card in view and the keyboard on its button.
     for (const [member, chip] of chips) updateChip(member, chip);
   };
   const owned = COMPANIONS.filter(c => v.owned[c.id]);
-  const order = Object.keys(TYPES);
-  const all = [...COMPANIONS].sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type) || ['legendary', 'rare', 'common'].indexOf(a.rarity) - ['legendary', 'rare', 'common'].indexOf(b.rarity));
+  // Keep the scientists you can bring along above the undiscovered ones.
+  // Each group follows the subject and rarity order in the roster.
+  const all = [...owned, ...COMPANIONS.filter(c => !v.owned[c.id])];
   return [
     button('← Island', () => go('/'), 'ghost small'),
     h('h1', {}, 'Camp'),
-    h('p', { class: 'intro-question' }, `Choose up to ${GACHA.party} companions to bring into riddles. ${owned.length} of ${COMPANIONS.length} found.`),
-    owned.length ? null : h('p', { class: 'note' }, 'Finish a commission, then choose a companion at the Tide Pool.'),
+    h('p', { class: 'intro-question' }, `Bring up to ${GACHA.party} scientists. The first one walks beside you. ${owned.length} of ${COMPANIONS.length} found.`),
+    owned.length ? [travelling, hintGuide()] : h('p', { class: 'note' }, `Summon a scientist at the Tide Pool for ${GACHA.cost} ink. Finish your first commission to earn enough.`),
     h('div', { class: 'intro-actions' }, button('Tide Pool', () => go('/pool'), 'ghost')),
     h('div', { class: 'companion-grid' }, all.map(c => {
       if (!v.owned[c.id]) return companionCard(c, { owned: false });
       const b = h('button', { class: 'chip', type: 'button', onClick: () => toggle(c.id) });
       chips.set(c.id, b);
       updateChip(c.id, b);
-      return companionCard(c, { extra: h('div', { class: 'companion-actions' }, b, h('span', { class: 'muted small' }, `${P.chargesLeft(c.id)} of ${plural(P.maxCharges(c.id), 'hint')} left today`)) });
+      const status = h('span', { role: 'status', class: 'muted small' });
+      const replay = button('Replay animation', () => {
+        status.textContent = '';
+        playSummon(c, failed => {
+          if (failed) status.textContent = 'This animation couldn’t play.';
+        }, { replay: true });
+      }, 'small link');
+      return companionCard(c, { extra: h('div', { class: 'companion-actions' }, b,
+        h('span', { class: 'muted small' }, `${P.chargesLeft(c.id)} of ${plural(P.maxCharges(c.id), 'hint')} left today`),
+        replay, status) });
     })),
   ];
 }

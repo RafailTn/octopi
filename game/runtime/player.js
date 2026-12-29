@@ -23,14 +23,14 @@ const renderMd = text => markdown(fieldText(text));
 const ICON = { right: '✓', wrong: '✕', neutral: '→' };
 
 export class StepView {
-  constructor(container, { lesson, ctx, index, onPassed, onChange, onFeedback = null, showPhase = true, frame = '', attempt = null, onAttempt = null, instrument = null }) {
+  constructor(container, { lesson, ctx, index, onPassed, onChange, onFeedback = null, showPhase = true, frame = '', attempt = null, onAttempt = null, restoreHint = null, instrument = null }) {
     this.lesson = lesson; this.ctx = ctx; this.index = index; this.showPhase = showPhase; this.frame = frame; this.onFeedback = onFeedback;
     this.asked = new Set(); this.assist = null; this.placed = null;
     this.step = lesson.steps[index];
     this.onAttempt = onAttempt;
     this.instrument = instrument;
     this.onPassed = onPassed || (() => {}); this.onChange = onChange || (() => {});
-    this.passed = false; this.tries = 0; this.firstTry = true; this.hintsShown = 0; this.revealed = false;
+    this.passed = false; this.tries = 0; this.firstTry = true; this.revealed = false;
     this.response = null; this.widget = null; this.wstate = null; this.confidence = null; this.missed = [];
     this.el = h('section', { class: `step step-${this.step.kind}${this.step.widget ? ' has-figure' : ''}` });
     container.append(this.el);
@@ -41,22 +41,25 @@ export class StepView {
       this.assist = attempt.assist || null;
       this.asked = new Set(attempt.asked);
       this.confidence = attempt.confidence || null;
-      this.firstTry = !this.tries && !attempt.hintsShown;
-      const restored = Math.min(attempt.hintsShown || 0, this.step.hints?.length || 0);
-      while (this.hintsShown < restored) this.appendHint();
+      // Older voyages recorded free lesson hints. Keep their scoring effect
+      // across saves without displaying any lesson hints on resume.
+      this.legacyHints = attempt.hintsShown;
+      this.firstTry = !this.tries && !this.legacyHints;
       this.confBtns?.forEach(b => {
         b.disabled = Boolean(this.tries);
         b.setAttribute('aria-pressed', String(b.dataset.confidence === this.confidence));
       });
-      if (this.tries || this.assist || attempt.hintsShown) {
+      if (this.tries || this.assist || this.legacyHints) {
         this.hintEl.append(h('p', {class:'muted small'}, 'Pick up where you left off. Your earlier tries and hints still count.'));
       }
+      this.restoreHint = restoreHint;
+      this.restoreReplies();
     }
   }
 
   rememberAttempt() {
     this.onAttempt?.({tries: this.tries, confidence: this.confidence, missed: this.missed.slice(),
-      assist: this.assist, asked: [...this.asked], hintsShown: this.hintsShown});
+      assist: this.assist, asked: [...this.asked], hintsShown: this.legacyHints});
   }
 
   get graded() { return GRADED.has(this.step.kind); }
@@ -171,8 +174,9 @@ export class StepView {
     if (this.picks) this.buildChoice();
     else this.buildNumeric();
     this.buildConfidence();
+    this.restoreReplies();
     this.onChange();
-    (this.numEl || this.optDisplay[0]).focus();
+    (this.numEl || this.optDisplay.find(b => !b.disabled)).focus();
   }
 
   buildChoice() {
@@ -407,36 +411,9 @@ export class StepView {
     else if (step.kind === 'order') { this.order = this.order.map((_, i) => i); this.drawOrder(); }
     else if (step.kind === 'table') { const sol = solve(step, ctx); this.cellEls.forEach((row, i) => row.forEach((e, j) => { if (e && e.tagName === 'INPUT') { e.value = num(sol[i][j], 4); e.classList.remove('wrong'); } })); }
     else if (step.widget) { const patch = solutionPatch(step, ctx); if (patch) this.widget.setState(patch); }
-    const g = step.kind === 'explore' ? null : grade(step, ctx, solve(step, ctx));
-    if (step.kind !== 'explore') { this.showFeedback('neutral', g?.feedback || val(step.feedback?.right, ctx) || '', 'The answer'); this.pass(false); }
-  }
-
-  appendHint() {
-    const text = val(this.step.hints[this.hintsShown], this.ctx);
-    this.hintsShown++;
-    this.hintEl.append(h('div', { class: 'hint prose' },
-      h('span', { class: 'hint-tag', text: 'Hint '+this.hintsShown }), h('div', { html: renderMd(text) })));
-  }
-
-  showHint() {
-    if (this.planning) return;
-    const hints = this.step.hints || [];
-    if (this.hintsShown < hints.length) {
-      this.appendHint();
-      this.firstTry = false;
-      this.rememberAttempt();
-    } else if (!this.passed && !this.picks && this.step.kind !== 'recall' && (this.step.kind !== 'explore' || this.step.solution)) this.reveal();
-    this.onChange();
-  }
-
-  get hintLabel() {
-    if (this.planning) return null;
-    const n = (this.step.hints || []).length;
-    if (this.passed) return null;
-    if (this.step.kind === 'example' && this.linesShown < this.lines.length) return null;
-    if (this.hintsShown < n) return this.hintsShown ? 'Another hint' : 'Hint';
-    if (this.step.kind === 'explore' && this.step.solution) return 'Show me';
-    return null;
+    const g = grade(step, ctx, solve(step, ctx));
+    this.showFeedback('neutral', g?.feedback || val(step.feedback?.right, ctx) || '', 'The answer');
+    this.pass(false);
   }
 
   // ---- companions ---------------------------------------------------------------
@@ -445,15 +422,24 @@ export class StepView {
     return this.graded && !this.passed && !this.planning;
   }
 
-  // c: { id, short, rarityLabel, portrait }; hint: from game/lib/hints.js. A
-  // useful hint excludes this answer from independent recall. The helper is
-  // remembered, so that a right answer straight after it counts as an assist.
-  companionHint(c, hint) {
-    this.asked.add(c.id);
-    const tag = hint.tier === 'joke' ? `${c.short} · not their subject` : `${c.short} · ${c.rarityLabel}`;
-    this.hintEl.append(h('div', { class: `hint companion-hint tier-${hint.tier}` },
+  // Restore effects only when the answer controls exist. Leave the saved
+  // scoring decision alone, including after an incorrect answer cleared it.
+  restoreReplies() {
+    if (!this.canAsk || !this.restoreHint) return;
+    for (const id of this.asked) {
+      const reply = this.restoreHint(id);
+      if (reply) this.showReply(reply);
+    }
+  }
+
+  showReply({ companion: c, hint }) {
+    const remaining = c.left;
+    const tag = hint.tier === 'joke' ? `${c.short} · Joke` : `${c.short} · Hint`;
+    const reply = h('div', { class: `hint companion-hint tier-${hint.tier}`, tabindex: -1, role: 'group', 'aria-label': tag },
       h('span', { class: 'hint-tag companion-tag' }, c.portrait || null, h('span', { text: tag })),
-      h('div', { class: 'prose', html: renderMd(hint.text) })));
+      h('div', { class: 'prose', html: renderMd(hint.text) }),
+      h('small', { class: 'muted' }, `${remaining} ${remaining === 1 ? 'hint' : 'hints'} left today`));
+    this.hintEl.append(reply);
     const e = hint.effect || {};
     if (e.eliminate && this.optEls) for (const i of e.eliminate) {
       const b = this.optEls[i];
@@ -474,9 +460,19 @@ export class StepView {
       const [i, j, v] = e.fill, inp = this.cellEls[i]?.[j];
       if (inp && inp.tagName === 'INPUT') { inp.value = num(v, 4); inp.readOnly = true; inp.classList.add('filled'); this.response = this.readTable(); }
     }
-    if (hint.useful) this.assist = { companion: c.id, tier: hint.tier };
+    return reply;
+  }
+
+  companionHint(answer) {
+    const { companion, hint } = answer;
+    const reply = this.showReply(answer);
+    this.asked.add(companion.id);
+    if (hint.useful) this.assist = { companion: companion.id, tier: hint.tier };
     this.rememberAttempt();
     this.onChange();
+    // The question card may scroll independently of the action buttons.
+    reply.focus({ preventScroll: true });
+    reply.scrollIntoView({ block: 'nearest' });
   }
 
   // State is carried by an icon and a word as well as colour.
@@ -568,10 +564,11 @@ export class Player {
     this.pos = Math.min(Math.max(0, startAt), items.length - 1);
     this.bar = h('div', { class: 'progress-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': items.length, 'aria-label': 'Progress through this commission' });
     this.stage = h('main', { class: 'lesson-stage' });
-    this.hintBtn = button('Hint', () => this.view.showHint(), 'ghost');
-    this.askBtn = button('Ask a companion', () => this.toggleAsk(), 'ghost ask');
-    this.askBtn.setAttribute('aria-expanded', 'false');
-    this.askBtn.hidden = true;
+    const lead = game?.party?.()[0];
+    this.askBtn = h('button', { type: 'button', class: 'btn ask', hidden: !lead,
+      'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-keyshortcuts': 'A',
+      onClick: () => this.toggleAsk() },
+      lead && game.portrait?.(lead), 'Ask a companion', h('kbd', { 'aria-hidden': 'true' }, 'A'));
     this.mainBtn = button('Check', () => this.primary(), 'primary');
     this.backBtn = button('Back', () => this.go(this.pos - 1), 'ghost');
     this.counter = h('span', { class: 'step-counter' });
@@ -584,7 +581,7 @@ export class Player {
         h('div', { class: 'lesson-title' }, this.nameEl, this.bar),
         this.counter, game?.aside || null, flag),
       this.stage,
-      h('footer', { class: 'lesson-foot' }, this.backBtn, h('span', { class: 'spacer' }), this.askBtn, this.hintBtn, this.mainBtn));
+      h('footer', { class: 'lesson-foot' }, this.backBtn, h('span', { class: 'spacer' }), this.askBtn, this.mainBtn));
     clear(container).append(this.root);
     this.keys = e => this.onKey(e);
     document.addEventListener('keydown', this.keys);
@@ -610,7 +607,7 @@ export class Player {
       this.cardEl,
       h('div', { class: 'scene-talk' }, this.portraitEl,
         h('div', { class: 'vn-box scene-box' }, this.speakerEl, this.speechEl),
-        h('div', { class: 'scene-choices' }, this.backBtn, this.askBtn, this.hintBtn, this.mainBtn)));
+        h('div', { class: 'scene-choices' }, this.backBtn, this.askBtn, this.mainBtn)));
   }
 
   focusScene() {
@@ -678,6 +675,7 @@ export class Player {
   }
 
   async show() {
+    this.closeAsk();
     this.view?.destroy();
     this.view = null;
     clear(this.stage);
@@ -686,13 +684,13 @@ export class Player {
       try { Object.assign(it, await it.load()); } catch { it.failed = true; }
     }
     if (it.failed || !it.lesson?.steps[it.index]) { this.items.splice(this.pos, 1); this.buildBar(); if (this.pos < this.items.length) return this.show(); return this.finish(); }
-    this.picker = null;
     let frame = '';
     try { frame = this.game?.frame?.(it) || ''; } catch {}
     if (this.isScene) this.setSpeaker(it);
     const key = it.key || stepKey(it.lesson.steps[it.index], it.index);
     this.view = new StepView(this.stage, {
       attempt: this.run?.attempts[key], onAttempt: trace => { if (!this.results.has(it)) this.onAttempt?.(key, trace); },
+      restoreHint: id => this.game?.restoreHint?.(id, it),
       instrument: this.game?.instrument,
       lesson: it.lesson, ctx: it.ctx, index: it.index, showPhase: !this.mixed, frame: this.isScene ? '' : frame,
       onFeedback: this.isScene ? (kind, md) => this.say({
@@ -745,44 +743,55 @@ export class Player {
     const last = this.pos === n - 1;
     this.mainBtn.textContent = v.passed ? (last ? this.finishLabel : 'Continue') : v.primaryLabel;
     this.mainBtn.disabled = v.passed ? false : v.step.kind === 'explore' ? true : !v.canCheck;
-    const hl = v.hintLabel;
-    this.hintBtn.hidden = !hl;
-    if (hl) this.hintBtn.textContent = hl;
     this.backBtn.hidden = this.mixed || this.pos === 0;
-    const party = this.game?.party ? this.game.party() : [];
-    this.askBtn.hidden = !(party.length && v.canAsk);
-    if (this.askBtn.hidden) this.closeAsk();
   }
 
-  // The companion picker opens above the hints of the current step.
+  // Keep the party in reach on reading and planning steps too. Opening the
+  // roster never spends a hint. Only an eligible request does.
   toggleAsk() {
     if (this.picker) { this.closeAsk(); return; }
     const v = this.view, it = this.items[this.pos];
-    if (!v?.canAsk || !this.game) return;
+    if (!v || this.askBtn.hidden) return;
     const party = this.game.party();
+    // In a mixed review or checkpoint the player has to identify the subject.
+    const mixed = this.game.mode === 'review' || this.game.mode === 'checkpoint';
+    const subject = !mixed && v.canAsk && this.game.subject?.(it);
+    const help = v.planning ? `Finish planning and choose “${v.primaryLabel}” to ask for a hint.`
+      : !v.graded ? 'Your party can help when you reach a scored question.'
+      : v.passed ? 'You’ve answered this question. Ask again on the next scored question.'
+      : 'Each reply uses one daily hint, including jokes. If you get a useful hint, your answer counts as assisted.';
     const pick = c => {
-      const hint = this.game.ask(c.id, it);
+      if (!v.canAsk || v.asked.has(c.id)) return;
+      const reply = this.game.ask(c.id, it);
       this.closeAsk();
-      if (hint) v.companionHint({ ...c, portrait: this.game.portrait?.(c) || null }, hint);
-      this.sync();
+      if (reply) v.companionHint(reply);
     };
-    this.picker = h('div', { class: 'companion-picker', role: 'group', 'aria-label': 'Ask a companion' },
-      h('small', {style:{flexBasis:'100%'}}, 'A useful hint makes this answer assisted. Only independent answers count toward mastery.'),
+    const picker = h('dialog', { class: 'companion-picker', 'aria-label': 'Ask a companion',
+      onClose: () => { if (this.picker === picker) this.closeAsk(); } },
+      h('header', {}, h('h2', {}, 'Ask a companion'), button('Close', () => this.closeAsk(), 'small ghost')),
+      h('p', {}, help),
+      mixed && v.canAsk ? h('p', {}, 'Choose the subject that fits. Other companions will tell a joke.') : null,
       party.map(c => {
         const used = v.asked.has(c.id);
-        const b = h('button', { class: 'btn small ghost companion-pick', type: 'button', disabled: used || c.left <= 0, onClick: () => pick(c) },
+        const action = used ? 'Already asked' : !c.left ? 'Back tomorrow' : !v.canAsk ? ''
+          : !subject ? 'Ask' : c.type === subject ? 'Get hint' : 'Get joke';
+        return h('button', { class: 'btn companion-pick', type: 'button', disabled: !v.canAsk || used || c.left <= 0,
+          onClick: () => pick(c) },
           this.game.portrait?.(c) || null,
-          h('span', { class: 'companion-pick-name' }, c.short),
-          h('span', { class: 'companion-pick-meta' }, used ? 'already asked' : `${c.typeLabel} · ${c.left} of ${c.max} left today`));
-        return b;
+          h('span', { class: 'companion-pick-name' }, c.short, ' · ', c.typeLabel,
+            h('span', { class: 'companion-pick-meta' }, `${c.left} of ${c.max} left today`)),
+          action ? h('span', { class: 'companion-pick-action' }, action) : null);
       }));
-    v.hintEl.prepend(this.picker);
+    this.picker = picker;
+    this.root.append(picker);
     this.askBtn.setAttribute('aria-expanded', 'true');
-    this.picker.querySelector('button:not(:disabled)')?.focus();
+    picker.showModal();
   }
 
   closeAsk() {
-    this.picker?.remove();
+    if (!this.picker) return;
+    this.picker.close();
+    this.picker.remove();
     this.picker = null;
     this.askBtn.setAttribute('aria-expanded', 'false');
   }
@@ -817,11 +826,19 @@ export class Player {
   flag() {
     const it = this.items[this.pos];
     const note = window.prompt('What looks wrong or unclear on this step? Your note is saved locally for the next revision.');
-    if (note && note.trim()) this.onFlag?.(it.lesson.id, it.index, note.trim());
+    if (note && note.trim()) this.onFlag?.(it.lesson.id, it.index, note.trim(), it.checkpoint);
   }
 
   onKey(e) {
     if (e.defaultPrevented || e.metaKey || e.altKey || !this.view) return;
+    if (this.picker) {
+      if (e.key === 'Escape' || (!e.ctrlKey && e.key.toLowerCase() === 'a')) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.repeat) this.closeAsk();
+      }
+      return;
+    }
     const tag = e.target.tagName, typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
     if (e.key === 'Enter') {
       if (tag === 'SELECT') return; // A menu owns Enter even when Continue is enabled.
@@ -831,6 +848,12 @@ export class Player {
       return;
     }
     if (e.ctrlKey) return;
+    if ((e.key === 'a' || e.key === 'A') && !this.askBtn.hidden &&
+        (!typing || e.target.matches('input.numeric, input[type="range"]'))) {
+      e.preventDefault();
+      if (!e.repeat) this.toggleAsk();
+      return;
+    }
     if (typing && !(tag === 'INPUT' && e.target.type === 'range')) return;
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -838,9 +861,7 @@ export class Player {
       if (!e.repeat) this.onExit?.();
     }
     else if (/^[1-9]$/.test(e.key) && this.view.optEls) { const b = (this.view.optDisplay || this.view.optEls)[Number(e.key) - 1]; if (b && !b.disabled) b.click(); }
-    else if ((e.key === 'h' || e.key === 'H') && !this.hintBtn.hidden) this.view.showHint();
-    else if ((e.key === 'a' || e.key === 'A') && !this.askBtn.hidden) this.toggleAsk();
   }
 
-  destroy() { document.removeEventListener('keydown', this.keys); this.view?.destroy(); }
+  destroy() { this.closeAsk(); document.removeEventListener('keydown', this.keys); this.view?.destroy(); }
 }

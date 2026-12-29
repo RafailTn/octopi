@@ -16,6 +16,7 @@ import { duel } from './lib/duel.js';
 import { fadeScene } from './lib/vn.js';
 import { guardians } from './lib/riddles.js';
 import { guardianNote } from './lib/guardian-notes.js';
+import { guardianItem } from './lib/checkpoints/index.js';
 // Octopi, the game: the island world, lesson
 // intro, warm-up, lesson player, review sessions, unit checkpoints and trials.
 // The game's own copy of app/main.js; lessons, engine and widgets are shared
@@ -23,7 +24,9 @@ import { guardianNote } from './lib/guardian-notes.js';
 
 import { h, clear, button } from '../app/runtime/dom.js';
 import { renderInline, renderMd } from '../app/runtime/md.js';
-import { initTheme } from '../app/runtime/theme.js';
+import { initTheme, applyPalette } from '../app/runtime/theme.js';
+import { browserSaves } from './runtime/saves.js';
+import { FALLBACK_PALETTE } from './lib/palette.js';
 import * as P from './runtime/progress.js';
 import { loadLesson } from '../app/runtime/lessons.js';
 import { Player } from './runtime/player.js';
@@ -47,7 +50,7 @@ import { siteById } from './lib/fieldwork/index.js';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
-const TEST = params.has('test');
+const TEST = !browserSaves && params.has('test');
 const WARMUP = 3, REVIEW_SIZE = 10, CHECKPOINT_SIZE = 8, FAST_PATH = 0.9;
 let available = new Set();
 let current = null;
@@ -278,6 +281,19 @@ function lockedScreen(gate, what) {
 const localKeeper = id => keeperSpeaker(id, current?.api?.island);
 function gameFor(mode, { district = '', framed = true, island, unit, setter = null } = {}) {
   badge = UI.makeBadge(island);
+  const subject = it => typeOfLesson(findLesson(it.lesson.sourceId || it.lesson.id));
+  const portrait = c => UI.portrait(c, 'portrait-small');
+  // A paid reply still belongs to this attempt if the scientist has since
+  // returned to Camp. Rebuild it from the original question and scientist.
+  const reply = (id, it) => {
+    const c = companionById(id);
+    if (!c || !P.maxCharges(id)) return null;
+    const st = it.lesson.steps[it.index];
+    return {
+      companion: { ...c, left: P.chargesLeft(id), portrait: portrait(c) },
+      hint: hintFor(c, st, it.ctx, subject(it), `${it.lesson.id}#${stepKey(st, it.index)}`),
+    };
+  };
   let said = 0;
   const speaker = it => {
     if (setter) return setter;
@@ -287,7 +303,7 @@ function gameFor(mode, { district = '', framed = true, island, unit, setter = nu
     return localKeeper(it.lesson.id);
   };
   return {
-    mode, aside: badge.el,
+    mode, subject, aside: badge.el,
     speaker,
     frame: it => {
       if (!framed) return '';
@@ -305,13 +321,9 @@ function gameFor(mode, { district = '', framed = true, island, unit, setter = nu
       return line(sp.voice, kind ? 'right' : 'wrong', `${it.lesson.id}#${it.index}#${said}`);
     },
     party: () => UI.partyList(),
-    portrait: c => UI.portrait(c, 'portrait-small'),
-    ask: (id, it) => {
-      const c = companionById(id);
-      if (!c || !P.spendHint(id)) return null;
-      const st = it.lesson.steps[it.index];
-      return hintFor(c, st, it.ctx, typeOfLesson(findLesson(it.lesson.sourceId || it.lesson.id)), `${it.lesson.id}#${stepKey(st, it.index)}`);
-    },
+    portrait,
+    restoreHint: reply,
+    ask: (id, it) => P.gameView().party.includes(id) && P.spendHint(id) ? reply(id, it) : null,
   };
 }
 
@@ -527,13 +539,13 @@ function itemFor(key) {
   } };
 }
 
-function runMixed({ title, keys, checkpointKey, finishLabel = 'Finish', record = (r, it) => P.recordReview(it.key, r), onDone, game = gameFor('review') }) {
+function runMixed({ title, keys, items = keys.map(itemFor), checkpointKey, finishLabel = 'Finish', record = (r, it) => P.recordReview(it.key, r), onDone, game = gameFor('review') }) {
   const marks = P.assessmentRun(checkpointKey ? 'checkpoint/'+checkpointKey : 'review', Boolean(checkpointKey));
   startPlayer({
     run: marks.run, onAttempt: marks.onAttempt,
-    title, items: keys.map(itemFor), mixed: true, finishLabel, game,
+    title, items, mixed: true, finishLabel, game,
     onExit: leaveSession,
-    onFlag: (l, s, note) => P.flagStep(l, s, note),
+    onFlag: P.flagStep,
     onAnswer: (r, it) => { marks.answer(it.key,r); record(r, it); },
     onComplete: results => {
       if (checkpointKey && results.length === keys.length) marks.finish();
@@ -647,29 +659,46 @@ async function checkpoint(trackId, i) {
     screen('home', h('p', {}, text), button('Retry checkpoint', () => checkpoint(trackId,i)), button('Back to the island', () => go('/')));
   };
   const pools = [];
+  const sources = new Map();
   for (const l of done) {
     try {
-      const { lesson } = await loadLesson(l.track, l.id);
+      const source = await loadLesson(l.track, l.id);
       if (!stillHere()) return;
       const transfer = [], practice = [];
-      lesson.steps.forEach((s, j) => {
+      source.lesson.steps.forEach((s, j) => {
         if (s.phase === 'transfer' || (s.phase === 'practice' && !s.support)) {
-          if (REVIEWABLE.has(s.kind) && s.kind !== 'recall')
-            (s.phase === 'transfer' ? transfer : practice).push(P.keyOf(l.id, stepKey(s, j)));
+          if (REVIEWABLE.has(s.kind) && s.kind !== 'recall') {
+            const id = P.keyOf(l.id, stepKey(s, j));
+            sources.set(id, { source, slot: transfer.length + practice.length });
+            (s.phase === 'transfer' ? transfer : practice).push(id);
+          }
         }
       });
       pools.push({ transfer, practice });
     } catch { return unavailable(); }
   }
-  const rng = new RNG(`${key}#${P.checkpointState(key)?.runs || 0}`);
+  const run = P.checkpointState(key)?.runs || 0;
+  const rng = new RNG(`${key}#${run}`);
   const shuffled = rng.shuffle(pools).map(p => [...rng.shuffle(p.transfer), ...rng.shuffle(p.practice)]);
   const sample = [];
   while (sample.length < CHECKPOINT_SIZE && shuffled.some(p => p.length)) for (const p of shuffled) if (p.length && sample.length < CHECKPOINT_SIZE) sample.push(p.shift());
-  const keys = P.checkpointKeys(key, rng.shuffle(sample), pools.flatMap(p => [...p.transfer, ...p.practice]));
+  const keys = P.checkpointKeys(key, rng.shuffle(sample), [...sources.keys()]);
   if (!keys) return unavailable();
+  // Prepare the entire paper before accepting a mark. A missing variant
+  // must never shorten the checkpoint or fall back to a keeper's answer.
+  const items = [], used = new Set();
+  try {
+    for (const id of keys) {
+      const { source, slot } = sources.get(id);
+      items.push(guardianItem(key, run, id, source, slot, used));
+    }
+  } catch (error) {
+    console.error(error);
+    return unavailable();
+  }
   tally = UI.newTally();
   runMixed({
-    title: 'Checkpoint · Target '+Math.ceil(P.PASS*keys.length)+' of '+keys.length+' right unaided on the first try', checkpointKey:key, keys,
+    title: 'Checkpoint · Target '+Math.ceil(P.PASS*keys.length)+' of '+keys.length+' right unaided on the first try', checkpointKey:key, keys, items,
     game: gameFor('checkpoint', { district: u.title, island: t.id, unit: Number(i) }),
     // A checkpoint only ever pulls a missed question forward; it never postpones one.
     record: (r, it) => (P.independent(r) ? P.checkpointAnswer(it.key, r) : P.recordReview(it.key, r)),
@@ -688,7 +717,7 @@ async function checkpoint(trackId, i) {
           opened ? `The guardian of ${u.title} steps aside: ${nextUnit.title} is open.` : null,
           !(P.checkpointState(key)?.best>=P.PASS)
             ? 'Try the guardian again. You need '+Math.ceil(P.PASS*results.length)+' of '+results.length+' right unaided on the first try ('+pass+'% or more), then the final riddle.' : null,
-          right<results.length ? 'Missed and assisted answers return in review tomorrow.' : null,
+          right<results.length ? 'For each missed or assisted answer, you’ll review the keeper’s original question tomorrow.' : null,
           !nextUnit && P.investigations().every(c=>c.complete) && !P.memories().sunrise
             ? 'Open the Journal and sail to the Forgotten Observatory.' : null,
         ].filter(Boolean).join(' '), { speaker: gsp, say: line(gsp.voice, right / results.length >= P.PASS ? 'passed' : 'failed', key) });
@@ -770,12 +799,9 @@ function runCase(id) {
 }
 
 // ---- the Tide Pool and camp -------------------------------------------------------
-function pool(last = null) {
+function pool() {
   setCurrent(null);
-  const children = UI.poolScreen({ go, onPull: r => pool({ r, first: P.gameView().pulls === 1 }) });
-  screen('intro game-screen', children);
-  if (last) app.querySelector('.pool-result')?.append(UI.pullResult(last.r, { first: last.first }));
-  (app.querySelector('.pool-result .companion-card') || app.querySelector('.btn.primary:not(:disabled)'))?.scrollIntoView?.({ block: 'nearest' });
+  screen('intro game-screen tide-pool', UI.poolScreen({ go }));
 }
 
 function camp() {
@@ -860,8 +886,10 @@ async function render() {
 }
 
 async function boot() {
-  await initTheme();
+  if (browserSaves) applyPalette(FALLBACK_PALETTE);
+  else await initTheme();
   applySettings();
+  if (browserSaves && !/^[123]$/.test(P.slot)) return location.replace(location.pathname);
   if (!TEST && !location.hash && !params.has('slot')) return titleScreen(app);
   const warning = h('div', { class: 'save-warning', role: 'alert', hidden: true });
   document.body.append(warning);

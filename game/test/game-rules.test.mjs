@@ -209,48 +209,99 @@ test('every monster has a look and a painted picture', async () => {
 
 // ---- gacha ---------------------------------------------------------------------
 
-test('rarity prices, insufficient funds, starter guarantee and remaining offers', () => {
+const draw = (u, index = 0) => ({ uniform: () => u, int: () => index });
+
+test('a short balance is untouched and the first commission tops it up to one summon', () => {
   const g = G.fresh();
   G.earn(g, 7);
+  const before = structuredClone(g);
+  assert.equal(G.pull(g, draw(.5)), null);
+  assert.deepEqual(g, before);
   assert.equal(G.starter(g), 1);
+  assert.equal(g.ink, 8);
+  const r = G.pull(g, draw(0));
+  assert.equal(r.companion.id, 'bernoulli');
+  assert.equal(r.rarity, 'rare');
+  assert.equal(r.joined, true);
+  assert.deepEqual(g.party, ['bernoulli']);
+  assert.equal(g.ink, 0);
   assert.equal(G.starter(g), 0);
-  assert.equal(G.recruit(g, 'missing'), null);
-  for (const [id,cost] of [['pascal',8],['snow',12],['euler',20],['agnesi',8]]) {
-    if (!g.ink) {
-      G.earn(g,cost-1);
-      assert.equal(G.recruit(g,id),null);
-      assert.equal(g.ink,cost-1);
-      G.earn(g,1);
-    }
-    const result=G.recruit(g,id);
-    assert.equal(result.companion.id,id);
-    assert.equal(result.joined,id!=='agnesi');
-    assert.equal(g.ink,0);
-  }
-  G.earn(g,20);
-  assert.equal(G.recruit(g,'euler'),null);
-  assert.equal(g.ink,20);
-  assert.deepEqual(g.party,['pascal','snow','euler']);
-  assert.equal(g.pulls,4);
-  assert.equal(G.nextCost(g.owned),8);
-  for (const id of ['wald','grassmann','nightingale','alhaytham']) g.owned[id]={n:1};
-  assert.equal(G.nextCost(g.owned),12);
 });
 
-test('legacy duplicate charges and the active party survive recruitment', () => {
-  const old = {ink:20, owned:{bernoulli:{n:7}}, party:['bernoulli'], pulls:7,
+test('a summon costs 8 ink for every rarity, and a fourth scientist waits at camp', () => {
+  const g = G.fresh();
+  for (const [u,index,id] of [[.9,0,'bernoulli'],[.049,0,'laplace'],[.05,1,'gosset'],[.30,1,'wald']]) {
+    G.earn(g, 8);
+    const r = G.pull(g, draw(u,index));
+    assert.equal(r.companion.id, id);
+    assert.equal(r.joined, id !== 'wald');
+    assert.equal(g.ink, 0);
+  }
+  assert.deepEqual(g.party, ['bernoulli','laplace','gosset']);
+  assert.equal(g.owned.wald.n, 1);
+  assert.equal(g.pulls, 4);
+});
+
+test('all scientists can appear at the advertised rates on an ordinary summon', () => {
+  const counts = { common:0, rare:0, legendary:0 };
+  const found = new Set();
+  for (let i=0; i<100; i++) {
+    for (let index=0; index<6; index++) {
+      const g = G.normalise({ ink:8, pulls:1 });
+      const r = G.pull(g, draw(i/100,index));
+      counts[r.rarity]++;
+      found.add(r.companion.id);
+    }
+  }
+  assert.deepEqual(counts, { common:420, rare:150, legendary:30 });
+  assert.equal(found.size, COMPANIONS.length);
+});
+
+test('the 30th draw guarantees a legendary, even after reloading, and resets the counter', () => {
+  const g = G.fresh();
+  G.earn(g, 8 * 31);
+  for (let i=0; i<29; i++) assert.notEqual(G.pull(g, draw(.99)).rarity, 'legendary');
+  const saved = G.normalise(structuredClone(g));
+  assert.equal(saved.sinceLegendary, 29);
+  assert.equal(G.pull(saved, draw(.99)).rarity, 'legendary');
+  assert.equal(saved.sinceLegendary, 0);
+  assert.equal(G.pull(saved, draw(.99)).rarity, 'common');
+  assert.equal(saved.sinceLegendary, 1);
+});
+
+test('two duplicates add daily hints, then further copies refund 3 ink', () => {
+  const g = G.fresh();
+  G.earn(g, 32);
+  G.pull(g, draw(.1));
+  assert.equal(G.spendCharge(g, 'bernoulli', D0), true);
+  const results = Array.from({length:3}, () => G.pull(g, draw(.1)));
+  assert.deepEqual(results.map(r => [r.duplicate, r.extraCharge, r.refund]),
+    [[true,true,0], [true,true,0], [true,false,3]]);
+  assert.equal(g.ink, 3);
+  assert.deepEqual(g.party, ['bernoulli']);
+  assert.equal(G.chargesLeft(g, 'bernoulli', D0), 3);
+  assert.equal(G.chargesLeft(g, 'bernoulli', day(1)), 4);
+});
+
+test('existing scientists, party, ink and used hints survive the return to summons', () => {
+  const old = {ink:20, owned:{bernoulli:{n:7}, pascal:{n:1}}, party:['bernoulli'], pulls:8,
     charges:{date:D0,used:{bernoulli:1}}};
   const g = G.normalise(old);
   assert.equal(G.maxCharges(g, 'bernoulli'), 4);
   assert.equal(G.chargesLeft(g, 'bernoulli', D0), 3);
-  G.recruit(g, 'bayes');
+  G.pull(g, draw(0,1));
+  assert.equal(g.ink, 12);
+  assert.equal(g.owned.pascal.n, 1);
   assert.deepEqual(g.party, ['bernoulli','bayes']);
+  const partial = G.normalise({ink:8, owned:{pascal:{n:1}}, party:['pascal']});
+  assert.equal(G.pull(partial, draw(.8)).duplicate, true);
+  assert.deepEqual(partial.party, ['pascal']);
 });
 
 test('charges run out within a day and come back the next', () => {
   const g = G.fresh();
-  G.earn(g, 12);
-  G.recruit(g, 'bernoulli');
+  G.earn(g, 8);
+  G.pull(g, draw(.5));
   assert.equal(G.spendCharge(g, 'bernoulli', D0), true);
   assert.equal(G.spendCharge(g, 'bernoulli', D0), true);
   assert.equal(G.spendCharge(g, 'bernoulli', D0), false);

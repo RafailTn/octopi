@@ -71,7 +71,7 @@ import { openMap, placeRoom } from './mapview.js';
 import { findById, LOOK } from './discoveries.js';
 import { siteById, openSite } from './fieldwork/index.js';
 import { fadeScene, vnDialog } from './vn.js';
-import { AVATARS, makeFollower, walkIndex } from './follower.js';
+import { AVATARS, makeFollower, companionCycle, walkIndex } from './follower.js';
 import * as UI from './ui.js';
 import { tracks, unitEntries, unitKey, findLesson, findTrack } from '../../content/course.js';
 import { cases } from '../../content/investigations.js';
@@ -429,6 +429,7 @@ export function mountWorld(host, opts) {
   let followUp = campaignAction();
   const hudContents = () => UI.worldHud({ ...opts, island, due: P.dueCount(), rerender: refreshEncounters,
     discovered: known(currentHall()),
+    visitParty: () => { if (!open && !lock && !paused) go('/camp'); },
     followUp: followUp && { text: followUp.text, run: () => {
       if (open || lock || paused) return;
       if (followUp.target) travel(followUp.target);
@@ -473,7 +474,7 @@ export function mountWorld(host, opts) {
       case 'sign': return `Signpost · ${track.units[o.unit].title}`;
       case 'case': return `Investigation · ${caseTitle(o.id)}`;
       case 'dock': return 'The dock · sail to another island';
-      case 'pool': return 'The Tide Pool · choose a companion';
+      case 'pool': return 'The Tide Pool · summon a scientist';
       case 'camp': return 'Camp · choose your party';
       case 'monster': {
         const v = P.gameView(island);
@@ -1726,11 +1727,13 @@ export function mountWorld(host, opts) {
     drawWalker(g, fx, fy, T * 1.05, { face: actor.face, phase: actor.phase, moving: actor.moving, idle: reduced ? 0 : actor.idle, col, wading: actor === me && tileAt(map, actor.tile.x, actor.tile.y) === TILE.SHALLOW });
   }
 
+  const companionStrips = new Map();
   let companions = null;
   function syncFollower() {
     const next = AVATARS.indexOf(P.gameView(island).party[0]);
     if (avatar === next) return;
     avatar = next;
+    companionStrips.clear(); // Camp can change the lead scientist without remounting the island.
     if (avatar < 0) { lead = null; return; }
     lead ??= makeFollower(me.b, blocked);
     if (!companions) {
@@ -1742,12 +1745,20 @@ export function mountWorld(host, opts) {
   syncFollower();
   function follower(g, T, actor = me, companion = lead) {
     if (!companions.naturalWidth) return;
-    const p=companion.p, size=1.18*T;
+    const p = companion.p, size = 1.18*T;
+    const [dx,dy] = p.face;
+    const column = dx ? 4 : dy < 0 ? 2 : 0;
+    const lift = reduced || dx || !actor.moving ? 0 : Math.abs(Math.sin(actor.phase)) * .015;
     g.save();
-    g.translate(Math.round(p.x*T),Math.round((p.y+MOVE.hh)*T));
-    g.imageSmoothingEnabled=false;
-    // The historical echo is one still likeness, carried along the trail.
-    g.drawImage(companions,0,avatar*72,72,72,-size/2,-size,size,size);
+    g.translate(Math.round(p.x*T), Math.round((p.y + MOVE.hh - lift)*T));
+    if (dx < 0) g.scale(-1,1);
+    g.imageSmoothingEnabled = false;
+    if (actor.moving) {
+      if (!companionStrips.has(column)) companionStrips.set(column, companionCycle(companions, avatar, column));
+      g.drawImage(companionStrips.get(column), walkIndex(actor.phase)*72, 0, 72, 72, -size/2, -size, size, size);
+    } else {
+      g.drawImage(companions, column*72, avatar*72, 72, 72, -size/2, -size, size, size);
+    }
     g.restore();
   }
   // What lies on the ground: footprints, ripples and bent reeds; where a

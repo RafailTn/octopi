@@ -8,6 +8,9 @@
 // Zero dependencies.
 
 import http from 'node:http';
+import { FALLBACK_PALETTE } from './lib/palette.js';
+import { describeVoyage } from './lib/snapshots.js';
+import { lessonNote } from './lib/flags.js';
 import { pipeline } from 'node:stream';
 import {readProgress,saveProgress,validSnapshot} from './storage.mjs';
 import fs from 'node:fs';
@@ -40,6 +43,7 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.webp': 'image/webp',
+  '.mp4': 'video/mp4',
   '.woff2': 'font/woff2',
   '.py': 'text/plain; charset=utf-8',
   '.r': 'text/plain; charset=utf-8',
@@ -62,13 +66,6 @@ fs.mkdirSync(STATE_DIR, { recursive: true, mode: 0o700 });
 fs.mkdirSync(RUNTIME_DIR, { recursive: true, mode: 0o700 });
 
 // ---- palette ---------------------------------------------------------------
-const FALLBACK_PALETTE = {
-  mode: 'dark', background: '#2b2a26', dark_background: '#1e1d1a', darker_background: '#161512',
-  lighter_background: '#3a3832', selection: '#4e4b42', foreground: '#dad4bb',
-  bright_foreground: '#ece7d2', dark_foreground: '#8f8a78', accent: '#cd664d',
-  muted: '#7f7a69', red: '#cd664d', green: '#a3ab78', yellow: '#d2b56a',
-  blue: '#8f9fb0', magenta: '#b0889a', cyan: '#8fb0a3', orange: '#d08a55',
-};
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 function readPalette() {
@@ -214,12 +211,8 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, files.map((file,i)=>{
         const slot = i+1, meta = {slot};
         try {
-          const data = readProgress(file, meta), g = data.game;
-          if (!meta.time) return {slot,empty:true};
-          return {...meta, traveller:g?.traveller, island:g?.world?.island, location:g?.world?.location, investigation:g?.world?.investigation,
-            lessons:Object.values(data.lessons || {}).filter(l=>l?.done).length,
-            documents:Object.values(g?.battle?.foes || {}).filter(f=>f?.monster>=4).length,
-            base:data._save ? data._save.writer+'/'+data._save.seq : 'initial'};
+          const data = readProgress(file, meta);
+          return describeVoyage(slot, data, meta);
         } catch { return {slot, unreadable:true}; }
       }));
     }
@@ -242,12 +235,7 @@ const server = http.createServer(async (req, res) => {
       if (mutationBlocked(req)) return send(res, 403, 'Forbidden');
       const obj = JSON.parse(await readBody(req));
       const flags = readJson(FLAGS_FILE, []);
-      flags.push({
-        at: new Date().toISOString(),
-        lesson: String(obj.lesson || '').slice(0, 80),
-        step: Number(obj.step) || 0,
-        note: String(obj.note || '').slice(0, 2000),
-      });
+      flags.push(lessonNote(obj));
       writeAtomic(FLAGS_FILE, JSON.stringify(flags, null, 1));
       return sendJson(res, 200, { ok: true });
     }
@@ -282,12 +270,29 @@ const server = http.createServer(async (req, res) => {
     if (!mime) return send(res, 403, 'Forbidden');
     let real;
     try { real = fs.realpathSync(target); } catch { return send(res, 404, 'Not found'); }
-    if (!real.startsWith(ROOT + path.sep) || !fs.statSync(real).isFile()) return send(res, 404, 'Not found');
-    res.writeHead(200, { ...BASE_HEADERS, 'Content-Type': mime });
+    if (!real.startsWith(ROOT + path.sep)) return send(res, 404, 'Not found');
+    const stat = fs.statSync(real);
+    if (!stat.isFile()) return send(res, 404, 'Not found');
+    const headers = { ...BASE_HEADERS, 'Content-Type': mime, 'Content-Length': stat.size };
+    let range;
+    if (mime === 'video/mp4') {
+      // Some media players request the header and the rest of the film separately.
+      headers['Accept-Ranges'] = 'bytes';
+      const match = req.method === 'GET' && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      if (match && (match[1] || match[2])) {
+        const start = match[1] ? Number(match[1]) : Math.max(0, stat.size - Number(match[2]));
+        const end = match[1] && match[2] ? Math.min(Number(match[2]), stat.size - 1) : stat.size - 1;
+        if (start > end) return send(res, 416, '', { 'Content-Range': `bytes */${stat.size}` });
+        range = { start, end };
+        headers['Content-Length'] = end - start + 1;
+        headers['Content-Range'] = `bytes ${start}-${end}/${stat.size}`;
+      }
+    }
+    res.writeHead(range ? 206 : 200, headers);
     if (req.method === 'HEAD') return res.end();
     // The file can disappear after stat or the browser can leave mid-load.
     // pipeline closes both ends on failure. Headers are already committed.
-    pipeline(fs.createReadStream(real), res, () => {});
+    pipeline(fs.createReadStream(real, range), res, () => {});
   } catch (err) {
     send(res, 500, 'Server error');
   }

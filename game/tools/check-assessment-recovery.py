@@ -34,6 +34,17 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             page.wait_for_function("window.__octopi?.player?.game?.mode==='checkpoint' && window.__octopi.view?.()")
             return page.evaluate('window.__octopi.player.items.map(i => i.key)')
 
+        def questions():
+            return page.evaluate('window.__octopi.player.items.map(i => i.lesson.steps[i.index])')
+
+        def ask_bernoulli():
+            assert not page.get_by_role('button', name='Hint', exact=True).count()
+            if page.evaluate('Boolean(window.__octopi.view().planning)'):
+                page.get_by_role('button', name='Show options', exact=True).click()
+            page.get_by_role('button', name='Ask a companion', exact=True).click()
+            page.locator('.companion-pick', has_text='Bernoulli').click()
+            page.locator('.companion-hint.tier-rare').wait_for()
+
         manifest = '**/content/available.json'
         lesson = '**/content/lessons/foundations/f02-conditional.js'
         retry = page.get_by_role('button', name='Retry loading commissions')
@@ -59,12 +70,30 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         assert 'reviewMigration' not in recovered and len(recovered['review']) == 12
         assert all(recovered['review'][k] == v for k, v in partial['review'].items())
 
+        page.evaluate("import('/octopi/game/runtime/progress.js').then(P=>{P.progress().game.gacha.ink=8})")
+        page.goto(url + '#/pool')
+        page.get_by_role('button', name='Summon · 8 ink', exact=True).click()
         original = checkpoint()
         assert len(original) == 7
-        page.evaluate('window.__octopi.view().showHint();window.__octopi.view().autoSolve()')
+        paper = questions()
+        assert len({q['body'] for q in paper}) == 7
+        assert any('beacon at Lantern Point' in q['body'] for q in paper)
+        assert any('wet powder' in q['body'] for q in paper)
+        ask_bernoulli()
+        reply = page.locator('.companion-hint.tier-rare')
+        original_hint = reply.inner_text()
+        charges = disk()['game']['gacha']['charges']
+        page.reload()
+        assert checkpoint() == original
+        if page.evaluate('Boolean(window.__octopi.view().planning)'):
+            assert not reply.count()
+            page.get_by_role('button', name='Show options', exact=True).click()
+        assert reply.inner_text() == original_hint
+        assert disk()['game']['gacha']['charges'] == charges
+        page.evaluate('window.__octopi.view().autoSolve()')
         scope = 'checkpoint/foundations/0'
         marks = disk()['game']['assessments'][scope]
-        assert not marks['results'][original[0]]['firstTry']
+        assert marks['results'][original[0]]['assist']['companion'] == 'bernoulli'
         page.goto(url + '#/lesson/f03-discrete')
         page.get_by_role('button', name='Skip the warm-up', exact=True).click()
         page.wait_for_function("window.__octopi?.player?.game?.mode==='lesson' && window.__octopi.view?.()")
@@ -87,6 +116,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.unroute(lesson)
         page.reload()
         assert checkpoint() == original
+        assert questions() == paper
         # The first mark persists even after solving that item unaided on replay.
         page.evaluate(complete)
         finished = disk()
@@ -117,10 +147,13 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         retry.click()
         page.wait_for_function(trial_ready)
         assert len(failures) == 1
-        page.evaluate('window.__octopi.view().showHint()')
+        ask_bernoulli()
+        trial_hint = reply.inner_text()
         prior = disk()['game']
         scope = 'trial/f01-randomness'
-        assert prior['assessments'][scope]['attempts']['f01-randomness#all-same']['hintsShown'] == 1
+        attempt = prior['assessments'][scope]['attempts']['f01-randomness#all-same']
+        assert attempt['asked'] == ['bernoulli'] and attempt['assist']['companion'] == 'bernoulli'
+        assert prior['gacha']['charges']['used']['bernoulli'] == 2
         assert not page.evaluate('window.__octopi.errors')
 
         page.route(bank, block_bank)
@@ -147,9 +180,15 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.unroute(bank)
         retry.click()
         page.wait_for_function(trial_ready)
-        assert page.evaluate('window.__octopi.world.sceneOpen() && window.__octopi.view().hintsShown===1')
+        assert page.evaluate("""window.__octopi.world.sceneOpen() && window.__octopi.view().asked.has('bernoulli')
+                              && window.__octopi.view().assist?.companion==='bernoulli'""")
+        assert reply.inner_text() == trial_hint
+        page.get_by_role('button', name='Ask a companion', exact=True).click()
+        bernoulli = page.locator('.companion-pick', has_text='Bernoulli')
+        assert bernoulli.is_disabled() and 'Already asked' in bernoulli.inner_text()
+        assert disk()['game']['gacha']['charges'] == prior['gacha']['charges']
         assert not errors and not page.evaluate('window.__octopi.errors')
-        print('Trial page and keeper retry restored the same hint with no automatic retries or new marks')
+        print('Trial page and keeper retry preserved scientist assistance without spending another hint')
         browser.close()
     finally:
         server.terminate()
