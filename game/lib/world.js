@@ -1738,7 +1738,6 @@ export function mountWorld(host, opts) {
         if (Math.abs(me.b.x-x)<size*.5 && me.b.y<y && me.b.y>y-size) g.globalAlpha=.34;
         const {baseline} = drawStructure(g,art.places[building],x*T,y*T,T,[size,size]);
         light(g,x*T,baseline-1.1*T,T*1.7);
-        if(skiff) watchLamp(g,x*T,baseline-.65*T,T,reduced?0:clock,victories>0,null,light);
         // Lit panes along the quay record completed lessons in course order.
         const lessons = track.units.flatMap(u => unitEntries(track,u)).filter(Boolean);
         const cols = Math.min(16,lessons.length);
