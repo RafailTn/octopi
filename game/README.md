@@ -168,6 +168,16 @@ way, by the keeper or the gate guardian, in a small speech box.
 - **Camera** leads a little in the direction of travel and eases
   (`lib/camera.js`); − and + change the zoom. With reduced motion the view cuts
   instead of scrolling, and ambient motion is off.
+- **Lit doorways** lead to five buildings on each island. Twenty residents
+  work indoors and 28 remain outside. A house marks an entrance and a diamond
+  marks an available story action. Tap the house, select the building on the
+  map or in **Places on this island**, or walk up and press Enter or Space.
+  At the seven shared landmarks, choose **Enter** to go inside or inspect
+  the landmark for its outdoor activities, records and shortcuts.
+- **Inside**, walk up to the resident or a marked furnishing and press Enter
+  or Space. You can also tap the person, the furnishing or the buttons below
+  the room. Walk out through the bottom doorway, press Escape or choose
+  **Leave building**. Reloading puts you back outside with your story progress.
 - **The islands** are two-dimensional: a harbour, one room per district and a
   few side places, laid out by hand on a coarse grid (`lib/islands.js`) and
   filled in from the lesson list (`lib/worldgen.js`), so a new lesson gets a
@@ -178,7 +188,7 @@ way, by the keeper or the gate guardian, in a small speech box.
   Golem Reef a wet forest with passing showers, Arrowhead Keys dry
   ground with palms and blowing dust. Each has a night palette, a tree
   silhouette and a harbour building. Weather respects reduced motion.
-- **The traveller** can be male or female. Choose on first arrival or change at camp. Your traveller carries a lantern. The octopus lives inside it. The first scientist in your party walks with you on the islands and in boss chambers. Each completed lesson lights a pane at
+- **The traveller** can be male or female. Choose on first arrival or change at camp. Your traveller carries a lantern. The octopus lives inside it. The first scientist in your party walks with you on the islands, inside buildings and in boss chambers. Each completed lesson lights a pane at
   the harbour lodge. Completed fieldwork gives the telescope a blue glow.
   The game derives these changes from the same save as the lessons.
 - **Map and journal.** M opens a map that fills in as you walk and travels to
@@ -222,6 +232,7 @@ The research behind this is in `docs/exploration-research.md`.
 | `lib/engrave.js` | Water glints and fallback scenery while pixel art loads |
 | `lib/motion.js`, `lib/camera.js` | movement and camera, pure and tested |
 | `lib/islands.js`, `lib/props.js`, `lib/ambient.js`, `lib/mapview.js` | island layouts and themes, code-drawn landmarks, leaves and gulls, the map overlay |
+| `lib/buildings.js`, `lib/interior.js`, `lib/interior-art.js`, `lib/indoor-quests.js` | entrances, residents, walkable rooms, furniture, story actions and their saved outcomes |
 | `lib/discoveries.js`, `lib/fieldwork/` | the finds with their sources, and the fieldwork models and views |
 | `lib/profile.js`, `lib/walker.js` | Side walk cycle, plus a fallback traveller while the sprite sheet loads |
 | `lib/keepers.js`, `img/keepers/` | Local keeper assignments and engravings shared between dialogue and the map. The original eight are in `img/scenery/`. |
@@ -285,6 +296,7 @@ node --test --test-isolation=none game/test/*.test.mjs test/engine/*.test.mjs te
 .pixi/envs/default/bin/python game/tools/check-memory.py
 .pixi/envs/default/bin/python game/tools/check-register.py
 .pixi/envs/default/bin/python game/tools/check-quests.py
+.pixi/envs/default/bin/python game/tools/check-interiors.py     # 20 rooms, three zoom levels, phone and desktop controls
 .pixi/envs/default/bin/python game/tools/check-concordance.py   # six hearings and dawn without side quests
 .pixi/envs/default/bin/python game/tools/check-lesson-evidence.py # visible inputs, first attempts and keyboard use
 OCTOPI_ALL_INSTRUMENTS=1 .pixi/envs/default/bin/python game/tools/check-instruments.py

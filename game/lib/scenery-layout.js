@@ -71,8 +71,7 @@ export function sceneryLayout(map,residents=[]) {
       const p=rows[y]?.[x];
       if (!p) continue;
       clear(p,o.x+.5,o.y+.86,o.id==='fern' ? .81 : 1.28);
-      if (o.id==='fen') clear(p,o.x-.2,o.y+.81,.96);
-      else if (o.station) clear(p,o.x+.5+(o.cell%2 ? .56 : -.56),o.y+.81,.78);
+      if (o.station) clear(p,o.x+.5+(o.cell%2 ? .56 : -.56),o.y+.81,.78);
     }
   }
   return rows;

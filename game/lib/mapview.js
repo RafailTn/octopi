@@ -79,6 +79,11 @@ export function openMap(host, o) {
       }
       g.closePath();
     }
+    else if (p.kind==='building') {
+      g.fillStyle=col.noteMark;
+      g.moveTo(cx-1.3*s,cy);g.lineTo(cx,cy-1.4*s);g.lineTo(cx+1.3*s,cy);
+      g.lineTo(cx+s,cy+s);g.lineTo(cx-s,cy+s);g.closePath();
+    }
     else if (p.kind === 'resident') { for (const dx of [-1,0,1]) g.rect(cx+dx*s-.28*s,cy-.28*s,.56*s,.56*s); }
     else if (p.kind === 'guardian') { g.moveTo(cx, cy - s * 1.3); g.lineTo(cx + s * 1.1, cy); g.lineTo(cx, cy + s * 1.3); g.lineTo(cx - s * 1.1, cy); g.closePath(); }
     else if (p.kind === 'landmark') g.rect(cx - s * 0.8, cy - s * 0.8, s * 1.6, s * 1.6);
@@ -139,7 +144,7 @@ export function openMap(host, o) {
   const hint = marked ? (o.unpin ? 'Pinned · ' : 'Ring · ') + placeRoom(map, o.next).title
     : 'Click a place in a visited room to go there.';
   const caption = h('span', { 'aria-live': 'polite' }, hint);
-  const lookout = o.lookout && shown.includes(o.lookout) && allowed(o.lookout);
+  const lookout = o.lookout && shown.some(p=>p.x===o.lookout.x && p.y===o.lookout.y) && allowed(o.lookout);
   const note = h('div', { class: 'world-map-note' },
     door ? h('div',{class:'map-entrance'},o.gate ? '★ '+door.title+' · '+o.gate :
       button('★ Go to '+door.title+' · '+door.name, () => o.travel(door), 'link door-link')) : null,
@@ -162,7 +167,7 @@ export function openMap(host, o) {
   const closeBtn = button('Close', o.close, 'ghost small');
   closeBtn.dataset.close = '1';
   clear(host).append(h('div', { class: 'world-map', role: 'dialog', 'aria-label': `Map of ${o.island}` },
-    h('div', { class: 'world-map-head' }, h('h2', {}, o.island), h('span', { class: 'muted small' }, '┄ territory   ● you   ○ keeper   ◆ guardian   ! field keeper   ★ boss   ✓ cleared   ■ landmark   ··· talk'), closeBtn),
+    h('div', { class: 'world-map-head' }, h('h2', {}, o.island), h('span', { class: 'muted small' }, '┄ territory   ● you   ○ keeper   ◆ guardian   ! field keeper   ★ boss   ✓ cleared   ■ landmark   ⌂ enter   ··· talk'), closeBtn),
     canvas, note));
   host.hidden = false;
   closeBtn.focus();

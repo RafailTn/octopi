@@ -78,7 +78,7 @@ const openings={
   knocking:'Follow the knocks to the child with a pierced shell.',
   voyage:'Ask the captain who carries a chart from the sailing handbook.',
   boots:'Find the woman keeping vigil over a pair of salt-stained boots.',
-  nine:'Look for a mourner carrying a bundle of court reports.',
+  nine:'Look for a bundle of court reports on a cottage writing desk.',
   colour:'Find the astronomer holding a square of smoked glass.',
   brothers:'Ask the first brother on the stair about a knife.',
   mountain:'Look for a house built in fog. Its owner still carries survey rope.',

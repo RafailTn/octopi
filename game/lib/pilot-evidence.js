@@ -74,7 +74,7 @@ export function pilotEvidence({story,isDone,done={},voices={},portClues={}}) {
       : 'Return to the Court of a Hundred Witnesses. The guardian can read the catalogue mark. The Hydra guards Wrecklight Keep there. You can investigate either first.') :
     story.count===3 ? story.lead :
     !beam ? 'Follow the first watch to the Broken Beacon at Lantern Point. Check Boss clue for the door requirements.' :
-    !index ? 'Look for the Net Loft on the Flats. The mender works near the drying stage.' :
+    !index ? 'Look for the Net Loft on the Flats. The mender keeps the chart in the Net Mender’s Shed.' :
     !guardian ? 'Visit the Strand guardian. Bring two completed district commissions, pass the checkpoint and solve the final riddle.' :
     'Follow the next catalogue mark to Saltstone Customs.';
   return {seen,heard,links,beam,index,guardian,lamp,ready,lead,match:index&&pins,

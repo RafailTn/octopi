@@ -29,7 +29,7 @@ export function writeVoyage(slot, snapshot, base, {replacing = false, leaving = 
   const n = slotNumber(slot);
   // Freeze nested references before the first await, including a queued IDB write.
   const body = JSON.stringify(snapshot);
-  if (browserSaves) return browser.writeSlot(n, JSON.parse(body), base, replacing);
+  if (browserSaves) return browser.writeSlot(n, JSON.parse(body), base, {replacing, leaving});
   const headers = {'Content-Type':'application/json', 'X-Save-Base':base};
   if (replacing) headers['X-New-Voyage'] = 'yes';
   return fetch(url(n), {method:'PUT', headers, body,

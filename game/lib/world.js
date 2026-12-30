@@ -16,7 +16,10 @@ import { morningLine } from './first-morning.js';
 import { residents, residentLines } from './remnants.js';
 import { operatorEmpty, operatorSprite } from './operator.js';
 import { storyScenes } from './quest-scenes.js';
-import { drawFenTable } from './fen-table.js';
+import { buildingFor } from './buildings.js';
+import { enterInterior } from './interior.js';
+import { doorMarker } from './interior-art.js';
+import { furnitureName } from './indoor-quests.js';
 import { drawAftermath } from './quest-traces.js';
 import { localTrack, cases as stories, oath, witness } from './concordance.js';
 import { settleResidents, dueOrder } from './worldgen.js';
@@ -44,7 +47,7 @@ import { enterChamber } from './chamber.js';
 import { h, clear, button } from '../../app/runtime/dom.js';
 import * as P from '../runtime/progress.js';
 import { onPalette } from '../../app/runtime/theme.js';
-import { ticker, reducedMotion } from '../../app/widgets/draw2d.js';
+import { ticker } from '../../app/widgets/draw2d.js';
 import { encounterSpot, spaced, generate, findPath, walkable, tileAt, around, roomAt, TILE } from './worldgen.js';
 import { islandInput, ISLAND_ORDER } from './world-data.js';
 import { ISLANDS, keeperOf, creatureFor } from './story.js';
@@ -241,7 +244,8 @@ export function mountWorld(host, opts) {
   const island = ISLAND_ORDER.includes(saved?.island) ? saved.island : next?.track || ISLAND_ORDER[0];
   const map = islandMap(island);
   const track = localTrack(findTrack(island));
-  let reduced = reducedMotion() || prefs.reduced;
+  const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  let reduced = motion.matches || prefs.reduced;
   const fresh = !saved;            // the very first landing
 
   // Gate guardians: district i is barred while any earlier checkpoint of this
@@ -342,6 +346,16 @@ export function mountWorld(host, opts) {
   }
   fillEncounters(saved);
   const landmarks = map.props.filter(p => p.landmark).map(p => ({ ...p, prop: p.kind, kind: 'landmark', site:districtLandmark(island,map.rooms[p.room].key) }));
+  // A reused facade has one collision tile. Its exterior retains shortcuts,
+  // repairs and records, and its entrance routes directly to the room.
+  const sharedDoors=landmarks.filter(o=>o.buildingId).map(o=>({
+    kind:'building',id:o.buildingId,x:o.x,y:o.y,room:o.room,unit:map.rooms[o.room].unit,
+  }));
+  const entrances=new Map([...map.objects.filter(o=>o.kind==='building'),...sharedDoors].map(o=>[o.id,o]));
+  const doorSigns=new Map();
+  const tenants=new Map(residents.filter(o=>entrances.has(o.id)).map(o=>[o.id,o]));
+  const stationFor=id=>({kind:'furniture',id});
+  const availableInside=id=>storiesHere.offersHere(tenants.get(id)) || storiesHere.offersHere(stationFor(id));
   const lamps = map.props.filter(p => !p.landmark);
   const all = [...map.objects, ...actors, ...landmarks];
   const people = all.filter(o => ['keeper','scout','guardian','creature','monster','resident'].includes(o.kind));
@@ -393,7 +407,7 @@ export function mountWorld(host, opts) {
   const announcement = h('p', { class: 'sr-only', role: 'status', 'aria-atomic': 'true' });
   const hint = h('div', { class: 'world-hint', role: 'status', hidden: true });
   const dialog = h('div', { class: 'world-dialog', role: 'dialog', 'aria-modal': 'true', hidden: true });
-  const vn = vnDialog(dialog, { onClose: () => { if (!sceneOpen) { setOpen(false); canvas.focus({ preventScroll: true }); } dirty = true; } });
+  const vn = vnDialog(dialog, { onClose: () => { if (!sceneOpen) { setOpen(false); if(!interior)canvas.focus({ preventScroll: true }); } dirty = true; } });
   // the scene: lessons and riddles play here, over the island (main.js, player.js)
   const sceneEl = h('div', { class: 'scene', role: 'region', 'aria-label': 'Riddle', hidden: true });
   const overlay = h('div', { class: 'world-overlay', hidden: true });
@@ -405,14 +419,19 @@ export function mountWorld(host, opts) {
       places.querySelector('.world-place-groups').replaceWith(placeList());
       dirty=true;
     }});
-  let sceneOpen = false, chamber = null;
+  let sceneOpen = false, chamber = null, interior = null;
+  function updateMotion() {
+    reduced=motion.matches || prefs.reduced;
+    dirty=true;
+  }
+  motion.addEventListener('change',updateMotion);
   const tool = (label, title, fn, pressed = null) => { const b = button(label, fn, 'small ghost'); b.title = title; b.setAttribute('aria-label', title); if (pressed !== null) b.setAttribute('aria-pressed', String(pressed)); return b; };
   let paused=false, disposeDesk;
   function pause(){
     if(open || lock || paused || chamber || sceneOpen)return;
     paused=true;onBlur();clearTimeout(hintTimer);
     disposeDesk=desk({island,where:where.textContent,investigation:P.worldPos()?.investigation,go:opts.fromDesk,map:()=>showMap(null,true),resume(){
-      paused=false;dirty=true;reduced=reducedMotion() || prefs.reduced;describeCanvas();showHint();
+      paused=false;updateMotion();describeCanvas();showHint();
       canvas.focus({preventScroll:true});
     }});
   }
@@ -494,6 +513,10 @@ export function mountWorld(host, opts) {
   const hud = h('div', { class: 'world-top' }, hudContents());
   let mapScroll = 0;
   function setOpen(value) {
+    if(interior) {
+      interior.setModal(value);
+      return;
+    }
     // Focusing a long reply or a riddle can scroll the document on short screens.
     // Preserve the walking view through nested replies and scene changes.
     if (value && !open) mapScroll = window.scrollY;
@@ -526,6 +549,11 @@ export function mountWorld(host, opts) {
     switch (o.kind) {
       case 'scout': return o.title+' · Field riddles · '+halls[o.territory].name;
       case 'resident': return 'Talk · ' + residentName(o,storiesHere.q.done)+storiesHere.prompt(o);
+      case 'building': {
+        const person=tenants.get(o.id);
+        return 'Enter '+buildingFor(o.id).name+' · '+residentName(person,storiesHere.q.done)+
+          storiesHere.prompt(person)+storiesHere.prompt(stationFor(o.id));
+      }
       case 'keeper': {
         const gate = P.lessonGate(o.id);
         const status = gate ? ' · Locked · Pass '+stories[gate.track].names[gate.unit]+' on '+ISLANDS[gate.track].name
@@ -546,7 +574,7 @@ export function mountWorld(host, opts) {
       case 'creature': return `${mobName(o.id)} with ${plural(o.due, 'riddle')} due`;
       case 'find': return P.journalView().found[o.id] ? `Found · ${findById(o.id)?.title || o.id}` : 'Something left here';
       case 'site': return `Fieldwork · ${siteById(o.id)?.title || o.id}`;
-      case 'landmark': return landmarkName(o)+storiesHere.prompt(o);
+      case 'landmark': return (o.buildingId?'Inspect · ':'')+landmarkName(o)+storiesHere.prompt(o);
       default: return o.kind;
     }
   }
@@ -571,6 +599,40 @@ export function mountWorld(host, opts) {
   function halt() {
     heldDirs = []; route = null; pending = null; dest = null; stick = null; me.b.vx = me.b.vy = 0;
     holdView = true;
+  }
+
+  function enterBuilding(o) {
+    if(interior || lockedUnit(o.unit))return;
+    halt();
+    pointerDown=null;
+    setOpen(true);
+    stage.classList.add('in-interior');
+    hud.hidden=places.hidden=true;
+    interior=enterInterior(stage,buildingFor(o.id),tenants.get(o.id),{
+      done:storiesHere.q.done,party:!!lead,stop:halt,offers:storiesHere.offersHere,
+      get reduced(){return reduced;},
+      paint:{
+        resident(g,T,person){underfoot(g,person,T);thing(g,person,T);},
+        hero(g,T,hero){
+          actorShadow(g,hero.b.x*T,(hero.b.y+MOVE.hh)*T,T*.3,T*.1);
+          traveller(g,T,hero);
+        },
+        follower,
+      },
+      talk:interact,
+      inspect(station){
+        show(furnitureName(station.id),[buildingFor(station.id).interior.station.look],storiesHere.actions(station));
+      },
+      leave(){
+        halt();
+        interior.destroy();
+        interior=null;
+        stage.classList.remove('in-interior');
+        hud.hidden=places.hidden=false;
+        setOpen(false);
+        refreshEncounters();
+      },
+    });
   }
 
   function enterRoom(v) {
@@ -682,8 +744,10 @@ export function mountWorld(host, opts) {
 
   function interact(o) {
     halt(); // Stop at the point of interaction, before any record starts loading.
-    const dx = o.x + 0.5 - me.b.x, dy = o.y + 0.5 - me.b.y;
-    me.face = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dy) || 1];
+    if(!interior){
+      const dx = o.x + 0.5 - me.b.x, dy = o.y + 0.5 - me.b.y;
+      me.face = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dy) || 1];
+    }
     dirty = true;
     hintDone('talk');
     if (o === mark) pin(null);
@@ -697,6 +761,7 @@ export function mountWorld(host, opts) {
     const v = P.gameView(island);
     const pass = Math.round(P.PASS * 100);
     switch (o.kind) {
+      case 'building': return enterBuilding(o);
       case 'scout': {
         const speaker=postVoice(o);
         if(o.territory!==v.index) return show(o.title,[
@@ -748,6 +813,10 @@ export function mountWorld(host, opts) {
         setOpen(true);
         stage.scrollIntoView({block:'nearest'});
         const actions=storiesHere.actions(o), repair=storiesHere.repair(o);
+        if(o.buildingId){
+          const door=entrances.get(o.buildingId);
+          actions.unshift(button(label(door),()=>{vn.dismiss();enterBuilding(door);},'primary enter-building'));
+        }
         const siteKey=map.rooms[o.room].key;
         if(currentCase.visited) {
           actions.push(button('Consult '+currentCase.house.replace(/^The /,'the ')+' records',
@@ -1033,7 +1102,7 @@ export function mountWorld(host, opts) {
           h('p', { class: 'muted small' }, `Behind the gate guardian of ${track.units[bar].title}. ${guardInstructions(bar)}`),
           gateObj ? h('ul', {}, h('li', {}, button(label(gateObj), () => travel(gateObj), 'link'))) : null);
       }
-      const items = [...map.objects, ...actors.filter(a => a.kind !== 'gate'), ...landmarks].filter(o => known(o) && placeRoom(map, o) === r && (o.kind !== 'find' || found[o.id]));
+      const items = [...map.objects, ...actors.filter(a => a.kind !== 'gate'), ...sharedDoors, ...landmarks].filter(o => known(o) && placeRoom(map, o) === r && (o.kind !== 'find' || found[o.id]));
       if (r===here) items.sort((a,b)=>Number(b===door)-Number(a===door));
       return h('div', { class: 'world-place-group' }, h('h3', {}, r.title+' · '+halls[r.territory].name),
         h('ul', {}, items.map(o => h('li', {}, button(label(o), () => travel(o), o===door && v.pending ? 'link door-link' : 'link'),
@@ -1058,7 +1127,7 @@ export function mountWorld(host, opts) {
     const entrance = v.pending && (!v.lap || mark===door) ? door : null;
     plan = directions();
     openMap(overlay, { map, active:v.lap && !mark ? null : v.index, island: ISLANDS[island].name, seen: new Set(P.journalView().seen[island] || []), at: me.tile, col, label, lockedUnit,
-      places: [...map.objects, ...locals, ...landmarks].filter(o => known(o) && (o.kind !== 'find' || P.journalView().found[o.id])),
+      places: [...map.objects, ...locals, ...landmarks.map(o=>entrances.get(o.buildingId)||o)].filter(o => known(o) && (o.kind !== 'find' || P.journalView().found[o.id])),
       lookout:landmarks.find(o=>o.prop==='observatory'),
       entrance, cleared:v.position, gate: entrance && lockedUnit(door.unit) ? gateHint(door) : null,
       next: mark || (prefs.guide ? guideTarget() : null),
@@ -1070,7 +1139,7 @@ export function mountWorld(host, opts) {
     overlay.hidden = true;
     clear(overlay);
     setOpen(false);
-    canvas.focus({ preventScroll: true });
+    if(!interior)canvas.focus({ preventScroll: true });
     dirty = true;
   }
   let bannerTimer = 0;
@@ -1137,8 +1206,8 @@ export function mountWorld(host, opts) {
     if(paused || sceneOpen)return;
     if (document.querySelector('.last-riddle[open]')) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (chamber) {
-      if (chamber.key(e, direction(e.code))) {
+    if (chamber || (interior && !vn.open && overlay.hidden)) {
+      if ((chamber||interior).key(e, direction(e.code))) {
         e.preventDefault();
         if (!e.repeat) heldDirs = heldDirs.filter(c => c !== e.code).concat(e.code);
       }
@@ -1202,9 +1271,13 @@ export function mountWorld(host, opts) {
     }
     const here = objectAt(x,y);
     if (here) return here;
+    for (const [door,middle] of doorSigns) {
+      if (Math.abs(fx-door.x-.5)<.65 && Math.abs(fy-middle)<.4) return door;
+    }
     const onFacade = (o,size,width) => Math.abs(fx-o.x-.5)<size*width &&
       fy>o.y+FOOT-size*.9 && fy<o.y+FOOT;
     for (const o of halls) if (onFacade(o,FACADE_SIZE,.4)) return o;
+    for (const o of entrances.values()) if (o.size && onFacade(o,o.size,.45))return o;
     if (onFacade(camp,CAMP_SIZE,.32)) return camp;
     for (const o of landmarks) {
       if (onFacade(o,landmarkSize(o.prop,o.site),.31)) return o;
@@ -1226,7 +1299,11 @@ export function mountWorld(host, opts) {
     pointerDown = { t: clock, x: e.clientX, y: e.clientY, id: e.pointerId };
     heldDirs = [];
     const o = pick(fx, fy);
-    if (o) walkTo(o.x, o.y, prefs.interact==='Confirm' && target()!==o ? null : o); else walkTo(Math.floor(fx), Math.floor(fy));
+    if (o) {
+      const current=target();
+      const inReach=current===o || (o.kind==='building' && current?.buildingId===o.id);
+      walkTo(o.x,o.y,prefs.interact==='Confirm' && !inReach ? null : o);
+    } else walkTo(Math.floor(fx), Math.floor(fy));
   };
   // holding the pointer down steers towards it, like a stick
   const onPointerMove = e => {
@@ -1512,6 +1589,12 @@ export function mountWorld(host, opts) {
     const standRestored=currentCase.complete && roomKey==='h';
     return {keepsake,standRestored,visible:o.display && (standRestored || keepsake)};
   }
+  function drawEntrance(g,o,x,y,top,T) {
+    const door=entrances.get(o.buildingId || o.id);
+    const active=availableInside(door.id) || (o.buildingId && storiesHere.offersHere(o));
+    const middle=doorMarker(g,x,y,top,T,active,light,cam.y*T);
+    doorSigns.set(door,middle/T);
+  }
   function thing(g, o, T) {
     const [ox, oy] = posOf(o), r = T * 0.36;
     const fx = (ox + 0.5) * T, fy = (oy + FOOT) * T, cx = fx, cy = (oy + 0.5) * T;
@@ -1520,9 +1603,7 @@ export function mountWorld(host, opts) {
       g.save();
       g.imageSmoothingEnabled=false;
       const trace=art.traces?.[biome*4+o.index];
-      if(o.id==='fen') {
-        drawFenTable(g,fx-.70*T,fy-.05*T,T,storiesHere.q.done['knocking/answer']);
-      } else if(o.station && trace && !(o.id==='sella' && victories>=3)) {
+      if(!o.indoors && o.station && trace && !(o.id==='sella' && victories>=3)) {
         const side=o.cell%2 ? 1 : -1;
         drawStructure(g,trace,fx+side*T*.56,fy-.05*T,T,[.78,.78]);
       }
@@ -1546,19 +1627,29 @@ export function mountWorld(host, opts) {
       return;
     }
     if (o.kind === 'gate') return drawGate(g, o, T, biome, art.gateposts);
+    if(o.kind==='building') {
+      const sprite=art.exteriors?.[buildingFor(o.id).cell] || spareDoor();
+      g.save();
+      if(fy>(me.b.y+MOVE.hh)*T && fy-me.b.y*T<o.size*T && Math.abs(me.b.x*T-fx)<o.size*T*.5)g.globalAlpha=.4;
+      const {top}=drawStructure(g,sprite,fx,fy,T,[o.size,o.size]);
+      drawEntrance(g,o,fx,fy,top,T);
+      g.restore();
+      return;
+    }
     if (o.kind === 'landmark') {
       const [sheet, cell] = o.site?.sprite ?? LANDMARKS[o.prop];
       const size = landmarkSize(o.prop,o.site);
       const sprite = landmarkArt(art,art[sheet]?.[cell],o.site?.design);
       if (!sprite) {
         drawProp(g, o.prop, fx, fy, T, col, { lit: true, clock, still: reduced });
+        if(o.buildingId)drawEntrance(g,o,fx,fy,fy-T*size,T);
         if (skiff && map.rooms[o.room].key==='x0' && o.prop==='lighthouse')
           watchLamp(g,fx,fy-T*89/32,T,reduced?0:clock,victories>0,currentSignal(),light);
         return;
       }
       g.save();
       if (fy > (me.b.y + MOVE.hh) * T && fy - me.b.y*T < size*T && Math.abs(me.b.x*T-fx) < size*T*.45) g.globalAlpha = .4;
-      const {baseline} = drawStructure(g,sprite,fx,fy,T,[size,size]);
+      const {baseline,top} = drawStructure(g,sprite,fx,fy,T,[size,size]);
       if(skiff && map.rooms[o.room].key==='x0')
         watchLamp(g,fx,baseline-T*size*.72,T,reduced?0:clock,victories>0,currentSignal(),light);
       const {keepsake,standRestored,visible}=displayState(o);
@@ -1569,7 +1660,8 @@ export function mountWorld(host, opts) {
       drawAftermath(g,keepsake,false,displayX,fy,T,size,time,storiesHere.q.done,o.display ? fy : baseline,standRestored);
       if(standRestored)restoredStand(g,island,displayX,fy,T,time);
       // Interaction diamonds stay centred over their destination.
-      if(storiesHere.offersHere(o))drawAftermath(g,null,true,fx,fy,T,size,time);
+      if(o.buildingId)drawEntrance(g,o,fx,fy,top,T);
+      else if(storiesHere.offersHere(o))drawAftermath(g,null,true,fx,fy,T,size,time);
       const district = map.rooms[o.room].unit;
       if (prefs.particles && district >= 0 && guardState(district)==='passed') {
         const angle = reduced ? 0 : clock/1400;
@@ -1962,6 +2054,7 @@ export function mountWorld(host, opts) {
   // Everything on screen that stands up, back to front: scenery, lamps,
   // landmarks, people and the traveller, sorted by where their feet are.
   function standingScene(g, T, x0, x1, y0, y1) {
+    doorSigns.clear();
     const items = all.filter(o => !o.part && o.x >= x0 - 3 && o.x <= x1 + (o===dock?6:3) && o.y >= y0 - (o===dock?4:1) && o.y <= y1 + 5);
     for (const o of items) if (isActor(o)) underfoot(g, o, T);
     const [, myY] = mePos();
@@ -2089,7 +2182,8 @@ export function mountWorld(host, opts) {
     const w = `${ISLANDS[island].name} · ${room ? room.title : 'At sea'}`;
     if (w !== lastWhere) { where.textContent = w; lastWhere = w; }
     const o = open || lock ? null : target();
-    const p = o ? `${label(o)} · Enter or tap to talk` : '';
+    const p = o ? o.buildingId ? label(entrances.get(o.buildingId))+' · Enter or tap for options' :
+      label(o)+(o.kind==='building'?' · Enter or tap':' · Enter or tap to talk') : '';
     if (p !== lastPrompt) { prompt.textContent = p; prompt.hidden = !p; lastPrompt = p; }
   }
   function move(dt) {
@@ -2148,6 +2242,7 @@ export function mountWorld(host, opts) {
     }
     clock += dt;
     if (chamber) return chamber.tick(dt, heldInput());
+    if (interior) return interior.tick(dt,heldInput());
     move(dt);
     moveActors(dt);
     for (let i = effects.length - 1; i >= 0; i--) if (clock - effects[i].t0 > effects[i].ms) effects.splice(i, 1);
@@ -2234,14 +2329,16 @@ export function mountWorld(host, opts) {
     },
     pos: () => ({ x: me.tile.x, y: me.tile.y }),
     // for the checks: exact position, speed, the camera and the tile size
-    state: () => ({ x: me.b.x, y: me.b.y, vx: me.b.vx, vy: me.b.vy, face: me.face, cam: { x: cam.x, y: cam.y }, T: view.T, zoom: prefs.zoom, route: route ? route.length : 0, room: room?.key ?? null, lock }),
+    state: () => ({ x: me.b.x, y: me.b.y, vx: me.b.vx, vy: me.b.vy, face: me.face, follower: lead?.p, cam: { x: cam.x, y: cam.y }, T: view.T, zoom: prefs.zoom, route: route ? route.length : 0, room: room?.key ?? null, lock }),
     find: (kind, id) => all.find(o => o.kind === kind && (id === undefined || o.id === id || o.unit === id)) || null,
+    entrance: id=>entrances.get(id),
+    interior: ()=>interior?.state() ?? null,
     travel: o => travel(o),
     walkTo: (x, y) => walkTo(x, y),
     place: (x, y) => { halt(); me.b = body(x + 0.5, y + 0.5); me.tile = { x, y }; snapCam = true; arrivedQuietly(); dirty = true; },
     canReach: (x, y) => Boolean(findPath(map, me.tile, (a, b) => a === x && b === y, blocked)),
     setZoom: z => { prefs.zoom = Math.max(0, Math.min(ZOOMS.length - 1, z)); snapCam = true; dirty = true; },
-    dialogOpen: () => open,
+    dialogOpen: () => interior ? vn.open || !overlay.hidden : open,
     sceneOpen: () => sceneOpen,
     scene: {
       wait() { halt(); setOpen(true); },
@@ -2293,6 +2390,8 @@ export function mountWorld(host, opts) {
       if(operatorArt)operatorArt.onload=null;
       if(companions)companions.onload=null;
       chamber?.destroy();
+      interior?.destroy();
+      motion.removeEventListener('change',updateMotion);
       offPalette();
       ro?.disconnect();
       clearTimeout(bannerTimer); clearTimeout(hintTimer);

@@ -2,6 +2,7 @@ import { mountPlotZoom } from './lesson-instruments.js';
 import { keysMargin } from './keys-watch.js';
 import { studyTrail,firstLead } from './dispatches.js';
 import { destination } from './destination.js';
+import { questTarget } from './indoor-quests.js';
 // The keeper's finish scene and the Journal share one local, ungraded replay.
 // A linked appearance reuses its home experiment without writing to that record.
 import { h,button } from '../../app/runtime/dom.js';
@@ -240,7 +241,7 @@ export function campaignDebrief(id,island,reuse) {
     if(trail.next) {
       const first=trail.next===record.tale.steps[0];
       const lead=first ? firstLead(record) : record.tale.title+' · '+trail.next.verb;
-      sources.append(p(lead+' — '+destination(trail.next.at,state,{placeOnly:first && !state.game?.memories?.voices?.[trail.next.at]?.count})));
+      sources.append(p(lead+' — '+destination(questTarget(record.tale,trail.next),state,{placeOnly:first && !state.game?.memories?.voices?.[trail.next.at]?.count})));
     }
     if(trail.fragment) {
       const fragment=h('details',{class:'plate-fragment'},h('summary',{},trail.boss+' · '+trail.fragment));

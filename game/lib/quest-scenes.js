@@ -1,4 +1,6 @@
 import { destination } from './destination.js';
+import { buildingFor } from './buildings.js';
+import { furnitureTarget, questTarget } from './indoor-quests.js';
 import { marginFor,wardOffer,emberReply } from './crossings.js';
 import { harbourRegister } from './pilot-register.js';
 import { districtCase } from './districts.js';
@@ -29,9 +31,9 @@ export function leads(q,t,resolved) {
   const steps=readySteps(q,t,resolved);
   if(!steps.length) {
     const next=readySteps(q,t)[0];
-    return ['Resolve '+next.resolved+' island cases to bring the next memory into focus. Then visit '+destination(next.at,P.progress())+'.'];
+    return ['Resolve '+next.resolved+' island cases to bring the next memory into focus. Then visit '+destination(questTarget(t,next),P.progress())+'.'];
   }
-  return steps.map(s=>s.verb+' — '+destination(s.at,P.progress()));
+  return steps.map(s=>s.verb+' — '+destination(questTarget(t,s),P.progress()));
 }
 
 const letterWriters = {
@@ -88,7 +90,7 @@ export function sideStories(q,resolved) {
   const list=known.sort((a,b)=>Number(finished(q,a))-Number(finished(q,b)));
   return h('section',{id:'side-stories',class:'quest-journal'},
     h('h2',{},'Letters and unfinished business'),
-    h('p',{},known.length?'Follow a lead through Places on this island. A diamond marks an available action.':'Look for three dots above a resident. They may ask something of you.'),
+    h('p',{},known.length?'Follow a lead through Places on this island. A diamond at a door marks an action inside.':'Look for residents outdoors and behind lit doors. Three dots mark someone you can talk to.'),
     list.map(t=>{
       const done=finished(q,t), letter=letterFrom(t,q);
       const n=progressOf(q,t);
@@ -108,7 +110,8 @@ export function sideStories(q,resolved) {
 // Preserve unfinished arrangements even if the player leaves or changes islands.
 function evidenceScene(host,q,t,s,resolved,close,changed,replay=false) {
   const key=beatKey(t,s);
-  const leave=button('Return to the island',close,'ghost small');
+  const indoors=buildingFor(s.at) || questTarget(t,s)!==s.at;
+  const leave=button(indoors?'Return to the room':'Return to the island',close,'ghost small');
   leave.dataset.close='1';
   const heading=h('small',{},storyTitle(t,q.done));
   const box=h('section',{class:'quest-desk',role:'dialog','aria-label':heading.textContent,'data-beat':key});
@@ -191,7 +194,8 @@ function evidenceScene(host,q,t,s,resolved,close,changed,replay=false) {
 export function storyScenes({island,map,overlay,openScene,closeScene,changed,travel,landmarks,lockedUnit}) {
   const q=storyLedger();
   let resolved;
-  const at=o=>o.kind==='resident'?o.id:island+'/'+map.rooms[o.room].key;
+  const at=o=>o.kind==='resident'?o.id:o.kind==='furniture'?furnitureTarget(o.id):island+'/'+map.rooms[o.room].key;
+  const hasLetter=o=>o.kind==='resident' && wardOffer(q,o.id);
   const destinations=new Map(landmarks.map(o=>[map.rooms[o.room].key,o]));
   let current,repairs;
   function refresh() {
@@ -201,8 +205,9 @@ export function storyScenes({island,map,overlay,openScene,closeScene,changed,tra
     for(const t of tales) {
       if(t.island===island && finished(q,t)) repairs.set(t.landmark,t);
       for(const s of readySteps(q,t,resolved)) {
-        if(!current.has(s.at)) current.set(s.at,[]);
-        current.get(s.at).push({t,s});
+        const target=questTarget(t,s);
+        if(!current.has(target)) current.set(target,[]);
+        current.get(target).push({t,s});
       }
     }
   }
@@ -216,13 +221,13 @@ export function storyScenes({island,map,overlay,openScene,closeScene,changed,tra
       b.dataset.beat=beatKey(t,s);
       return b;
     });
-    if(wardOffer(q,o.id))buttons.push(button('Deliver Ember’s thumbprint',()=>{
-      if(!wardOffer(q,o.id))return;
+    if(hasLetter(o))buttons.push(button('Deliver Ember’s thumbprint',()=>{
+      if(!hasLetter(o))return;
       openScene();
       q.wardReply=true;
       P.saveQuests();
       changed();
-      const back=button('Return to the island',closeScene,'primary');
+      const back=button('Return to the room',closeScene,'primary');
       back.dataset.close='1';
       clear(overlay).append(h('section',{class:'quest-desk',role:'dialog','aria-label':'Ember’s letter'},
         h('h2',{},'A voice across the strait'),h('blockquote',{},emberReply(q)),
@@ -258,7 +263,7 @@ export function storyScenes({island,map,overlay,openScene,closeScene,changed,tra
     }
     for(const t of tales) for(const s of t.steps) {
       const id=beatKey(t,s);
-      if(!devices[id] || !q.done[id] || s.at!==at(o)) continue;
+      if(!devices[id] || !q.done[id] || questTarget(t,s)!==at(o)) continue;
       const revisit=button('Revisit · '+storyTitle(t,q.done),()=>{
         openScene();
         const copy=structuredClone(q);
@@ -268,12 +273,12 @@ export function storyScenes({island,map,overlay,openScene,closeScene,changed,tra
       revisit.dataset.replay=id;
       buttons.push(revisit);
     }
-    if(island==='foundations' && o.kind==='landmark') {
-      for(const [id,label] of [['knocking/wreck','Listen again from shore'],['voyage/pins','Plot the channel again'],['boots/clean','Examine the boots again']]) {
+    if(island==='foundations' && (o.kind==='landmark'||o.kind==='furniture')) {
+      for(const [id,label] of [['knocking/wreck','Listen again at the well'],['voyage/pins','Plot the channel again'],['boots/clean','Examine the boots again']]) {
         if(!q.done[id]) continue;
         const t=tales.find(t=>t.id===id.split('/')[0]);
         const s=t.steps.find(s=>beatKey(t,s)===id);
-        if(s.at!==at(o)) continue;
+        if(questTarget(t,s)!==at(o)) continue;
         buttons.push(button(label,()=>{
           openScene();
           const copy=structuredClone(q);
@@ -297,10 +302,10 @@ export function storyScenes({island,map,overlay,openScene,closeScene,changed,tra
       P.remember({voices});
     }
   }
-  function offersHere(o) { return current.has(at(o)) || wardOffer(q,o.id); }
+  function offersHere(o) { return current.has(at(o)) || hasLetter(o); }
   function prompt(o) {
     const steps=current.get(at(o)) || [];
-    const count=steps.length+(wardOffer(q,o.id)?1:0);
+    const count=steps.length+(hasLetter(o)?1:0);
     if(count>1) return ' · ◇ '+count+' actions';
     return count?' · ◇ '+(steps[0]?.s.verb || 'Deliver Ember’s thumbprint'):'';
   }

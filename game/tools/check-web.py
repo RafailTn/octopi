@@ -44,6 +44,47 @@ def return_home(page):
     page.wait_for_selector('.title-panel nav')
 
 
+def check_quest_reload(browser, base):
+    """Reload immediately after a puzzle move, before the movement autosave."""
+    context = browser.new_context(reduced_motion='reduce')
+    page = context.new_page()
+    page.set_default_timeout(10000)
+    page.goto(base)
+    click(page, 'Save Files')
+    import_slot(page, json.dumps({
+        'version': 2, 'checkpoints': {'foundations/0': {'best': 1}},
+        'game': {'traveller': 'female', 'world': {'island': 'foundations', 'x': -1, 'y': -1}},
+    }).encode(), 1)
+
+    def open_reports():
+        page.locator('.world-places summary').click()
+        page.locator('.world-places button').filter(has_text='Enter Widow’s Cottage').click()
+        page.locator('.interior-furniture').click()
+        page.locator('.world-dialog button[data-beat="nine/bundle"]').click()
+        return page.locator('.quest-device input')
+
+    slider = open_reports()
+    slider.press('ArrowRight')
+    assert slider.input_value() == '1'
+    page.reload()
+    page.wait_for_selector('.world-canvas')
+    assert not page.locator('.interior-room').count()
+    assert open_reports().input_value() == '1'
+    assert page.locator('.quest-fasten button').is_disabled()
+
+    # A second tab takes ownership. The original tab's interrupted write
+    # must not overwrite that newer revision when it reloads.
+    other = context.new_page()
+    other.goto(page.url)
+    other.wait_for_selector('.world-canvas')
+    slider.press('ArrowRight')
+    assert slider.input_value() == '2'
+    page.reload()
+    page.wait_for_selector('.world-canvas')
+    assert open_reports().input_value() == '1'
+    context.close()
+
+
 def checkpoint_note(browser, base, state=None):
     """Flag a generated card on a retry and inspect the saved lesson note."""
     page = browser.new_page(reduced_motion='reduce')
@@ -106,6 +147,15 @@ def test(browser, base, desktop, state):
         web.wait_for_selector('.landing-scene')
         click(web, 'Leave')
         assert f'slot={slot}' in web.url
+        if slot == 1:
+            web.locator('.world-places summary').click()
+            web.locator('.world-places button').filter(has_text='Enter Lighthouse').click()
+            web.locator('.interior-room[data-resident="fen"]').wait_for()
+            web.locator('.interior-person').click()
+            web.wait_for_selector('.world-dialog:visible .remnant-portrait')
+            web.keyboard.press('Escape')
+            assert web.locator('.interior-floor').is_visible()
+            click(web, 'Leave building')
         web.evaluate("""async slot => {
           const p = await import('./octopi/game/runtime/progress.js');
           p.markFound('keepsake-' + slot);
@@ -198,6 +248,8 @@ def test(browser, base, desktop, state):
     return_home(second)
     assert json.loads(export(second, 3))['game']['journal']['found']['keepsake-3']
     assert not errors, errors
+    check_quest_reload(browser, base)
+    print('An unfinished quest at the writing desk survived an immediate browser reload.')
     checkpoint_note(browser, base)
     checkpoint_note(browser, desktop, state)
     print('Desktop and web notes identify the exact guardian question and choices.')

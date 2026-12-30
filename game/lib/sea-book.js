@@ -10,6 +10,7 @@ import { currentSignal } from './lesson-instruments.js';
 import { landings } from './landings.js';
 import { letter, questions, lanternMemory } from './concordance.js';
 import { residents } from './remnants.js';
+import { buildingFor } from './buildings.js';
 import { residentName } from './resident-view.js';
 import { operatorEmpty, residentPortrait } from './operator.js';
 import { sideStories, storyLedger, letterFrom } from './quest-scenes.js';
@@ -121,8 +122,8 @@ export function seaBook(go) {
     fold('Lantern drawings · '+sketches.length+'/8',h('div',{class:'sea-pages'},sketches),
       Array.from({length:resolved},(_,i)=>inkSketch(i+1)),
       sketches.length===8 && ready?p('Fit the margins together. The hand starting the Engine bears the same ink stain as your cuff.'):null),
-    fold('Voices of the Concordance',witnesses.length?null:p('Look for three little dots off the roads. People there have time to talk.'),
-      witnesses.map(r=>fold(residentName(r,q.done)+' · '+ISLANDS[r.island].name,...voices[r.id].lines.map(p)))),
+    fold('Voices of the Concordance',witnesses.length?null:p('Look for three dots above a resident or step through a lit doorway to meet someone inside.'),
+      witnesses.map(r=>fold([residentName(r,q.done),buildingFor(r.id)?.name,ISLANDS[r.island].name].filter(Boolean).join(' · '),...voices[r.id].lines.map(p)))),
     fold('Bestiary',p('Review creatures feed on fading memories. The errors that keep returning have taken rooms in the strongholds.'),
       known.map(c=>c.foes.map((f,i)=>p(f.name+' · '+territories[c.id][i]+'. '+f.epithet)))) );
 }

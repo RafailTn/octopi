@@ -2,6 +2,7 @@
 from pathlib import Path
 import tempfile, os, json, subprocess
 from playwright.sync_api import sync_playwright
+from resident_checks import visit_resident, leave_building
 
 root = Path(__file__).resolve().parents[2]
 islands = ['foundations','maths','modelling','causal']
@@ -156,7 +157,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                 # A cross-listed record can be discussed even without
                 # completing that resident's independent request.
                 person=page.evaluate("import('/octopi/game/lib/dispatches.js').then(D=>D.recipients('maths').find(x=>x.record.id==='f02-conditional').person.id)")
-                page.evaluate("id=>{const w=window.__octopi.world;w.travel(w.find('resident',id))}",person)
+                inside=visit_resident(page,person)
                 for _ in range(20):
                     if page.locator('.compare-dispatches').is_visible(): break
                     page.locator('.vn-box').press('Enter')
@@ -167,6 +168,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                 assert 'no testimony' in page.locator('.dispatch-desk').inner_text()
                 page.keyboard.press('Escape')
                 assert not page.locator('.dispatch-desk').count()
+                if inside: leave_building(page,person)
                 assert save()['lessons']==before['lessons']
         page.goto(base+'?slot=2#/observatory')
         for completed in (False,True):

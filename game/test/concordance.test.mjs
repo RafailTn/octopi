@@ -57,7 +57,7 @@ for (const track of tracks) test(track.id+' clear approaches with gates, residen
     assert.equal(new Set(order.slice(0,last+1).map(k=>k.unit)).size,last+1);
     const check=()=>{
       const blocked=blockedFn(map,actors), d=distances(map,blocked,[map.spawn]);
-      for(const o of [...map.objects,...actors.filter(a=>a.kind!=='gate')]){
+      for(const o of [...map.objects,...map.props.filter(p=>p.buildingId),...actors.filter(a=>a.kind!=='gate')]){
         const reachable=around(o.x,o.y).some(p=>d[p.y*map.width+p.x]>=0);
         const unit=roomAt(map,o.x,o.y)?.unit ?? -1;
         assert.equal(reachable,unit<=last,track.id+' '+last+' '+o.kind+' '+o.id);

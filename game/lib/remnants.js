@@ -161,7 +161,7 @@ function exchange(person, story, memory, party, ledger, isDone=()=>false, harbou
   if (id==='post') {
     if(done['envelope/reply'] || (!ledger && done['envelope/open'])) current('Did the letter arrive?', 'Delivered. I can finally take that street off my round.');
     else if(done['envelope/open']) current('What about the blue envelope?', 'Is that her signature? Let me have the receipt. I’ve kept a space in the book.');
-    else if(done['envelope/take']) current('Where does the blue envelope go?', 'Look for the Former Window Keeper by Frost Lookout, at the far end of the Lattice. Bring back her signature, if you can.');
+    else if(done['envelope/take']) current('Where does the blue envelope go?', 'Look for the Former Window Keeper inside Frost Lookout, at the far end of the Lattice. Bring back her signature, if you can.');
   }
   if (id==='name' && ledger && (done['ember/offer'] || done['ember/nurse'])) lines.length=0;
   if (person.island==='modelling' && ledger) {
@@ -184,7 +184,7 @@ function exchange(person, story, memory, party, ledger, isDone=()=>false, harbou
       done['knocking/wreck']?'That line’s still dripping. Go on, Fen’s got his chair turned to the door.':
       done['knocking/crossing']?'Tie a knot above the shell. I’ll hold the line while you sound the lighthouse well.':
       done['knocking/code']?'The Passenger at the harbour kept asking where I found it. Show them the scratches.':
-      'Fen knows the knocks. Let him listen before the tide turns.');
+      'Fen knows the knocks. Take the shell inside the lighthouse before the tide turns.');
   }
   if (id==='passenger') {
     if(done['knocking/crossing']) current('What happened on the crossing?',done['knocking/wreck']
@@ -209,7 +209,7 @@ function exchange(person, story, memory, party, ledger, isDone=()=>false, harbou
       else if(!done['boots/cloth']) current('How can I help?', 'Will you stand witness for me? There’s a mark under all that salt. I’m frightened I’ll rub it away.');
       if(done['boots/clean']) current('Do you recognise the mark?', 'Those two little holes. I used to hold the leather while he struck them. Let me put the two rubbings before the court.');
       else if(done['boots/glass']) current('Where are the boots?', 'I’ve left his boots on the customs stones by the harbour page. Use the rain before you touch the cloth to them.');
-      else if(done['boots/cloth']) current('Where can I find fresh water?', 'The Bottle Merchant catches rain at Lantern Point. There’s salt even in the well here.');
+      else if(done['boots/cloth']) current('Where can I find fresh water?', 'The Bottle Merchant catches rain at the glasshouse on Lantern Point. There’s salt even in the well here.');
     } else current('Did they hear the appeal?', 'They took the rubbings. I made the awning wide enough for the next family.');
     if (isDone('f08-pvalue') && !done['boots/appeal'])
       field('The Copyist made them write down what they assumed. I want that in our file, too. Unusual isn’t a verdict.');
@@ -221,13 +221,13 @@ function exchange(person, story, memory, party, ledger, isDone=()=>false, harbou
     current('Do you recognise this blot?', 'That blot on the Widow’s papers looks like a tear in my copying pad. Give me a moment with the dispatch book.');
   if (id==='widow' && !done['nine/page']) {
     if(done['nine/carbon']) current('What belongs in the book?', 'One dispatch for all nine. I left my pen at the well here in the Court. Will you put something of his into their book?');
-    else if(done['nine/bundle']) current('Who kept the slips?', 'Take the bundle to the Drowned Postman at the Weather Station. He kept a slip for every sender.');
+    else if(done['nine/bundle']) current('Who kept the slips?', 'Take the bundle to the Drowned Postman at the Weather Station. He kept a slip for every sender in that little post office.');
   }
   if (id==='widow' && isDone('f07-clt'))
     field('The Crab drew a bell with each dot standing for an average. Does that mean the voyages themselves were alike? Show me the page where one dot is one voyage.');
   if (id==='net') {
     if (isDone('f06-sampling-variation'))
-      field('Follow this rope from the drying stage. See where it ends? I could haul two hundred fish from here and never touch the deep water. Draw lots across the bay and I’ll row you out.');
+      field('See the rope outside, running from the drying stage? I could haul two hundred fish from there and never touch the deep water. Draw lots across the bay and I’ll row you out.');
     if (done['voyage/wreckage'] && isDone('f04-continuous')) field('Your Turtle’s band fits the tide mark, but plenty of keels could have floated here. The stamp on the wood gives us the date.');
     if(done['voyage/pins']) current('Where does the skiff run?', 'Look for the red pennant at the drying stage. The skiff runs both ways between the Flats and Lantern Point.');
     else if(done['voyage/chart'] && !done['voyage/wreckage']) current('What came up in your nets?', 'Orra’s asking at last? Help me lift this tarpaulin. Mind the splinters.');

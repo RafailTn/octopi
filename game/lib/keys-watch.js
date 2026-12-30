@@ -84,14 +84,14 @@ export function keysReply(id,story,done) {
       if(done['bell/timeline']) return n>=1
         ? 'They read the times aloud this morning, in the right order. The schedule you pulled from the sluice gives the bell an hour. It took a wet mark to clear my name.'
         : 'They read the times aloud this morning, in the right order. I can put my ring back on.';
-      if(done['bell/rain'])return 'Bring the slips to the warning wheel here on the Quays. The court must see the order for itself.';
-      if(done['bell/rope'])return 'The Reservoir Tender kept the night book on these quays. Ask about the mark on my rope.';
+      if(done['bell/rain'])return 'Lay the slips out on the watch desk in the Reservoir Watch House. The court must see the order for itself.';
+      if(done['bell/rope'])return 'The Reservoir Tender keeps the night book in the watch house on these quays. Ask about the mark on my rope.';
       break;
     case 'rain':
       if(passed[0] && done['bell/rain'])return 'You have two moments now. The mark before Maro’s bell, and rising water before the crew opened a channel. I never wrote that his bell opened it.';
       break;
     case 'courier':
-      if(done['hands/wax'] && !done['hands/ledger'])return 'Look for the Retired Council Scribe back at the harbour. He used to pay me by the seal.';
+      if(done['hands/wax'] && !done['hands/ledger'])return 'Look for the Retired Council Scribe in his office back at the harbour. He used to pay me by the seal.';
       if(n>=2 && done['hands/relay'])return 'Your tower model let one order take two roads. My receipt proves I took one. I couldn’t see the other road from mine.';
       break;
     case 'scribe':
@@ -100,18 +100,18 @@ export function keysReply(id,story,done) {
       break;
     case 'clerk':
       if(done['plans/outside'])return done['plans/outside']==='pavement'?'There’s chalk on both desks now.':'We ran out of ink before we ran out of names.';
-      if(done['plans/rule'])return 'Bring the cast to the court of petitions. The outside desk has been bolted shut since the first hearing.';
+      if(done['plans/rule'])return 'Lay the cast on the hearing desk. The second desk has been bolted shut since the first hearing.';
       break;
     case 'engineer':
       if(done['plans/outside'] && passed[4])return 'Your drawings show how the water might run both ways. My chalk gives you no water levels from the night.';
-      if(done['plans/chalk'] && !done['plans/rule'])return 'The Clerk is in the Unentered Court. Ask who was allowed to bring a drawing inside.';
+      if(done['plans/chalk'] && !done['plans/rule'])return 'The Clerk is inside the Court of Petitions. Ask who was allowed to bring a drawing inside.';
       break;
     case 'village':
-      if(done['blanket/hem'] && !done['blanket/boat'])return 'The Hospital Physician works at the Emergency Outlets. Here, take the corner with the number on it.';
+      if(done['blanket/hem'] && !done['blanket/boat'])return 'The Hospital Physician works in the Transfer Ward at the Emergency Outlets. Here, take the corner with the number on it.';
       if(done['blanket/return'] && n>=4)return 'The Sunspire scales counted cases in two wards. Our letter makes me check how many different people the cases represent.';
       break;
     case 'hospital':
-      if(done['blanket/boat'] && !done['blanket/return'])return 'Lay the slips together at the transfer ward, here at the Emergency Outlets. Follow the red thread.';
+      if(done['blanket/boat'] && !done['blanket/return'])return 'Lay the slips together in the transfer ward’s receiving ledger. Follow the red thread.';
       break;
     case 'operator':
       if(passed[0] && done['bell/timeline'])return 'I knew the water had risen when I went to the lever. At the Sluice Works you can turn a model gate without waiting for the tide.';

@@ -58,13 +58,38 @@ export function listSlots() {
     }));
 }
 
-export function readSlot(slot) {
+// Reload can abort IndexedDB transactions started by pagehide. Keep the
+// outgoing write in this tab until it commits. Reuse the normal version
+// check on recovery so duplicates and intervening edits cannot be applied.
+const pendingKey = slot => 'octopi.pending.' + slot;
+function forgetPending(slot, value) {
+  try {
+    if (sessionStorage.getItem(pendingKey(slot)) === value) sessionStorage.removeItem(pendingKey(slot));
+  } catch { /* Session storage is optional. */ }
+}
+
+export async function readSlot(slot) {
+  let value, pending;
+  try {
+    value = sessionStorage.getItem(pendingKey(slot));
+    pending = JSON.parse(value);
+  } catch { /* Missing or unreadable recovery data. */ }
+  if (pending?.snapshot?._save && validSnapshot(pending.snapshot)) {
+    await writeSlot(slot, pending.snapshot, pending.base);
+  }
+  if (value) forgetPending(slot, value);
   return transaction('voyages', 'readonly', store => store.get(slot), record => readable(record).data);
 }
 
-export function writeSlot(slot, snapshot, base, replacing) {
+export async function writeSlot(slot, snapshot, base, {replacing = false, leaving = false} = {}) {
   if (!validSnapshot(snapshot)) throw new Error('Invalid save');
-  return transaction('voyages', 'readwrite', store => store.get(slot), (record, store) => {
+  let value;
+  if (leaving) {
+    value = JSON.stringify({snapshot, base});
+    try { sessionStorage.setItem(pendingKey(slot), value); }
+    catch { /* Still attempt IndexedDB if the tab has no space. */ }
+  }
+  const result = await transaction('voyages', 'readwrite', store => store.get(slot), (record, store) => {
     const prior = readable(record);
     const action = saveAction(prior.data, snapshot, base);
     if (action === 'conflict') return {ok:false, status:409};
@@ -75,6 +100,8 @@ export function writeSlot(slot, snapshot, base, replacing) {
     }
     return {ok:true};
   });
+  if (value) forgetPending(slot, value);
+  return result;
 }
 
 export function storeFlag(flag) {

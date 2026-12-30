@@ -165,7 +165,7 @@ export function nightArt(redraw, bossIndex, climate, makeImage = () => new Image
     pending.clear();
     for(const name of Object.keys(art))if(name!=='dispose')delete art[name];
   }};
-  const sheets = ['places','relics','traces','keepers','horizon','ground','travellers','stride','gateposts','structures','strongholds','chambers'];
+  const sheets = ['places','relics','traces','keepers','horizon','ground','travellers','stride','gateposts','structures','strongholds','chambers','exteriors'];
   for(const name of sheets){
     const img=makeImage(name);
     pending.add(img);
@@ -191,7 +191,8 @@ export function nightArt(redraw, bossIndex, climate, makeImage = () => new Image
       }
       redraw();
     };
-    img.src=name==='horizon' ? harbourView(climate) : name==='chambers' ? chamberSheet(bossIndex) : '/octopi/game/img/night/'+name+'.png';
+    img.src=name==='exteriors' ? '/octopi/game/img/interiors/exteriors.webp' :
+      name==='horizon' ? harbourView(climate) : name==='chambers' ? chamberSheet(bossIndex) : '/octopi/game/img/night/'+name+'.png';
   }
   return art;
 }

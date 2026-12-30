@@ -1,6 +1,7 @@
 import { LAMPS, CAMP_SIZE, FACADE_SIZE, landmarkSize } from './props.js';
 import { districtLandmark, repairDisplay } from './landmarks.js';
 import { outpostLessons } from './territories.js';
+import { buildings, buildingFor } from './buildings.js';
 // The walkable world, generated from the course and a hand-made layout
 // (islands.js). Pure: no DOM, no dates; the same course always gives the same map.
 //
@@ -520,7 +521,7 @@ export function spaced(x, y, people, self = null) {
 // Pick a verge on the same side of the gates as the player. A clear 3×3
 // neighbourhood gives every path through the chosen cell a local detour.
 export function encounterSpot(map, anchor, actors, saved, watcher = false) {
-  const people = [...map.objects.filter(o => o.kind === 'keeper' || o.kind === 'guardian' || o.kind === 'monster' || o.kind === 'scout'), ...actors.filter(o => o.kind !== 'gate')];
+  const people = [...map.objects.filter(o => o.kind === 'keeper' || o.kind === 'guardian' || o.kind === 'monster' || o.kind === 'scout' || o.kind === 'building'), ...actors.filter(o => o.kind !== 'gate')];
   const blocked = blockedFn(map, actors);
   const candidates = [];
   const room = roomAt(map, anchor.x, anchor.y);
@@ -626,6 +627,7 @@ export function distances(map, blocked, starts) {
 export function settleResidents(map, cast, saved, victories=0, accessible=()=>true, reserved=[]) {
   const placed=[], gates=map.districts.flatMap(d=>d.gate);
   for(const person of cast.filter(p=>p.island===map.track)) {
+    if(buildingFor(person.id)) continue;
     const moved=person.id==='tired' && victories>=3 && accessible(4);
     const r=map.rooms.find(r=>r.key===(moved?'4':person.room));
     const blocked=blockedFn(map,placed);
@@ -644,7 +646,6 @@ export function settleResidents(map, cast, saved, victories=0, accessible=()=>tr
       // under a bench has no room to fit, even at its smallest size.
       if(tileAt(map,x,y-1)===REED) continue;
       if(station && [REED,SHALLOW].includes(tileAt(map,x+station,y))) continue;
-      if(person.id==='fen' && tileAt(map,x-1,y-1)===REED) continue;
       const crowd=points.filter(p=>Math.hypot(x-p.x,y-p.y)<6).length;
       const shore=tile===SAND && map.climate==='coast';
       const score=Math.min(9,nearest[k])-crowd*.55+(shore?2:0)+hash(x,y,person.cell+123);
@@ -791,6 +792,42 @@ function distribute(map,halls,posts,occupiedArt) {
     const post={kind:'scout',id:map.track+'-post-'+key,title,x,y,unit:r.unit};
     objects.push(post);
     occupied.push(post);
+  }
+
+  // Keep the original districts, desks and boss approaches in place. A new
+  // workplace uses a leftover clearing, never an existing actor's review slot.
+  const desks=occupied.filter(o=>o.kind==='keeper' || o.kind==='scout')
+    .map(o=>({x:o.x+.5,y:o.y+.86,size:1.6}));
+  const strongholds=objects.filter(o=>o.kind==='monster');
+  for(const b of buildings.filter(b=>b.island===map.track)) {
+    const r=rooms.find(r=>r.key===b.key);
+    if(b.existing) {
+      map.props.find(p=>p.landmark && p.room===r.index).buildingId=b.id;
+      continue;
+    }
+    let best,score=-Infinity;
+    for(const p of candidates[r.index]) {
+      const d=distance(p,occupied);
+      if(d<3 || !dryFoundation(map,p)) continue;
+      const step=tileAt(map,p.x,p.y+1);
+      if(step===SHALLOW || step===REED) continue;
+      const facade={x:p.x+.5,y:p.y+.86,size:b.size};
+      if(occupiedArt.some(s=>footprintsOverlap(s,facade)) || desks.some(s=>footprintsOverlap(s,facade))) continue;
+      // The boss title and house sign project above their respective roofs.
+      // Leave space for both labels and the traveller on the doorstep.
+      if(strongholds.some(o=>Math.abs(p.x-o.x)<FACADE_SIZE+1 && Math.abs(p.y-o.y)<FACADE_SIZE+2)) continue;
+      // Prefer a road at the doorstep and clear land under the roof.
+      let value=d+(ROAD.has(step)?2:0);
+      for(let x=p.x-1;x<=p.x+1;x++) for(let y=p.y-3;y<=p.y;y++)
+        if(ROAD.has(tileAt(map,x,y))) value--;
+      if(value>score) { best={x:p.x,y:p.y,facade}; score=value; }
+    }
+    if(!best) throw new Error('No clearing for '+b.name);
+    const door={kind:'building',id:b.id,x:best.x,y:best.y,room:r.index,unit:r.unit,size:b.size};
+    objects.push(door);
+    occupied.push(door);
+    structures.push(best.facade);
+    occupiedArt.push(best.facade);
   }
   for(const o of objects) o.territory=roomAt(map,o.x,o.y)?.territory;
 }

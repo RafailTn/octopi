@@ -2,9 +2,14 @@
 from pathlib import Path
 import tempfile, os, json, subprocess
 from playwright.sync_api import sync_playwright
+from resident_checks import interact_inside, visit_resident, leave_building
 
 root = Path(__file__).resolve().parents[2]
 islands = ['foundations','maths','modelling','causal']
+# Keep the expected desks independent of the runtime's quest routing.
+stations = {'knocking/wreck':'fen', 'voyage/pins':'net', 'nine/bundle':'widow',
+            'window/pane':'window', 'cathedral/roof':'shepherd', 'bell/timeline':'rain',
+            'plans/outside':'clerk', 'blanket/return':'hospital'}
 with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
     path = Path(state) / 'progress.json'
     passes = {f'{t}/{i}':{'best':.8} for t,n in zip(islands,[2,10,8,5]) for i in range(n)}
@@ -35,14 +40,31 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         def save():
             assert page.evaluate("import('/octopi/game/runtime/progress.js').then(P=>P.saveNow())")
             return json.loads(path.read_text())
+        def resume_indoors(at,beat):
+            position=page.evaluate('window.__octopi.world.pos()')
+            save()
+            page.reload()
+            page.wait_for_selector('.world-canvas')
+            assert not page.locator('.interior-room').count()
+            assert page.evaluate('window.__octopi.world.pos()')==position,beat
+            visit(at,beat)
         def advance():
             page.wait_for_selector('.world-dialog:visible')
             for _ in range(12):
                 if page.locator('.vn-choices').is_visible(): break
                 page.locator('.vn-box').press('Enter')
             page.wait_for_selector('.vn-choices:visible')
-        def visit(at):
-            if '/' in at:
+        def visit(at,beat=None,from_places=None):
+            inside=None
+            if beat in stations:
+                inside=stations[beat]
+                if from_places:
+                    page.locator('.world-places summary').click()
+                    page.locator('.world-places button').filter(has_text=from_places).tap()
+                    interact_inside(page,inside,furniture=True)
+                else:
+                    visit_resident(page,inside,furniture=True)
+            elif '/' in at:
                 key=at.split('/')[1]
                 page.evaluate("""key=>{
                     const w=window.__octopi.world;
@@ -50,14 +72,16 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                     const place={...marker,kind:'landmark',prop:marker.kind};
                     w.travel(place);
                 }""",key)
-            else:
-                page.evaluate("id=>{const w=window.__octopi.world;w.travel(w.find('resident',id))}",at)
+            elif visit_resident(page,at):
+                inside=at
             advance()
+            return inside
         stories=page.evaluate("import('/octopi/game/lib/quests.js').then(m=>m.tales)")
         people=page.evaluate("import('/octopi/game/lib/remnants.js').then(m=>Object.fromEntries(m.residents.map(p=>[p.id,p.island])))")
         # A player who closes Fen's first line should not receive any of the later dialogue.
-        page.evaluate("()=>{const w=window.__octopi.world;w.travel(w.find('resident','fen'))}")
+        assert visit_resident(page,'fen')
         page.keyboard.press('Escape')
+        leave_building(page,'fen')
         assert len(save()['game']['memories']['voices']['fen']['lines'])==1
         # A recovered tag suggests the captain, even before the first conversation.
         page.goto(base+'#/journal')
@@ -104,12 +128,17 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                     page.goto(base+'#/world')
                     page.wait_for_selector('.world-canvas')
                 key=story['id']+'/'+step['id']
+                if key in stations:
+                    # The original outdoor target still has its other actions.
+                    # Only the matching furnishing can run this step.
+                    original=visit(at)
+                    assert not page.locator(f'button.quest-action[data-beat="{key}"]').count(),key
+                    page.keyboard.press('Escape')
+                    if original: leave_building(page,original)
                 if key=='knocking/wreck':
                     page.set_viewport_size({'width':390,'height':820})
-                    page.locator('.world-places summary').click()
-                    page.locator('.world-places button').filter(has_text=step['verb']).click()
-                    advance()
-                else: visit(at)
+                    inside=visit(at,key,from_places=step['verb'])
+                else: inside=visit(at,key)
                 action=page.locator(f'button.quest-action[data-beat="{key}"]')
                 if key=='nine/carbon':
                     post=page.locator('.world-places button').filter(has_text='Drowned Postman')
@@ -118,6 +147,8 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                     assert 'Talk · The Golem Seeking a Name' in page.locator('.world-places').text_content()
                 action.click()
                 page.wait_for_selector('.quest-desk')
+                if inside:
+                    assert page.locator('.quest-desk [data-close]').text_content()=='Return to the room',key
                 if story['id']=='ember':
                     title='Ember' if key=='ember/offer' else 'A Name That Carries'
                     assert page.locator('.quest-desk header small').text_content()==title,key
@@ -136,10 +167,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                     if slide.count():
                         slide.press('ArrowRight')
                         if key=='nine/bundle':
-                            save()
-                            page.reload()
-                            page.wait_for_selector('.world-canvas')
-                            visit(at)
+                            resume_indoors(at,key)
                             action.click()
                             assert slide.input_value()=='1'
                             assert not device.locator('.quest-stack').is_visible()
@@ -201,10 +229,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                         page.get_by_text('Start over',exact=True).click()
                         parts.nth(1).tap()
                         screen('wreck-puzzle')
-                        save()
-                        page.reload()
-                        page.wait_for_selector('.world-canvas')
-                        visit(at)
+                        resume_indoors(at,key)
                         action.click()
                         assert 'First knuckle' in page.locator('.quest-slots li').first.inner_text()
                         assert line.input_value()=='6'
@@ -235,10 +260,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                             return chart.top>=bounds.top && error.bottom<=bounds.bottom && chart.bottom<=error.top;
                         }""")
                         screen('channel-grounded')
-                        save()
-                        page.reload()
-                        page.wait_for_selector('.world-canvas')
-                        visit(at)
+                        resume_indoors(at,key)
                         action.click()
                         buoy(0,2)
                         page.locator('.chart-sail').press('Enter')
@@ -261,7 +283,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                         assert save()['game']['quests']['stories']['drafts'][key]==[2]
                         page.reload()
                         page.wait_for_selector('.world-canvas')
-                        visit(at)
+                        visit(at,key)
                         action.click()
                         assert tool(2).is_disabled()
                         tool(0).press('Enter')
@@ -274,7 +296,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                         assert save()['game']['quests']['stories']['drafts'][key]['overlay']
                         page.reload()
                         page.wait_for_selector('.world-canvas')
-                        visit(at)
+                        visit(at,key)
                         action.click()
                         bench.locator('.salt-keep').press('Enter')
                         page.set_viewport_size({'width':1280,'height':900})
@@ -293,6 +315,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                     screen('fen-letter')
                     page.set_viewport_size({'width':1280,'height':900})
                 page.locator('.quest-result .primary').click()
+                if inside: leave_building(page,inside)
                 if key=='nine/carbon':
                     post=page.locator('.world-places button').filter(has_text='Drowned Postman')
                     assert '2 actions' not in post.text_content()
@@ -304,7 +327,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                     page.keyboard.press('Escape')
                 if has_device:
                     before=save()['game']['quests']['stories']
-                    visit(at)
+                    visit(at,key)
                     page.locator(f'button[data-replay="{key}"]').click()
                     if slide.count(): slide.press('End')
                     else:
@@ -316,10 +339,12 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                     device.locator('.quest-fasten button').press('Enter')
                     assert 'original account' in page.locator('.quest-scene').inner_text()
                     page.locator('.quest-result .primary').click()
+                    if inside: leave_building(page,inside)
                     assert save()['game']['quests']['stories']==before,key
             if story['id'] in ['knocking','voyage','boots']:
                 before=save()['game']['quests']['stories']
-                visit(story['landmark'])
+                replay={'knocking':'knocking/wreck','voyage':'voyage/pins','boots':'boots/clean'}[story['id']]
+                inside=visit(story['landmark'],replay)
                 page.locator('.quest-replay').click()
                 page.locator({'knocking':'.well-panel','voyage':'.voyage-chart','boots':'.salt-workbench'}[story['id']]).wait_for()
                 if story['id']=='knocking':
@@ -337,6 +362,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                     buoy(1,0)
                     page.locator('.chart-sail').click()
                 page.locator('.quest-result .primary').click()
+                if inside: leave_building(page,inside)
                 assert save()['game']['quests']['stories']==before
             if story.get('shortcut'):
                 a,b,_=story['shortcut']
@@ -350,12 +376,14 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.locator('.ward-letter').press('Enter')
         assert '41' in page.locator('.quest-desk blockquote').inner_text()
         page.locator('.quest-desk [data-close]').click()
+        leave_building(page,'village')
         assert save()['game']['quests']['stories']['wardReply'] is True
         page.reload()
         page.wait_for_selector('.world-canvas')
         visit('village')
         assert not page.locator('.ward-letter').count()
         page.keyboard.press('Escape')
+        leave_building(page,'village')
         record=save()
         q=record['game']['quests']['stories']
         assert len(q['done'])==sum(len(t['steps']) for t in stories)
@@ -445,7 +473,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             page.goto(f'{base}?slot={slot}#/world')
             page.wait_for_selector('.world-canvas')
             for step in boots['steps']:
-                visit(step['at'])
+                inside=visit(step['at'])
                 if step['id']=='cloth':
                     lines=' '.join(save()['game']['memories']['voices']['sella']['lines'])
                     assert ('correction in a book' in lines)==amended,lines
@@ -458,6 +486,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                     page.locator('.salt-align').tap()
                     page.locator('.salt-keep').tap()
                 page.locator('.quest-result .primary').tap()
+                if inside: leave_building(page,inside)
             end=save()
             assert end['checkpoints']==initial['checkpoints'] and not end['lessons'] and not end['review']
             assert end['game']['quests'].get('harbour')==(pin if amended else None)

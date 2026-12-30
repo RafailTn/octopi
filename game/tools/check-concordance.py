@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 from playwright.sync_api import sync_playwright
+from resident_checks import visit_resident, leave_building
 
 root = Path(__file__).resolve().parents[2]
 shots = Path(os.environ.get("OCTOPI_TEST_SHOTS", root / "shots"))
@@ -28,15 +29,31 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.goto(base+"#/world")
         page.wait_for_selector(".world-canvas")
         for island,expected in zip(islands,[9,15,14,10]):
-            page.evaluate("id=>import('/octopi/game/runtime/progress.js').then(P=>P.setWorldPos({island:id,x:-1,y:-1}))",island)
+            # A pre-building voyage can be standing where a new door now sits.
+            legacy=page.evaluate("""async island=>{
+                const {islandMap}=await import('/octopi/game/lib/world.js');
+                const P=await import('/octopi/game/runtime/progress.js');
+                const {x,y}=islandMap(island).objects.find(o=>o.kind==='building');
+                P.setWorldPos({island,x,y});
+                return {x,y};
+            }""",island)
             page.goto(base+"#/journal")
             page.wait_for_selector(".sea-book")
             page.goto(base+"#/world")
             page.wait_for_selector(".world-canvas")
-            people=page.evaluate(f"{w}.actors.filter(a=>a.kind==='resident').map(a=>a.id)")
+            returned=page.evaluate(f"{w}.pos()")
+            assert sum(abs(returned[k]-legacy[k]) for k in ('x','y'))==1,(island,legacy,returned)
+            people=page.evaluate("""async island=>{
+                const {residents}=await import('/octopi/game/lib/remnants.js');
+                return residents.filter(r=>r.island===island).map(r=>r.id);
+            }""",island)
             assert len(people)==expected
+            outside=page.evaluate(f"{w}.actors.filter(a=>a.kind==='resident').map(a=>a.id)")
+            assert len(outside)==len(set(outside))==expected-5
+            assert set(outside).issubset(people)
             for i,person in enumerate(people):
-                page.evaluate(f"id=>{w}.travel({w}.find('resident',id))",person)
+                inside=visit_resident(page,person)
+                assert inside==(person not in outside),person
                 page.wait_for_selector(".world-dialog:visible .remnant-portrait")
                 portrait=page.locator(".world-dialog:visible img.remnant-portrait")
                 portrait.evaluate("img => img.decode()")
@@ -55,6 +72,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                     page.locator(".vn-box").tap(position={"x":20,"y":20})
                 if i==0: page.locator(".vn-leave").tap()
                 else: page.keyboard.press("Escape")
+                if inside: leave_building(page,person)
                 assert not page.evaluate(f"{w}.dialogOpen()")
                 if i==0:
                     page.wait_for_timeout(150)
@@ -69,6 +87,15 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         assert all(not foe['visits'] and not foe['solved'] for foe in save['game']['battle']['foes'].values())
         page.keyboard.press("j")
         page.wait_for_selector(".sea-book")
+        # A player returning to a heard line can find the person's workplace.
+        headings=page.locator('.sea-book summary').all_text_contents()
+        names=page.evaluate("""async()=>{
+            const {buildings}=await import('/octopi/game/lib/buildings.js');
+            const {residents}=await import('/octopi/game/lib/remnants.js');
+            return buildings.map(b=>residents.find(p=>p.id===b.id).name+' · '+b.name+' · ');
+        }""")
+        for prefix in names:
+            assert sum(h.startswith(prefix) for h in headings)==1,prefix
         page.get_by_text("Lantern drawings",exact=False).click()
         assert page.locator(".sea-book > .lantern-memory").count()==1
         assert page.locator(".sea-book details .lantern-memory").count()==4
@@ -153,6 +180,6 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             assert json.loads(path.read_text())["lessons"][record]["done"]
         assert not page.evaluate('window.__octopi.errors'),page.evaluate('window.__octopi.errors')
         assert not errors,errors
-        print("48 conversations, reload, council and dawn OK")
+        print("48 conversations (20 indoors, 28 outdoors), reload, council and dawn OK")
     finally:
         server.terminate()

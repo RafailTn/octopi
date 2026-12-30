@@ -290,7 +290,7 @@ export function hearingRecord(stage,evidence,done) {
 // A conversation can put an earned record beside the surviving local account.
 // Only evidence already in this voyage appears here. No answers or marks.
 export function dispatchDesk(person,records,close) {
-  const leave=button('Return to the island',close,'ghost small');
+  const leave=button(person.indoors?'Return to the room':'Return to the island',close,'ghost small');
   leave.dataset.close='1';
   const story=P.investigations().find(c=>c.id===person.island);
   const done=P.quests().stories?.done||{};
