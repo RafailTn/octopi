@@ -35,7 +35,7 @@ export default {
         draw: rng => { const xs = rng.sample(sample, n, true); return { stat: S.mean(xs), sample: xs }; },
         seed: 10, bins: 40, x: [xbar - 4.5 * se, xbar + 4.5 * se],
         statLabel: 'mean of the resample', sampleLabel: 'last resample', sampleDigits: 1,
-        marks: () => [{ x: boot.ci[0], label: `2.5th percentile ${boot.ci[0].toFixed(2)}` }, { x: boot.ci[1], label: `97.5th percentile ${boot.ci[1].toFixed(2)}` }],
+        marks: () => [{ x: boot.ci[0], label: `Reference 2.5% · ${boot.ci[0].toFixed(2)}` }, { x: boot.ci[1], label: `Reference 97.5% · ${boot.ci[1].toFixed(2)}` }],
         batches: [1, 100, 1000],
       },
     });
@@ -184,7 +184,7 @@ This is the **bootstrap**: resample your data with replacement, recompute the st
       body: c => md`
 Each press draws ${c.n} values with replacement from your sample and records their mean. Press **+1** a few times and look for repeated values in the resample shown above the plot.
 
-Then build the whole **bootstrap distribution**. The two marked lines will cut off 2.5% of it on each side.`,
+Build your **bootstrap distribution** in the bars. The fixed lines mark the 2.5th and 97.5th percentiles from a separate **reference run of 10,000 resamples**. Your count starts at zero.`,
       widget: c => c.bootWidget(),
       goal: 'Record at least 2,000 resamples.',
       done: (c, w) => w.n >= 2000,
@@ -193,7 +193,7 @@ Then build the whole **bootstrap distribution**. The two marked lines will cut o
         right: (c, w) => md`
 The resample means have a standard deviation of **${fmt(w.sd, 2)}**. Compare the formula $s/\sqrt{n} = ${fmt(c.se, 2)}$: the bootstrap found the standard error without being told a formula.
 
-The range between the two marked lines, **${fmt(c.boot.ci[0], 2)} to ${fmt(c.boot.ci[1], 2)}**, holds the middle 95% of the resample means.`,
+The fixed lines at **${fmt(c.boot.ci[0], 2)} and ${fmt(c.boot.ci[1], 2)}** enclose the middle 95% of the reference run. Your own resamples may give slightly different limits.`,
       },
     },
     {
@@ -235,7 +235,7 @@ The other two controls: a higher confidence level makes every interval wider (av
 The **bootstrap** imitates repeated sampling: resample the data with replacement, recompute the statistic, repeat.
 
 - The [[b:bootstrap distribution]] is the pile of resampled statistics. Its standard deviation estimates the standard error.
-- The **95% percentile bootstrap interval** runs from its 2.5th to its 97.5th percentile, the two marked lines: here ${fmt(c.boot.ci[0], 2)} to ${fmt(c.boot.ci[1], 2)}.
+- The **95% percentile bootstrap interval** runs from its 2.5th to its 97.5th percentile, the two marked lines in the 10,000-resample reference run. Here the limits are ${fmt(c.boot.ci[0], 2)} to ${fmt(c.boot.ci[1], 2)}.
 
 When the sampling distribution is close to normal, a formula gives nearly the same range:
 

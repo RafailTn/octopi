@@ -302,9 +302,9 @@ Two structural models for a drug $T$ and recovery $Y$. In both, $U$ is 0 or 1 wi
 - **Model A:** $Y := U$. The drug does nothing to anyone.
 - **Model B:** $Y := T\,U + (T-1)(U-1)$. The drug flips the outcome of every single patient: it cures half and harms the other half.
 
-You may run any randomised experiment you like, as large as you like, measuring $T$ and $Y$. Can it tell you which model is true?`,
+Assign each patient at random to treatment or control **once** and measure recovery **once**. You observe only $T$ and $Y$. The hidden variable $U$ is unavailable. With as many patients as you like, can this experiment distinguish the two models?`,
       options: [
-        { text: 'No: both models give the same results in every such experiment', correct: true, why: c => md`
+        { text: 'No. Both models predict the same recovery distribution in each arm.', correct: true, why: c => md`
 Simulating ${c.nTwo} patients from each model under $do(T=1)$ and $do(T=0)$: recovery rates ${fmt(c.two[0].p1, 2)} and ${fmt(c.two[0].p0, 2)} in model A, ${fmt(c.two[1].p1, 2)} and ${fmt(c.two[1].p0, 2)} in model B. Yet the share of patients whose outcome depends on the drug is ${pct(c.two[0].changed)} in A and ${pct(c.two[1].changed)} in B.
 
 The interventional distributions are the same and the counterfactuals are opposite: a treated patient who recovered would have recovered anyway under A, and would not have under B. Rung three needs the structural equations themselves, and those are assumptions.` },
@@ -350,7 +350,7 @@ The **average effect** is fixed at ${c.avg}. The slider changes only how much th
         right: (c, w) => md`
 ${pct(w.fracNeg)} of the units are harmed, and the experiment still reports about ${fmt(w.rct, 2)}, close to the average of ${c.avg}, as it did with no spread at all (${fmt(c.world(0).rct, 2)}).
 
-A randomised experiment estimates the **average** of the individual effects. It carries no information about their spread, so "the treatment works on average" and "the treatment works for this unit" are different claims.`,
+With one treatment assignment and one outcome per unit, this experiment estimates an **average** effect. The two arm means alone cannot tell us how widely individual effects vary.`,
         wrong: (c, w) => md`Only ${pct(w.fracNeg)} of the units have a negative effect. Increase the spread.`,
       },
     },
@@ -379,7 +379,7 @@ Abduction: use the unit's observed values to solve the structural equations for 
 
 Skipping abduction (noise at its average or drawn afresh) gives the interventional answer for the population, not the answer for this unit.
 
-Only one of a unit's potential outcomes is ever observed (the fundamental problem of causal inference). Experiments recover averages of individual effects, and two models can agree on every experiment while disagreeing about every individual, so counterfactuals rest on the assumed equations.`,
+Only one of a unit's potential outcomes is ever observed (the fundamental problem of causal inference). Experiments recover averages of individual effects, and two models can agree on both arms of a single-assignment trial while disagreeing about individual responses, so counterfactuals rest on the assumed equations.`,
     },
     {
       kind: 'recap', phase: 'recap',
@@ -388,7 +388,7 @@ Only one of a unit's potential outcomes is ever observed (the fundamental proble
 - A **counterfactual** asks what the outcome of one particular unit would have been under a different treatment, given what actually happened to it.
 - It is computed in three steps. **Abduction:** recover the unit's noise from the facts. **Action:** set the treatment, as in $do()$. **Prediction:** run the model with the recovered noise.
 - Skipping abduction gives the interventional answer for the population, not the answer for the unit.
-- Counterfactuals need the **structural equations**. A diagram is not enough, and neither is a perfect experiment: two models can agree on every interventional distribution and disagree about every individual.
+- Counterfactuals need the **structural equations**. A diagram is not enough, and a trial with one treatment assignment and one outcome per person can leave two models indistinguishable even when their individual predictions differ.
 - The **fundamental problem of causal inference**: only one of a unit's potential outcomes is ever observed. Experiments recover averages of individual effects, not the individual effects.
 
 Next in this unit: "Spurious association" and "Post-treatment bias" show what a regression can and cannot do about confounding. After that, graphs become objects to compute with.`,

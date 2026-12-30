@@ -47,7 +47,7 @@ export default {
     const Jstar = objective(exact.w, exact.b);
     const byC = [0.1, 1, 10].map(Cc => {
       const f = ml.svmLinear(X, y, { C: Cc });
-      return { C: Cc, margin: f.margin, nSupport: f.support.length };
+      return { C: Cc, w: f.w, support: f.support, margin: f.margin, nSupport: f.support.length };
     });
 
     // The exact solution satisfies the regularised-risk identity: J_C = C N J_lambda, lambda = 1/(C N).
@@ -340,14 +340,15 @@ Which statement best explains why the two methods end up at nearly the same line
       body: c => md`
 The exact solver was run on the same ${c.N} points with three values of $C$. In the regularised form the regularisation strength is $\lambda = 1/(CN)$, so these runs go from strong regularisation to weak.
 
-Fill in the margin $1/\|w\|$ and the number of support vectors for each $C$ (round the margin to two decimals).`,
+For each fit, calculate the margin $1/\|w\| = 1/\sqrt{w_1^2+w_2^2}$ and round it to **two decimals**. Count the support point IDs for that fit. The same point can support several fits.`,
+      fitReport: c => ({ points: c.X, fits: c.byC.map(({ C, w, support }) => ({ C, w, support })) }),
       rows: c => c.byC.map(r => `$C = ${r.C}$`),
       cols: ['margin', 'support vectors'],
-      cells: c => c.byC.map(r => [{ value: r.margin, tol: 0.02 }, { value: r.nSupport, tol: 0.5 }]),
-      hints: [md`Run the solver on the same data for each $C$ and read its margin and the number of points with a non-zero multiplier.`, md`A larger $C$ means weaker regularisation: expect a narrower margin and fewer points held inside it.`],
+      cells: c => c.byC.map(r => [{ value: r.margin, tol: 0.02, digits: 2 }, { value: r.nSupport, tol: 0.5 }]),
+      hints: [md`Square each coefficient, add the squares and take the square root. Divide 1 by that length. For the count, follow one $C$ column in the point table and tally each Yes.`, md`A larger $C$ means weaker regularisation: expect a narrower margin and fewer points held inside it.`],
       feedback: {
         right: c => md`As $C$ grows from ${c.byC[0].C} to ${c.byC[2].C}, the margin falls from ${fmt(c.byC[0].margin, 2)} to ${fmt(c.byC[2].margin, 2)} and the support vectors from ${c.byC[0].nSupport} to ${c.byC[2].nSupport}. Strong regularisation (small $C$, large $\lambda$) keeps $w$ short, which gives a wide margin with many points inside it. Weak regularisation lets $w$ grow to reduce hinge losses.`,
-        wrong: c => md`Strong regularisation means a small $\|w\|$, hence a wide margin. A wide margin holds many points on or inside it, so those are all support vectors. Check the direction of both columns: they fall as $C$ rises.`,
+        wrong: c => md`Use both entries of $w$ from the same fit. Take the reciprocal of its length and round only at the end. Count each support point once in that fit.`,
       },
     },
     {

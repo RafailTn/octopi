@@ -273,9 +273,9 @@ The priors come from the science: $\phi \sim \text{Log-Normal}(\log 1, 0.1)$ (ab
 Use $\phi = ${c.par.phi}$, $k = ${c.par.k}$, $\theta = ${c.par.th}$ and the oldest age ${c.maxAge} years. A chimpanzee aged **${c.ex.age}** works for **${c.ex.secs} seconds**. How many nuts do you expect it to open?`,
       lines: [
         c => md`Relative age: $t = ${c.ex.age} / ${c.maxAge} = ${fmt(c.ex.rel, 2)}$.`,
-        c => md`Strength share: $S = 1 - e^{-${c.par.k} \times ${fmt(c.ex.rel, 2)}} = ${fmt(c.ex.s, 3)}$. Nearly full strength already.`,
-        c => md`Rate: $\lambda = ${c.par.phi} \times ${fmt(c.ex.s, 3)}^{${c.par.th}} = ${c.par.phi} \times ${fmt(c.ex.sTh, 2)} = ${fmt(c.ex.rate, 2)}$ nuts per second.`,
-        c => md`Expected nuts in the bout: $${fmt(c.ex.rate, 2)} \times ${c.ex.secs} = ${fmt(c.ex.nuts, 1)}$. The actual count is Poisson around that.`,
+        c => md`The strength share is $S = 1 - e^{-${c.par.k} \times ${fmt(c.ex.rel, 2)}} \approx ${fmt(c.ex.s, 6)}$. Nearly full strength already.`,
+        c => md`The rate is $\lambda \approx ${c.par.phi} \times ${fmt(c.ex.s, 6)}^{${c.par.th}} \approx ${fmt(c.ex.rate, 4)}$ nuts per second.`,
+        c => md`In this bout we expect $${fmt(c.ex.rate, 4)} \times ${c.ex.secs} \approx ${fmt(c.ex.nuts, 1)}$ nuts. The actual count is Poisson around that.`,
       ],
       ask: c => md`This chimpanzee has ${pct(c.ex.s, 0)} of full strength but only ${pct(c.ex.sTh, 0)} of the plateau rate. Why?`,
       options: [

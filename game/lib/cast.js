@@ -1,4 +1,4 @@
-import { islandVoices } from './island-voices.js';
+import { islandVoices, correspondence } from './island-voices.js';
 // The cast: who speaks on the islands and how. Each character has a few
 // adjectives, a want, a way of treating the traveller and one verbal habit,
 // and their voice shows in the text itself: how fast it types (pace, ms per
@@ -197,13 +197,51 @@ const GUARDIAN = {
   leave: ['Return when you’re ready.', 'We’ll meet again.'],
 };
 
+// All twenty-five swear the same oath. The first line accompanies the
+// portrait. The second can be heard again beside the earned district clue.
+const gates = {
+  foundations: [
+    ['My scales weigh every bundle the Archive sends. Who decides what goes in a bundle?', 'I can weigh both leaves. I can’t weigh a name that never reached the page.'],
+    ['They brought me a net full of testimony. I’d like you to inspect the mesh.', 'Take the second catalogue number to the Keep. Even an empty shelf has an address.'],
+  ],
+  maths: [
+    ['I laid my lance along the grid. Two survey crews marked two different tips.', 'I’ll mark both spots on the grid. Take the second sighting up the Stair.'],
+    ['I set one point of my compasses against the rail every winter. Feel the little pits?', 'My point still fits the old pit. Look how far the mount has travelled.'],
+    ['I came up this pass in pieces. The Academy is still arguing over how I fit together.', 'I’ll chalk each axle separately. Let’s see what the gauges can tell apart.'],
+    ['I can feel the wind turn against the flat of this blade. The Orrery ought to feel it too.', 'There. A catch in the brass. Carry those survey heights over the pass.'],
+    ['Two crews put their readings in my urn. There was a quarrel over which to keep.', 'I’ll tie the two slips together and mark where the wire runs.'],
+    ['Plant your feet. I’ll hold the brake while you check the surveyors’ work.', 'The brake will hold. Take a level sight from here and check it against the fleet’s chart.'],
+    ['Half my ledger is full of rulers. The other half is how we checked them.', 'The tilt goes in my ledger. That note in the margin goes to the press.'],
+    ['The pressman asked me to point my lance along the length of the sky. A curious request.', 'I’ll carry the full plate. You keep the little arrow where we can see it.'],
+    ['Three heads, one grain of grit. We’ve each had a turn at the glass.', 'We’ll leave the grain unlabelled. The buoy keeper sent us a record of a different kind.'],
+    ['The lens inspector scratches a line across my shield each time a batch goes through.', 'Read both names on the dome. I’ve seen good pilots set out for the wrong Observatory.'],
+  ],
+  modelling: [
+    ['The ink in my book changes with every firing. I keep an old page under the lantern for comparison.', 'I’ll save this page before the next watch comes in. We can check our forecast against it.'],
+    ['The Gauge House borrows my staff every spring. Always the same staff, always a new mark.', 'I’ll keep those fresh readings under seal until the forecast is written.'],
+    ['I traced the orchard paths on my shield. Someone has added a path to the bell tower.', 'I’ll draw in the pressure bell. That stamp has a very steady hand.'],
+    ['Every bed here has its own vine. I’m still cutting last year’s growth off the labels.', 'Leave that village its own plot. I want to see how our next forecast fares there.'],
+    ['I drag this chain behind me so I can tell when I’ve crossed my own trail.', 'The heel print fits. I’ll follow the trail to the vessels with you.'],
+    ['Wind the crank gently. My chest still holds the heat of the last firing.', 'I know that forge seal. Mind the thread when you lift the mould.'],
+    ['The villages sent me one clay figure apiece. Even the smallest has a place on my armour.', 'I can feel a tug on every tier. The threads go down towards the nursery.'],
+    ['I kept the nursery watch before I went to sea. We learned to write down exactly what we saw.', 'Three hours alight. That’s as far as my watch goes. Now read what the Specimen Keeper found.'],
+  ],
+  causal: [
+    ['From this rung I can see the gate. I use a model to ask what might have happened.', 'Put the practice gate away. The night book can tell us which came first.'],
+    ['The stitching on my cloak follows the dispatch routes. Run a finger along one.', 'I’ll stitch the courier’s route in red, all the way from the bell to the gates.'],
+    ['My key opens the records room. The court made me keep a separate book for practice dispatches.', 'That was the practice book. Now check who could send a messenger to the inquiry.'],
+    ['The two infirmaries asked me to judge their aim. First I want to see their registers.', 'I’ll lower the bow. We ought to know who came through each door before we judge the physicians.'],
+    ['I’ve mapped the outlets from bank to bank. There’s still space for arrows on my chart.', 'I’ll leave room for both directions. My spyglass can’t bring back the missing readings.'],
+  ],
+};
+
 const MOB = {
   pace: 16, pause: 80,
   traits: 'mischievous, small, cocky; feeds on forgotten ideas',
   spot: ['Oi. You. I’ve got something of yours.', 'Well well. Look who walked into my patch.', 'Stop right there. Riddle time.'],
   carry: ['I found {questions} from “{title}”. Fancy a rematch?', 'I’ve got {questions} from “{title}”. How much do you remember?'],
   frame: ['Remember this one?', 'Go on then. This one.', 'Bet you can’t.'],
-  right: ['Ugh. Fine.', 'Lucky.', 'Hmph. Next.'],
+  right: ['Ugh. Fine.', 'You remembered. There goes my supper.', 'Hmph. Next.'],
   wrong: ['Ha. Take another look.', 'Caught you. Let’s see why.', 'That one nearly got me, too.'],
   done: ['Fine, fine. Take them back.', 'You win this round.'],
   leave: ['Heading off? I’ll be here.', 'Come back for another round.'],
@@ -228,8 +266,14 @@ const MONSTER = {
 
 const KEEPER_KEY = { 'Heron Archivist': 'heron', 'Hermit Crab': 'crab', 'Old Turtle': 'turtle', 'Cuttlefish Copyist': 'cuttlefish', 'Lantern Eel': 'eel', 'Seahorse Cartographer': 'seahorse', 'Barnacled Librarian': 'barnacle', 'Index Ray': 'ray' };
 
-export const keeperVoice = name => islandVoices[name] || KEEPERS[KEEPER_KEY[name]] || KEEPERS.heron;
-export const guardianVoice = () => GUARDIAN;
+export function keeperVoice(name, remote = false) {
+  const voice = islandVoices[name] || KEEPERS[KEEPER_KEY[name]] || KEEPERS.heron;
+  return remote ? correspondence(voice) : voice;
+}
+export function guardianVoice(island, unit) {
+  const pair = gates[island]?.[unit];
+  return pair ? { ...GUARDIAN, greet: [pair[0]], passed: [pair[1]] } : GUARDIAN;
+}
 export const mobVoice = () => MOB;
 export const creatureVoice = () => CREATURE;
 export const monsterVoice = () => MONSTER;

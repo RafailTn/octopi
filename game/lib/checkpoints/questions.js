@@ -10,9 +10,20 @@ export function classify(story, method, ...pairs) {
   return { story, method, pairs };
 }
 
+// A decision with competing explanations needs its own distractors. Reversing
+// a set of paired labels would sometimes reveal the assumption being tested.
+export function decide(story, method, correct, ...others) {
+  return { story, method, answers: [correct, ...others] };
+}
+
 export function question(record, turn, rng, alternatives = []) {
   const { story, method, tasks, pairs } = record;
   const hints = [method];
+  if (record.answers) {
+    const options = record.answers.map((text, i) => ({text, correct:i === 0}));
+    return { kind:'choice', body:story, options:rng.shuffle(options), keepOrder:true, hints,
+      feedback:{right:method, wrong:'Check the assumptions in the record and try again.'} };
+  }
   if (tasks) {
     const [ask, value, working] = tasks[turn % tasks.length];
     const rounded = Number(value.toFixed(4));

@@ -91,8 +91,14 @@ export function portrait(c, cls = '') {
     h('span', { class: 'portrait-type' }, subjectMark(c.type)));
 }
 
-export const progressLabel = v => v.pending ? 'Door open'
-  : `${v.commissionsRequired ? v.commissions + '/' + v.commissionsRequired + ' commissions or ' : ''}${v.solved}/${v.required} riddles · ${v.visits.length}/${v.visitsRequired} places`;
+export function progressLabel(v) {
+  if (v.pending) return 'Door open';
+  const commissions = v.commissionsRequired ? `${v.commissions}/${v.commissionsRequired} commissions` : '';
+  const riddles = `${v.solved}/${v.required} riddles`;
+  const target = !commissions || v.solved >= v.required ? riddles :
+    v.commissions >= v.commissionsRequired ? commissions : commissions+' or '+riddles;
+  return `${target} · ${v.visits.length}/${v.visitsRequired} places`;
+}
 
 const marks = (n, max, on, off) => Array.from({ length: max }, (_, i) => (i < n ? on : off)).join('');
 
@@ -121,6 +127,7 @@ export function makeBadge(island) {
     const v = P.gameView(island);
     if (shown !== v.monsterId) { art.replaceChildren(monsterArt(v.monsterId)); shown = v.monsterId; }
     name.textContent = v.monster;
+    el.hidden = v.lap > 0;
     meter.textContent = progressLabel(v);
     if (ev?.type === 'strike') {
       hit.textContent = ev.opened ? 'Unlocked!' : `+${ev.dealt} points`;
@@ -168,10 +175,11 @@ export function battleLine(t, { go, sum = null } = {}) {
   if (t.dealt) lines.push(`You earned ${t.dealt} points${t.assists ? ` with ${plural(t.assists, 'companion assist')}` : ''}.`);
   for (const id of t.islands) {
     const room = P.gameView(id);
+    if (room.lap) continue;
     lines.push(room.pending ? `${room.hall} is open. Face ${room.monster} inside.`
       : `${room.hall} · ${progressLabel(room)}.`);
   }
-  if (sum?.repeat) lines.push('Repeat commissions do not count towards the door.');
+  if (sum?.repeat && !v.lap) lines.push('Repeat commissions do not count towards the door.');
   const offer = poolOffer(v);
   if (t.ink || sum?.starterInk) {
     const gift = sum?.starterInk ? ` + ${sum.starterInk} from the keeper` : '';
@@ -187,19 +195,29 @@ export function battleLine(t, { go, sum = null } = {}) {
 
 // ---- island battle updates ------------------------------------------------------------------
 
-export function worldHud({ visitHall, visitParty, discovered, island, followUp }) {
+export function worldHud({ visitHall, visitParty, bossClue, discovered, reachable, island, followUp, guardian, options }) {
   const v = P.gameView(island);
   const lead = byId(v.party[0]);
   const hints = v.party.reduce((total,id) => total + P.chargesLeft(id), 0);
-  return [h('section', { class:'world-hud', 'aria-label':'The fight' },
-    h('span', { class:'hud-foe', title:v.monster }, h('b', {},followUp ? 'Optional rematch · '+v.hall : v.hall),h('span',{class:'hud-progress'},progressLabel(v))),
-    h('span',{class:'hud-actions'},
+  const open = !v.lap && v.pending && reachable;
+  const heading = v.lap ? (P.memories().sunrise ? 'First morning' : 'Boss doors · Cleared') : 'Boss door · ' + v.hall;
+  const progress = v.pending && !reachable ? 'Door open · Behind a guardian' : progressLabel(v);
+  return [h('section', { class:'world-hud', 'aria-label':'Island objectives' },
+    h('div', { class:'hud-foe', title:v.lap ? '' : v.monster }, h('b', {},heading),
+      !v.lap ? h('span',{class:'hud-progress'},progress,
+        v.carried ? ' · '+plural(v.carried,'answer')+' carried forward' : '') : null),
+    h('div',{class:'hud-actions'},
       Object.keys(v.owned).length ? button([
         lead ? portrait(lead, 'portrait-small') : null,
         lead ? `Party · ${plural(hints, 'hint')}` : 'Choose party',
       ], visitParty, 'small ghost hud-party') : null,
-      followUp ? button(followUp.text, followUp.run, 'small primary') : null,
-      button(!discovered ? 'Boss clue' : v.pending ? 'Enter boss room' : 'Visit boss room',visitHall,v.pending && !followUp ? 'small primary':'small ghost')))];
+      open ? button('Enter boss room',visitHall,'small primary')
+        : discovered && reachable && !v.lap ? button('Visit boss room',visitHall,'small ghost') : null,
+      followUp ? button(followUp.text, followUp.run, open ? 'small ghost' : 'small primary') : null,
+      button(v.lap ? 'Optional rematch' : 'Boss clue',bossClue,'small ghost')),
+    options.childElementCount ? h('details',{class:'hud-routes'},
+      h('summary',{},guardian ? 'Next guardian · '+guardian : 'All guardians passed',
+        h('span',{},' · '+(v.lap && !guardian ? 'Optional study' : 'Which desks count?'))),options) : null)];
 }
 
 // ---- the Tide Pool -------------------------------------------------------------------------
@@ -240,6 +258,7 @@ export function poolScreen({ go }) {
     if (revealing || event.detail > 1) return;
     const r = P.pullCompanion();
     if (!r) return;
+    const first = P.gameView().pulls === 1;
     revealing = true;
     result.replaceChildren();
     update();
@@ -247,7 +266,7 @@ export function poolScreen({ go }) {
       revealing = false;
       if (!result.isConnected) return;
       update();
-      result.replaceChildren(pullResult(r));
+      result.replaceChildren(pullResult(r, first));
       result.focus({ preventScroll: true });
       result.scrollIntoView({ block: 'nearest' });
     });
@@ -281,18 +300,22 @@ export function poolScreen({ go }) {
     h('details', {class:'pool-odds'}, h('summary', {}, 'Summon odds and duplicates'),
       h('p', {}, `After your first summon, each bottle holds a random scientist. The usual odds are ${100 - 100*(rare+legendary)}% Common, ${100*rare}% Rare and ${100*legendary}% Legendary. After ${GACHA.pity-1} summons without a Legendary, the next one is guaranteed.`),
       h('p', {}, `Each of the first ${GACHA.dupeMax} duplicates gives that scientist one extra hint per day. Later duplicates return ${GACHA.dupeRefund} ink each.`),
-      h('p', {class:'muted small'}, 'You earn ink in the game. The scientists’ dialogue is fictional.')),
+      h('p', {class:'muted small'}, 'You earn ink in the game.')),
   ];
 }
 
-function pullResult(r) {
+function pullResult(r, first) {
   const c = r.companion;
   const note = r.duplicate
     ? r.extraCharge ? `${c.short} can now give one more hint each day.` : `${c.short} already has the maximum number of daily hints. You got ${r.refund} ink back.`
     : r.joined ? `${c.short} joins your party.` : `Your party is full. Swap someone out at Camp to bring ${c.short} along.`;
   return h('div', { class: `pull rarity-${c.rarity}` },
+    first ? h('p', {}, 'The ink gathers into the outline of a stranger. Living Ink remembers how people thought. Apparently, it also remembers how they complained.') : null,
     h('p', { class: 'pull-note' }, note),
-    companionCard(c, { extra: h('p', { class: 'companion-greet' }, `“${c.greet}”`) }),
+    companionCard(c, { extra: [
+      h('p', { class: 'companion-greet' }, `“${c.greet}”`),
+      h('p', { class: 'muted small' }, 'An echo of a real scientist. The dialogue is fictional.'),
+    ] }),
     hintGuide());
 }
 

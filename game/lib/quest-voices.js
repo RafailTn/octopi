@@ -31,14 +31,14 @@ export const comments = {
   crier:['m28-hmc','The echo comes round the loop. That crack where the ground gives way is another danger altogether.'],
   student:['m20-overfitting','You turned the page and I knew every line except the one you had covered. Can we try again with a fresh page?'],
   garden:['m23-waic','You estimated how well we might do on a fresh page. I left one bed out of yesterday’s book for just such a test.'],
-  pearl:['m40-new-clusters','A new bed hasn’t told us how it grows. I want to leave room for a surprise.'],
+  pearl:['m40-new-clusters','Before the first shoot, I don’t know how a new bed will grow. I leave room for a surprise.'],
   name:['m01-golems','They wrote down exactly what I should say. There’s no line in the firing book for choosing my own name.'],
   nurse:['m42-measurement-missing','There’s a gap in the kiln book. Someone was ill that night. A blank can’t tell you the kiln was cold.'],
   maro:['c01-confounding','Every time I heard the current turn, I pulled that rope. Did the court ask about the current?'],
   rain:['c03-do','Watching a night when the bell rang is one thing. Pulling it yourself on a quiet night is another.'],
   courier:['c11-frontdoor','They followed my route. Did they check for another runner? A letter can travel more than one way.'],
   scribe:['c06-graphs','I drew an arrow from the signature to the box. You can ask me why it belongs there. I had the key.'],
-  clerk:['c08-chains-forks-colliders','I only see the talent and wealth of the people I let in. I’ve no record of everyone who knocked.'],
+  clerk:['c08-chains-forks-colliders','That old ledger shows the talent and wealth of the people I let in. I never counted everyone who knocked.'],
   engineer:['c14-assumptions','The court heard nobody from my street. Whose case could they compare with mine?'],
   village:['c15-matching','I looked for a patient just as ill who stayed on our shore. I couldn’t always find one.'],
   hospital:['c16-propensity-ipw','Give the rare arrivals more weight if you must. But no weight puts a missing patient into this ward.'],
@@ -72,6 +72,10 @@ export function afterBoss(id,changed,done) {
   if(id==='widow' && done['nine/page']) return 'The court has opened a place for families beside the well.';
   if(id==='shepherd' && done['cathedral/roof']) return 'The rafters are holding through the storm.';
   if(id==='tender' && done['footprints/trail']) return 'I tied the broom up with string. It keeps wanting to run off.';
+  if(id==='scribe' && done['hands/relay']) return null;
+  if(id==='student' && done['children/bed']) return null;
+  if(id==='window' && !done['window/pane'] && done['window/rubbing']) return 'You have the old chart and a rubbing now. Try them here in the empty frame beside the fixed glass.';
+  if(id==='window' && !done['window/pane'] && done['window/plate']) return 'The dome turns again. The frame by the fixed glass is still empty. The Snow Sculptor made a rubbing before the thaw.';
   const cue=before[id];
   return cue && !done[cue[0]]?cue[1]:changed;
 }
@@ -83,7 +87,7 @@ const repairs = {
   prism:['colour/light','The sleeve is finished. When I move my wrist the light on the snow moves with it.'],
   choir:['colour/light','No second shadow when the altos come in. I’ve asked them to sing it once more.'],
   astronomer:['colour/light','I timed the eclipse again. That narrow band stayed bright all the way through.'],
-  brother1:['brothers/stone',{shared:'I ran a nail through the nick on the stone. All three of us signed there.',separate:'My initials are on the left. I left him room on the right.'}],
+  brother1:['brothers/stone',{shared:'I ran a nail through the nick on the stone. All three of us signed there. This time I cut the pear in three.',separate:'My initials are on the left. I read the other two accounts before I cut today’s pear in three.'}],
   brother2:['brothers/stone',{shared:'The notch belongs to all three of us. The sound is still mine.',separate:'My account starts with a sound. He let me keep it that way.'}],
   brother3:['brothers/stone','We each touched the stone. I still smell burnt fruit on my fingers.'],
   miner:['brothers/stone','Three sets of initials. I can find the column from either floor.'],
@@ -92,10 +96,10 @@ const repairs = {
   hermit:['mountain/traverse','The plumb line hasn’t moved. I let the visitors use the other end.'],
   cartographer:['window/pane','I’ve unfolded the village corner for good. A crease runs straight through my own roof.'],
   snow:['window/pane','At night I count the squares of light. My rubbing still fits them all.'],
-  pockets:['window/pane','I stitched the key to my cuff. I want to see that window turn again.'],
+  pockets:['window/pane','I stitched the chart key to my cuff. I want to see that window turn again.'],
   window:['window/pane','I can see the village from the turned pane. I’m leaving the latch open.'],
   blank:['unfinished/fire',{ring:'Look, I changed the middle again. The rim still fits.',print:'I trace my thumb every time I go in. It hasn’t moved.'}],
-  mould:['unfinished/fire','I put the knife away. Blank chose what belongs above the door.'],
+  mould:['unfinished/fire','I put the knife away. Blank made both marks and let you choose which one to fire.'],
   shepherd:['cathedral/roof','The choir came back. Listen for the note that hangs on after they leave.'],
   counter:['cathedral/roof','I kept the bark label. Nine on the wide rib, and every frog still dry.'],
   frog:['cathedral/roof','I sent a frog up there at high tide. Dry feet all the way to the crown.'],
@@ -104,11 +108,11 @@ const repairs = {
   crier:['footprints/trail','I called along the clay path. Something out there answered a moment too late to be me.'],
   tender:['footprints/trail','I left the clay alone. Every morning the bare prints go a little farther.'],
   garden:['children/bed','Pearl asked me to save an empty line for the days when nothing comes up.'],
-  student:['children/bed','Pearl gave me an empty page. I’ve never had to wait for an answer before.'],
+  student:['children/bed','Pearl asked me what tomorrow smells like. I’ve been sitting here for an hour. I think I like the question.'],
   nurse:['ember/offer','The thumbprint on the letter is still warm. I fold it over my knuckles at night.'],
   rain:['bell/timeline','We tied three knots into the new rope, in the order the book remembers.'],
   courier:['hands/relay','The wax on my coat matches the receipt. The ledger finally has a line for my hands.'],
-  scribe:['hands/relay','Every time I open the box, his name is there between the other two.'],
+  scribe:['hands/relay','There. Between the minister and the operator. I shall have to learn to live with a little untidiness.'],
   engineer:['plans/outside',{pavement:'I can read the outlet on the plan without kneeling now.',refused:'The first name on the new roll belongs to someone I used to draw beside.'}],
   village:['blanket/return','I unpicked the return letter. Forty-one came home. I’ve only entered the name once.'],
   hospital:['blanket/return','The same blanket went across twice. Now we send the letter back with it.'],
@@ -116,14 +120,17 @@ const repairs = {
   passenger:['sounder/key','The salt’s come off your palm. I remember a time you couldn’t open your hand.']
 };
 
-export function witnessNotes(id,done,isDone) {
-  const lines=[];
+export function witnessReplies(id,done,isDone) {
   const repair=repairs[id];
-  if(repair && done[repair[0]]) {
-    const text=typeof repair[1]==='string'?repair[1]:repair[1][done[repair[0]]];
-    if(text) lines.push(text);
-  }
+  const choice=repair && done[repair[0]];
   const link=comments[id];
-  if(link && isDone(link[0])) lines.push(link[1]);
-  return lines;
+  return {
+    repair:choice && (typeof repair[1]==='string'?repair[1]:Object.hasOwn(repair[1],choice) && repair[1][choice]),
+    lesson:link && isDone(link[0]) && link[1]
+  };
+}
+
+export function witnessNotes(id,done,isDone) {
+  const {repair,lesson}=witnessReplies(id,done,isDone);
+  return [repair,lesson].filter(Boolean);
 }

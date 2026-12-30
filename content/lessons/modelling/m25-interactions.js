@@ -351,7 +351,7 @@ You could get two different slopes more simply: split the table into African and
 
 Which of these is a real cost of doing that instead of fitting one model with an interaction?`,
       options: [
-        { text: 'The difference between the two slopes is not a quantity in either model, so you get no posterior for it', correct: true, why: md`With both groups in one model, the difference between slopes is a function of the parameters and has a posterior of its own. Two separate fits give two separate posteriors and no joint statement. Separate fits also estimate the residual spread $\sigma$ twice from less data each, and cannot be compared with a single-slope model by WAIC or PSIS, because those need the same observations in every model.` },
+        { text: 'Neither separate fit directly reports the slope difference. To estimate it, I need to say how the fits relate.', correct: true, why: md`In a joint model, subtract the two slopes in each posterior draw. If the groups and their priors are independent, you can also pair independent draws from the separate fits and subtract. This joint model shares the residual spread $\sigma$ across groups. To compare predictions by WAIC or PSIS-LOO, combine the separate fits’ pointwise scores and compare them with the single-slope model’s scores on the same observations.` },
         { text: 'Separate regressions cannot give different slopes', why: md`They can, and they will. The problem is what you lose, not what you get.` },
         { text: 'Separate regressions are biased towards zero', why: md`Nothing about splitting shrinks the slopes. The loss is in shared parameters and in the comparison between groups.` },
       ],

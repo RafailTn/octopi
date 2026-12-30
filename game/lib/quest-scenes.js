@@ -6,6 +6,7 @@ import { districtReport } from './district-report.js';
 import { h,button,clear } from '../../app/runtime/dom.js';
 import { tales, finished, beatKey, progressOf, storyState, description, readySteps, validEvidence, solveAction } from './quests.js';
 import { residents } from './remnants.js';
+import { residentName, storyTitle } from './resident-view.js';
 import { operatorEmpty, residentPortrait } from './operator.js';
 import { mountWell, rubbing } from './sounding.js';
 import { mountBench, rainLabel } from './salt-workbench.js';
@@ -66,7 +67,7 @@ const enclosures={
   nine:{name:'I lent her his pen.',source:'I showed her how to find the original dispatch.'},
   brothers:{shared:'I traced the one nick on the stone under our three names.',separate:'Three columns of writing. My line begins where the knife struck.'},
   unfinished:{print:'The first is hard as a plate above the door.',ring:'The first still changes inside its ring.'},
-  children:{split:'The plots share a page.',next:'The peas are in. The beans are still sealed.'},
+  children:{split:'One page for the peas and one for the beans. I pressed a seed beside each heading.',next:'The peas are in. The beans are still sealed.'},
   plans:{pavement:'They copied the last line just before the rain.',refused:'My neighbour signed the roll before I did.'},
   thimble:{layers:'They look like the rivets holding your four wakes together.',leaves:'I tied one to the spine of each volume.'},
   sounder:{admit:'I’ve left the chair beside me.',listen:'I will say the promise again whenever you ask.'}
@@ -80,7 +81,10 @@ export function letterFrom(t,q) {
 export function sideStories(q,resolved) {
   // The ink mark is visible after the first resolution, even if the
   // Passenger was last visited before that resolution.
-  const known=tales.filter(t=>q.known[t.id] || progressOf(q,t) || (t.id==='sounder' && resolved>=1));
+  const voices=P.memories().voices;
+  const chartLead=voices.orra || voices.net || P.investigations().some(c=>c.id==='foundations' && c.count>=2);
+  const known=tales.filter(t=>q.known[t.id] || progressOf(q,t) || (t.id==='sounder' && resolved>=1) ||
+    (t.id==='voyage' && chartLead));
   const list=known.sort((a,b)=>Number(finished(q,a))-Number(finished(q,b)));
   return h('section',{id:'side-stories',class:'quest-journal'},
     h('h2',{},'Letters and unfinished business'),
@@ -90,7 +94,7 @@ export function sideStories(q,resolved) {
       const n=progressOf(q,t);
       const margin=marginFor(t.id,q);
       return h('details',{'data-story':t.id},
-        h('summary',{},(t.id==='sounder' && !done?'Familiar handwriting':t.title)+' · '+(done?'Letter received':n?'In progress':'New lead')),
+        h('summary',{},storyTitle(t,q.done)+' · '+(done?'Letter received':n?'In progress':t.id==='voyage'?'Ask Orra about the chart':'New lead')),
         leads(q,t,resolved).map(l=>h('p',{class:'quest-lead'},l)),
         h('ol',{},t.steps.filter(s=>q.done[beatKey(t,s)]).map(s=>h('li',{},description(q,t,s)))),
         done&&t.change?h('p',{},t.change):null,
@@ -106,8 +110,8 @@ function evidenceScene(host,q,t,s,resolved,close,changed,replay=false) {
   const key=beatKey(t,s);
   const leave=button('Return to the island',close,'ghost small');
   leave.dataset.close='1';
-  const heading=h('small',{},t.title);
-  const box=h('section',{class:'quest-desk',role:'dialog','aria-label':t.title,'data-beat':key});
+  const heading=h('small',{},storyTitle(t,q.done));
+  const box=h('section',{class:'quest-desk',role:'dialog','aria-label':heading.textContent,'data-beat':key});
   const result=h('div',{class:'quest-result',role:'status',tabindex:-1});
   const scene=h('div',{class:'quest-scene'});
   const save=replay?()=>{}:P.saveQuests;
@@ -117,7 +121,7 @@ function evidenceScene(host,q,t,s,resolved,close,changed,replay=false) {
   host.hidden=false;
   box.append(h('header',{},heading,leave),h('h2',{},s.verb));
   const emptyHand=()=>s.at==='operator' && operatorEmpty(P.gameView('causal').position,q.done);
-  const face=portrait && h('img',{class:'quest-face',src:residentPortrait(s.at,emptyHand()),alt:portrait.name});
+  const face=portrait && h('img',{class:'quest-face',src:residentPortrait(s.at,emptyHand()),alt:residentName(portrait,q.done)});
   if(face) box.append(face);
   box.append(scene,result);
   function confirm(answer) {
@@ -127,6 +131,9 @@ function evidenceScene(host,q,t,s,resolved,close,changed,replay=false) {
       return;
     }
     save();
+    heading.textContent=storyTitle(t,q.done);
+    box.setAttribute('aria-label',heading.textContent);
+    if(face) face.alt=residentName(portrait,q.done);
     if(face && emptyHand()) face.src=residentPortrait(s.at,true);
     changed();
     const done=finished(q,t);
@@ -252,7 +259,7 @@ export function storyScenes({island,map,overlay,openScene,closeScene,changed,tra
     for(const t of tales) for(const s of t.steps) {
       const id=beatKey(t,s);
       if(!devices[id] || !q.done[id] || s.at!==at(o)) continue;
-      const revisit=button('Revisit · '+t.title,()=>{
+      const revisit=button('Revisit · '+storyTitle(t,q.done),()=>{
         openScene();
         const copy=structuredClone(q);
         delete copy.drafts[id];
@@ -292,8 +299,10 @@ export function storyScenes({island,map,overlay,openScene,closeScene,changed,tra
   }
   function offersHere(o) { return current.has(at(o)) || wardOffer(q,o.id); }
   function prompt(o) {
-    const next=current.get(at(o))?.[0];
-    return next?' · ◇ '+next.s.verb:wardOffer(q,o.id)?' · ◇ Deliver Ember’s thumbprint':'';
+    const steps=current.get(at(o)) || [];
+    const count=steps.length+(wardOffer(q,o.id)?1:0);
+    if(count>1) return ' · ◇ '+count+' actions';
+    return count?' · ◇ '+(steps[0]?.s.verb || 'Deliver Ember’s thumbprint'):'';
   }
   function lead(o) {
     // When a later witness is met first, name the person who still holds

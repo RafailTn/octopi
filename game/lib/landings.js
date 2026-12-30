@@ -4,7 +4,9 @@ import { residents } from './remnants.js';
 import { GACHA } from './gacha.js';
 import { keeperFor } from './keepers.js';
 
-const firstKeeper = keeperFor('f01-randomness','foundations').name;
+// The same lead is spoken on the crossing and ringed on the first map.
+export const firstDesk = { foundations:'f01-randomness', maths:'mm02-matrices', modelling:'m02-forking-data', causal:'c01-confounding' };
+const firstKeeper = keeperFor(firstDesk.foundations,'foundations').name;
 export const landings = {
   foundations: {
     id:'passenger', title:'The last ferry to Driftwood',
@@ -34,7 +36,7 @@ export const landings = {
     id:'astronomer', title:'A nail in the sky',
     lines:['Welcome to the Lattice. Put your eye to that brass ring. The nail in the wall ought to cover the north star.',
       'I set it there myself. Now the star is a thumb’s width out. The Academy wants me to amend every chart we sent the fleet.',
-      'Before I do, will you check the order of the lenses in the Hall of Crossing Beams?']
+      'Before I do, ask the '+keeperFor(firstDesk.maths,'maths').name+' here in the harbour to try the lenses in both orders. In the Hall of Crossing Beams you can turn the cranks on the beam frame yourself.']
   },
   modelling: {
     id:'name', title:'The morning bell',
@@ -43,8 +45,8 @@ export const landings = {
       'Could you look at the firing records in the Wood of First Firing? I’d like to know who still asks for me.'],
     topics:[
       ['Where do I start?',[
-        'Look for the old light’s log in the Wood of First Firing. The '+keeperFor('m02-forking-data','modelling').name+' can show you how a single observation can make one explanation more likely than another.',
-        'There are eight keepers in the Wood. Farther inland, the writing desks carry your questions back here. You can hear the nib scratching at both ends.'
+        'Ask the '+keeperFor(firstDesk.modelling,'modelling').name+' here in the harbour about the three flashes. Then look for the old light’s log in the Wood of First Firing.',
+        'Our eight keepers work here and in the Wood. Farther inland, the writing desks carry your questions back to them. You can hear the nib scratching at both ends.'
       ]],
       ['Who else is going into the kiln?',[
         'Blank is still soft enough to make a mark. The Mould Maker has a knife to cut the whorls. I wish someone would ask Blank first.'
@@ -62,7 +64,7 @@ export const landings = {
         'Try the Arcade of Messengers when the road opens. The Retired Council Scribe lives here at the harbour if a page looks wrong.'
       ]],
       ['How do I test the court’s claim?',[
-        'Ask the '+keeperFor('c01-confounding','causal').name+' at the Warning Quays about the physicians’ letters. Two tallies can rise together for all sorts of reasons.',
+        'Ask the '+keeperFor(firstDesk.causal,'causal').name+' at the Warning Quays about the physicians’ letters. Two tallies can rise together for all sorts of reasons.',
         'At the Sluice Works you can raise a channel by hand. That model shows what could happen. We still need the night book to find out what actually happened here.'
       ]]
     ]

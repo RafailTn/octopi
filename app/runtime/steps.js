@@ -122,6 +122,16 @@ export function grade(step, ctx, response) {
   }
 }
 
+// A completed exploration stays complete. Only explanations that make sense
+// away from the goal may be reused there (in particular, a reset simulation
+// can have no observations left from which to compute a statistic).
+export function exploreReading(step, ctx, state) {
+  if (!step.explainAfterGoal && !step.done(ctx, state)) {
+    return 'You reached the goal earlier. The figure now shows a different setting. You can keep exploring or continue.';
+  }
+  return val(step.feedback?.right, ctx, state) || 'Goal reached.';
+}
+
 function fullWidgetState(step, ctx, patch) {
   const spec = widgetSpec(step, ctx);
   const st = { ...spec.def.defaults(spec.params), ...(patch || {}) };

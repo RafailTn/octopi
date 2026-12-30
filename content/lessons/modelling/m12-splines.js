@@ -236,18 +236,18 @@ All weights start at zero, a flat line, with a residual SD of ${fmt(c.rmse0, 3)}
               points: [{ xs: c.thinX, ys: c.thinY, color: 1, r: 1.8, opacity: 0.45, ring: false }],
               curves: [...tents, { x: c.tKnots, y: w.map(v => c.a0 + v), color: 0, width: 2.6 }],
               legend: [{ label: 'March temperature', color: 1, kind: 'dot' }, { label: 'weighted basis functions', color: 2, dash: true }, { label: 'their sum, added to the mean', color: 0 }],
-              readout: md`Residual SD **${fmt(rmse, 3)} °C** (flat line ${fmt(c.rmse0, 3)}, best possible with these seven knots ${fmt(c.rmseBest, 3)}).`,
+              readout: md`Residual SD **${rmse.toFixed(5)} °C** (${rmse < c.target ? 'below target' : 'at or above target'}). The flat line gives ${fmt(c.rmse0, 3)} °C and the best fit with seven knots gives ${fmt(c.rmseBest, 3)} °C.`,
               out: { rmse },
             };
           },
         },
       }),
-      goal: c => `Drag the handles until the residual SD is below ${fmt(c.target, 2)} °C.`,
-      done: (c, w) => w.rmse < c.target,
+      goal: c => `Drag the handles until the residual SD is below ${c.target.toFixed(5)} °C (rounded target).`,
+      done: (c, w) => w.rmse < c.target, explainAfterGoal: true,
       solution: c => Object.fromEntries(c.tKnots.map((k, i) => [`w${i}`, [k, c.a0 + c.bestW[i]]])),
       feedback: {
         right: (c, w) => md`
-Residual SD ${fmt(w.rmse, 3)} °C, against ${fmt(c.rmseBest, 3)} for the best seven weights. You did by hand what the regression does: choose the weights that bring the curve closest to the data.
+The current residual SD is **${w.rmse.toFixed(5)} °C**. The best seven weights give ${c.rmseBest.toFixed(5)} °C. Regression searches for the weights that bring the curve closest to the data.
 
 You could do it almost one handle at a time, because each weight only moves the curve between its two neighbouring knots. The coefficients of a polynomial cannot be set that way.`,
       },

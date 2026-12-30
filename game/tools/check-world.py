@@ -373,7 +373,7 @@ with sync_playwright() as pw:
             page.get_by_text("Boss clue", exact=True).click()
             page.locator(".vn-box").click(position={"x": 30, "y": 30})
             actions = page.locator(".vn-choices .btn")
-            assert actions.count() == 2 and actions.first.inner_text().startswith("Mark keeper")
+            assert actions.count() == 2 and actions.first.inner_text().startswith(("Mark desk · ", "Mark speaking tube · "))
             actions.first.click()
             page.wait_for_selector(".world-map-canvas")
             page.keyboard.press("Escape")
@@ -394,13 +394,10 @@ with sync_playwright() as pw:
                 page.keyboard.press("Escape")  # keeper farewell
             assert page.get_by_text("Boss clue",exact=True).is_visible()
             assert not page.locator(".chamber-floor").count()
-            page.evaluate(f"""() => {{
-                const w={W}, door=w.find('monster');
-                w.travel(door);
-                if (w.dialogOpen()) throw Error('Uncharted door allowed fast travel');
-                w.place(door.x,door.y+1);
-            }}""")
-            page.keyboard.press("Enter")
+            # The second qualifying visit charts the current entrance only.
+            assert page.locator(".world-places .door-link").count() == 1
+            page.keyboard.press("m")
+            page.locator(".world-map-note .door-link").click()
             page.wait_for_selector(".chamber-floor")
             assert not page.errs, page.errs
             page.close()

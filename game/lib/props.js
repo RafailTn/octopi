@@ -41,7 +41,7 @@ export function lampOpacity(post,x,feet,lit) {
 
 export const HEIGHT = { lighthouse: 3.3, observatory: 2.3, hut: 1.7, vane: 2.3, gauge: 1.9, wheel: 1.7, sluice: 1.4, orrery: 1.8, column: 1.9, stones: 1.4, well: 1.3, stage: 1.5, lamp: 1.5, post: 1.4, stone: 1.1 };
 export const NAME = {
-  lighthouse: 'The lighthouse', observatory: 'The observatory', hut: 'A research hut', vane: 'The weather vane', gauge: 'The tide gauge', wheel: 'A water wheel',
+  lighthouse: 'The lighthouse', observatory: 'Frost Lookout', hut: 'A research hut', vane: 'The weather vane', gauge: 'The tide gauge', wheel: 'A water wheel',
   sluice: 'A sluice gate', orrery: 'An orrery', column: 'A broken column', stones: 'Standing stones', well: 'The well', stage: 'A drying stage',
 };
 

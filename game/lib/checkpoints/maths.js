@@ -1,16 +1,54 @@
-import { calculate as calc, classify } from './questions.js';
+import { calculate as calc, classify, decide } from './questions.js';
 
 export const maths = {
-  'mm01-systems': (a,b,c) => calc(`Two beam crews report x + y = ${a+b} and x − y = ${a-b}.`,
-    'Adding the equations cancels y. Subtracting the second from the first cancels x.',
-    ['What horizontal offset x satisfies both reports?', a],
-    ['What vertical offset y satisfies both reports?', b],
-    [`A third crew reports ${c}x + y = k. What k makes all three reports consistent?`, c*a+b]),
-  'mm02-matrices': (a,b,c) => calc(`Plate A maps (x, y) to (x + ${a}y, y). Plate B maps (x, y) to (x, ${b}y). A ray starts at (1, ${c}).`,
-    'Use the output of the first plate as the input to the second.',
-    ['What is the final x coordinate after A then B?', 1+a*c],
-    ['What is the final x coordinate after B then A?', 1+a*b*c],
-    ['How much larger is x for B then A than for A then B?', a*c*(b-1)]),
+  'mm01-systems'(a,b,c,id) {
+    if (id === 'classify-parallel') return decide(
+      `Two crews put chalk marks on the same frame. The first requires x + y = ${a}. The second requires ${b}x + ${b}y = ${a*b+1}. Where can the beam meet both marks?`,
+      'Scale both sides of the first equation by the same factor. The second crew has moved the line by one mark.',
+      'Nowhere.', 'At exactly one point.', 'Anywhere along the first line.');
+    if (id === 'make-infinitely-many') return calc(
+      `The carpenter fixes two rails at u + ${a}v = ${b} and ${c}u + ${a*c}v = ${b*c}. You may move the sliders continuously.`,
+      'The two rails lie on the same line. Choose one coordinate freely and use the first equation to recover the other.',
+      ['How many independent settings can you choose while satisfying both rails?', 1]);
+    if (id === 'line-through-two-points') return calc(
+      `The sight height h follows h = p + qt. At time 1 it reads ${a+b} and at time 3 it reads ${a+3*b}.`,
+      'The change in height over two time units gives twice the slope. Use the first reading to recover the intercept.',
+      ['What was the height at time zero?', a],
+      ['How many units of height are gained per time unit?', b]);
+    if (id === 'check-new-receipts') return decide(
+      `The café estimates prices from ${a*10} rounded receipts. Two lists fit them equally well. Which check compares how well they predict a new bill?`,
+      'Use receipts that played no part in estimating either list and score both lists on the same bills.',
+      'Compare their errors on a fresh stack of receipts.', 'Compare their errors on the original receipts again.', 'Choose the list with the most decimal places.');
+    return calc(`Two beam crews report x + y = ${a+b} and x − y = ${a-b}.`,
+      'Adding the equations cancels y. Subtracting the second from the first cancels x.',
+      ['What horizontal offset x satisfies both reports?', a],
+      ['What vertical offset y satisfies both reports?', b],
+      [`A third crew reports ${c}x + y = k. What k makes all three reports consistent?`, c*a+b]);
+  },
+  'mm02-matrices'(a,b,c,id) {
+    if (id === 'check-inverse') return calc(
+      `A lens sends (x, y) to (x + ${a}y, y). The beam emerges at (${a*b+c}, ${b}).`,
+      'The second coordinate passes straight through. Undo the shift of the first coordinate using that unchanged value.',
+      ['What was the incoming x coordinate?', c]);
+    if (id === 'no-inverse') return decide(
+      `A linear plate sends both (0, 0) and (${a}, 1) to the origin. Could a second plate always restore the original point?`,
+      'A single output already has two possible inputs. An inverse would have to recover each one uniquely.',
+      'No. The output has lost information about the input.', 'Yes. Every square matrix can be undone.', 'Yes. Sending the origin to itself guarantees an inverse.');
+    if (id === 'score-all-rows') return calc(
+      `Each row of a survey log counts clear and blurred images. A clear image earns ${b} points and a blurred one costs ${c}. The last two rows read (${a}, 1) and (2, ${b}).`,
+      'Multiply the two counts in each row by the same signed weights and add within the row.',
+      ['What is the score for the first of these two rows?', a*b-c],
+      ['What is the total score for these two rows?', (a+2)*b-(b+1)*c]);
+    if (id === 'product-gf') return calc(
+      `The frame first stretches x by a factor of ${a}, leaving y fixed. A mirror then swaps the two coordinates. A ray starts at (${b}, ${c}).`,
+      'Write down the two coordinates after the stretch and then exchange their places.',
+      ['Where does the ray finish on the y scale?', a*b]);
+    return calc(`Plate A maps (x, y) to (x + ${a}y, y). Plate B maps (x, y) to (x, ${b}y). A ray starts at (1, ${c}).`,
+      'Use the output of the first plate as the input to the second.',
+      ['What is the final x coordinate after A then B?', 1+a*c],
+      ['What is the final x coordinate after B then A?', 1+a*b*c],
+      ['How much larger is x for B then A than for A then B?', a*c*(b-1)]);
+  },
   'mm03-elimination': (a,b,c) => calc(`A surveyor reduces three sight lines to x + y + z = ${a+b+c}, y + 2z = ${b+2*c} and 3z = ${3*c}.`,
     'Start with the last row and substitute upward.',
     ['Find x.', a], ['Find y.', b], ['Find x + z.', a+c]),
@@ -32,15 +70,47 @@ export const maths = {
     ['Starting at 2, where do you end after the first scale then the second?', 2*a+b+c],
     ['Starting at 2, where do you end after the second scale then the first?', a*(2+c)+b],
     ['How much higher is the second-then-first reading than the first-then-second reading?', c*(a-1)]),
-  'mm07-norms-inner-products': (a,b,c) => calc(`The mirror rail runs from (${c}, 1) to (${c+a}, ${b+1}) on a square grid.`,
-    'Use the coordinate differences. Euclidean distance squares them before summing. City-block distance sums absolute differences.',
-    ['What is the Euclidean distance between the ends?', Math.hypot(a,b)],
-    ['How long is the shortest route along grid lines?', a+b],
-    ['What is the squared Euclidean distance?', a*a+b*b]),
-  'mm08-angles-orthogonality': (a,b,c) => calc(`A survey vane points along (${a}, 1). The crew needs a perpendicular direction in the ordinary Euclidean plane.`,
-    'Make the dot product of the two directions zero.',
-    [`What y makes (${b}, y) perpendicular to the vane?`, -a*b],
-    [`What x makes (x, −${a*c}) perpendicular to the vane?`, c]),
+  'mm07-norms-inner-products'(a,b,c,id) {
+    if (id === 'length-under-inner-product') return calc(
+      `The glazier’s ruler gives the inner product of u and v as ${a}u₁v₁ + u₂v₂. The mount shifts by (${b}, ${c}).`,
+      'For squared length, pair the displacement with itself using the glazier’s weights.',
+      ['What is the squared length of that shift on this ruler?', a*b*b+c*c]);
+    if (id === 'which-matrix-inner-product') return decide(
+      `The depot is choosing a ruler for a plate ${a} units wide. Each candidate has squared length L² for (x, y). Which is positive for every nonzero displacement?`,
+      'Try a movement along each coordinate axis. A valid squared length must be strictly positive on each, and these rules have no cross terms.',
+      `${a}x² + y²`, `${a}x² − y²`, `${a}x²`);
+    if (id === 'nearest-neighbour-two-norms') return decide(
+      `From the origin you can walk along the grid or send a beam straight through. The north mirror is at (0, ${3*a}). The diagonal mirror is at (${2*a}, ${2*a}). Which is closer by each route?`,
+      'Compare the sums of coordinate lengths for walking and the sums of squared coordinates for the beam.',
+      'Walk to the north mirror. Send the beam to the diagonal one.', 'Use the north mirror for both.', 'Use the diagonal mirror for both.');
+    return calc(`The mirror rail runs from (${c}, 1) to (${c+a}, ${b+1}) on a square grid.`,
+      'Use the coordinate differences. Euclidean distance squares them before summing. City-block distance sums absolute differences.',
+      ['What is the Euclidean distance between the ends?', Math.hypot(a,b)],
+      ['How long is the shortest route along grid lines?', a+b],
+      ['What is the squared Euclidean distance?', a*a+b*b]);
+  },
+  'mm08-angles-orthogonality'(a,b,c,id) {
+    if (id === 'cauchy-schwarz-equality') return calc(
+      `An arrow of length ${a} can turn freely. A fixed vane has length ${b}.`,
+      'The dot product reaches its lower bound when the arrow points directly against the vane.',
+      ['What is the smallest possible dot product of the arrow and the vane?', -a*b]);
+    if (id === 'independent-versus-orthogonal') return decide(
+      `The mirror stand moves along (1, 0) and (${a}, 1). Which description fits these directions in the usual plane?`,
+      'Check whether either direction is a multiple of the other, then compute the dot product.',
+      'Independent, with a nonzero dot product.', 'Independent and perpendicular.', 'Both on the same line through the origin.');
+    if (id === 'orthogonal-under-other-inner-product') return calc(
+      `The new sight uses the inner product ${a}u₁v₁ + u₂v₂. An arm points along (1, 1).`,
+      'Set the weighted inner product of the arm and the second direction to zero.',
+      [`What y makes (${b}, y) perpendicular to the arm on this sight?`, -a*b]);
+    if (id === 'cosine-similarity-documents') return calc(
+      `A chart index counts the words “snow” and “ice”. One description gives counts (${a}, 0) and a second gives (3, 4).`,
+      'Divide the dot product by both vector lengths. Repeating every word in one description leaves its direction unchanged.',
+      ['What is their cosine similarity?', 3/5]);
+    return calc(`A survey vane points along (${a}, 1). The crew needs a perpendicular direction in the ordinary Euclidean plane.`,
+      'Make the dot product of the two directions zero.',
+      [`What y makes (${b}, y) perpendicular to the vane?`, -a*b],
+      [`What x makes (x, −${a*c}) perpendicular to the vane?`, c]);
+  },
   'mm09-projections': (a,b,c) => calc(`A reflection lands at (${a}, ${b+c}). The mirror rail is the line spanned by (1, 1).`,
     'The projection coefficient is the dot product with the direction divided by its squared length.',
     ['What multiple of (1, 1) is closest to the reflection?', (a+b+c)/2],
@@ -54,14 +124,42 @@ export const maths = {
     ['What is the star’s new x coordinate?', -b],
     [`Another star was at (1, ${c}). What is the dot product of their two position vectors after the turn?`, a+b*c],
     ['What is the sum of the new coordinates?', a-b]),
-  'mm11-determinant-trace': (a,b,c) => calc(`The axle map has rows (${a}, ${c}) and (0, −${b}).`,
-    'For a triangular matrix the determinant multiplies the diagonal entries. The trace adds them.',
-    ['What is the signed determinant?', -a*b], ['What is the trace?', a-b],
-    [`What area does a patch of area ${c} cover after the map?`, c*a*b]),
-  'mm12-eigenvectors': (a,b) => calc(`An axle map has rows (${a+b}, ${b}) and (${b}, ${a+b}).`,
-    'Try the directions (1, 1) and (1, −1). Each output is a multiple of its input.',
-    ['What is its larger eigenvalue?', a+2*b], ['What is its smaller eigenvalue?', a],
-    ['How much does two applications scale the vector (1, 1)?', (a+2*b)**2]),
+  'mm11-determinant-trace'(a,b,c,id) {
+    if (id === 'build-negative-determinant') return calc(
+      `A wax seal must reverse orientation and multiply area by ${a*b}. The first diagonal entry of its diagonal matrix is ${a}.`,
+      'Multiply the diagonal entries to get the signed determinant. A reversal requires a negative sign.',
+      ['What must the second entry be?', -b]);
+    if (id === 'determinant-rules') return calc(
+      `Two stamps have determinants ${a} and −${b}. The clerk makes a single plate that applies both stamps in sequence.`,
+      'The determinant of a product is the product of the determinants. Keep the signs.',
+      ['What is the determinant of the new plate?', -a*b]);
+    if (id === 'large-entries-zero-determinant') return decide(
+      `A brass stamp has columns (${a}, ${b}) and (${2*a}, ${2*b}). What happens to a square of wax?`,
+      'Compare the two columns. Two sides that land on the same line enclose zero area.',
+      'It flattens to a segment.', 'It keeps its original area.', 'It doubles its area.');
+    return calc(`The axle map has rows (${a}, ${c}) and (0, −${b}).`,
+      'For a triangular matrix the determinant multiplies the diagonal entries. The trace adds them.',
+      ['What is the signed determinant?', -a*b], ['What is the trace?', a-b],
+      [`What area does a patch of area ${c} cover after the map?`, c*a*b]);
+  },
+  'mm12-eigenvectors'(a,b,c,id) {
+    if (id === 'which-is-eigenvector') return decide(
+      `A plate has two distinct eigenvalues. The line for eigenvalue ${a} runs through (1, −2). Which other vector has that same eigenvalue?`,
+      'A nonzero multiple of the original vector lies on the same eigenline. The zero vector cannot be an eigenvector.',
+      `(−${a}, ${2*a})`, '(0, 0)', `(${a}, ${2*a})`);
+    if (id === 'no-real-direction') return decide(
+      `A lens turns every arrow by a quarter turn and multiplies its length by ${a}. Which real line through the origin stays on itself?`,
+      'A quarter turn takes every nonzero vector to a perpendicular direction, even after scaling.',
+      'No real line.', 'Only the horizontal axis.', 'Both diagonals, each on itself.');
+    if (id === 'repeated-multiplication') return calc(
+      `The axle multiplies a particular arrow by ${a} every turn. It starts at length ${b}.`,
+      'Each turn applies another copy of the same eigenvalue to this arrow.',
+      [`What is the length after ${c} turns?`, b*a**c]);
+    return calc(`An axle map has rows (${a+b}, ${b}) and (${b}, ${a+b}).`,
+      'Try the directions (1, 1) and (1, −1). Each output is a multiple of its input.',
+      ['What is its larger eigenvalue?', a+2*b], ['What is its smaller eigenvalue?', a],
+      ['By what factor do two applications scale the vector (1, 1)?', (a+2*b)**2]);
+  },
   'mm13-cholesky-diagonalisation': (a,b,c) => calc(`The Still Engine has a Cholesky factor L with rows (${a}, 0) and (${b}, ${c}). Its covariance is L times its transpose.`,
     'Each covariance entry is the dot product of two rows of L.',
     ['What is the covariance between the two gauges?', a*b],
@@ -117,11 +215,11 @@ export const maths = {
     'Add clear sightings to the first shape and obscured ones to the second. Divide the updated first shape by the sum for the posterior mean.',
     ['What is the posterior mean chance of a clear sighting?', (a+c)/(a+b+2*c+1)],
     ['What is the posterior mean chance of an obscured sighting?', (b+c+1)/(a+b+2*c+1)]),
-  'mm23-gradient-descent': (a,b) => calc(`The traverse brake has loss ${a}x² and starts at x = ${b}. It takes an ordinary gradient descent step of size 0.1.`,
+  'mm23-gradient-descent': (a,b) => calc(`The traverse brake has loss ${a}x² and starts at x = ${b}. The crew uses ordinary gradient descent.`,
     'Subtract the step size times the derivative from the current position. Here the derivative is twice the quadratic coefficient times x.',
-    ['Where is the brake after one step?', b*(1-a/5)],
-    ['Where is the brake after two steps?', b*(1-a/5)**2],
-    ['At what positive step size would the first step flip the sign of x without reducing its magnitude?', 1/a]),
+    ['Where is the brake after one step of size 0.1?', b*(1-a/5)],
+    ['Where is the brake after two steps of size 0.1 each?', b*(1-a/5)**2],
+    ['What is the smallest positive step size that would reverse the sign of x in one step without reducing its magnitude?', 1/a]),
   'mm24-lagrange': (a,b) => calc(`The carriage must satisfy x + y = ${a+b}. Minimise cable strain x² + y² along that line.`,
     'At the minimum, moving one unit from one cable to the other gives zero first-order change. The two tensions must match.',
     ['What is the optimal x?', (a+b)/2],

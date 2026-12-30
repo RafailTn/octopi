@@ -70,6 +70,8 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.keyboard.press("j")
         page.wait_for_selector(".sea-book")
         page.get_by_text("Lantern drawings",exact=False).click()
+        assert page.locator(".sea-book > .lantern-memory").count()==1
+        assert page.locator(".sea-book details .lantern-memory").count()==4
         page.locator(".sea-pages").screenshot(path=shots/"drawings.png")
         page.get_by_text("Sail to the Forgotten Observatory").click()
         page.wait_for_selector(".sea-council")
@@ -78,6 +80,18 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         for i,right in enumerate([1,0,1,0,0,1]):
             exhibit=["calls","buoy","spool","before","harms","gap"][i]
             choices=page.locator(".sea-council .council-advice")
+            assert not page.locator(".witness-voice").count()
+            if i==4:
+                assert "Last safe departure" in page.locator(".sea-council").inner_text()
+            if i==5:
+                assert not page.locator(".sounder-memory").count()
+                for key in page.locator(".sounder-desk button").all(): key.tap()
+                assert "Your hand reaches" in page.locator(".sounder-desk").inner_text()
+                engine=page.locator('[data-plate="engine"]')
+                assert "drains the harbour" in engine.inner_text()
+                engine.get_by_text("Sea higher",exact=True).tap()
+                assert "admits seawater" in engine.inner_text()
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.locator(f".council-evidence input:not([value='{exhibit}'])").first.check()
             choices.nth(right).click()
             assert "Reconsider your evidence" in page.locator(".sea-council [role=status]").inner_text()
@@ -92,7 +106,16 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             choices.nth(1-right).click()
             assert "Reconsider" in page.locator(".sea-council [role=status]").inner_text()
             choices.nth(right).tap()
+            assert page.locator(".hearing-reply").inner_text()
+            if i==5: assert "First Sounder" in page.locator(".sounder-memory").inner_text()
             page.get_by_text("Continue",exact=True).click()
+        assert "All home." in page.locator(".sea-council").inner_text()
+        assert "A night when they all came home." in page.locator(".sea-council").inner_text()
+        for width in (1280,412):
+            page.set_viewport_size({"width":width,"height":865})
+            scene=page.locator(".sea-council").inner_text()
+            assert "tide wheel" in scene and "memory of the sea" in scene and "null" not in scene
+            assert "operator lays a hand" not in scene and "promise comes back" not in scene
         page.get_by_text("End the search",exact=False).click()
         page.wait_for_selector(".sea-finale.dawn")
         page.screenshot(path=shots/"dawn.png")

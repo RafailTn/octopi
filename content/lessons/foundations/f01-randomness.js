@@ -216,14 +216,14 @@ Raise the number of flips. Press "New sequences" a few times on the way and see 
         },
       }),
       goal: 'Raise the number of flips to at least 5,000.',
-      done: (c, w) => w.n >= 5000,
+      done: (c, w) => w.n >= 5000, explainAfterGoal: true,
       solution: { n: 5000 },
       hints: [md`Drag the "number of flips" slider to the right.`],
       feedback: {
         right: (c, w) => md`
-After ${big(w.n)} flips, all three sequences are within **${fmt(w.maxDev, 3)}** of 0.5. After their first 10 flips, the same three sequences stood anywhere from ${fmt(w.earlyLo, 1)} to ${fmt(w.earlyHi, 1)}.
+After ${big(w.n)} flips, the largest gap from 0.5 across the three sequences is about **${w.maxDev.toFixed(3)}**. After their first 10 flips, the same three sequences stood anywhere from ${fmt(w.earlyLo, 1)} to ${fmt(w.earlyHi, 1)}.
 
-Every new set of sequences takes a different path, and every one ends up in the same place. The single flip is unpredictable. The long-run proportion is not.`,
+Each sequence follows its own path. Over many flips the proportion tends towards 0.5. The next flip is still unpredictable.`,
       },
     },
     {

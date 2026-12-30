@@ -67,6 +67,8 @@ def check(browser, base, web=False):
         # Let the entire first reveal play without a skip.
     film.wait_for(state='detached')
     assert 'Bernoulli joins your party' in page.locator('.pool-result').inner_text()
+    assert 'The ink gathers into the outline of a stranger.' in page.locator('.pool-result').inner_text()
+    assert 'The dialogue is fictional.' in page.locator('.pool-result .companion-card').inner_text()
     assert page.locator('.pool-result').evaluate('el => document.activeElement === el')
     if not web:
         media = urljoin(base, '/octopi/game/media/summons/summon-rare-bernoulli.mp4')
@@ -96,6 +98,8 @@ def check(browser, base, web=False):
             page.keyboard.press('Escape')
         film.wait_for(state='detached')
         assert page.locator('.pool-result h3').inner_text() == name
+        assert 'The ink gathers' not in page.locator('.pool-result').inner_text()
+        assert 'The dialogue is fictional.' in page.locator('.pool-result .companion-card').inner_text()
         assert page.locator('.pool-ink b').inner_text() == str(192 - 8*(i+1))
         if key == 'bernoulli':
             assert 'one more hint' in page.locator('.pull-note').inner_text()

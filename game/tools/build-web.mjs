@@ -20,13 +20,13 @@ for (const {id, track} of allLessons()) {
   }
 }
 
-// Only replace our own generated directory.
+// Only replace the generated game tree. Review exports can also live in dist.
 if (fs.lstatSync(out, {throwIfNoEntry:false})?.isSymbolicLink()) throw new Error('dist must be a real directory');
 if (fs.existsSync(out) && fs.readdirSync(out).length) {
   if (!fs.readFileSync(path.join(out, 'index.html'), 'utf8').includes(marker)) {
     throw new Error('Refusing to overwrite an unrelated dist directory');
   }
-  fs.rmSync(out, {recursive:true});
+  fs.rmSync(path.join(out, 'octopi'), {recursive:true, force:true});
 }
 
 function copy(relative) {
@@ -49,6 +49,7 @@ for (const relative of [
   'app/style.css', 'app/widgets-extra.css', 'app/img', 'app/widgets',
   ...['dom','lessons','md','steps','theme'].map(name => 'app/runtime/' + name + '.js'),
   'game/main.js', 'game/img', 'game/lib', 'game/runtime', 'game/problems', 'game/media/summons',
+  'game/media/the-last-ferry.mp4',
   ...fs.readdirSync(path.join(root,'game')).filter(name => name.endsWith('.css')).map(name => 'game/' + name),
 ]) copy(relative);
 

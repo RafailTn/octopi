@@ -62,6 +62,9 @@ try:
                 page.wait_for_function("!window.__octopi.player || window.__octopi.view()", timeout=20000)
                 if not page.evaluate("Boolean(window.__octopi.player)"): break
                 kind = page.evaluate("window.__octopi.view().step.kind")
+                if page.evaluate("window.__octopi.player.game.mode === 'review'"):
+                    assert page.evaluate("window.__octopi.player.speaker.kind === 'creature'")
+                    assert not page.locator(".scene-lesson .scene-figure").count()
                 fig = page.evaluate("Boolean(window.__octopi.view().step.widget)")
                 if shots_at is not None:
                     tag = "talk" if page.evaluate("document.querySelector('.scene-lesson').classList.contains('talking')") else "widget" if fig else kind
@@ -128,6 +131,7 @@ try:
         if not mob: problems.append("no mob carrying due riddles stood on the island")
         else:
             page.evaluate(f"{w}.travel({w}.actors.find(a => a.kind === 'creature'))")
+            mob_name = page.locator(".world-dialog:not([hidden]) .vn-name").inner_text()
             through_dialog()
             standing = page.evaluate(f"{w}.state()")
             k = play_scene()
@@ -135,11 +139,32 @@ try:
             if route() not in ("", "#/"): problems.append(f"the review changed the route to {route()}")
             page.wait_for_selector(".world-dialog:not([hidden])", timeout=8000)
             through_dialog(click_primary=False)
+            assert page.locator(".world-dialog .vn-name").inner_text() == mob_name
             page.locator(".vn-choices .btn", has_text="Back to the island").click(); page.wait_for_timeout(1500)
             assert page.evaluate(f"{w} === window.originalWorld")
             after = page.evaluate(f"{w}.state()")
             assert all(after[k] == standing[k] for k in ("x", "y", "face", "cam"))
             if any(v["due"] == "2000-01-01" for v in read()["review"].values()): problems.append("the review answers were not recorded")
+
+        # 3. a remote keeper writes the greeting and the farewell.
+        page.evaluate("""async () => {
+            const P = await import('/octopi/game/runtime/progress.js');
+            P.recordCheckpoint('foundations/0', 8, 8);
+            window.__octopi.world.refreshProgress();
+        }""")
+        page.wait_for_function(f"{w} && !{w}.busy()")
+        page.evaluate(f"{w}.travel({w}.find('keeper', 'f09-power'))")
+        dialog = page.locator(".world-dialog:not([hidden])")
+        line = dialog.locator(".vn-box > [aria-live]")
+        assert "unmanned desk" in line.text_content()
+        assert dialog.locator(".vn-name").inner_text() == "Old Turtle"
+        for _ in range(2):
+            if "unmanned desk" not in line.text_content(): break
+            dialog.locator(".vn-box").click(position={"x":30, "y":30})
+        assert "Your letter came in on the tide" in line.text_content()
+        through_dialog(click_primary=False)
+        dialog.get_by_role("button", name="Not now", exact=True).click()
+        assert "write when you like" in line.text_content()
         problems += [f"page error: {e}" for e in errs]
 finally:
     server.kill()

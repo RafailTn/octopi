@@ -241,13 +241,22 @@ function create(el, p, api) {
       if (inView(c[0], c[1]) && Math.abs(dT) * unitPx * unitPx > 4200 && ang > 0.45) gl.append(s('text', { class: 'mark-label lm-area', x: c[0], y: c[1] + 4, 'text-anchor': 'middle' }, txt));
       else gl.append(s('text', { class: 'mark-label lm-area', x: plot.m.left + 6, y: plot.o.height - plot.m.bottom - 8, 'text-anchor': 'start' }, `shaded ${txt}`));
     }
+    // A vector can coincide with a column or its own image. Keep the
+    // shafts and handles distinct, but draw one label at the shared tip.
+    const rays = [];
+    const addRay = (tip, name, style) => {
+      const same = name && rays.find(r => r.name && Math.hypot(r.tip[0] - tip[0], r.tip[1] - tip[1]) < 1e-9);
+      if (same) same.name += ' = ' + name;
+      rays.push({ tip, name: same ? '' : name, style });
+    };
     specs.forEach((v, k) => {
-      const val = st[v.id], col = color(v.color ?? k + 2), name = v.label ?? v.id;
-      if (t > 0.02 || p.showGhost !== false) vec(gv, gl, val, { col, dash: '2 3', width: 1.8, opacity: 0.8, label: t > 0.02 ? `${name} ${pt(val)}` : '', away: mv(M, val) });
-      vec(gv, gl, mv(M, val), { col, label: t > 0.02 ? `${p.matrixName || 'M'}${name} ${pt(mv(M, val))}` : `${name} ${pt(val)}`, away: t > 0.02 ? val : undefined });
+      const val = st[v.id], col = color(v.color ?? k + 2), name = v.label ?? v.id, image = mv(M, val);
+      if (t > 0.02 || p.showGhost !== false) addRay(val, t > 0.02 ? name : '', { col, dash: '2 3', width: 1.8, opacity: 0.8, away: image });
+      addRay(image, t > 0.02 ? `${p.matrixName || 'M'}${name}` : name, { col, away: t > 0.02 ? val : undefined });
     });
-    vec(gv, gl, ci, { col: 'var(--s1)', label: `${(p.columnLabels || ["î"])[0]} ${pt(ci)}`, away: cj });
-    vec(gv, gl, cj, { col: 'var(--s5)', dash: '7 3', label: `${(p.columnLabels || ["î", "ĵ"])[1]} ${pt(cj)}`, away: ci });
+    addRay(ci, p.columnLabels?.[0] ?? 'î', { col: 'var(--s1)', away: cj });
+    addRay(cj, p.columnLabels?.[1] ?? 'ĵ', { col: 'var(--s5)', dash: '7 3', away: ci });
+    for (const { tip, name, style } of rays) vec(gv, gl, tip, { ...style, label: name && `${name} ${pt(tip)}` });
     if (editable) {
       handles.i?.set(i.matrix[0][0], i.matrix[1][0]); handles.j?.set(i.matrix[0][1], i.matrix[1][1]);
       handles.i?.show(t >= 1 - 1e-9); handles.j?.show(t >= 1 - 1e-9);

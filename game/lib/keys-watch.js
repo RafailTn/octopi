@@ -62,7 +62,7 @@ export function directorateLeaves(e) {
     id:'keys-ward',title:'Infirmaries · intake ledgers',left:'Village',right:'Hospital',
     front:'The Watchmaker has placed the two intake ledgers side by side. What sorts of patients reached each door?',
     back:'More difficult cases crossed to the hospital. Check the mix before judging the wards. '+
-      (e.returned?'Your stitch joins both visits of patient 41. Two journeys can belong to one person.':
+      (e.returned?'Your stitch joins both crossing slips for patient 41. Two journeys can belong to one person.':
         e.boat?'Two entries bear one number. Compare the stitched slips at the transfer ward.':
         'Ask the Village Physician at the House of Two Infirmaries how a patient can be followed across the water.')
   });
@@ -92,7 +92,7 @@ export function keysReply(id,story,done) {
       break;
     case 'courier':
       if(done['hands/wax'] && !done['hands/ledger'])return 'Look for the Retired Council Scribe back at the harbour. He used to pay me by the seal.';
-      if(n>=2 && done['hands/relay'])return 'Your tower model let one order take two roads. My receipt proves I took one. Was there another messenger?';
+      if(n>=2 && done['hands/relay'])return 'Your tower model let one order take two roads. My receipt proves I took one. I couldn’t see the other road from mine.';
       break;
     case 'scribe':
       if(done['hands/ledger'] && !done['hands/relay'])return 'The dispatch sluice in the Arcade will take the wax. Press it in the order the hands touched it.';

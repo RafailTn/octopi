@@ -103,7 +103,7 @@ export default {
     const rebuilt = Array.from({ length: products.length + 1 }, (_, k) => L.lowRank(sold, k));
     const rmse = M => Math.sqrt(M.flat().reduce((a, v, i) => a + (v - truth.flat()[i]) ** 2, 0) / truth.flat().length);
     const rmseSold = rmse(sold), rmseK = rebuilt.map(rmse);
-    const soldBoth = k => sold.map((r, i) => [...r, NaN, ...rebuilt[k][i]]);
+    const soldBoth = k => sold.map((r, i) => [...r, NaN, ...rebuilt[k][i].map(x => Math.abs(x) < 1e-12 ? 0 : x)]);
     const soldWeights = k => sSold.map((s, i) => (i < k ? `**${num(s, 1)}**` : num(s, 1))).join(', ');
 
     return {

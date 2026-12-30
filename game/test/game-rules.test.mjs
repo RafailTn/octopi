@@ -456,3 +456,25 @@ test('only full doors earned before the visit rule are exempt', () => {
   assert.equal(B.normalise(b, D0).foes.foundations.solved, 15);
   assert.equal(B.defeat(b, 'foundations', 1), false);
 });
+
+test('carried answers survive reload separately from new work and local visits',()=>{
+  let battle=B.fresh(D0);
+  const island='foundations', current=()=>B.view(battle,D0,island);
+  const first=current().required;
+  B.visit(battle,island,'keeper:one');
+  B.visit(battle,island,'keeper:two');
+  for(let n=0;n<first+4;n++) B.strike(battle,10,D0,null,island);
+  assert.equal(current().carried,0);
+  assert.ok(B.defeat(battle,island,0));
+  assert.equal(current().carried,4);
+  B.strike(battle,10,D0,null,island);
+  battle=B.normalise(JSON.parse(JSON.stringify(battle)),D0);
+  assert.equal(current().solved,5);
+  assert.equal(current().carried,4);
+  assert.deepEqual(current().visits,[]);
+  assert.equal(current().pending,false);
+  delete battle.foes[island].carried;
+  battle=B.normalise(battle,D0);
+  assert.equal(current().solved,5);
+  assert.equal(current().carried,0);
+});

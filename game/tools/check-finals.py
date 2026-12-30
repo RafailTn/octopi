@@ -172,10 +172,83 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.keyboard.press("Enter")
         assert "Harbour register" in page.locator(".last-riddle").inner_text()
         page.click(".last-riddle .primary")
+        # A deferred victory must show the same clue and lead as a fresh one.
+        summary = page.locator(".finish").inner_text()
+        assert "4 of 5 questions right unaided on the first try" in summary, summary
+        assert "Guardian of Strand of Lost Ledgers" in summary, summary
+        assert "Lantern Point logged a call" in summary, summary
+        assert "Court of a Hundred Witnesses is open" in summary, summary
         page.wait_for_timeout(500)
         saved = json.loads(store.read_text())
         assert saved["checkpoints"]["foundations/0"]["best"] == .8
+        assert saved["checkpoints"]["foundations/0"]["runs"] == 1
+        assert "foundations/0" not in saved["game"]["finals"]
         assert saved["game"]["traveller"] == "female"
+        # If all four fragments already exist, a deferred last guardian
+        # restores the document and shows the lantern memory in the same scene.
+        page.evaluate("""async ()=>{
+            const P=await import('/octopi/game/runtime/progress.js');
+            P.progress().game.battle.foes.foundations.monster=4;
+            P.bankCheckpoint('foundations/1',7,8);
+        }""")
+        page.goto(base+"#/checkpoint/foundations/1")
+        page.fill(".last-riddle input","9/25")
+        page.click(".last-riddle .primary")
+        page.click(".last-riddle .primary")
+        page.locator(".finish-score", has_text="7 of 8").wait_for()
+        summary = page.locator(".finish").inner_text()
+        assert "second catalogue number" in summary, summary
+        assert "The Heron opens a new register" in summary, summary
+        assert "The octopus draws a little brass key" in summary, summary
+
+        # A final can refer to an earlier district. Inspect an ungraded
+        # example, go to that commission, leave it and come back after reload.
+        page.set_viewport_size({"width":360,"height":700})
+        page.evaluate("""async ()=>{
+            const P=await import('/octopi/game/runtime/progress.js');
+            P.recordCheckpoint('causal/0',8,8);
+            P.recordCheckpoint('causal/1',7,8);
+            P.bankCheckpoint('causal/2',8,8);
+        }""")
+        page.goto(base+"#/checkpoint/causal/2")
+        dialog = page.locator(".last-riddle")
+        dialog.wait_for()
+        assert dialog.locator(".guardian-method").is_hidden()
+        assert dialog.evaluate("el=>el.scrollWidth<=el.clientWidth && el.scrollTop===0")
+        dialog.get_by_text("Try another example",exact=False).click()
+        dialog.get_by_text("Check the example",exact=True).click()
+        assert "20 percentage points" in dialog.inner_text()
+        assert dialog.locator(".guardian-method").is_hidden()
+        dialog.get_by_text("Back to the riddle",exact=True).click()
+        assert dialog.locator("input").evaluate("el=>el===document.activeElement")
+        dialog.get_by_role("link",name="The Messenger’s Route").click()
+        page.locator(".intro").get_by_text("Return to the riddle",exact=False).click()
+        dialog.get_by_role("link",name="The Messenger’s Route").click()
+        page.locator(".intro-actions .primary").click()
+        page.locator(".lesson-head").get_by_role("button",name="Return to the riddle").click()
+        dialog.wait_for()
+        page.reload()
+        dialog.wait_for()
+        assert "8/8" in dialog.inner_text()
+        assert dialog.locator(".guardian-method").is_hidden()
+        dialog.locator("input").fill("1/4")
+        dialog.locator(".primary").click()
+        assert dialog.locator(".guardian-method").is_visible()
+        dialog.locator("input").fill("9/25")
+        dialog.locator(".primary").click()
+        assert "Who had a messenger left?" in dialog.inner_text()
+        dialog.locator(".primary").click()
+        page.locator(".finish-score", has_text="8 of 8").wait_for()
+        page.evaluate("""async ()=>{
+            const P=await import('/octopi/game/runtime/progress.js');
+            if(P.checkpointState('causal/2').runs!==1)throw Error('Repeated checkpoint');
+            P.bankCheckpoint('causal/3',7,8);
+        }""")
+        page.goto(base+"#/checkpoint/causal/3")
+        dialog.locator(".guardian-returns").wait_for()
+        assert dialog.get_by_role("columnheader").count()==4
+        assert dialog.evaluate("el=>el.scrollWidth<=el.clientWidth")
+        page.screenshot(path=str(shots/"guardian-returns.png"))
         assert not errors, errors
         print("OK")
     finally:

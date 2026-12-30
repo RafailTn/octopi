@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL_VOICES, keeperCue, keeperVoice, line } from '../lib/cast.js';
 import { tracks, unitEntries } from '../../content/course.js';
-import { keeperFor, rosters } from '../lib/keepers.js';
+import { keeperFor, isStation, rosters } from '../lib/keepers.js';
+import { guardianSpeaker, keeperSpeaker } from '../lib/speakers.js';
+import { cases } from '../lib/concordance.js';
 import { readFileSync } from 'node:fs';
 
 const KEEPER_POOLS = ['greetFirst', 'greetAgain', 'greetDone', 'intro', 'hook', 'explore', 'name', 'example', 'practice', 'transfer', 'recap', 'right', 'wrong', 'finishLearned', 'finishPractised', 'farewell', 'leave'];
@@ -81,4 +83,49 @@ test('32 local keepers have matching lesson voices and portrait cells', () => {
   }
   assert.equal(names.size, 32);
   assert.equal(pictures.size, 32);
+});
+
+test('keeper voices stay personal across every lesson phase, including corrections and returns', () => {
+  const voices = Object.values(rosters).flat().map(name => keeperVoice(name));
+  for (const pool of KEEPER_POOLS) {
+    assert.equal(new Set(voices.map(v => JSON.stringify(v[pool]))).size, voices.length, pool);
+  }
+  assert.doesNotMatch(keeperVoice('Spore Widow').right.join(' '), /predict/i);
+  assert.doesNotMatch(keeperVoice('Pendulum Headsman').hook.join(' '), /before the blade/i);
+  for (const name of rosters.maths) assert.doesNotMatch(keeperVoice(name).transfer.join(' '), /stars have shifted/);
+});
+
+test('all 119 correspondence desks keep the local teacher but use letters for visits, returns and departures', () => {
+  let stations = 0, homes = 0;
+  for (const track of tracks) for (const unit of track.units) for (const { id } of unitEntries(track, unit)) {
+    const { name, voice } = keeperSpeaker(id, track.id);
+    const home = keeperVoice(keeperFor(id, track.id).name);
+    assert.equal(voice.label, home.label);
+    if (!isStation(id, track.id)) {
+      assert.equal(voice, home);
+      homes++;
+      continue;
+    }
+    stations++;
+    for (const pool of KEEPER_POOLS) {
+      if (['greetFirst','greetAgain','greetDone','farewell','leave'].includes(pool)) {
+        assert.notDeepEqual(voice[pool], home[pool], name + ' ' + pool);
+        assert.doesNotMatch(line(voice,pool), /!|\{\w+\}|welcome back to the|mind the path/i);
+      } else assert.deepEqual(voice[pool], home[pool]);
+    }
+    assert.equal(new Set(['greetFirst','greetAgain','greetDone'].map(pool => line(voice,pool))).size, 3);
+  }
+  assert.deepEqual({ homes, stations }, { homes: 32, stations: 119 });
+});
+
+test('each district has a personal greeting and a distinct closing, with common rules and neutral test cues', () => {
+  const all = tracks.flatMap(t => t.units.map((_, i) => guardianSpeaker(t.id, i, cases[t.id].names[i]).voice));
+  for (const pool of ['greet', 'passed']) {
+    const lines = all.map(v => line(v,pool));
+    assert.equal(new Set(lines).size, 25);
+    for (const text of lines) assert.ok(text && !text.includes('!'));
+  }
+  for (const pool of ['waiting', 'ready', 'frame', 'right', 'wrong', 'failed']) {
+    for (const v of all) assert.deepEqual(v[pool], all[0][pool]);
+  }
 });

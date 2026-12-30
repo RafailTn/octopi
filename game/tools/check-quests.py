@@ -55,6 +55,25 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.evaluate("()=>{const w=window.__octopi.world;w.travel(w.find('resident','fen'))}")
         page.keyboard.press('Escape')
         assert len(save()['game']['memories']['voices']['fen']['lines'])==1
+        # A recovered tag suggests the captain, even before the first conversation.
+        page.goto(base+'#/journal')
+        page.wait_for_selector('#side-stories')
+        assert 'Ask Orra about the chart' in page.locator('[data-story="voyage"] summary').text_content()
+        archive=page.locator(".sea-book details").filter(has=page.locator(".recovered-piece")).first
+        archive.locator('summary').first.click()
+        archive.get_by_text('Fit the spine to the rubbing',exact=True).click()
+        assert 'Ask Old Fen' in archive.locator('.recovered-piece').first.inner_text()
+        page.goto(base+'#/world')
+        page.wait_for_selector('.world-canvas')
+        # A question on the menu is not testimony until you ask it.
+        visit('orra')
+        before=save()['game']['memories']['voices']['orra']
+        assert not any('Thimble' in line for line in before['lines'])
+        page.get_by_role('button',name='What do you remember of the Thimble?',exact=True).click()
+        advance()
+        after=save()['game']['memories']['voices']['orra']
+        assert after['count']==before['count'] and any('Thimble' in line for line in after['lines'])
+        page.keyboard.press('Escape')
         visit('passenger')
         page.locator('.open-register').click()
         assert 'All home' in page.locator('.harbour-paper').inner_text()
@@ -88,8 +107,16 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                     advance()
                 else: visit(at)
                 action=page.locator(f'button.quest-action[data-beat="{key}"]')
+                if key=='nine/carbon':
+                    post=page.locator('.world-places button').filter(has_text='Drowned Postman')
+                    assert '2 actions' in post.text_content()
+                if key=='ember/offer':
+                    assert 'Talk · The Golem Seeking a Name' in page.locator('.world-places').text_content()
                 action.click()
                 page.wait_for_selector('.quest-desk')
+                if story['id']=='ember':
+                    title='Ember' if key=='ember/offer' else 'A Name That Carries'
+                    assert page.locator('.quest-desk header small').text_content()==title,key
                 if key=='boots/glass':
                     label=page.locator('.salt-label')
                     label.locator('button').press('Enter')
@@ -111,7 +138,17 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                             visit(at)
                             action.click()
                             assert slide.input_value()=='1'
-                        slide.press('End')
+                            assert not device.locator('.quest-stack').is_visible()
+                            slide.press('ArrowRight')
+                            assert 'How many witnesses' in device.locator('.quest-reading').inner_text()
+                            assert device.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+                            device.get_by_role('button',name='Perhaps different witnesses',exact=False).tap()
+                            assert slide.input_value()=='3'
+                            assert device.locator('.quest-fasten button').first.is_disabled()
+                            assert 'Copies of one dispatch' in device.locator('.quest-stack').inner_text()
+                            device.locator('.quest-stack').tap()
+                            assert slide.input_value()=='9'
+                        else: slide.press('End')
                     elif 'choices' in step:
                         for i in reversed(range(pieces.count())): pieces.nth(i).tap()
                     else:
@@ -154,10 +191,14 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                         page.locator('[data-well="undo"]').tap()
                     if key=='voyage/pins':
                         page.set_viewport_size({'width':390,'height':820})
-                        for n in [0,1,2,3]:
+                        assert 'Reprint' not in page.locator('.quest-scene').inner_text()
+                        for n in [0,2,3,1]:
                             page.locator(f'.chart-evidence[data-record="{n}"]').tap()
                             if n==1:
+                                page.locator('.chart-check').tap()
+                                assert 'Your pins are right' in page.locator('.quest-result').inner_text()
                                 page.locator('.chart-light').tap()
+                                assert 'ink blot' in page.locator('.chart-leaf').inner_text()
                                 page.locator('.chart-link').tap()
                             else: page.locator('.chart-pin').tap()
                         page.locator('.chart-check').tap()
@@ -226,6 +267,15 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                     screen('fen-letter')
                     page.set_viewport_size({'width':1280,'height':900})
                 page.locator('.quest-result .primary').click()
+                if key=='nine/carbon':
+                    post=page.locator('.world-places button').filter(has_text='Drowned Postman')
+                    assert '2 actions' not in post.text_content()
+                    assert 'Accept the blue envelope' in post.text_content()
+                if key=='ember/offer':
+                    assert 'Talk · Ember' in page.locator('.world-places').text_content()
+                    visit('name')
+                    assert page.locator('.world-dialog:visible .vn-name').text_content()=='Ember'
+                    page.keyboard.press('Escape')
                 if has_device:
                     before=save()['game']['quests']['stories']
                     visit(at)
@@ -289,6 +339,10 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.goto(base+'#/journal&quests')
         page.wait_for_selector('#side-stories')
         assert page.locator('#side-stories details').count()==20
+        assert page.locator('[data-story="ember"] summary').text_content().startswith('Ember ·')
+        headings=page.locator('.sea-book summary').all_text_contents()
+        assert 'Ember · Golem Reef' in headings
+        assert 'The morning bell · The Golem Seeking a Name' in headings
         assert '41' in page.locator('[data-story="ember"]').text_content()
         assert 'four ships' in page.locator('[data-story="thimble"]').text_content()
         page.get_by_text('Harbour signal strip · Driftwood',exact=True).click()
@@ -313,6 +367,36 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.get_by_text('Witnesses at the table',exact=False).click()
         assert page.locator('.council-letter').count()==4
         screen('council-witnesses')
+        # The same choices succeed as on the voyage with no letters. Each
+        # witness is heard at just one hearing, including on a later reload.
+        responses=[]
+        for i,(exhibit,right,letters,phrase) in enumerate([
+                ('calls',1,4,'Orra'),('buoy',0,4,'Last Cartographer'),
+                ('spool',1,4,'Pearl sends'),('before',0,3,'Maro'),
+                ('harms',0,2,'patient 41'),('gap',1,3,'second chair')]):
+            assert page.locator('.witness-voice').is_visible()
+            if i: page.get_by_text('Witnesses at the table',exact=False).click()
+            assert page.locator('.council-letter:visible').count()==letters
+            page.locator(f'.council-evidence input[value="{exhibit}"]').check()
+            page.locator('.council-advice').nth(right).click()
+            reply=page.locator('.hearing-reply').inner_text()
+            assert phrase in reply,reply
+            responses.append(reply)
+            page.get_by_text('Continue',exact=True).click()
+        for width in (412,1280):
+            page.set_viewport_size({'width':width,'height':865})
+            scene=page.locator('.sea-council').inner_text()
+            assert 'null' not in scene and 'memory of the sea' in scene
+            assert 'operator lays a hand' in scene or 'promise comes back' in scene
+        page.get_by_text('End the search',exact=False).click()
+        page.wait_for_selector('.sea-finale.dawn')
+        minutes=save()['game']['quests']['advice']
+        assert sorted(k for row in minutes.values() for k in row['letters'])==sorted(s['id'] for s in stories)
+        page.reload()
+        page.wait_for_selector('.sea-finale.dawn')
+        assert 'before it could come back' in page.locator('.first-reply').inner_text()
+        assert page.locator('.morning-post [data-from="name"] strong').text_content()=='Ember'
+        assert all(reply in page.locator('.sea-council').text_content() for reply in responses)
         assert not page.evaluate('window.__octopi.errors')
         assert not errors,errors
         print('All 20 stories, four shortcuts, transcript interruption, persistence and witness table OK')

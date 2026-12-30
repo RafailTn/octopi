@@ -289,6 +289,7 @@ svg.plot { display: block; width: 100%; height: auto; overflow: visible; user-se
 .plot .dot.draggable.selected, .plot .dot.draggable:focus-visible { stroke: var(--text-strong); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .plot .handle.dragging { cursor: grabbing; }
 .plot .handle:focus-visible { outline: none; }
+.plot .handle-xy:focus-visible .hit { stroke: var(--text-strong); stroke-width: 2; stroke-dasharray: 4 2; vector-effect: non-scaling-stroke; }
 .plot .handle:focus-visible rect:not(.hit), .plot .handle:focus-visible circle:not(.hit) { stroke: var(--text-strong); }
 .w-controls { display: flex; flex-wrap: wrap; gap: .55rem 1.3rem; align-items: center; margin-top: .6rem; }
 .w-controls:empty { display: none; }
@@ -441,3 +442,17 @@ details.unit.unit-current { border-color: var(--accent-mark); }
 .case-list { margin: 1.25rem 0; }
 .case-list .btn { margin: .25rem; white-space: normal; }
 .case-list p { max-width: var(--measure); }
+
+/* Fitted coefficients and support point identities precede the answer grid. */
+.fit-report { margin-block: 1rem; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.fit-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .55rem; }
+.fit-card { padding: .6rem; border: 1px solid var(--line-strong); border-radius: .5rem; background: var(--well); }
+.fit-report .fit-card h3 { margin: 0; font-size: 1rem; }
+.fit-card strong { display: block; margin-top: .35rem; }
+.fit-report summary { cursor: pointer; padding: .6rem 0; color: var(--text-strong); }
+.fit-table { max-height: min(35vh, 20rem); overflow: auto; }
+.fit-table table { width: 100%; text-align: center; border-spacing: 0; }
+.fit-table :is(td, th) { padding: .18rem .3rem; }
+.fit-table thead th { position: sticky; top: 0; background: var(--raised); }
+.fit-table tbody tr:nth-child(odd) { background: var(--well); }
+.fit-table:focus-visible, .fit-report summary:focus-visible { outline: 2px solid var(--accent-mark); outline-offset: -2px; }

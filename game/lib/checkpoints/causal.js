@@ -1,24 +1,91 @@
-import { calculate as calc, classify } from './questions.js';
+import { calculate as calc, classify, decide } from './questions.js';
 
 export const causal = {
-  'c01-confounding': (a,b) => classify(`The Warning Quays investigate ${a*10} nights of alarms and high water.`,
-    'Trace the order of causes. A shared cause points into both events. An intermediate event lies between them.',
-    ['Rising water makes crews sound the bell and also floods the quay. The bell has no effect on water.', 'Water level confounds the comparison of alarms and floods.'],
-    [`A bell summons ${b} crews. Their work prevents flooding.`, 'The crew response mediates an effect of the bell.'],
-    ['A report is filed if the bell rings or if the quay floods. The inquiry reads filed reports only.', 'Selection conditions on a common effect.']),
-  'c02-scm': (a,b,c) => calc(`The gate model is X = U + ${b} and Y = ${a}X + U. In one watch U = ${c}.`,
-    'Compute X before Y. For an intervention, replace the equation for X and retain U.',
-    ['What value does Y take naturally?', a*(c+b)+c],
-    ['What is Y if the crew sets X to 2 on that watch?', 2*a+c],
-    ['By how much does setting X to zero reduce Y from its natural value?', a*(c+b)]),
-  'c03-do': (a,b,c) => calc(`A tide U has mean ${b}. Gate position X = U + 1 and water depth Y = ${a}X + U. The operator fixes X at ${c}.`,
-    'Fixing X leaves the tide distribution alone. Observing X under the original policy instead tells you the tide.',
-    ['What is the mean depth under the intervention?', a*c+b],
-    [`Under the original policy, what is Y when X is observed to be ${c}?`, a*c+c-1]),
-  'c04-counterfactuals': (a,b,c) => calc(`The night book gives X = 2U and Y = ${a}X + U. One watch records X = ${2*b}.`,
-    'Recover U from the observed X and hold it fixed when replacing the gate setting.',
-    [`What would Y have been that night if X had been set to ${c}?`, a*c+b],
-    [`How much would Y have fallen if X had been reduced by ${c} units?`, a*c]),
+  'c01-confounding'(a,b,c,id) {
+    if (id === 'two-correlations') return decide(
+      `On ${a*10} watches, alarm count and water damage rise together. High tides make crews ring more often and also damage the quay. The bell cannot change the damage. What explains the association?`,
+      'Follow both paths out of high tide. They reach the alarm and damage separately.',
+      'High tide is a common cause.', 'The alarm carries the effect of tide to damage.', 'Damage and the alarm are independent because the bell has no effect.');
+    if (id === 'same-table-other-story') return decide(
+      `The lookout randomly assigned ${a*10} crews to receive a warning or stay on the usual watch. A warning can bring extra hands to the pumps. Those hands prevent losses. Should the clerk match crews on how many hands arrived to measure the total effect of a warning?`,
+      'Count the protection supplied by extra hands as part of the warning’s total effect.',
+      'No. Matching would block a route by which warnings prevent losses.', 'Yes. The number of hands is a cause of the earlier random assignment.', 'Yes. Any predictor of losses must be matched.');
+    return decide(
+      `Across ${a*10} crossings the escorted ferries lose more cargo. Within both calm weather and rough weather they lose less. Rough crossings are more likely to get escorts. What should the harbour compare to remove the difference in weather mix?`,
+      'Use the same proportions of calm and rough crossings for each policy before comparing losses.',
+      'Average the two weather-specific losses for each policy with common weather weights.', 'Compare all escorted crossings with all unescorted ones as they stand.', 'Give rough weather more weight only for escorted ferries.');
+  },
+  'c02-scm'(a,b,c,id) {
+    if (id === 'graph-to-model') return decide(
+      `The keeper sketches ${a} watches with just two arrows, fog → lamps and lamps → delays. Which rules fit it? The disturbances U and V are independent of each other and of fog.`,
+      'Each direct input to a rule supplies an incoming arrow. Check both the presence and absence of a direct fog term.',
+      `Lamps = ${a} × fog + U. Delays = lamps + V.`,
+      `Lamps = ${a} × fog + U. Delays = fog + V.`,
+      `Lamps = ${a} × fog + U. Delays = lamps + fog + V.`);
+    if (id === 'slope-without-effect') return calc(
+      `Storm strength S sets both the number of tugs X = S and the repair bill Y = ${a}S + ${b}. The harbour sends ${c} extra tugs without changing the storm.`,
+      'Inspect the inputs to the repair bill. Its dependence on storm strength can produce a slope even if extra tugs change nothing.',
+      ['By how many units does the predicted bill change?', 0],
+      ['Under the original rules, how much higher is the bill on a watch with one more tug?', a]);
+    if (id === 'ladder-order') return decide(
+      `The keeper has ${a*10} pump logs. Which request asks about an alternative outcome for one particular watch?`,
+      'Look for a watch that already happened and an instruction that changes one action on that same watch.',
+      'How wet would yesterday’s floor have been had we started the pump earlier?', 'How often was the floor wet when the pump ran?', 'How wet would floors be on average if every crew started early?');
+    if (id === 'two-worlds') return decide(
+      `The tide gauge shows U and the sluice always follows X = U. Two engineers propose depth rules Y = ${a}X and Y = ${a}U. Which test can distinguish them?`,
+      'With X equal to U the rules predict identical depths. Choose a test where X and U differ.',
+      'Hold the tide fixed and force the sluice away from its usual setting.', 'Record twice as many watches using the usual setting.', 'Compare high and low tides while keeping X equal to U.');
+    return calc(`In a gate drill X = U + ${b} and Y = ${a}X + U. The clerk has lost the input slip but recorded Y = ${a*(c+b)+c}.`,
+      'Substitute the equation for X into the second equation and solve for the missing input.',
+      ['What was the missing value of U?', c],
+      ['What value of X must the gate have used?', c+b]);
+  },
+  'c03-do'(a,b,c,id) {
+    if (id === 'do-b-mean-a') return calc(
+      `At the rope lift the load X has mean ${a}. A gauge reads Y = ${b}X + U. The gauge never feeds back into the load. The inspector pins it at ${c}.`,
+      'Only the rule for the gauge has changed. Follow the arrows towards it and check what can still affect the load.',
+      ['What is the mean load after the gauge is pinned?', a]);
+    if (id === 'see-equals-do') return decide(
+      `The watch compares ${a*10} days with extra sandbags against days without. Storm warnings increase both sandbag use and flood risk. Which new assignment would make the two groups comparable in expectation before the bags go out?`,
+      'The assignment must break the link between the storm warning and who gets bags.',
+      'Use a fresh fair coin for each day, independently of the warning.', 'Issue bags only when a warning arrives.', 'Compare only the days on which the sandbags stayed dry.');
+    if (id === 'coin-as-scalpel') return decide(
+      `In a drill on ${a*10} streets, a coin assigns pump crews at random. Every crew follows its assignment and no street affects another. What can the difference in average flood depth estimate?`,
+      'Assignment is random, compliance is complete and there is no spillover between streets. The comparison averages over streets.',
+      'The average effect of receiving a pump crew in this drill.', 'The exact effect of a pump crew on every street.', 'The average effect of the weather on the coin.');
+    if (id === 'which-is-do') return decide(
+      `The gardener wants to impose exactly ${a} buckets of water on every bed, regardless of the weather. Which instruction does that?`,
+      'An imposed setting replaces the gardener’s usual watering rule for every bed.',
+      `Override the automatic valves and deliver ${a} buckets per bed.`,
+      `Find beds that received ${a} buckets under the usual rule.`,
+      `Choose rainy days when the average over beds was ${a} buckets.`);
+    return calc(`In a gate drill, tide U has mean ${b}. Gate position X = U + 1 and water depth Y = ${a}X + U. The operator fixes X at ${c}.`,
+      'Fixing X leaves the tide distribution alone. Observing X under the original policy instead tells you the tide.',
+      ['What is the mean depth under the intervention?', a*c+b],
+      [`Under the original policy, what is Y when X is observed to be ${c}?`, a*c+c-1]);
+  },
+  'c04-counterfactuals'(a,b,c,id) {
+    if (id === 'skip-abduction') return decide(
+      `An old pump ran for ${a} hours yesterday. In the model Y = ${b}X + U, X is run time and U is a disturbance specific to the day. You want yesterday’s Y under a shorter run. Which value of U belongs in that calculation?`,
+      'Use the observed result to recover the disturbance on the day in question, then keep it fixed.',
+      `Yesterday’s recorded Y minus ${a*b}.`, 'A new random disturbance from another day.', 'The average disturbance over all days.');
+    if (id === 'two-models-one-experiment') return decide(
+      `In a randomised trial each of ${a*100} lamps is assigned one fuel once, then observed once. Two models agree on the success rate for each fuel but disagree about which lamps would change under a switch. Hidden lamp quality is unavailable. What could distinguish the models?`,
+      'A single outcome in each lamp leaves the pairing of the two potential outcomes hidden.',
+      'More information about how the two potential outcomes pair up in the same lamp.', 'A larger trial with the same one-reading design.', 'More precise estimates of the same two fuel success rates.');
+    if (id === 'individual-vs-average') return calc(
+      `A simulator knows both outcomes for every boat. A new rope saves ${a} minutes for each of ${b} boats and costs ${c} minutes for each of two others.`,
+      'Treat time saved as positive and extra time as negative, then average over boats.',
+      ['How many minutes does the new rope save per boat on average?', (a*b-2*c)/(b+2)]);
+    if (id === 'fundamental-problem') return decide(
+      `A coin assigned each boat one sail for one crossing. The first boat took ${a} hours with canvas. The second took ${a+1} hours with linen. Which time is still missing?`,
+      'Randomisation allows comparisons between groups but each crossing still produces just one observed time.',
+      'The first boat’s time on that same crossing with linen.', 'The first boat’s time with canvas.', 'The second boat’s time with linen.');
+    return calc(`The practice gate model gives X = 2U and Y = ${a}X + U. One simulated watch records X = ${2*b}.`,
+      'Recover U from the observed X and hold it fixed when replacing the gate setting.',
+      [`What would Y have been that night if X had been set to ${c}?`, a*c+b],
+      [`How much would Y have fallen if X had been reduced by ${c} units?`, a*c]);
+  },
   'c06-graphs': (a,b) => calc(`A dispatch tree begins with one bell. It signals ${a} couriers. Each courier alerts ${b} distinct gates. No gate receives two alerts and there are no other arrows.`,
     'A descendant can be reached by any nonempty directed path. A child is one arrow away.',
     ['How many descendants does the bell have?', a+a*b],

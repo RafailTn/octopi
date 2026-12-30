@@ -1,6 +1,6 @@
 // Named speakers share their tinted engraving with the world renderer.
 import { creatureFor } from './story.js';
-import { keeperFor } from './keepers.js';
+import { keeperFor, isStation } from './keepers.js';
 import { guardianOf, mobFor } from './bestiary.js';
 import { bossPortrait } from './boss-portrait.js';
 import { keeperVoice, guardianVoice, mobVoice, creatureVoice, monsterVoice } from './cast.js';
@@ -8,13 +8,14 @@ import { keeperVoice, guardianVoice, mobVoice, creatureVoice, monsterVoice } fro
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 
 export function keeperSpeaker(lessonId, island) {
-  const { name, art } = keeperFor(lessonId, island);
-  return { kind: 'keeper', name, art, voice: keeperVoice(name) };
+  const keeper = keeperFor(lessonId, island);
+  const { name, art } = keeper;
+  return { kind: 'keeper', name, art, voice: keeperVoice(name, isStation(lessonId, keeper.island)) };
 }
 
 export function guardianSpeaker(trackId, unit, district, fill = '--s1') {
   const g = guardianOf(trackId, unit);
-  return { kind: 'guardian', name: `Guardian of ${district}`, art: g.painted ? { src: g.img, fill } : null, voice: guardianVoice(), look: g.look };
+  return { kind: 'guardian', name: `Guardian of ${district}`, art: g.painted ? { src: g.img, fill } : null, voice: guardianVoice(trackId, unit), look: g.look };
 }
 
 export function mobSpeaker(lessonId) {

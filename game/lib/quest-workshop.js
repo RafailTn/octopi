@@ -15,7 +15,7 @@ export function mountDevice({scene,q,step,key,save,confirm,replay}) {
   const row=h('div',{class:'quest-fasten'});
   const reset=button('Start over',()=>{draft=slider?0:[];draw(true);(input||controls[0]).focus();},'ghost quest-reset');
   const controls=[];
-  let input,count,next;
+  let input,count,next,stack;
   if(slider) {
     input=h('input',{type:'range',min:0,max:d.max,step:1,onInput:()=>{draft=Number(input.value);draw(true);}});
     count=h('output',{});
@@ -25,6 +25,14 @@ export function mountDevice({scene,q,step,key,save,confirm,replay}) {
       if(draft===d.max) row.querySelector('button').focus();
     },'ghost quest-slide');
     tray.append(h('label',{},d.control,' · ',count,input),next);
+    if(key==='nine/bundle') {
+      stack=button('Copies of one dispatch, I think. Stack the rest.',()=>{
+        draft=d.max;
+        draw(true);
+        row.querySelector('button').focus();
+      },'ghost quest-stack');
+      tray.append(stack);
+    }
   } else {
     for(const [i,piece] of pieces.entries()) {
       const control=button(piece,()=>{
@@ -53,6 +61,10 @@ export function mountDevice({scene,q,step,key,save,confirm,replay}) {
       input.value=draft;
       count.textContent=draft+' / '+d.max;
       next.disabled=draft===d.max;
+      if(stack) {
+        stack.hidden=draft<2 || draft===d.max;
+        next.textContent=stack.hidden?'Slide next report':'Perhaps different witnesses. Compare one more.';
+      }
     } else controls.forEach((b,i)=>{
       const idx=draft.indexOf(i);
       b.setAttribute('aria-pressed',String(idx!==-1));

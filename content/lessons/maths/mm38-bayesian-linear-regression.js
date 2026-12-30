@@ -298,7 +298,7 @@ A model with one weight, $y = w\,x$, has prior precision $\alpha = ${c.ex.a}$ an
         c => md`Predictive mean at $x_* = ${c.ex.xs}$: $${c.ex.xs} \times ${fmt(c.exM, 3)} = ${fmt(c.exPred.mean, 2)}$.`,
         c => md`Predictive variance: $\beta^{-1} + x_*^2 S = ${fmt(1 / c.ex.b, 3)} + ${c.ex.xs ** 2} \times ${fmt(c.exS, 4)} = ${fmt(c.exPred.variance, 3)}$, a standard deviation of ${fmt(Math.sqrt(c.exPred.variance), 2)}.`,
       ],
-      ask: md`The noise term $\beta^{-1}$ is the larger share of the variance here. Why would a hundred more readings not remove it?`,
+      ask: md`Why would a hundred more readings still leave the noise term $\beta^{-1}$ in a prediction for one new reading?`,
       options: [
         { text: 'It is the scatter of a single reading around the true line, a property of the measurement, not of what you know about the weight', correct: true, why: md`More data shrink $S$ and with it the term $x_*^2 S$, but each new reading is still $\beta^{-1}$ away from the line on average.` },
         { text: 'Because the prior stays in the posterior however much data arrive', misconception: 'noise-shrinks-with-data', why: md`The prior's influence does fade, as $\beta\sum x_n^2$ outgrows $\alpha$. That affects $S$, not the noise term.` },

@@ -35,6 +35,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.locator(".slot").first.click()
         click("Female")
         click("Begin voyage")
+        click("Skip")
         page.wait_for_selector(".landing-scene")
         assert page.locator(".world-places").evaluate("el=>el.inert")
         assert page.evaluate("""() => {
@@ -102,6 +103,10 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                 break
             page.wait_for_selector(".landing-scene")
             click("Leave")
+            page.keyboard.press("m")
+            expected = {"The Lattice":"Keeper of the Last Cube","Golem Reef":"Antlered Witness","Arrowhead Keys":"Maro"}
+            assert expected[port] in mark.inner_text(), mark.inner_text()
+            page.keyboard.press("Escape")
             page.locator(".world-places summary").click()
             page.locator(".world-places button", has_text="The dock · sail").click()
             page.wait_for_selector(".world-dialog:visible")

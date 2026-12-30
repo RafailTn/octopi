@@ -3,6 +3,7 @@
 // follows the Omarchy theme live without redrawing.
 
 import { s, h, clear } from '../runtime/dom.js';
+import { num } from '../runtime/md.js';
 
 // Fixed categorical order (never cycled). Themes can be muted, so every
 // multi-series chart also carries a legend or direct labels and a dash pattern.
@@ -288,9 +289,16 @@ export class Plot {
   // A draggable handle. axis: 'x' (vertical rule you slide sideways), 'y', or 'xy' (a point).
   handle({ axis = 'x', x = 0, y = 0, color: c = 'var(--accent)', label = '', onDrag, clampX, clampY, snap }) {
     const g = s('g', { class: `handle handle-${axis}`, tabindex: 0, role: 'slider', 'aria-label': label || 'drag handle' });
+    this.svg.setAttribute('role', 'group'); // expose the handles to assistive technology
     const state = { x, y };
     const draw = () => {
       clear(g);
+      const value = axis === 'y' ? state.y : state.x;
+      const bounds = axis === 'y' ? clampY || this.yd : clampX || this.xd;
+      g.setAttribute('aria-valuemin', bounds[0]);
+      g.setAttribute('aria-valuemax', bounds[1]);
+      g.setAttribute('aria-valuenow', value);
+      if (axis === 'xy') g.setAttribute('aria-valuetext', 'x ' + num(state.x, 3) + ', y ' + num(state.y, 3));
       const X = this.sx(state.x), Y = this.sy(state.y);
       if (axis === 'x') {
         g.append(s('line', { x1: X, x2: X, y1: this.m.top, y2: this.y0, stroke: color(c), 'stroke-width': 2 }),
@@ -313,6 +321,7 @@ export class Plot {
       if (fire) onDrag?.(state.x, state.y);
     };
     g.addEventListener('pointerdown', e => {
+      g.focus({ preventScroll: true });
       g.setPointerCapture(e.pointerId);
       g.classList.add('dragging');
       const move = ev => { const p = this.pointer(ev); set(p.x, p.y); };
@@ -324,7 +333,9 @@ export class Plot {
       e.preventDefault();
     });
     g.addEventListener('keydown', e => {
-      const stepX = snap || (this.xd[1] - this.xd[0]) / 100, stepY = snap || (this.yd[1] - this.yd[0]) / 100;
+      const scale = e.shiftKey ? 5 : 1;
+      const stepX = scale * (snap || (this.xd[1] - this.xd[0]) / 100);
+      const stepY = scale * (snap || (this.yd[1] - this.yd[0]) / 100);
       const k = e.key;
       if (k === 'ArrowLeft') set(state.x - stepX, state.y);
       else if (k === 'ArrowRight') set(state.x + stepX, state.y);

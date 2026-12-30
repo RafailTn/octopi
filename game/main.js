@@ -11,7 +11,7 @@ import {campaignDebrief,campaignKeeper} from './lib/campaign-debrief.js';
 import {saltDebrief} from './lib/salt-desk.js';
 import {pilotDebrief} from './lib/pilot-debrief.js';
 import {seaBook,observatory} from './lib/sea-book.js';
-import {letter,localTrack,cases as stories} from './lib/concordance.js';
+import {letter,localTrack,cases as stories,lanternMemory} from './lib/concordance.js';
 import { duel } from './lib/duel.js';
 import { fadeScene } from './lib/vn.js';
 import { guardians } from './lib/riddles.js';
@@ -37,6 +37,7 @@ import { allLessons, findLesson, findTrack, unitEntries, unitKey, BOOKS } from '
 import * as UI from './lib/ui.js';
 import { frame as storyFrame } from './lib/story.js';
 import { keeperSpeaker, guardianSpeaker, mobSpeaker, creatureSpeaker } from './lib/speakers.js';
+import { REVIEW_SIZE } from './lib/bestiary.js';
 import { line, keeperCue } from './lib/cast.js';
 import { hintFor } from './lib/hints.js';
 import { byId as companionById } from './lib/companions.js';
@@ -51,7 +52,7 @@ import { siteById } from './lib/fieldwork/index.js';
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
 const TEST = !browserSaves && params.has('test');
-const WARMUP = 3, REVIEW_SIZE = 10, CHECKPOINT_SIZE = 8, FAST_PATH = 0.9;
+const WARMUP = 3, CHECKPOINT_SIZE = 8, FAST_PATH = 0.9;
 let available = new Set();
 let current = null;
 let tally = UI.newTally();      // the game's tally for the session on screen
@@ -97,9 +98,15 @@ function endSession() {
 }
 function startPlayer(opts) {
   if (surface) return surface.play(opts);
-  setCurrent(new Player(app, opts));
+  setCurrent(new Player(app, { ...opts, returnToGuardian: Boolean(guardianReturn()) }));
 }
-function leaveSession() { if (surface) surface.leave(); else go('/'); }
+// A preparation commission may belong to an earlier district. Return to
+// the guardian who offered it, while that guardian's mark is still banked.
+function guardianReturn() {
+  const key = location.hash.match(/^#\/lesson\/[a-z0-9-]+&guardian=([a-z]+\/\d+)$/)?.[1];
+  return key && P.pendingCheckpoint(key) ? '/checkpoint/' + key : null;
+}
+function leaveSession() { if (surface) surface.leave(); else go(guardianReturn() || '/'); }
 function loading(text) {
   const host = surface, path = route();
   if (host) host.wait();
@@ -165,6 +172,8 @@ function sceneGo(to) {
   current.api.refreshProgress();
   const m = to.match(/^\/(lesson|trial|case)\/([a-z0-9-]+)$/);
   if (m?.[1] === 'lesson') return current.api.markKeeper(m[2]);
+  if (to === '/entrance') return current.api.visitHall();
+  if (to.startsWith('/checkpoint/')) return current.api.visitGuardian();
   if (m?.[1] === 'trial') return trial(m[2]);
   if (m?.[1] === 'case') return runCase(m[2]);
   if (to === '/review') return review();
@@ -186,6 +195,7 @@ function pageEnd(spec) {
     spec.pose ? mascot(spec.pose, 'finish-mascot') : null,
     h('h1', {}, spec.heading),
     spec.title ? h('p', { class: 'finish-title' }, spec.title) : null,
+    spec.speaker?.kind === 'guardian' && spec.say?.length ? h('p', {}, spec.speaker.name + ' · “' + spec.say.join(' ') + '”') : null,
     spec.score ? h('p', { class: 'finish-score' }, spec.score) : null,
     spec.lead ? h('p', {}, spec.lead) : null,
     spec.battle || null,
@@ -275,11 +285,12 @@ function lockedScreen(gate, what) {
 // What the player needs from the game: the header badge, who sets each riddle
 // and what they say (the framing line and their reaction to an answer, in
 // their own voice, cast.js), and the party to ask. `district` fixes the place
-// named in checkpoint lines; `setter` overrides who speaks (a mob that stopped
-// the traveller, a creature from the reeds).
+// named in checkpoint lines. A mob can close a mixed review, but its name
+// and portrait would give away the subject of individual questions.
 const localKeeper = id => keeperSpeaker(id, current?.api?.island);
 function gameFor(mode, { district = '', framed = true, island, unit, setter = null } = {}) {
-  badge = UI.makeBadge(island);
+  // A mixed review must not reveal the subject of its next question.
+  badge = mode === 'review' ? null : UI.makeBadge(island);
   const subject = it => typeOfLesson(findLesson(it.lesson.sourceId || it.lesson.id));
   const portrait = c => UI.portrait(c, 'portrait-small');
   // A paid reply still belongs to this attempt if the scientist has since
@@ -295,14 +306,14 @@ function gameFor(mode, { district = '', framed = true, island, unit, setter = nu
   };
   let said = 0;
   const speaker = it => {
-    if (setter) return setter;
     if (mode === 'review') return creatureSpeaker(`${it.key || it.lesson.id}`);
+    if (setter) return setter;
     if (mode === 'checkpoint') return guardianSpeaker(island, unit, district);
     if (!framed) return null;
     return localKeeper(it.lesson.id);
   };
   return {
-    mode, subject, aside: badge.el,
+    mode, subject, aside: badge?.el,
     speaker,
     frame: it => {
       if (!framed) return '';
@@ -330,6 +341,7 @@ function onGameEvent(ev) {
   UI.addToTally(tally, ev);
   if (ev.type !== 'strike') return;
   badge?.update(ev);
+  if (current?.api?.island === ev.island) current.api.refreshObjectives();
   if (ev.assist && activePlayer()) activePlayer().attach(UI.attackNode(ev));
 }
 const battleLine = sum => UI.battleLine(tally, { go, sum });
@@ -364,7 +376,7 @@ async function openLesson(id) {
     if (!stillHere()) return;
     window.__octopi.errors.push(`load ${id}: ${err.message}`);
     if (surface) return surface.talk({ title: meta.title, lines: [{ text: `This commission could not be loaded: ${err.message}`, narr: true }] });
-    screen('home', h('p', {}, `This commission could not be loaded: ${err.message}`), button('Back to the island', () => go('/')));
+    screen('home', h('p', {}, `This commission could not be loaded: ${err.message}`), button(guardianReturn() ? 'Return to the riddle' : 'Back to the island', leaveSession));
     return;
   }
   if (!stillHere()) return;
@@ -397,7 +409,7 @@ function intro(meta, lesson, ctx) {
   const start = withWarmup => (withWarmup && warm.length ? warmup(warm, () => playLesson(meta, lesson, ctx, { startAt: 0, skip })) : playLesson(meta, lesson, ctx, { startAt: 0, skip }));
   const phases = PHASES.filter(ph => lesson.steps.some(s => s.phase === ph));
   screen('intro',
-    h('button', { class: 'btn ghost small', type: 'button', onClick: () => go('/') }, '← Island'),
+    button(guardianReturn() ? '← Return to the riddle' : '← Island', leaveSession, 'ghost small'),
     mascot('read', 'intro-mascot'),
     h('p', { class: 'eyebrow' }, `${ISLANDS[track.id].name} · ${stories[track.id].names[Number(meta.unitKey.split('/')[1])]}`),
     h('h1', {}, lesson.title),
@@ -430,13 +442,17 @@ function keeperIntro(meta, lesson, ctx, resumeAt) {
   const st = P.lessonStatus(meta.id);
   const vars = { title: lesson.title };
   const greet = line(v, done ? 'greetDone' : resumeAt > 0 || st.status === 'started' ? 'greetAgain' : 'greetFirst', `${meta.id}#${P.today()}`, vars);
+  const island = lesson.inquiry.id.split('/')[0];
+  const remote = isStation(meta.id, island);
+  const context = resumeAt > 0 ? null : saltKeeper(meta.id,P.progress().game,done) || campaignKeeper(meta.id,island,done);
   const start = withWarmup => {
     const begin = () => playLesson(meta, lesson, ctx, { startAt: resumeAt > 0 ? resumeAt : 0, skip });
     if (withWarmup && warm.length) warmup(warm, begin); else begin();
   };
   const lines = [
-    isStation(meta.id,current?.api?.island) ? {text:'A pen scratches across the unmanned desk. A reply arrives in the hand of '+sp.name+'.',narr:true} : null,
-    resumeAt > 0 ? greet : saltKeeper(meta.id,P.progress().game,done) || campaignKeeper(meta.id,lesson.inquiry.id.split('/')[0],done) || greet,
+    remote ? {text:'A pen scratches across the unmanned desk. A reply arrives in the hand of '+sp.name+'.',narr:true} : null,
+    remote || !context ? greet : null,
+    context,
     {text: lesson.inquiry.title + ' · ' + lesson.inquiry.question, narr:true},
     resumeAt > 0 ? null : lesson.question ? { text: `${line(v, 'intro', meta.id)} ${lesson.question}`, inline: true } : null,
     open.length ? { text: `This commission builds on ${open.map(p => `“${lessonTitle(p.id)}”`).join(' and ')}, which you have not finished. You can still go ahead.`, narr: true } : null,
@@ -483,14 +499,19 @@ function finished(meta, lesson, results, ctx) {
   if (!sum) return openLesson(meta.id);
   const file = assignment(meta.id, current?.api?.island || meta.track, P.isDone);
   const [island,unit] = file.id.split('/');
-  const next = nextLesson(island);
-  const district = stories[island].names[unit];
-  const passed = P.checkpointState(file.id)?.best >= P.PASS;
-  const lead = passed ? null : P.pendingCheckpoint(file.id)
+  const plan = current?.api?.directions();
+  const next = plan ? plan.forGuardian[0] || plan.forDoor[0] || plan.study : nextLesson(island);
+  const entrance = plan?.entrance;
+  const back = guardianReturn();
+  const nextUnit = plan?.readyGuardian?.unit ?? Number(unit);
+  const district = stories[island].names[nextUnit];
+  const checkpoint = island+'/'+nextUnit;
+  const ready = plan ? plan.readyGuardian : !(P.checkpointState(checkpoint)?.best >= P.PASS)
+    && (P.pendingCheckpoint(checkpoint) || file.found >= 2);
+  const lead = !ready ? null : P.pendingCheckpoint(checkpoint)
     ? 'Return to the guardian at '+district+' for the final riddle. Your checkpoint score is saved.'
-    : file.found>=2 && (file.found===2 || !next)
-      ? 'The guardian at '+district+' is ready. Score 80% on the checkpoint, then solve the final riddle.'
-      : null;
+    : 'The guardian at '+district+' is ready. Score '+Math.round(P.PASS*100)+'% on the checkpoint, then solve the final riddle.';
+  const optional = ready || entrance || back || (plan && next === plan.study);
   const practised = sum.score < P.LEARNED_SCORE;
   const offer = surface && UI.poolOffer(P.gameView());
   const sure = results.filter(r => r.graded && r.confidence === 'certain');
@@ -503,7 +524,8 @@ function finished(meta, lesson, results, ctx) {
     score: sum.graded ? `${sum.right} of ${sum.graded} questions right unaided on the first try.` : null,
     speaker: sp,
     say: [sum.game.repeat ? 'Your best score is on file. Repeating the commission leaves your scheduled reviews in place.'
-      : line(sp.voice, practised ? 'finishPractised' : 'finishLearned', meta.id, { right: sum.right, of: sum.graded })],
+      : line(sp.voice, practised ? 'finishPractised' : 'finishLearned', meta.id, { right: sum.right, of: sum.graded }),
+      isStation(meta.id,island) ? line(sp.voice, 'farewell', meta.id) : null],
     battle: battleLine(sum.game),
     notes: [
       saltKeeper(meta.id,P.progress().game,true) || campaignKeeper(meta.id,island,true) || commission(meta.id).outcome,
@@ -517,9 +539,12 @@ function finished(meta, lesson, results, ctx) {
     sources: (lesson.sources || []).map(sourceText).filter(Boolean),
     actions: [
       surface ? null : { label: 'Back to the island', to: '/', kind: 'ghost' },
-      next ? { label: `Next: ${lessonTitle(next.id)}`, to: `/lesson/${next.id}`, kind: 'primary' } : null,
+      back ? { label:'Return to the riddle', to:back, kind:'primary' } : null,
+      entrance ? { label:'Boss door · '+entrance.title, to:'/entrance', kind:'primary' } : null,
+      ready && !back ? { label:'Next guardian · '+district, to:'/checkpoint/'+checkpoint, kind:entrance ? 'ghost' : 'primary' } : null,
+      next ? { label: (optional ? 'Optional study' : 'Next commission')+' · '+lessonTitle(next.id), to: `/lesson/${next.id}`, kind: optional ? 'ghost' : 'primary' } : null,
       offer ? { label: offer, to: '/pool', kind: 'ghost' } : null,
-      cases[meta.id] ? { label: 'Investigate · ' + caseTitle(meta.id), to: '/case/' + meta.id, kind: 'primary' } : null,
+      cases[meta.id] ? { label: 'Investigate · ' + caseTitle(meta.id), to: '/case/' + meta.id, kind: 'ghost' } : null,
       Bank.hasBank(meta.id) ? { label: `Trial · ${plural(Bank.bankSize(meta.id), 'problem')}`, to: '/trial/' + meta.id, kind: 'ghost' } : null,
     ].filter(Boolean),
   });
@@ -554,13 +579,12 @@ function runMixed({ title, keys, items = keys.map(itemFor), checkpointKey, finis
 }
 
 // speaker and say: who closes the session in the world, and what they say
-function sessionDone(heading, results, extra, { speaker = null, say = null } = {}) {
-  const score = P.reviewSummary(results);
+function sessionDone(heading, results, extra, { speaker = null, say = null, score = P.reviewSummary(results) } = {}) {
   const due = P.dueCount();
   endScreen({
     pose: 'look', heading, speaker, score,
     say: say ? [say] : null,
-    battle: battleLine(),
+    battle: results ? battleLine() : null,
     notes: [extra],
     actions: [
       surface ? null : { label: 'Back to the island', to: '/', kind: due ? 'ghost' : 'primary' },
@@ -634,15 +658,39 @@ async function checkpoint(trackId, i) {
   if (bar >= 0) return lockedScreen({ track: t.id, unit: bar, title: t.units[bar].title }, `The checkpoint of ${u.title}`);
   const key = unitKey(t, Number(i));
   const returnToIsland = () => surface ? surface.refresh() : go('/world');
-  function finalRiddle(onPass) {
+  const nextUnit = t.units[Number(i) + 1];
+  const wasOpen = nextUnit && P.unitBarrier(t, Number(i) + 1) < 0;
+  const wasPassed = P.checkpointState(key)?.best >= P.PASS;
+  const gsp = guardianSpeaker(t.id, Number(i), u.title);
+  // A deferred final stores totals only. Give it the same discovery and
+  // directions without replaying marks or showing a previous battle tally.
+  function summary({ right, total }, results) {
+    const passed = P.checkpointState(key)?.best >= P.PASS;
+    const opened = nextUnit && !wasOpen && P.unitBarrier(t, Number(i) + 1) < 0;
+    const investigations = P.investigations(), island = investigations.find(c => c.id === t.id);
+    sessionDone('Checkpoint done', results, [
+      passed ? stories[t.id].clues[i] : null,
+      passed && !nextUnit ? island.lead : null,
+      !wasPassed && island.complete && !P.memories().sunrise ? lanternMemory(investigations.filter(c => c.complete).length) : null,
+      opened ? `The guardian of ${u.title} steps aside. ${nextUnit.title} is open.` : null,
+      !passed ? `Try the guardian again. You need ${Math.ceil(P.PASS*total)} of ${total} right unaided on the first try (${Math.round(P.PASS*100)}% or more), then the final riddle.` : null,
+      results && right < total ? 'For each missed or assisted answer, you’ll review the keeper’s original question tomorrow.' : null,
+      !nextUnit && investigations.every(c=>c.complete) && !P.memories().sunrise
+        ? 'Open the Journal and sail to the Forgotten Observatory.' : null,
+    ].filter(Boolean).join(' '), {
+      speaker: gsp, say: line(gsp.voice, right / total >= P.PASS ? 'passed' : 'failed', key),
+      score: `${right} of ${total} questions right unaided on the first try.`,
+    });
+  }
+  function finalRiddle(results) {
     if (surface) surface.wait(); else setCurrent(null);
     const done = action => () => { surface?.closeRiddle(); action(); };
     const score = P.pendingCheckpoint(key);
     const invite=key==='foundations/0' && P.gameView(t.id).position>=2 && !P.quests().harbour?.stance;
     duel('Guardian of ' + u.title + ' · ' + score.right + '/' + score.total, guardians[t.id][Number(i)],
-      done(onPass), done(returnToIsland), () => P.finishCheckpoint(key), guardianSpeaker(t.id, Number(i), u.title), invite?deskInvitation:null, guardianNote(t.id,i));
+      done(() => summary(score, results)), done(returnToIsland), () => P.finishCheckpoint(key), gsp, invite?deskInvitation:null, guardianNote(t.id,i,P.quests()));
   }
-  if (P.pendingCheckpoint(key)) return finalRiddle(returnToIsland);
+  if (P.pendingCheckpoint(key)) return finalRiddle();
   const done = completedRecords(t,u);
   if (done.length < 2) {
     const text = `Finish two commissions in ${u.title} before facing the guardian (${done.length} of 2 complete).`;
@@ -703,30 +751,13 @@ async function checkpoint(trackId, i) {
     record: (r, it) => (P.independent(r) ? P.checkpointAnswer(it.key, r) : P.recordReview(it.key, r)),
     onDone: results => {
       if (results.length !== keys.length) return unavailable();
-      const wasOpen = Number(i) + 1 < t.units.length && P.unitBarrier(t, Number(i) + 1) < 0;
       const right = results.filter(P.independent).length;
-      const summary = () => {
-        const nextUnit = t.units[Number(i) + 1];
-        const opened = nextUnit && !wasOpen && P.unitBarrier(t, Number(i) + 1) < 0;
-        const pass = Math.round(P.PASS * 100);
-        const gsp = guardianSpeaker(t.id, Number(i), u.title);
-        sessionDone('Checkpoint done', results, [
-          P.checkpointState(key)?.best>=P.PASS ? stories[t.id].clues[i] : null,
-          !nextUnit && P.checkpointState(key)?.best>=P.PASS ? P.investigations().find(c=>c.id===t.id).lead : null,
-          opened ? `The guardian of ${u.title} steps aside: ${nextUnit.title} is open.` : null,
-          !(P.checkpointState(key)?.best>=P.PASS)
-            ? 'Try the guardian again. You need '+Math.ceil(P.PASS*results.length)+' of '+results.length+' right unaided on the first try ('+pass+'% or more), then the final riddle.' : null,
-          right<results.length ? 'For each missed or assisted answer, you’ll review the keeper’s original question tomorrow.' : null,
-          !nextUnit && P.investigations().every(c=>c.complete) && !P.memories().sunrise
-            ? 'Open the Journal and sail to the Forgotten Observatory.' : null,
-        ].filter(Boolean).join(' '), { speaker: gsp, say: line(gsp.voice, right / results.length >= P.PASS ? 'passed' : 'failed', key) });
-      };
       if (right >= P.PASS * results.length && results.length && !(P.checkpointState(key)?.best >= P.PASS)) {
         P.bankCheckpoint(key, right, results.length);
-        return finalRiddle(summary);
+        return finalRiddle(results);
       }
       P.recordCheckpoint(key, right, results.length);
-      summary();
+      summary({ right, total: results.length }, results);
     },
   });
 }
@@ -771,7 +802,7 @@ function runCase(id) {
   startPlayer({
     run: marks.run, onAttempt: marks.onAttempt,
     onAnswer: r => marks.answer(r.id,r),
-    title: lesson.title, mixed: true, game: gameFor('lesson', { framed: false, setter:localKeeper(id==='tutoring'?'f01-randomness':id) }),
+    title: lesson.title, mixed: true, game: gameFor('lesson', { island:P.islandOf(id), framed: false, setter:localKeeper(id==='tutoring'?'f01-randomness':id) }),
     onFlag: (_, index, note) => P.flagStep(id, index, note),
     items: lesson.steps.map((_, index) => ({ lesson, ctx, index })),
     onExit: leaveSession,
@@ -868,7 +899,18 @@ async function render() {
     else if (r === '/reference') reference();
     else if (r === '/pool') pool();
     else if (r === '/camp') camp();
-    else if (r === '/journal') { journal(); if(location.hash.endsWith('&quests')) document.getElementById('side-stories')?.scrollIntoView(); }
+    else if (r === '/journal') {
+      journal();
+      if(location.hash.endsWith('&quests')) document.getElementById('side-stories')?.scrollIntoView();
+      if(location.hash.endsWith('&morning')) {
+        const post = app.querySelector('.morning-post');
+        if (post) {
+          post.open = true;
+          post.querySelector('summary')?.focus({preventScroll:true});
+          post.scrollIntoView();
+        }
+      }
+    }
     else if (r === '/observatory') {setCurrent(null);observatory(app,go);}
     else if (r === '/world' || r === '/') world();
     else {

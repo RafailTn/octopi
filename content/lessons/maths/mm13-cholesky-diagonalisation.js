@@ -168,7 +168,7 @@ The two dashed lines are the eigen-lines of $A$: along $v_1 = ${vec(c.v1)}$ the 
 
 The thin path from the origin to $w$ has two legs, one along $v_1$ and one along $v_2$, which are the two **pieces** of $w$. The thick path does the same for $Aw$.
 
-Drag $w$ and compare the two paths, piece by piece.`,
+Drag $w$, or press Tab to focus its dot and move it with the arrow keys. Compare the two paths, piece by piece.`,
       widget: c => ({
         type: 'fnplot',
         params: {

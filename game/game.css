@@ -720,3 +720,50 @@ body:has(.traveller-picker) { background:#0f1020; }
 .voyage-result summary { cursor: pointer; padding: .45rem 0; color: #bdd9eb; }
 .guardian-method { margin: .6rem 0; border-left: 2px solid #bca486; padding: 0 .75rem; }
 .guardian-method summary { padding: .6rem 0; color: #ffda95; cursor: pointer; }
+.guardian-prep {
+  margin-block:.6rem; padding:.65rem .85rem; border-inline-start:2px solid #bca486;
+  background:#242238; color:#d5cfe3; line-height:1.45; font-size:.92rem;
+}
+.guardian-prep strong { margin-right:.6rem; }
+.guardian-prep a, .guardian-prep summary { color:#ffda95; cursor:pointer; padding-block:.3rem; }
+.guardian-prep a { display:inline-block; margin-right:.6rem; text-decoration:underline; text-underline-offset:.2em; }
+.guardian-prep details details { border-left:1px solid #9887a8; padding-left:.75rem; }
+.guardian-strip { display:flex; flex-wrap:wrap; gap:.4rem; margin-block:.7rem; }
+.guardian-strip span { flex:1 1 auto; border:1px solid #8e785b; background:#31273a; color:#ffedc9; padding:.5rem; text-align:center; }
+.guardian-diagram { display:block; margin:.6rem auto; width:min(100%, 22rem); background:#101321; border:1px solid #62647f; }
+.guardian-returns { width:100%; table-layout:fixed; border-collapse:collapse; margin-block:.8rem; font-size:clamp(.78rem, 3.2vw, .95rem); }
+.guardian-returns caption { color:#ffda95; text-align:left; padding-bottom:.4rem; }
+.guardian-returns :is(th,td) { text-align:center; padding:.45rem .15rem; overflow-wrap:anywhere; border:1px solid #776782; }
+.guardian-returns thead { background:#31273a; }
+@media (max-width:480px) {
+  .last-riddle { padding:.85rem; }
+  .last-riddle h2 { font-size:1.25rem; }
+  .last-riddle .duel-portrait { width:4.75rem; }
+}
+
+/* Island objectives. Keep the two counters separate from the lesson badge. */
+.world-hud .hud-foe { display:flex; flex-direction:column; align-items:start; min-width:0; }
+.hud-routes { width:100%; min-width:0; font-size:.9rem; }
+.hud-routes summary { cursor:pointer; color:var(--text-strong); }
+.hud-routes summary span, .world-place-group small { color:var(--text-soft); }
+.hud-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(16rem,100%),1fr)); gap:.8rem; padding:.7rem 0 .35rem; }
+.hud-options p { margin:.25rem 0; }
+.hud-options .link, .world-place-group small { display:block; }
+.world-place-group small { margin:0 0 .4rem; }
+.world-place-group .door-link, .world-map .door-link { color:#ffda78; font-weight:700; }
+.world-map .map-entrance { margin:.15rem 0; color:#ffda78; }
+.world-map .link, .world-places .link, .hud-routes .link { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.foe-badge[hidden] { display:none; }
+.world-stage:not(.in-scene) .world-canvas { height:max(420px,calc(100dvh - 9.5rem)); }
+@media (max-width:48rem) {
+  .world-stage:not(.in-scene) .world-canvas { height:max(390px,calc(100dvh - 13rem)); }
+  .world-hud .hud-actions { gap:.3rem; }
+  .world-hud .hud-actions .btn { padding:.35rem .5rem; min-height:40px; }
+  .world-hud .hud-foe { flex-basis:100%; }
+  .hud-routes summary { padding:.2rem 0; }
+  .world-map-note .link, .hud-options .link { min-height:2.5rem; }
+  .scene-top .foe-badge { max-width:100%; flex:1 1 11rem; min-width:0; }
+  .scene-top .foe-text { flex:1; min-width:0; }
+  .scene-top .foe-name { white-space:normal; }
+  .scene-top .foe-hit:empty { display:none; }
+}

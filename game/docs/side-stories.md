@@ -6,7 +6,7 @@ The optional delivery of Ember’s second thumbprint to the Village Physician is
 
 ## Playing a story
 
-A diamond above a person or landmark marks an action. Three dots mark someone who has time to talk. Wait for the end of the conversation to choose an action. Press **J** and open **Letters and unfinished business** for the next person, district and island. The list under **Places on this island** also contains the landmarks.
+A diamond above a person or landmark marks an action. Three dots mark someone who has time to talk. After the opening exchange, choose an action, ask about a memory or leave. Only the replies you read enter **Voices of the Concordance**. Press **J** and open **Letters and unfinished business** for the next person, district and island. The list under **Places on this island** also contains the landmarks.
 
 Try **The Knocking Below** on Driftwood. Start with Pip at Lantern Point. Take the shell to Fen and the Nameless Passenger, then visit the lighthouse. Listen at the piling, drain the flooded gallery and extend the inspection bridge. Cross to the well. Lower the line with the arrow keys or a touch and follow the sound. Reproduce the knocks at the hatch. Take the rubbing back to Fen. His response after the beacon fight depends on what you discovered. Leaving the well keeps the water level, bridge, ledge, line depth and any partial sequence. You can revise your choice until you select **Tell Fen**. Visit the lighthouse afterward to try the listening tube from shore.
 
@@ -49,7 +49,7 @@ Gather the **Thimble** accounts in any order. Pin all four routes to the same da
 
 For the **Blue Envelope**, slide the paper wing against the Keeper’s pane and bring the signed receipt back to the Postman. The envelope can arrive before the restored window. The impression remains after either repair order, and neither delivery consumes the Widow’s court slip.
 
-For **Ember**, open each joint in the nurse’s speaking tube. The written syllables and ripples carry the name even in silence. Return it to the little Golem on the Reef. The fired name appears at the harbour.
+For **A Name That Carries**, open each joint in the nurse’s speaking tube. The written syllables and ripples carry the name even in silence. Call across the harbour and wait for the Golem to answer. Once the Golem accepts, the story and the present-day nameplate both read **Ember**. The map, Journal and first-morning post follow the same choice. The original ferry account keeps the name you knew then.
 
 **The Sounder’s Previous Lives** surfaces after one, two and three resolved island cases, in any island order. A later witness can point back to the earlier one. At the Sluice Works lay three memories against the operator’s key. Two chairs or a key remain beside the works.
 
@@ -68,9 +68,9 @@ At the Observatory, select an exhibit and recommend an action in each of six hea
 Run from the repository root with the project's browser environment available.
 
 ```sh
-node --test --test-isolation=none game/test/quests.test.mjs game/test/quest-devices.test.mjs game/test/concordance.test.mjs game/test/salt-workbench.test.mjs
+node --test --test-isolation=none game/test/quests.test.mjs game/test/quest-devices.test.mjs game/test/concordance.test.mjs game/test/salt-workbench.test.mjs game/test/resident-exchanges.test.mjs game/test/narrative-revision.test.mjs
 .pixi/envs/default/bin/python game/tools/check-quests.py
 .pixi/envs/default/bin/python game/tools/check-concordance.py
 ```
 
-The browser checks use disposable saves. The first exercises each action and route, interruption, a retry, a partly solved mechanism across reload, and optional witnesses. It repeats Sella’s appeal on a fresh voyage and after the Heron’s amendment, checking the transcript and preserving all lesson records and boss progress. The second runs the hearings without any completed side story and checks rejected evidence, revised advice, a reload, dawn and commissions after the ending. The unit tests cover both personal choices and old transcript migration. These checks do not measure whether players discover the leads without guidance.
+The browser checks use disposable saves. The first exercises each action and route, interruption, a retry and a partly solved mechanism across reload. It checks all 20 letters at the six hearings and Ember’s name in the first-morning post. It repeats Sella’s appeal on a fresh voyage and after the Heron’s amendment, checking the transcript and preserving all lesson records and boss progress. The second runs the hearings without any completed side story and checks rejected evidence, revised advice, a reload, dawn and commissions after the ending. The unit tests cover both personal choices and old transcript migration. These checks do not measure whether players discover the leads without guidance.

@@ -31,8 +31,8 @@ const files = {
     ['A receipt at midnight', 'What could the Foundry have missed before the forecasts reached the council?', 'Receipt archive'],
   ],
   causal: [
-    ['The water came first', 'Did the alarm change the tide, or did the rising water bring the alarm?', 'Sluice model'],
-    ['The minister stayed dry', 'Which messages changed what happened at the gates? Which only made two events look connected?', 'Dispatch board'],
+    ['The warning and the tide', 'Did the alarm change the tide, or did the rising water bring the alarm?', 'Sluice model'],
+    ['The minister’s dispatch', 'Which messages changed what happened at the gates? Which only made two events look connected?', 'Dispatch board'],
     ['A witness refused', 'Which assumptions would let the court identify an effect from these records?', 'Petition register'],
     ['Two infirmaries', 'How can the physicians compare outcomes when different patients reached each door?', 'Ward balance'],
     ['The last order', 'Which arrows can the engineers defend, and what would another observation settle?', 'Survey loom'],

@@ -276,7 +276,7 @@ Here $y_i$ is the brain volume of species $i$, $x_i$ its body mass, $\qb{\hat f}
                 { x1: e.mass + 0.25, y1: e.brain, x2: e.mass + 0.25, y2: e.predOut, color: 0, width: 3 },
               ],
               points: [{ xs: keep.map(j => c.mass[j]), ys: keep.map(j => c.brain[j]), color: 1, r: 4.5 }, { x: e.mass, y: e.brain, color: 'var(--foreground)', text: 'sapiens' }],
-              readout: md`In-sample miss for *sapiens*: **${fmt(e.errIn, 0)} cc**. Left-out miss: **${fmt(e.errOut, 0)} cc**.`,
+              readout: md`In-sample miss for *sapiens*: **${fmt(e.errIn, 2)} cc**. Left-out miss: **${fmt(e.errOut, 2)} cc**.`,
             };
           },
         },
@@ -287,9 +287,9 @@ Here $y_i$ is the brain volume of species $i$, $x_i$ its body mass, $\qb{\hat f}
       title: 'Worked example: one species, scored twice',
       body: c => md`Score the **straight line** on *${c.ex.name}* (${c.ex.mass} kg, ${c.ex.brain} cc) twice: once fitted to all seven species, once fitted without it.`,
       lines: [
-        c => md`Fitted to all seven, the line predicts ${fmt(c.ex.predIn, 0)} cc at ${c.ex.mass} kg. In-sample miss: $${c.ex.brain} - ${fmt(c.ex.predIn, 0)} = ${fmt(c.ex.errIn, 0)}$ cc.`,
-        c => md`Fitted to the other six, the line predicts ${fmt(c.ex.predOut, 0)} cc. Left-out miss: $${c.ex.brain} - ${fmt(c.ex.predOut, 0)} = ${fmt(c.ex.errOut, 0)}$ cc.`,
-        c => md`The difference, ${fmt(c.ex.pull, 0)} cc, is how far *${c.ex.name}* had pulled the line towards itself while it was in the sample.`,
+        c => md`Fitted to all seven, the line predicts ${fmt(c.ex.predIn, 2)} cc at ${c.ex.mass} kg. The in-sample miss is $${c.ex.brain} - ${fmt(c.ex.predIn, 2)} = ${fmt(c.ex.errIn, 2)}$ cc.`,
+        c => md`Fitted to the other six, the line predicts ${fmt(c.ex.predOut, 2)} cc. The left-out miss is $${c.ex.brain} - ${fmt(c.ex.predOut, 2)} = ${fmt(c.ex.errOut, 2)}$ cc.`,
+        c => md`The difference is $${fmt(c.ex.errOut, 2)} - ${fmt(c.ex.errIn, 2)} = ${fmt(c.ex.pull, 2)}$ cc. Rounded to the nearest whole cc, *${c.ex.name}* pulled the line ${fmt(c.ex.pull, 0)} cc towards itself.`,
         c => md`Do the same for every species and take the root mean square: in-sample ${fmt(c.inRmse[1], 0)} cc, left-out ${fmt(c.looRmse[1], 0)} cc.`,
       ],
       ask: md`Why is the left-out miss, not the in-sample miss, the fair guide to how the line would do on a newly discovered species?`,

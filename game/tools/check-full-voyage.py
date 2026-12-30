@@ -42,6 +42,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.locator(".slot").first.click()
         click("Female")
         click("Begin voyage")
+        click("Skip")
         page.wait_for_selector(".landing-scene")
         tracks = page.evaluate("""async () => {
           const {tracks}=await import('/octopi/content/course.js');

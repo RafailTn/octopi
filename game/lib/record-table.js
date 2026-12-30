@@ -134,7 +134,7 @@ function academy(e) {
 function foundry(e) {
   if(!e.weighted) return p('The weights are missing. The first two chambers hold the spool and its fittings.');
   return instrument('spool','The forecast loom',v=>art.spool({full:v.full,receipt:v.receipt,resolved:e.resolved}),
-    v=>[v.full?'High water has weight too. Thread thickness shows unequal weight schematically. No numerical odds survive on this copy.':
+    v=>[v.full?'High water has weight too. Thread thickness shows unequal weight schematically. No numerical odds survive on this working copy.':
       e.resolved?'Only one level reached the printed circular. Unwind the spool to compare.':'A narrow viewing slit shows just one thread. Unwind the spool.',
       e.coasts&&v.full?'The alternate coastlines run beside the gauge.':'',
       v.receipt?'A clerk signed at midnight. The receipt establishes delivery. It cannot identify who trimmed the alternatives.':'',
@@ -270,15 +270,21 @@ export function hearingRecord(stage,evidence,done) {
     const record=evidence.islands.find(c=>c.id===['foundations','maths','modelling','causal'][stage]);
     return recordTable(record,done);
   }
-  if(stage===4)return fold('Open the infirmary ledger',p(evidence.islands.find(c=>c.id==='causal').districts[3].clue),
-    done['blanket/return']?p('The striped blanket · Two visits for patient 41, one person.'):null,
-    pairedInstrument('modelling+causal'));
-  return fold('Inspect the Engine’s two columns',instrument('engine','The order and its shadow',
-    v=>art.sluice({head:v.head,open:v.open}),
-    v=>v.head===2?'The surviving order names closure. The water levels needed to test an alternative are missing.':
-      (v.open?'You simulated opening. ':'You simulated closure. ')+'You supplied the head across the gate. The Engine cannot turn that assumption into a second observation.',
-    [['open','Intervention',['Closure','Opening']],['head','Assumed head',['Inland higher','Sea higher','Unknown'],2]]),
-    p('The wheel wears a groove through the word “again”. Every reconstruction has taken another memory from the animal in your lantern.'));
+  const desk=stage===4 ? fold('The infirmary ledger',
+    p('Last safe departure at seven. The final gauge reading arrives at eight. The boatman needs time to load the beds.'),
+    p('On the boat a stretcher can slip and a patient can lose the warmth of the ward. If the water reaches the beds, the stairs will already be under it.'),
+    p(evidence.islands.find(c=>c.id==='causal').districts[3].clue),
+    done['blanket/return']?p('The striped blanket · Two crossings for patient 41, one person.'):null,
+    pairedInstrument('modelling+causal')) :
+    fold('Inspect the Engine’s two columns',instrument('engine','The order and its shadow',
+      v=>art.sluice({head:v.head,open:v.open}),
+      v=>v.head===2?'The surviving order names closure. The water levels needed to test an alternative are missing.':
+        (v.open?(v.head?'The model admits seawater. ':'The model drains the harbour. '):'The model gate is shut. ')+
+        'You supplied the difference in water levels. Change that assumption to test the other direction of flow.',
+      [['open','Intervention',['Closure','Opening'],1],['head','Assumed water levels',['Inland higher','Sea higher','Unknown'],0]]),
+      p('The wheel wears a groove through the word “again”. Every reconstruction has taken another memory from the animal in your lantern.'));
+  desk.open=true;
+  return desk;
 }
 
 // A conversation can put an earned record beside the surviving local account.

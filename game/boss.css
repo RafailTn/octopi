@@ -5,6 +5,7 @@
   gap:3%; align-content:safe center;
 }
 .boss-room .puzzle-intro {
+  align-items:safe center;
   background:linear-gradient(112deg,#16222ef7,#0b101afc);
   border:1px solid #9c835c;
   box-shadow:inset 0 0 0 4px #0e1620,inset 0 0 0 5px #7f694460,0 6px 22px #000b;
@@ -58,7 +59,7 @@
 .boss-room .instrument-feedback:empty { display:none; }
 .boss-room .instrument-feedback,.boss-room .instrument-record { padding:.55em .75em; border-left:2px solid #dbac6d; background:#0003; }
 .boss-room .instrument-record { color:var(--light); }
-.boss-room .instrument-outcome { color:#d5dde5; font:italic 1.1em/1.5 Georgia,serif; }
+.boss-room :is(.instrument-outcome,.lantern-note) { color:#d5dde5; font:italic 1.1em/1.5 Georgia,serif; }
 .puzzle-board[data-boss="outlier"] .puzzle-machine::before { background:linear-gradient(90deg,#090e1e3d,#09101dc2 30% 70%,#090e1e3d); }
 .puzzle-board .weight-hook { min-width:2rem; }
 
@@ -130,6 +131,12 @@
   .puzzle-board .puzzle-view { width:min(100%,26rem); }
   .instrument-sentry { height:5rem; }
   .boss-room .puzzle-intro { padding:.8rem; }
+  .boss-room .puzzle-intro:has(.boss-prediction) { display:block; max-height:84%; }
+  .boss-room .puzzle-intro:has(.boss-prediction) .duel-portrait {
+    float:left; width:min(19vw,5rem); margin:0 .8rem .35rem 0;
+  }
+  .boss-room .puzzle-intro .boss-prediction { clear:both; }
+  .boss-room .puzzle-intro:has(.boss-prediction) p { font-size:1rem; line-height:1.4; }
   .puzzle-board .puzzle-actions .btn { padding:.58rem .54rem; }
   .boss-room .puzzle-desk h2 { font-size:1.65rem; }
 }
@@ -220,3 +227,11 @@ html.game-contrast [data-boss="noise-gremlin"] .puzzle-machine .btn.puzzle-tile[
 .chamber-fragment .dispatch-pair { background:#091726; padding:.55rem; }
 .chamber-fragment .dispatch-pair svg { width:min(100%,26rem); display:block; margin-inline:auto; }
 .chamber-fragment .dispatch-pair button { margin-top:.5rem; min-height:44px; }
+
+.boss-room .boss-prediction { border-inline-start:2px solid #ad8954; padding-inline-start:.85rem; }
+.boss-room .boss-prediction [aria-pressed=true] { color:#fff4ce; border-color:#ffd58b; }
+.boss-room .boss-prediction [role=status]:empty { display:none; }
+.boss-room .finding-jump { margin-inline-start:.45rem; }
+.boss-room .reel-caption { color:#afdad5; font-style:italic; }
+.boss-room .instrument-record:focus-visible { outline:2px solid #fbd489; outline-offset:3px; }
+.sea-book .recovered-piece svg { max-width:8rem; }

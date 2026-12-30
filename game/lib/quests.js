@@ -24,10 +24,10 @@ export const tales = [
       ['hatch','Show him how the hatch moves','Fen touches the shell to the table and makes the sea’s reply himself. “A hinge can remember a man, too.”']])
   ]),
   local('voyage','foundations',1,'The Impossible Voyage','x1','The Net Mender runs a skiff between the Flats and Lantern Point.',[
-    act('chart','orra','Borrow Orra’s lucky chart','Orra pricks one red pin through the route in the handbook. “Go and count what came up in the mender’s nets.”'),
-    act('wreckage','net','Open the discarded catch','Under a tarpaulin are two splintered keels, both stamped with the date of Orra’s crossing. “The board only takes a chart if somebody brings it home.”'),
+    act('chart','orra','Borrow Orra’s lucky chart','Orra pricks a red pin through the route in the handbook. “Ask the Mender what came up in her nets that morning. I should have done it myself.”'),
+    act('wreckage','net','Open the discarded catch','“Here’s what came up.” The Net Mender lifts a tarpaulin. Two splintered keels, both stamped with the date of Orra’s crossing. “The board only takes a chart if somebody brings it home.”'),
     keep('pins','foundations/x1','Mark the wreckage on the chart','Check the records under the lamp. Pin one record for each vessel, even if the same voyage appears twice.',
-      ['Orra’s log','Reprint of Orra’s log','Keel 17','Keel 23'],[0,2,3],'Keep the original log and both numbered keels.',
+      ['Orra’s log','Sailing handbook page','Keel 17','Keel 23'],[0,2,3],'Keep the original log and both numbered keels.',
       'You can account for three vessels so far. One log reached the board. The mender marks a sheltered channel through the wreckage. A skiff now runs from the drying stage to the lighthouse and back.')
   ],['x1','x0','Take the mender’s skiff']),
   local('boots','foundations',2,'Salt on His Boots','0','A pair of oiled boots rests under a new awning at the stones.',[
@@ -56,7 +56,7 @@ export const tales = [
   ]),
   local('brothers','maths',1,'Three Brothers One Memory','2','Three sets of initials have been cut into the same column.',[
     act('blade','brother1','Take a rubbing of the knife','The first brother draws a nick below the handle. He remembers peeling the pear alone.'),
-    act('sound','brother2','Ask where the knife fell','“Through a crack. I heard it land above me.” The second brother traces the same nick on the back of your hand.'),
+    act('sound','brother2','Ask where the knife fell','“I remember a crack in the stair. I heard the knife strike stone above my head.” The second brother traces the same nick on the back of your hand.'),
     act('chalk','miner','Mark the repeated stair','You borrow a stick of chalk. Your mark appears an instant later on the ceiling of the shaft. “People on the other stair call this the floor.”'),
     act('peel','brother3','Bring the rubbings together','The third brother lays his rubbing of the nick over yours. “I burned the peel under the grate. I was alone.” A blue flame shines through both sheets.'),
     decide('stone','maths/2','Carve the stair column','All three brothers remember one knife. No clock survived to settle the order. How will you record their accounts?',[
@@ -66,7 +66,7 @@ export const tales = [
   local('mountain','maths',2,'The Moving Mountain','5','A survey rope connects the pass to the far slope.',[
     act('cord','neris','Take Neris’s survey rope','“The fog makes every ridge look like the highest one. I marked the overlooks from the bottom up.”'),
     act('knots','pilgrim','Read the pilgrim’s knots','From the lower cairn to the shrine, the knots mark 40, 65 and 110 fathoms above the same shore.'),
-    act('plumb','hermit','Check the fixed point','The hermit lets a plumb line down a crack in the snow. “The view moves every time I take a step. This mark has stayed put for thirty winters.”'),
+    act('plumb','hermit','Check the fixed point','The hermit lowers a plumb line to a brass mark under the snow. “The surveyors measured this mark from the same shore as those knots. Thirty winters and the point still meets it.”'),
     sort('traverse','maths/5','Stake the traverse','Place the stakes in order of height above sea level. Start with the lowest mark.',
       ['Shrine · 110','Cairn · 40','Saddle · 65'],[1,2,0],'The cairn is lowest. The saddle lies below the shrine.',
       'The three knots line up with the old shore marks. Neris rigs a handline across the gap from the pass to the traverse.')
@@ -104,11 +104,11 @@ export const tales = [
       'The bare prints lead to a small clearing. The tender leaves a path unswept between the Testing Beds and the Aisle of Wandering Feet.')
   ],['3','4','Follow the unswept path']),
   local('children','modelling',3,'Tomorrow’s Children','7','Pearl keeps a fresh planting log on the nursery sill.',[
-    act('seeds','garden','Pick up two seed packets','The gardener hands over beans from one perfect summer and peas marked “try after rain”. “Ask the Perfect Student at the Rootbound Kilns when the next shower is due.”'),
+    act('seeds','garden','Pick up two seed packets','The gardener hands over peas and a packet of beans from one perfect summer. “I might save the beans for rain. Ask the Perfect Student at the Rootbound Kilns when the next shower is due.”'),
     act('forecast','student','Ask for tomorrow’s rainfall','The student recites the rain for every day of that perfect summer. Little Pearl has left a fresh log at the nursery in Pearlwood Cradle. The first page is dry.'),
     decide('bed','pearl','Plant a bed for Little Pearl','“In seventeen tomorrows, I think I like peas. Can we keep a record even when nothing sprouts?”',[
-      ['split','Plant peas and beans side by side','Pearl gives both plots a blank line for each day, even the days when the earth stays black.'],
-      ['next','Plant peas and save the beans for rain','Pearl sows the peas and stitches the date onto the sealed bean packet. At breakfast she asks what it will mean if the second rain never comes.']])
+      ['split','Plant peas and beans side by side','Pearl opens the log flat. Peas on the left page, beans on the right. “Even if nothing grows, I’ll write that down.”'],
+      ['next','Plant peas and save the beans for rain','Pearl sows the peas and stitches the date onto the sealed bean packet. “What do I put in the book if the rain never comes?”']])
   ]),
   local('bell','causal',0,'The Bellman’s Trial','0','A new warning rope hangs beside the old water marks.',[
     act('rope','maro','Uncoil Maro’s bell rope','“The court put the ringing first.” The salt reaches halfway up the rope. A slip tied to the end records a bell at six.'),
@@ -119,7 +119,7 @@ export const tales = [
   ]),
   local('hands','causal',1,'The Minister’s Hands','1','A wax dispatch box records the courier’s part in every order.',[
     act('wax','courier','Trace the red wax','The courier opens a coat stiff with wax. A seal has left its mirror image above the heart.'),
-    act('ledger','scribe','Lift the page from the ledger','“The minister signed, the courier carried, the operator turned.” The scribe had polished the middle name away.'),
+    act('ledger','scribe','Lift the page from the ledger','“The minister signed, the courier carried, the operator turned.” The Scribe runs a finger over the bare patch. “I polished the middle name away.”'),
     sort('relay','causal/1','Reseal the order','Who handled the dispatch? Select each person in order, from the one who signed it to the one who received it at the gate.',
       ['Gate operator','Courier','Minister'],[2,1,0],'The courier carries the minister’s seal to the operator.',
       'The scribe binds the courier’s receipt into the ledger. A clean pair of hands can still begin an order.')
@@ -134,20 +134,20 @@ export const tales = [
   local('blanket','causal',3,'The Striped Blanket','4','A striped washing line links the two infirmaries.',[
     act('hem','village','Unpick the striped hem','The village doctor sews a case number into each blanket before the crossing. The sickest travel first.'),
     act('boat','hospital','Open the receiving ledger','The hospital book records one arrival and one departure under the same stitched number. The village book has no entry for the return.'),
-    keep('return','causal/4','Match the return passage','Find both entries for the patient whose blanket is numbered 41. Keep the two visits together.',
+    keep('return','causal/4','Match the return passage','Find both crossing slips for the patient whose blanket is numbered 41. Keep the outward and return slips together.',
       ['41 · first crossing','14 · first crossing','41 · return'],[0,2],'Read the stitches left to right. The return has the same number.',
       'The doctors exchange a letter with each blanket. Their boat can now carry you between the infirmaries, and both ledgers keep the difficult cases.')
   ],['3','4','Board the infirmary boat']),
 
   across('envelope','The Blue Envelope',[
-    act('take','post','Accept the blue envelope','A blue envelope, dry inside a drowned satchel. “Take it to the old dome at the far end of the Lattice.”'),
-    act('open','window','Deliver the blue envelope','“My sister’s blue envelope. It says ‘Leave the window open. I know the way.’ Tell the postman it arrived.”'),
+    act('take','post','Accept the blue envelope','A blue envelope, dry inside a drowned satchel. “Take it to the old dome at Frost Lookout, at the far end of the Lattice.”'),
+    act('open','window','Deliver the blue envelope','The Keeper rests the letter against the fixed glass beside the latch. “My sister’s blue envelope. It says ‘Leave the window open. I know the way.’ Tell the postman it arrived.”'),
     act('reply','post','Return the signed receipt','Delivered. The Postman crosses the drowned street off his round. The stamp is still dry.')
   ]),
   across('ember','Ember',[
     act('ask','name','Offer to find a name','“One I’ll hear even through a closed kiln.” The little Golem has left a space in the glaze.'),
     act('nurse','nurse','Ask for a name that carries','“Ember.” The nurse cups her hands round the word. “It stays warm all the way down to the harbour.”'),
-    act('offer','name','Call across the harbour','“Ember. Say it quickly. Yes, that’s me.” A small, warm letter arrives for the nurse, signed with a thumbprint.')
+    act('offer','name','Call across the harbour','“Ember.” The little Golem waits. “Say it again. From over there.” You walk to the other end of the harbour. “Ember!” Before the echo has reached the kiln, the Golem is already running towards you. “Yes?” A warm letter goes back to the nurse, signed with a thumbprint.')
   ]),
   {...across('thimble','The Thimble Expedition',[
     act('red','orra','Copy the captain’s testimony','Orra brought the Thimble home under one red sail.'),
@@ -162,9 +162,9 @@ export const tales = [
     {...act('ink','passenger','Compare the old handwriting','“You wrote ‘again’ beside your name. You always curl the g that way.” Your hand repeats the stroke before you can stop it.'), resolved:1},
     {...act('chair','window','Hold the lantern to the pane','Two reflections of the same council table. One chair fewer in the second. A hand on the glass wears your ring.'), resolved:2},
     {...act('cuff','pearl','Ask Pearl about the wet cuff','“I watched you start the wheel. Your sleeve was wet when you reached for it. Shall I tell you which time?”'), resolved:3},
-    decide('key','operator','Return the key to the operator','The key fits the salt mark in your palm. “Do you remember what you promised me?”',[
-      ['admit','Admit you remember signing','“Then let the record show both our hands.” The operator draws two chairs beside the register.'],
-      ['listen','Ask to hear the promise again','“You said no one would have to live this night twice.” The operator presses the key into your open palm.']])
+    decide('key','operator','Lay your hand beside the key','The key fits the salt mark in your palm. “Do you remember what you promised me?”',[
+      ['admit','Admit you remember signing','“Then let the record show both our hands.” The operator lays the key beside the register and draws up two chairs.'],
+      ['listen','Ask to hear the promise again','“You said no one would have to live this night twice.” You repeat the words. Together you hang the key above the tide mark.']])
   ])
 ];
 

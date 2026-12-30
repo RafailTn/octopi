@@ -1,4 +1,4 @@
-import { h,button } from '../../app/runtime/dom.js';
+import { h,s,button } from '../../app/runtime/dom.js';
 import * as P from '../runtime/progress.js';
 import { campaignEvidence } from './campaign-evidence.js';
 import { positions } from './pilot-evidence.js';
@@ -120,4 +120,31 @@ export function harbourRegister(story,{journal=false,evidence=campaignEvidence(P
   if(e.lessons.length) root.append(fold('Revisit the keepers’ instruments',e.lessons.map(id=>pilotDebrief(id))));
   if(!journal) return root;
   return fold(e.ready&&!state().deskSeen&&!state().stance?'Harbour register · The Heron is waiting':'Harbour register · Driftwood',root);
+}
+
+// Retrievable evidence is derived from the victory itself. Turning a piece
+// over is optional and cannot award credit or change a witness's account.
+export function inspectFragment(beacon) {
+  const done=P.quests().stories?.done || {};
+  const path=(d,fill,stroke='#c59f63',width=2)=>s('path',{d,fill,stroke,'stroke-width':width});
+  const piece=s('svg',{viewBox:'0 0 124 88','aria-hidden':'true'},
+    path('M7 17L111 11L119 69L15 79Z','#ac926b','#776041'),
+    path('M23 18L25 76M29 17L31 75M43 28L93 24M45 37L97 33M47 46L86 43M49 55L98 50','none','#695536',1),
+    path('M14 13L39 10L47 76L22 80Z','#20262c'),
+    path('M19 19L35 17M25 71L41 69','none','#c99d5f',4),
+    path('M29 36V28Q29 19 39 22L67 26Q74 27 74 34V51Q74 56 68 56H63','none','#3d271a',7),
+    path('M29 36V28Q29 19 39 22L67 26Q74 27 74 34V51Q74 56 68 56H63','none','#e4bc70',3));
+  if(!beacon) piece.append(path('M58 48L78 35L114 48L101 80L59 66Z','#a37340'),
+    path('M66 51L70 48L73 52L69 56Z','#231d1c'),
+    path('M79 49L104 57M76 55L102 63M73 61L94 68','none','#453122',2));
+  const note=beacon?
+    'The hooked brass staple fits the two holes in the harbour rubbing. '+
+    (done['knocking/wreck']?'The hatch taps with the waves. The bell carries across the water. Who answered?':'Who rang the bell? Ask Old Fen at Lantern Point.'):
+    'The tag hooks into the salt-black spine. The two fragments belong to one volume. '+
+    (done['voyage/pins']?'Entries 17 and 23 match both keels on Orra’s chart.':'Two entries need names. Compare the timbers at the drying stage.');
+  const echo=beacon && P.isDone('f02-conditional')?'The Cartographer’s lamp selected a group of pages. Here the clue selected a group of patterns.':
+    !beacon && P.isDone('f05-summaries')?'The fastener has the bend the Lantern Eel sketched in the margin.':null;
+  return h('details',{class:'recovered-piece'},
+    h('summary',{},beacon?'Fit the spine to the rubbing':'Turn over the catalogue tag'),
+    h('div',{},piece,h('div',{},h('p',{},note),echo?h('p',{},echo):null)));
 }

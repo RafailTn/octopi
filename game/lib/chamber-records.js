@@ -1,3 +1,5 @@
+import { puzzles } from './puzzles.js';
+
 // The specimen and its provenance are separate from the mechanism. A defeated
 // monster cannot stand in for a witness or reveal a guardian's finding early.
 const entries={
@@ -33,7 +35,7 @@ const entries={
     source:'mountain/plumb',
     find:'Level the depth scale',
     record:'The scale has a notch at sea level. The surveyors carried their frame, and its moving zero, from post to post.',
-    note:'The Hermit’s plumb line gives the survey rope a fixed reference. Compare heights above the same shore before reporting a moving ridge.',
+    note:'You recognise the Hermit’s brass mark. The plumb line still meets it. The knots and that mark were measured from the same shore.',
     bare:'Neris keeps a survey rope at Snowblind Traverse. A fixed reference would help distinguish a moving lookout from a moving landscape.',
     guard:[6,'The depth scale fits against the original tilt in the calibration log. A second groove runs under the fold in the chart.','The guardian at the Brass Meridian holds the calibration log. Compare its zero with this notch.']
   },
@@ -50,7 +52,7 @@ const entries={
     turn:'Compare the two scales',title:'Hollow Kiln · flash density',
     source:'unfinished/fire',
     find:'Turn the nacre spool',
-    record:'The first turn of the spool covers a finger’s width. The next covers twice as much. Equal turns need not cover equal lengths.',
+    record:'A small stamp reads “Lamp calibration”. The 40% describes the range of θ after a flash. The forecast weights are on a separate slip.',
     note:'Blank chose how to leave an impression at the kiln. That choice was theirs. The spool measures uncertainty in a model.',
     bare:'Blank waits by the forecast kiln. Offer a lump of clay before the Mould Maker takes up the knife.',
     guard:[0,'The log at the old light holds three explanations. Try the same night under each before changing its weight.','The Wood of First Firing keeps the first watch log. Look for its guardian.']
@@ -60,16 +62,16 @@ const entries={
     source:'cathedral/roof',
     find:'Hang the tide weights',
     record:'The weights from the cold glass hook onto separate turns of the spool. Between jars, even the expected counts can differ.',
-    note:'The three loads you hung on the ribs had different weights. Leave those building records separate from the model of spore counts.',
+    note:'Under the repaired roof, the Shepherd ties each bed label to its own row of jars. “I’ll keep the dry loads in the building book. These go in the harvest book.”',
     bare:'The Spore Counter labels each sack. Ask for the dry loads at the Gauge House.',
     guard:[1,'The Gauge House holds twelve fresh readings. A better fit to yesterday’s water alone cannot decide which forecast to trust.','The guardian at Rain Ledger Hollow has the gauge clerk’s second order.']
   },
   'divergence-djinn':{
     turn:'Uncoil both lag directions',title:'Cistern · echo ledger',
-    source:'footprints/trail',
+    source:'footprints/trail',earlySource:'footprints/boot',
     find:'Unroll the alternate coastlines',
-    record:'The strip curls back across its own tracks. Correlation between draws reduces information here. Divergent transitions are a different warning about how a sampler explores the model.',
-    note:'You left the pilgrim’s repeated crescents off the new path. In a chain, preserve the draws and account for their dependence.',
+    record:'The strip curls back across its own tracks. A hundred lines almost cover the same stretch of coast. At the fold, another inlet opens out.',
+    note:'Lay your rubbing beside the strip. See how the same heel keeps coming round?',
     bare:'The Trail Tender has been sweeping a repeating path. Look for the Exhausted Pilgrim’s split heel in the Testing Beds or the Aisle of Wandering Feet.',
     guard:[4,'The runner’s book counts circuits. Compare the tracks before calling each circuit a separate valley.','The guardian in the Aisle of Wandering Feet keeps the runner’s book.']
   },
@@ -77,7 +79,7 @@ const entries={
     turn:'Open the unseen tide ledger',title:'Sunken Forge · test tides',
     source:'children/bed',
     find:'Turn over the midnight receipt',
-    record:'The receipt is signed at midnight. It proves delivery. It does not say who later selected one future to print.',
+    record:'Midnight. The clerk signed for the whole bundle. The receipt proves delivery. It names no one who chose a forecast to print. Three tides cannot tell us the long-run miss rate.',
     note:'Pearl has a fresh planting record. Her next season can test an old prediction only if that prediction was made before the outcome.',
     bare:'Ask the Gardener of Yesterday for the two seed packets at Pearlwood Cradle.',
     guard:[7,'The midnight slip fits the nursery clasp. The alarm shelf omits the quiet forecasts, so it cannot tell us how often the Foundry missed storms.','Find the guardian of Pearlwood Cradle. What records did the Foundry keep beside its loom?']
@@ -96,7 +98,7 @@ const entries={
     source:'hands/ledger',
     find:'Press the ministerial seal',
     record:'The wax shows the signature in reverse. A seal identifies an order. It cannot tell us which route delivered its effects.',
-    note:'The Scribe recorded all three hands. Follow the signed order to the courier and then to the operator.',
+    note:'The Scribe remembers three hands. The middle name was polished away. Check the wax against the courier’s receipt.',
     bare:'Look for the Courier’s coat in the Arcade of Messengers. Who could confirm delivery?',
     guard:[1,'The Arcade’s entry records a summons and a delivery. Neither proves the runner was the only route.','Take the seal to the guardian in the Arcade of Messengers to check the dispatch route.']
   },
@@ -114,7 +116,7 @@ const entries={
     source:'blanket/boat',
     find:'Separate the carbon copy',
     record:'The carbon records the order as issued. Changing the ward weights reversed the practice comparison. It cannot tell us what a different order would have done.',
-    note:'The stitched number links two crossings to one patient. Count visits and people separately when reading the physicians’ records.',
+    note:'The stitched number links two crossings to one patient. Count crossings and people separately when reading the physicians’ records.',
     bare:'The Village Physician records the crossings. Ask what is sewn into the hem.',
     guard:[4,'The outlet drawings allow flow in either direction. Continuous levels on both sides are missing.','Look for the outlet drawings before deciding which way the water could flow.']
   }
@@ -125,7 +127,25 @@ export function readFragment(id,done={},passed=[]) {
   const entry=entries[id];
   if(!entry) return null;
   const {find,record,source,note,bare,guard}=entry;
-  const testimony=!!done[source];
-  return {find,record,testimony,note:testimony?note:bare,
-    finding:guard ? guard[passed[guard[0]]?1:2] : null};
+  const testimony=!!done[source] || !!(entry.earlySource && done[entry.earlySource]);
+  let reply=testimony?note:bare;
+  if(testimony && id==='divergence-djinn') {
+    reply+=' '+(done['footprints/trail']?'Those crescents stayed off the new path. Keep the draws in the chain and account for their dependence.':
+      done['footprints/broom']?'Look beyond the turn in the Aisle of Wandering Feet. Which prints are bare?':
+      done['footprints/echo']?'Ask the Trail Tender what the broom swept away.':'Call into the clearing. The Empty Village Crier knows the echo.');
+  }
+  if(testimony && id==='commutator-imp' && done['colour/light'])
+    reply='The pin slips into the worn socket on the frame you repaired. Its flat edge fits the Apprentice’s first scratch.';
+  if(testimony && id==='mediator-mimic' && done['hands/relay'])
+    reply='You recognise the seal beside the courier’s name. The Scribe has bound the courier’s receipt between the minister’s signature and the operator’s entry.';
+  if(testimony && id==='collider-golem' && done['plans/outside'])
+    reply=done['plans/outside']==='pavement'?'“That’s your copy of the pavement plan,” the Clerk says. “See the outlet? There’s no room for it in the old admissions book.”':
+      'The Clerk opens the old admissions book beside your roll. A thumbprint on the new page has no entry in the old one.';
+  return {find,record,testimony,note:reply,finding:guard ? guard[passed[guard[0]]?1:2] : null};
+}
+
+export function bossOpening(id,done={}) {
+  if(id==='confounder' && done['bell/timeline'])
+    return 'Maro has his bell back. Now they’re blaming the ward that takes the sickest patients. Will you look at their register?';
+  return puzzles[id].line;
 }

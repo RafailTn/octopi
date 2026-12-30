@@ -18,6 +18,8 @@ test('route stops at the first fouled sounding in sailing order',()=>{
 });
 
 test('one passage cannot furnish two independent records',()=>{
+  assert.equal(step.pieces[1],'Sailing handbook page');
+  assert.match(evidenceHint([0,2,3],{},step),/pins are right.*share a source/);
   assert.match(evidenceHint([1,2,3],{},step),/seal/);
   assert.match(evidenceHint([0,2,3],{},step),/lamp/);
   assert.match(evidenceHint([0,2],{linked:true},step),/timber/);

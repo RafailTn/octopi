@@ -174,7 +174,7 @@ Which boundary gives the inspector room for error when sorting lenses for Frost 
 | mm33-svm-kernels | Many-Eyed Sphere (station) | The Curved Frontier | Compare a curved boundary with its feature view |
 | mm39-svm-numerical | Glacier Sentinel (station) | The Last Alignment | Trace hinge loss as the signed margin changes |
 
-**Guardian discovery** — The inspector fits a lens well clear of the sorting line. Through it you can read the words on the ridge dome. “Frost Observatory is our lookout. The Forgotten Observatory was out at sea.”
+**Guardian discovery** — The inspector fits a lens well clear of the sorting line. Through it you can read the words on the ridge dome. “Frost Lookout holds the records. The door to the Leviathan is at Frost Observatory. The Forgotten Observatory was out at sea.”
 
 ## Golem Reef
 

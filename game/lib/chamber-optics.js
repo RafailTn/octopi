@@ -146,15 +146,20 @@ export function projectBoard(id,values) {
         rect(x-30,110,60,74,deep,v===2?rust:v?water:etch,5);
         text(x,157,['–','○','μ'][v],v===2?rust:water,39);
       });
-      const stars=values[8];
+      const rank=values[8];
       for(let i=0;i<30;i++) {
         const x=99+63*(i%10),y=242+65*Math.floor(i/10);
         dot(x,y,22,deep,etch);
-        if(i<stars) path('M'+x+' '+(y-15)+'l4 11 11 4 -11 4 -4 11 -4 -11 -11 -4 11 -4Z',i<active?gold:rust,3,i<active?gold:deep);
+        if(i<rank) {
+          const colour=i<active?gold:rust;
+          line(x-10,y+10,x+10,y-10,colour,4);
+          path('M'+(x-2)+' '+(y-10)+'h12v12',colour,4);
+        }
         else line(x-8,y,x+8,y,etch,3);
       }
-      return finish('○ '+active+' orbits   ·   μ '+mean+' mean slots',
-        mean+' mean '+(mean===1?'slot':'slots')+' · '+active+' orbits · '+stars+' moving stars. '+(stars>active?(stars-active)+' moving stars have no orbit.':'Each moving star can take a separate orbit.'));
+      return finish('○ '+active+' direction slots   ·   μ '+mean+' mean slots',
+        mean+' mean '+(mean===1?'slot':'slots')+' · '+active+' direction slots · proposed rank '+rank+'. '+
+        (rank>active?'More directions requested than slots available.':'Each arrow represents a direction of variation across the stars.'));
     }
     case 'flat-prior-phantom': {
       const X=t=>86+(t-1)*596/15, U=t=>86+Math.log2(t)*149;
@@ -226,7 +231,7 @@ export function projectBoard(id,values) {
       const rates=risks(a,b);
       [a,b].forEach((high,i)=>{
         const y=128+162*i, low=100-high;
-        text(384,y,(i?'Untreated':'Treated')+(c===i+1?' · refuge':''),gold);
+        text(384,y,(i?'Untreated':'Treated')+(c===i+1?' · estimate selected':''),gold);
         rect(86,y+23,596,36,rust);
         rect(86,y+23,596*low/100,36,water);
         path('M'+(86+596*low/100-10)+' '+(y+59)+'h20l-10 11Z',deep,2,gold);
@@ -234,7 +239,8 @@ export function projectBoard(id,values) {
         text(384,y+110,low+'% low   /   '+high+'% high   →   '+num(rates[i])+'%');
       });
       return finish('White notch · target mix',
-        'Treated '+a+'% high risk · Untreated '+b+'% high risk. '+(a===b?'The two mixes match.':'The two streams still represent different populations.'));
+        'Treated '+a+'% high risk · Untreated '+b+'% high risk. '+(a===b?'The two mixes match.':'The two streams still represent different populations.')+
+        (c?' Report the '+(c===1?'treated':'untreated')+' risk estimate.':''));
     }
     case 'mediator-mimic': {
       const {via,direct}=relayGain(values);

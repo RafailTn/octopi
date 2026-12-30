@@ -52,7 +52,7 @@ export const ROSTERS = {
   modelling: roster([
     { id: 'flat-prior-phantom', name: 'Flat Prior Phantom', epithet: 'Claims to know nothing, on every scale at once.' },
     { id: 'overdispersion-ogre', name: 'Overdispersion Ogre', epithet: 'Brings more variation than the model has room for.' },
-    { id: 'divergence-djinn', name: 'Divergence Djinn', epithet: 'Hides in the narrow corners of the posterior where the sampler cannot follow.' },
+    { id: 'divergence-djinn', name: 'Divergence Djinn', epithet: 'Counts every echo in the cistern as a fresh voice.' },
     { id: 'overfit-kraken', name: 'Overfit Kraken', epithet: 'Wraps a tentacle round every data point, noise included.' },
   ]),
   causal: roster([
@@ -112,7 +112,7 @@ const qualifies = (b, island, required) => b.foes[island].solved >= required ||
 
 const explored = (f, required) => f.visits.length >= VISITS || f.legacyCredit >= required;
 const newField = () => ({attempt:0, last:null, run:0});
-const freshFoes = () => Object.fromEntries(ISLAND_IDS.map(i => [i, { monster: 0, solved: 0, defeated: 0, visits: [], legacyCredit: 0, field:newField() }]));
+const freshFoes = () => Object.fromEntries(ISLAND_IDS.map(i => [i, { monster: 0, solved: 0, carried: 0, defeated: 0, visits: [], legacyCredit: 0, field:newField() }]));
 
 export function fresh(today) {
   return {
@@ -158,6 +158,8 @@ export function normalise(b, today) {
     }
     if (Number.isSafeInteger(old.solved)) {
       f.solved = Math.max(0, old.solved);
+      // Older voyages kept only a total. Don't guess when those answers were earned.
+      if (Number.isSafeInteger(old.carried)) f.carried = Math.max(0, Math.min(old.carried, f.solved));
       // Previously banked full doors stay open. New solves cannot add to this credit.
       if (Array.isArray(old.visits)) {
         f.visits = [...new Set(old.visits.filter(v => typeof v === 'string' && v))].slice(0, VISITS);
@@ -221,7 +223,7 @@ export function visit(b, island, place) {
 }
 
 // Consume the exact outstanding prompt once, including on a miss. Only
-// another keeper can break a run. Reopening the dialog does not reset it.
+// another desk or speaking tube can break a run. Reopening the dialog does not reset it.
 export function attemptField(b, island, position, attempt, keeper, right) {
   const f=b.foes[island];
   if (!f || !keeper || f.monster!==position || attempt!==f.field.attempt ||
@@ -276,6 +278,7 @@ export function defeat(b, island, index) {
   f.field = newField();
   f.legacyCredit = Math.max(0, f.legacyCredit - required);
   f.solved = Math.max(0, f.solved - required);
+  f.carried = f.solved;
   delete b.commissions[island + '/' + index];
   f.monster++;
   f.defeated++;
@@ -323,9 +326,10 @@ export function view(b, today, island = ISLAND_IDS[0]) {
     island, monster: m.name, monsterId: m.id, epithet: m.epithet, lap: m.lap, index: f.monster % ROSTERS[island].length, round: m.lap,
     rosterSize: ROSTERS[island].length,
     hall: HALLS[island][f.monster % ROSTERS[island].length][1], solved: Math.min(f.solved, m.required), required: m.required, position: f.monster,
-    puzzle:f.puzzle ? [...f.puzzle.values] : null,
+    carried:Math.min(f.carried, m.required), puzzle:f.puzzle ? [...f.puzzle.values] : null,
     field: {...f.field}, visits: [...f.visits], visitsRequired: VISITS,
     commissions: count(b, island), commissionsRequired: m.lap ? 0 : COMMISSIONS,
+    commissionIds: [...(b.commissions[island + '/' + f.monster] || [])],
     readyForVisits: qualifies(b, island, m.required),
     pending: qualifies(b, island, m.required) && explored(f, m.required),
     hearts: b.hearts, maxHearts: TUNING.hearts,

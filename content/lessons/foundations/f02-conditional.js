@@ -176,7 +176,7 @@ At a base rate of ${pct(c.prev)}, only about ${pct(c.t.ppv)} of positives are re
         },
       }),
       goal: 'Make at least half of the positive results belong to people who have the disease.',
-      done: (c, w) => w.ppv >= 0.5,
+      done: (c, w) => w.ppv >= 0.5, explainAfterGoal: true,
       solution: c => ({ prev: c.prevNeeded }),
       hints: [md`Raise the base rate, or raise the specificity. Watch which group of icons each one changes.`],
       feedback: {

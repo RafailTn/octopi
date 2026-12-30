@@ -7,7 +7,11 @@ import { cases } from '../../content/investigations.js';
 import { guardians, correct } from '../lib/riddles.js';
 import { walkFrame } from '../lib/night.js';
 import { islandInput } from '../lib/world-data.js';
-import { generate, overlapsStructure, spaced, encounterSpot, TILE } from '../lib/worldgen.js';
+import { generate, overlapsStructure, spaced, encounterSpot, roomAt, TILE } from '../lib/worldgen.js';
+import { landings } from '../lib/landings.js';
+import { localTrack } from '../lib/concordance.js';
+import { keeperFor } from '../lib/keepers.js';
+import { causal } from '../lib/checkpoints/causal.js';
 
 test('every chapter has a gradeable final with feedback', () => {
   for (const t of tracks) assert.equal(guardians[t.id].length, t.units.length);
@@ -15,6 +19,40 @@ test('every chapter has a gradeable final with feedback', () => {
     assert.ok(p[0] && p[2] && p[3]);
     assert.ok(correct(p, p[1].toFixed(4)));
     for (const bad of ['', 'NaN','1/0', String(p[1] + 1)]) assert.ok(!correct(p,bad));
+  }
+});
+
+test('local finals retain their assumptions, accepted answers and separation from historical evidence', () => {
+  for (const [island, unit, answer, facts] of [
+    ['foundations', 0, '3/4', /Archive.*practice urn.*without replacement.*same colour/],
+    ['maths', 8, '3/5', /polishing grit.*Gaussian mixture.*0\.2.*0\.8.*six times/],
+    ['modelling', 7, '1/5', /three lamps.*independent.*constant hazard.*2 and 5 hours.*3 hours.*right-censored.*independent censoring/],
+    ['causal', 0, '5', /practice gate model.*simulated watch.*do\(X = 1\)/],
+    ['causal', 2, '9/25', /practice dispatch.*bell.*courier.*front-door conditions.*0\.8.*0\.2.*standardising over X.*gate opening.*0\.7.*0\.1/],
+  ]) {
+    const problem = guardians[island][unit];
+    assert.match(problem[0], facts);
+    assert.ok(correct(problem, answer));
+  }
+  const watch = causal['c04-counterfactuals'](4,3,2);
+  assert.match(watch.story, /practice gate model.*simulated watch/);
+  assert.doesNotMatch(watch.story, /night book/);
+  assert.deepEqual(watch.tasks.map(t => t[1]), [11, 8]);
+});
+
+test('arrival directions distinguish both harbour keepers from the instruments further inland', () => {
+  for (const [island, lesson, site] of [['maths','mm02-matrices','beam-frame'], ['modelling','m02-forking-data','lighthouse-log']]) {
+    const track = localTrack(tracks.find(t => t.id === island));
+    const map = generate(...islandInput(track, { tracks, unitEntries, cases }));
+    const room = id => {
+      const {x,y} = map.objects.find(o => o.id === id);
+      return roomAt(map,x,y).title;
+    };
+    const port = landings[island], lines = [...port.lines, ...(port.topics || []).flat(2)].join(' ');
+    assert.equal(room(lesson), 'Harbour');
+    assert.ok(lines.includes(keeperFor(lesson,island).name + ' here in the harbour'));
+    assert.equal(room(site), track.units[0].title);
+    assert.ok(lines.includes(room(site)));
   }
 });
 

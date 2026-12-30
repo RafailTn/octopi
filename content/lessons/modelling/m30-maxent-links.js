@@ -352,7 +352,7 @@ The curve is the inverse of a link function: it turns a value of the linear mode
 - Logit link: the linear model is the log-odds, and the curve gives the probability $p$.
 - Log link: the linear model is $\log \lambda$, and the curve gives the expected count $\lambda$.
 
-With the logit link selected, **find a starting point where that step changes $p$ by less than 0.01.** Then try the log link.`,
+Find a starting point where that step changes $p$ by less than 0.01. **Press Check with logit selected.** Then try the log link to compare.`,
       widget: c => ({
         type: 'fnplot',
         params: {

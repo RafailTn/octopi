@@ -57,6 +57,10 @@
 .council-letter p { margin:.2rem 0; }
 .sea-council > .btn { margin-left:0; max-width:100%; }
 .sea-finale .sea-council .sea-sun { overflow:hidden; }
+.lantern-memory { display:flex; align-items:center; gap:1rem; margin:1.2rem 0; }
+.lantern-memory svg { width:clamp(4rem,20%,8rem); flex-shrink:0; transform:rotate(-8deg); }
+.lantern-memory figcaption,.sea-council .hearing-reply { font:italic 1.04rem/1.5 Georgia,serif; }
+.sea-council :is(blockquote,.lantern-memory) { margin:1.1rem 0; color:var(--ink-bright); }
 @media (max-width:560px) {
   .quest-desk header { align-items:start; }
   .quest-desk .btn { margin-right:0; }
@@ -128,3 +132,11 @@
 .quest-device input:focus-visible { outline:2px solid #f3d9a1; }
 .quest-desk:has(.quest-device) .quest-face { max-width:6.5rem; }
 .quest-desk:has(.quest-device) .quest-scene>p { min-height:4rem; }
+
+.sea-council .sounder-desk { margin-block:1rem; padding:.9rem; border:1px solid #a68c65; }
+.sea-council .sounder-desk h3 { margin-top:0; }
+.sea-council .sounder-papers { padding-inline-start:1.35rem; margin-bottom:0; }
+.sea-council .sounder-papers:empty { display:none; }
+.sea-council .sounder-papers li + li { margin-top:.6rem; }
+.sea-council :is(.witness-voice,.first-reply) { padding-inline-start:1rem; border-inline-start:2px solid #e8c382; }
+.sea-council blockquote footer { margin-top:.4rem; font-size:.9em; }

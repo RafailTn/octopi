@@ -29,7 +29,7 @@ Keep the existing illustrations and portraits as model references. Preserve the 
 | Broken Beacon · Noise Gremlin | Cup one pointed ear, tap back an uneven rhythm, bare the teeth on a warning and cover both ears on release. | Chamber sprite plus a separate illustrated insert for the open Beacon. Test every shutter, rapid changes, warning and release. Preserve shutter hit areas and current board state. |
 | Net Loft · The Outlier | Brace the feet, transfer weight across the torso, close the hand around the hook, then release the tension into the shoulder. | Distinguish lifting a weight from moving the replacement dial. Test reversals mid-pull. Keep rope, hand and hook together. |
 
-The pilot's existing first five lessons all select the Dice Mite. Beacon Watch, Net Survey and Customs Ledger are speaking tubes. Keep them as equipment. Coin Sprite and Tally Rat enter the next production wave.
+The pilot's existing first five lessons all select the Dice Mite. Beacon Watch, Net Survey and Catch Ledger are speaking tubes. Keep them as equipment. Coin Sprite and Tally Rat enter the next production wave.
 
 ### Drawing budget
 

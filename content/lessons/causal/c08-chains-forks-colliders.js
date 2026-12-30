@@ -149,7 +149,7 @@ A funding panel receives ${c.nProp} proposals. Each gets a score for **trustwort
 
 In this **simulated** pool the two scores were drawn independently of each other. Their correlation is ${f2(c.corAll)}: rigorous proposals are no more and no less exciting than sloppy ones.
 
-The panel adds the two scores and funds the proposals with the highest totals. Nothing else happens. Nobody cuts corners in order to be exciting.`,
+The panel adds the two scores and funds the proposals with the highest totals. This is the rule a college might use to admit students on exam and sports scores. Now the funding office has to decide whether it can judge all proposals from the winners alone.`,
     },
     {
       kind: 'predict', phase: 'hook',

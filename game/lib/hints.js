@@ -22,7 +22,7 @@ export const nice = x => {
 
 function strategy(c, step) {
   const lines = STRATEGY[c.type] || STRATEGY.inference;
-  return lines[KIND[step.kind]] || lines.choice;
+  return lines.steps?.[step.id] || lines[KIND[step.kind]] || lines.choice;
 }
 
 function authored(step, ctx) {

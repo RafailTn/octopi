@@ -17,6 +17,41 @@ function quit(){
   if(!window.closed) location.replace(location.pathname+'?closed');
 }
 
+// Keep the title host in place until the island is ready. No world input or
+// dialogue handlers are mounted during the film, and only Skip ends it early.
+function playOpening(scene){
+  return new Promise(resolve=>{
+    const video=h('video',{playsinline:true,disablepictureinpicture:true,
+      'aria-label':'The Last Ferry — crossing to Driftwood'});
+    const loading=h('p',{role:'status'},'Crossing to Driftwood…');
+    const skip=button('Skip',finish,'intro-skip');
+    const events=new AbortController();
+    const {signal}=events;
+    function finish(){
+      if(signal.aborted)return;
+      events.abort();
+      video.pause();
+      skip.remove();
+      loading.remove();
+      resolve();
+    }
+    video.addEventListener('playing',()=>{loading.hidden=true;},{signal});
+    video.addEventListener('waiting',()=>{loading.hidden=false;},{signal});
+    video.addEventListener('ended',finish,{signal});
+    video.addEventListener('error',finish,{signal});
+    scene.classList.add('voyage-intro');
+    scene.replaceChildren(video,loading,skip);
+    video.src='/octopi/game/media/the-last-ferry.mp4';
+    video.play().catch(error=>{
+      if(signal.aborted)return;
+      // Some browsers no longer allow sound after the asynchronous save.
+      if(error.name!=='NotAllowedError')return finish();
+      video.muted=true;
+      video.play().catch(finish);
+    });
+  });
+}
+
 export async function titleScreen(app, startVoyage){
   const panel=h('section',{class:'title-panel'});
   const scene=h('main',{class:'observatory-title'},['wake','mist','sound','lamp','lantern'].map(c=>h('i',{class:c,'aria-hidden':'true'})),panel);
@@ -25,7 +60,8 @@ export async function titleScreen(app, startVoyage){
   function show(parent,...nodes){
     back=parent;
     panel.classList.toggle('folio',!!parent);
-    clear(panel).append(...nodes,parent?action('Back',parent):[]);
+    clear(panel).append(...nodes.filter(Boolean));
+    if(parent) panel.append(action('Back',parent));
     panel.scrollTop=0;
     panel.querySelector('button:enabled')?.focus({preventScroll:true});
   }
@@ -38,13 +74,14 @@ export async function titleScreen(app, startVoyage){
     }
   }
   window.addEventListener('keydown',onKey);
-  async function enter(slot){
+  async function enter(slot,opening=false){
     if(panel.inert)return;
     busy=true;
     panel.inert=true;
     window.removeEventListener('keydown',onKey);
     // Keep this scene on screen while the selected voyage and its island load.
     history.replaceState(null,'',location.pathname+'?slot='+slot+'#/world');
+    if(opening)await playOpening(scene);
     const timer=setTimeout(()=>scene.append(h('p',{class:'voyage-loading',role:'status'},'Opening voyage…')),500);
     try { await startVoyage(String(slot)); }
     finally { clearTimeout(timer); }
@@ -149,17 +186,17 @@ export async function titleScreen(app, startVoyage){
     show(()=>list('New'),heading('Who will carry the lantern?'),...['male','female'].map(id=>{
       const b=action(id==='male'?'Male':'Female',()=>show(()=>choose(s),heading('A letter in your own hand'),h('blockquote',{},letter),action('Begin voyage',()=>start(s,{
         version:2,game:{traveller:id,memories:{arrival:'foundations',voices:{}}}
-      }))));
+      },{opening:true}))));
       b.prepend(face(id));return b;
     }));
   }
-  async function start(s,snapshot){
+  async function start(s,snapshot,{opening=false}={}){
     if(busy)return;
     busy=true;clear(panel).append(heading('Binding the log…'));
     try{
       const data={...snapshot,_save:{writer:crypto.randomUUID(),seq:1,time:Date.now()}};
       const response=await writeVoyage(s.slot,data,s.base||'initial',{replacing:true});
-      if(response.ok)return enter(s.slot);
+      if(response.ok)return enter(s.slot,opening);
       throw Error(response.status===409?'Another window changed this voyage.':'Could not save this voyage.');
     } catch(error) {
       busy=false;

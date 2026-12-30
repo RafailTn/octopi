@@ -37,7 +37,7 @@ export function crossingLine(person,q) {
 export function emberReply(q) {
   if (!q.done['ember/offer'] || q.wardReply!==true) return null;
   return q.done['blanket/return']
-    ? 'The Village Physician ties a red thread through both slips for patient 41. “Ember answered to a name. I had a number twice and never once asked what to call the person.”'
+    ? 'The Village Physician ties a red thread through both slips for patient 41. “The number tells me which slips go together. Ember taught me to ask what name to call across the water.”'
     : 'The Village Physician sends a scrap of striped cloth back to the kiln. “The sickest cross first. If I could call a name down your tube, someone might answer from the other shore.”';
 }
 export const wardOffer = (q,id) => id==='village' && q.done['ember/offer']===true && !emberReply(q);

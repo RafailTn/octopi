@@ -196,15 +196,15 @@ The chapter's point is that science is full of such filters: funding, peer revie
 The same reasoning applies to a filter on results. (The exaggeration simulation below is this lesson's own illustration, not a result from the book.) Many labs study one treatment whose true effect is **${c.ref.d} standard deviations**. Each compares two groups of ${c.ref.n} and tests at $\alpha = ${c.alpha}$ (two-sided). Only labs with $p < ${c.alpha}$ publish. What does the published literature say the effect is? (Simplification: the outcome's standard deviation is treated as known.)`,
       lines: [
         c => md`Standard error of the difference between two groups of ${c.ref.n}: $\sqrt{2/${c.ref.n}} = ${fmt(c.ref.se, 2)}$.`,
-        c => md`To be significant an estimate must be at least $${fmt(c.zc, 2)} \times ${fmt(c.ref.se, 2)} = ${fmt(c.ref.minSig, 2)}$ in size. The truth, ${c.ref.d}, is **not large enough to be published**.`,
+        c => md`The two-sided test cuts off estimates at an absolute value of about $${fmt(c.zc, 2)} \times ${fmt(c.ref.se, 2)} = ${fmt(c.ref.minSig, 3)}$. Estimates close to the true effect of ${c.ref.d} fall short in either direction.`,
         c => md`Each lab's estimate is scattered around ${c.ref.d} with that standard error. The share that clears the bar is the power: ${pct(c.ref.power, 0)}.`,
         c => md`The average of the estimates that clear it is **${fmt(c.ref.meanPub, 2)}**, which is ${fmt(c.ref.ratio, 1)} times the truth. A simulation of ${c.K.toLocaleString('en-GB')} labs gives ${fmt(c.refSim.meanPub, 2)}.`,
       ],
       ask: md`Every lab's estimate is unbiased. Why is the published average so far above the truth?`,
       options: [
-        { text: 'The filter keeps only estimates beyond the bar, and with a small true effect only the lucky overestimates get there', correct: true, why: md`Unbiased describes all the labs together. Publication selects on how the estimate came out, exactly as the panel selected on total score, and the survivors are not a fair sample.` },
+        { text: 'Most published estimates exaggerate the small positive effect. A few can even point the other way.', correct: true, why: md`The filter keeps both tails. With the true effect above zero, estimates more often clear the positive cutoff than the negative one. That leaves the published average too high.` },
         { text: 'It cannot be: averaging unbiased estimates always gives the truth', misconception: 'unbiased-survives-selection', why: md`Averaging *all* of them does. Averaging a subset chosen for being large does not.` },
-        { text: 'Small studies tend to overestimate effects', misconception: 'slip', why: md`A small study is noisier in both directions. The overestimate comes from the filter, which lets through only one direction of the noise.` },
+        { text: 'Small studies tend to overestimate effects', misconception: 'slip', why: md`A small study is noisier in both directions. The two-sided filter keeps extremes in both directions. Here many more of them are positive.` },
       ],
     },
     {
@@ -226,9 +226,9 @@ You learn that a funded proposal has a trustworthiness score of $T = ${c.lowT}$.
     {
       kind: 'numeric', phase: 'practice', id: 'smallest-significant',
       body: c => md`
-A lab compares two groups of **${c.mid.n}** people each. The outcome has standard deviation 1, so the standard error of the difference in means is $\sqrt{2/n}$. The lab publishes only if the two-sided test gives $p < ${c.alpha}$, which needs an estimate at least ${fmt(c.zc, 2)} standard errors from zero.
+A lab compares two groups of **${c.mid.n}** people each. The outcome has standard deviation 1, so the standard error of the difference in means is $\sqrt{2/n}$. The lab publishes only if the two-sided test gives $p < ${c.alpha}$, so the estimate must lie more than about ${fmt(c.zc, 2)} standard errors from zero in either direction.
 
-What is the **smallest estimate** (in standard deviations) that this lab can publish?`,
+What is the approximate **absolute-value cutoff** for publication, in standard deviations?`,
       answer: c => ({ value: c.mid.minSig, tol: 0.004 }),
       digits: 3,
       hints: [c => md`The standard error is $\sqrt{2/${c.mid.n}} = ${fmt(c.mid.se, 1)}$.`, c => md`Multiply it by ${fmt(c.zc, 2)}.`],
@@ -275,7 +275,7 @@ ${c.K.toLocaleString('en-GB')} simulated labs run the same two-group study and p
         right: (c, w) => md`
 At ${pct(w.power, 0)} power the published average is ${fmt(w.ratio, 2)} times the truth, because most labs publish and the filter removes little. For a true effect of ${c.ref.d}, going from ${c.ref.n} to ${c.bigN.n} per group takes the exaggeration from ${fmt(c.ref.ratio, 1)} times to ${fmt(c.bigN.ratio, 2)} times.
 
-Low power does not only mean missed effects. Behind a significance filter it means the effects that are found are overstated, so a follow-up sized from the published number will itself be underpowered.`,
+Low power does not only mean missed effects. Here the filter inflates the average published estimate, so a follow-up sized from that average risks having too little power.`,
         wrong: md`Not yet.`,
       },
     },
@@ -300,11 +300,11 @@ What share of the **significant** results are real effects?`,
       kind: 'choice', phase: 'transfer', id: 'admitted-students',
       title: 'An admissions office',
       body: md`
-A college admits applicants on the sum of an exam score and a rating of their sporting achievements. Among its **admitted** students, the two are clearly negatively correlated: the better the athlete, the lower the exam score.
+The funding panel sends its selection rule to a college admissions office. The college admits applicants on the sum of an exam score and a rating of their sporting achievements. Among its **admitted** students, the two are clearly negatively correlated: the better the athlete, the lower the exam score.
 
-A dean concludes that sport gets in the way of studying and proposes to cap training hours. What is the sound reading?`,
+The dean wants to cap training hours. Should the admissions office recommend a cap on this evidence?`,
       options: [
-        { text: 'The admission rule alone produces this pattern, so it says nothing about what sport does to studying; look at all applicants instead', correct: true, why: md`Admission needs a high sum. A student admitted with a modest exam score must have a high sports rating, and the reverse. Among all applicants the two could be unrelated, or positively related, and the admitted group would still show a negative correlation.` },
+        { text: 'The admission rule alone could produce this pattern. Check the full applicant pool before drawing conclusions about training.', correct: true, why: md`Admission needs a high sum. A student admitted with a modest exam score must have a high sports rating, and the reverse. Even if the scores were unrelated across all applicants, selecting on the sum could give a negative correlation among those admitted. A causal claim about training would need further evidence.` },
         { text: 'The dean is right: the correlation is strong, so training lowers exam scores', misconception: 'selection-as-causation', why: md`The strength of an association among selected cases says how strict the selection was, not how the traits affect each other.` },
         { text: 'The dean is right, provided the correlation is statistically significant', misconception: 'correlation-is-causation', why: md`A test would show the correlation among admitted students is real. It is real. The question is where it comes from, and the admission rule is enough to produce it.` },
         { text: 'No conclusion is possible, because admitted students are too few', why: md`More admitted students would only estimate the same selection-made correlation more precisely.` },
@@ -318,7 +318,7 @@ A dean concludes that sport gets in the way of studying and proposes to cap trai
       model: md`
 Selecting cases on a result creates patterns among the selected that are absent in the pool: fund the top proposals by newsworthiness plus trustworthiness and the two become negatively correlated among the funded, though unrelated overall.
 
-Publishing only significant results is the same kind of filter. When power is low, only overestimates clear the bar, so published effects are too large, and with weak hypotheses many published findings are false. A researcher controls openness: fix the design and analysis before the data, report every analysis and not only the ones that came out, and release data and code.`,
+Publishing only significant results is the same kind of filter. At low power in this example, most published estimates exaggerate the small positive effect. A few even have the wrong sign. With weak hypotheses many published findings can be false. A researcher controls openness: fix the design and analysis before the data, report every analysis and not only the ones that came out, and release data and code.`,
     },
     {
       kind: 'recap', phase: 'recap',
@@ -326,7 +326,7 @@ Publishing only significant results is the same kind of filter. When power is lo
       body: c => md`
 - A literature is the output of **selection**. What survives a filter that looks at results is not a fair sample of results.
 - **Selection-distortion**: among the top 10% of proposals by total score, two unrelated scores had a correlation of ${fmt(c.top.corSel, 2)} (about ${fmt(c.big.corSel, 2)} in a very large pool).
-- Publishing only $p < ${c.alpha}$ makes published effects too large. At ${pct(c.ref.power, 0)} power the average published estimate was ${fmt(c.ref.ratio, 1)} times the truth; at ${pct(c.bigN.power, 0)} power, ${fmt(c.bigN.ratio, 2)} times.
+- Publishing only $p < ${c.alpha}$ inflates the average estimate here. At ${pct(c.ref.power, 0)} power the average published estimate was ${fmt(c.ref.ratio, 1)} times the truth; at ${pct(c.bigN.power, 0)} power, ${fmt(c.bigN.ratio, 2)} times.
 - With weak hypotheses and low power, most significant findings can be false even when every test is done correctly (${fmt(c.ppv.value, 2)} real in the example).
 - Statistics is one part of this system and cannot rescue the others. The part you control is **openness**: register the design and the analysis plan before the data, say where you departed from it, and release data and code. The data and the analysis are the product, and the paper is the notice that they exist.
 

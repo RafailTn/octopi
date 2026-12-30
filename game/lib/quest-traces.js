@@ -138,7 +138,9 @@ export function drawAftermath(g,id,active,x,y,tile,size,time=0,done={},baseline=
           page(a,-21);dot(wine,a+3,-17,4,4);dot(gold,a+4,-17,2,2);
         }else{
           rect(oak,a,-13,9,4);dot(shadow,a,-13,9,1);
-          line(sea,a+4,-14,a+4,-19,a+8+breeze,-21);stroke(sea,2,[a+4,-17,a+1,-19]);
+          if(a===3){
+            line(sea,a+4,-14,a+4,-19,a+8+breeze,-21);stroke(sea,2,[a+4,-17,a+1,-19]);
+          }
         }
       }
       break;

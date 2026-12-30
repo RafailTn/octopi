@@ -79,6 +79,7 @@ export function ticker(tick, onStop) {
 // learner's input, so a value set from state is shown exactly, and `constrain`
 // can keep the point on a curve. The hit circle is 32px across.
 export function dragHandle(plot, { x = 0, y = 0, color = 'var(--accent)', label = 'drag handle', snap = 0, clampX, clampY, onDrag, constrain, describe }) {
+  plot.svg.setAttribute('role', 'group');
   const g = s('g', { class: 'handle handle-xy', tabindex: 0, role: 'slider', 'aria-label': label });
   const hit = s('circle', { class: 'hit', r: 16, fill: 'transparent' });
   const knob = s('circle', { r: 6.5, fill: color, stroke: 'var(--background)', 'stroke-width': 2 });
@@ -87,6 +88,9 @@ export function dragHandle(plot, { x = 0, y = 0, color = 'var(--accent)', label 
   const draw = () => {
     const X = plot.sx(state.x), Y = plot.sy(state.y);
     for (const c of [hit, knob]) { c.setAttribute('cx', X); c.setAttribute('cy', Y); }
+    g.setAttribute('aria-valuemin', (clampX || plot.xd)[0]);
+    g.setAttribute('aria-valuemax', (clampX || plot.xd)[1]);
+    g.setAttribute('aria-valuenow', state.x);
     g.setAttribute('aria-valuetext', describe ? describe(state.x, state.y) : `${Number(state.x.toFixed(2))}, ${Number(state.y.toFixed(2))}`);
   };
   const input = (nx, ny) => {

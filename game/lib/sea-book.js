@@ -2,18 +2,19 @@ import { marginFor,hearingMargin } from './crossings.js';
 import { fragmentNote } from './dispatches.js';
 import { morningLine } from './first-morning.js';
 import { districtStudies,recordTable,pairedRecords,hearingRecord } from './record-table.js';
-import { harbourRegister } from './pilot-register.js';
-import { h,button,clear } from '../../app/runtime/dom.js';
+import { harbourRegister,inspectFragment } from './pilot-register.js';
+import { h,s,button,clear } from '../../app/runtime/dom.js';
 import * as P from '../runtime/progress.js';
 import { watchNotes } from './driftwood-watch.js';
 import { currentSignal } from './lesson-instruments.js';
 import { landings } from './landings.js';
-import { letter, questions } from './concordance.js';
+import { letter, questions, lanternMemory } from './concordance.js';
 import { residents } from './remnants.js';
+import { residentName } from './resident-view.js';
 import { operatorEmpty, residentPortrait } from './operator.js';
 import { sideStories, storyLedger, letterFrom } from './quest-scenes.js';
 import { tales, taleById, finished, description } from './quests.js';
-import { hearings, adviceResult } from './council-evidence.js';
+import { hearings, adviceResult, hearingResponse } from './council-evidence.js';
 import { campaignEvidence } from './campaign-evidence.js';
 import { districtReport } from './district-report.js';
 import { ISLANDS } from './story.js';
@@ -49,8 +50,24 @@ function morningPost(m,done) {
       const here=mail.filter(r=>r.island===id);
       return here.length?[fold(ISLANDS[id].name+' · '+here.length,here.map(r=>
         h('article',{'data-from':r.id},h('img',{src:residentPortrait(r.id,empty),alt:'',loading:'lazy'}),
-          h('div',{},h('strong',{},r.name),p(morningLine(r.id,m,done))))))]:[];
+          h('div',{},h('strong',{},residentName(r,done)),p(morningLine(r.id,m,done))))))]:[];
     }));
+}
+
+// Four attempts at the same object. Show only marks the player has earned.
+function inkSketch(n) {
+  const teeth=[
+    'l-1 14h-5l-2 -4 -2 4h-3v-14h-8v10h-8v-10h-8v13h-7v-13',
+    'l-1 13h-9v-13h-11v10h-8v-10',
+    'q-2 2 -2 9q-5 5 -8 -2q-4 -5 1 -7',
+    'q-15 1 -23 0'
+  ];
+  return h('figure',{class:'lantern-memory'},
+    s('svg',{viewBox:'0 0 124 48',fill:'none',stroke:'currentColor','stroke-width':2,
+      'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'},
+      s('path',{d:'M37 18C32 -4 3 3 5 22S34 43 37 25L'+(n===3?'69':'61')+' 25 M17 18c-5 8 6 13 10 5s-7 -12 -10 -5 M37 18Q71 16 114 18l1 7'+teeth[n-1]+'L59 25'}),
+      n===3?s('circle',{cx:107,cy:31,r:5,fill:'currentColor'}):null),
+    h('figcaption',{},lanternMemory(n)));
 }
 
 export function seaBook(go) {
@@ -77,6 +94,7 @@ export function seaBook(go) {
     resolved>=1 ? p('Someone has written “again” beside a name on the first document. You form the tail of the g in exactly the same way.'):null,
     resolved>=2 ? p('You know the next words before the paper dries. “Whatever you do, do not answer too quickly.” The octopus draws the same room twice, one chair fewer the second time.'):null,
     resolved>=3 ? p('A lever, a wet cuff. The octopus reaches for your wrist as if it has stopped you here before.'):null,
+    resolved && !m.sunrise ? inkSketch(resolved) : null,
     ready ? button(m.sunrise?'Return to the sunrise':'Sail to the Forgotten Observatory',()=>go('/observatory'),'primary'):null,
     morningPost(m,q.done),
     evidence.islands.map(c=>recordTable(c,q.done)),
@@ -88,6 +106,7 @@ export function seaBook(go) {
       c.fragments.map((f,i)=>{
         const note=fragmentNote(c,i,q.done);
         const title=f.source+' · '+f.text;
+        if(c.id==='foundations' && i<2) return h('div',{},p(title),inspectFragment(i===0));
         return note?fold(title,p(note.record),p(note.note),note.finding?p(note.finding):null):p(title);
       }),
       c.id==='foundations' && P.isDone('f02-conditional')?p('The inspection register survived. The Seahorse Cartographer put the flagged manuscripts aside for inspection.'):null)),
@@ -100,27 +119,28 @@ export function seaBook(go) {
       m.sunrise?p('The shelves still shine by tide power. The last connected octopus is free. The wheel spent its memory of the key, but it can still draw the sea.'):
       ready?p('The lantern holds the last connected octopus. It remembers other attempts. Each reconstruction costs it a little more. This time it has forgotten the shape of the key.'):null),
     fold('Lantern drawings · '+sketches.length+'/8',h('div',{class:'sea-pages'},sketches),
+      Array.from({length:resolved},(_,i)=>inkSketch(i+1)),
       sketches.length===8 && ready?p('Fit the margins together. The hand starting the Engine bears the same ink stain as your cuff.'):null),
     fold('Voices of the Concordance',witnesses.length?null:p('Look for three little dots off the roads. People there have time to talk.'),
-      witnesses.map(r=>fold(r.name+' · '+ISLANDS[r.island].name,...voices[r.id].lines.map(p)))),
+      witnesses.map(r=>fold(residentName(r,q.done)+' · '+ISLANDS[r.island].name,...voices[r.id].lines.map(p)))),
     fold('Bestiary',p('Review creatures feed on fading memories. The errors that keep returning have taken rooms in the strongholds.'),
       known.map(c=>c.foes.map((f,i)=>p(f.name+' · '+territories[c.id][i]+'. '+f.epithet)))) );
 }
 
 // Advice is revisable. No simulated outcome can grade the historical decision.
 export const council = [
-  ['The storm reaches the council windows. The Black Manifest lies open. How much trust do you put in the surviving captains’ accounts?',
-    ['Use their survival rate for the entire fleet.','Report who is missing and seek independent distress logs.'],1,'Genuine accounts can still leave out the very ships most at risk.'],
-  ['The Discarded Chart trembles against the glass. How should the council investigate the faint current?',
-    ['Compare storm buoys with independent gauges and check the timing.','Restore the arrow and declare it the cause.'],0,'The omitted signal merits a check. A small variance neither rules out danger nor proves it.'],
-  ['Mother-of-Pearl offers the Thousand Forecasts. The chair asks, “Must the sea rise?”',
-    ['Give the single most likely level as a promise.','Show the possible water levels and their probabilities, including the risk of a dangerous rise.'],1,'A most likely outcome can still leave a serious risk of catastrophe.'],
-  ['The worst floods were near open channels. What should the council do before signing the Order of Closure?',
-    ['Account for earlier water levels and check the direction of flow.','Use the flood map alone to justify closing every channel.'],0,'Rising water prompted the crews to open the channels. Compare sites with similar starting conditions and check how water flowed through the outlets.'],
-  ['There is time to move the infirmary, at a cost. Which advice will you sign?',
-    ['Compare evacuation risks with the cost of delay across forecasts. Set a trigger and keep measuring.','Wait for the sea to settle the dispute.'],0,'Waiting also has costs. Compare harms before the outcome is known.'],
-  ['The Last Watchmaker asks, “You have spent centuries trying to prove that you could have saved us. Tell me, Sounder. What evidence would allow you to know that?”',
-    ['A single reconstruction in which nobody drowned.','Comparable storms, reliable measurements and justified assumptions could narrow the range. We can never observe that same night twice.'],1,'An Engine run is conditional on its assumptions. Good advice can end badly, and luck can reward a poor decision.']
+  ['The next captains are waiting. How should the clerk estimate the chance of a safe return?',
+    ['Compare the stamped arrivals with the pilots’ receipts for that night.','Match the arrivals to a roll taken as each vessel leaves the pier.'],1,'Genuine accounts can still leave out the very ships most at risk. Count departures as well as returns.'],
+  ['The Academy has funds for one more watch. What should the surveyors do?',
+    ['Compare the timing of the surge at separate gauges over several tides.','Repeat the chart fitting to measure the faint arrow more precisely.'],0,'The omitted signal merits a check against the water itself. A small variance neither rules out danger nor proves it.'],
+  ['What goes on the slip you send to the captains?',
+    ['The likeliest tide and the height of the quay above that level.','The range of tides and the chance of water crossing the quay.'],1,'A most likely outcome can still leave a serious risk of catastrophe.'],
+  ['How will you investigate the damage beside open gates?',
+    ['Match channels on earlier levels and check the direction of flow.','Match channels on width and compare the final flood marks by gate position.'],0,'Rising water could prompt crews to open channels. Compare sites with similar starting conditions and check how water flowed through the outlets.'],
+  ['Which instruction will you sign for the last crossing?',
+    ['Move when the expected harm of delay exceeds the harm of the crossing.','Move once water on the ward floor is more likely than a dry floor.'],0,'An injury in transit and a flooded ward need not carry equal costs. Weigh both harms while the boat can still cross.'],
+  ['The Last Watchmaker asks, “How far can we trust the other night?”',
+    ['Use the run that best reproduces the flood marks to judge the other order.','Use comparable storms to bound the possibilities and keep both runs on file.'],1,'An Engine run is conditional on its assumptions. We cannot observe that night twice. Good advice can end badly, and luck can reward a poor decision.']
 ];
 function firstDrawing() {
   const page=h('div',{class:'sea-sun',role:'img','aria-label':'Fresh ink on a blank page. A sun with nine uneven rays.'});
@@ -131,6 +151,46 @@ function firstDrawing() {
   svg.append(ink);
   page.append(svg);
   return page;
+}
+
+function firstReply(m,done) {
+  const available=id=>morningLine(id,m,done);
+  const preferred=done['voyage/pins']?'orra':'fen';
+  const writer=residents.find(r=>r.id===preferred && available(r.id)) || residents.find(r=>available(r.id));
+  return writer?h('blockquote',{class:'first-reply'},available(writer.id),h('footer',{},'— '+residentName(writer,done))):null;
+}
+
+// The paper trail is public evidence. The admission belongs to the Sounder.
+// Laying out the papers is optional, and the memory returns on signing even
+// when the player goes straight to the reconstruction.
+function documentTable() {
+  const pages=[
+    ['Kiln spool','Many water levels, each with a weight. A dark thread runs above the quay.'],
+    ['Midnight receipt','One sealed bundle delivered to the council. The clerk signed for it.'],
+    ['Signed order','Closure on every channel. Your cuff completes the ink stain beside the signature.']
+  ];
+  const mat=h('ol',{class:'sounder-papers','aria-live':'polite'});
+  const desk=h('section',{class:'sounder-desk'},h('h3',{},'Three papers in the brass tray'),
+    p('Lay them side by side. How far can you follow the forecast in ink?'));
+  const keys=pages.map(([label,detail],i)=>button('Lay down · '+label,()=>{
+    keys[i].disabled=true;
+    mat.append(h('li',{},h('strong',{},label+' · '),detail));
+    if(mat.children.length===pages.length) {
+      const finding=h('p',{tabindex:-1},'The circular sent to the fleet bears one figure. No clerk recorded who chose it. Your hand reaches for the pen.');
+      desk.append(finding);
+      finding.focus();
+    } else keys.find(key=>!key.disabled).focus({preventScroll:true});
+  },'ghost small'));
+  desk.append(...keys,mat);
+  return desk;
+}
+
+function sounderMemory() {
+  return h('section',{class:'sounder-memory'},
+    p('Beneath the forecast lies a signature. Your hand finishes the last stroke before you have finished reading it.'),
+    p('“You were the First Sounder,” says the Watchmaker. “And you are what the Engine remembers of them.”'),
+    h('blockquote',{},'“I saw the whole range. I hid it. I signed the simplified forecast and endorsed the order to close the gates.”'),
+    p('The Concordance drowned. You remember starting the Engine after the flood. For centuries it has run that night again, looking for a way to save everyone.'));
 }
 
 export function observatory(host,go) {
@@ -155,7 +215,8 @@ export function observatory(host,go) {
       const filed=hearing.witnesses.filter(id=>entry?.letters?.includes(id) && finished(q,taleById[id]));
       const later=hearing.witnesses.filter(id=>!filed.includes(id) && finished(q,taleById[id]));
       return fold(hearing.title,exhibit?p(exhibit[1]+' · '+exhibit[2]):null,
-        entry?p(council[i][1][entry.choice]):null,p(council[i][3]),
+        entry?p(council[i][1][entry.choice]):null,p(council[i][3]),i===5?sounderMemory():null,
+        entry?.letters?h('blockquote',{},hearingResponse(i,entry.letters)):null,
         filed.length?fold('Letters available at the hearing',filed.map(id=>p(taleById[id].title))):null,
         later.length?fold(entry?.letters?'Later correspondence':'Related correspondence',later.map(id=>testimony(taleById[id]))):null);
     });
@@ -164,7 +225,16 @@ export function observatory(host,go) {
   const view=h('main',{class:'sea-finale'},box);
   clear(host).append(view);
   const back=button('Return to the island',()=>go('/'),'ghost');
+  let recalled=false;
+  function readFromTop() {
+    const heading=box.querySelector('h1,h2');
+    heading.tabIndex=-1;
+    heading.focus({preventScroll:true});
+    view.scrollIntoView({block:'start'});
+  }
   function render() {
+    // Native append stringifies nullable children such as an unearned letter.
+    const add=(...nodes)=>box.append(...nodes.filter(Boolean));
     clear(box).append(h('h1',{},m.sunrise?'The first morning':'The Forgotten Observatory'));
     if(m.sunrise) {
       view.classList.add('dawn');
@@ -173,17 +243,23 @@ export function observatory(host,go) {
         P.remember({night:!m.night});
         lighting.textContent=lightLabel();
       },'ghost');
-      box.append(p('The search wheel stops. The shelves stay lit. You lift the last octopus free of the brass contacts. For once the moon goes out on time.'),
+      add(p('The search wheel stops. The shelves stay lit. You lift the last octopus free of the brass contacts. For once the moon goes out on time.'),
         p('Sunlight reaches a blank page. A wet arm draws nine crooked rays. You let it keep the extra one.'),
-        firstDrawing(),minutes(),morningPost(m,q.done),
+        firstDrawing(),firstReply(m,q.done),morningPost(m,q.done),minutes(),
         ...(letters.length?[fold('Letters from the first morning · '+letters.length,letters.map(testimony))]:[]),
         lighting,back);
     } else if(m.council===council.length) {
-      box.append(minutes(),p('The Archive and the search have separate switches. The octopus has drawn a small circle around one of them.'),
+      add(minutes(),recalled?null:sounderMemory(),p('“What did you ask the Engine to find?” the Watchmaker asks.'),
+        p('Two words come back in the hand of a harbour clerk. “All home.”'),
+        h('blockquote',{},'“A night when they all came home.”'),
+        p('The Archive and the search have separate switches. The octopus has drawn a small circle around one of them.'),
+        inkSketch(4),
+        p('The lamps burn on the tide wheel. You lift the search wire a finger’s breadth. The shelves stay lit.'),
+        p('At your wrist the little arm begins a wave. Halfway to the crest, it stops.'),
+        p('The search has already cost the octopus its memory of the key. Another turn could take its memory of the sea.'),
         fold('Follow the brass wires',
-          p('The library lamps draw current from the tide wheel. They can burn without the Engine.'),
-          p('The other wire runs into the animal’s mantle. The wheel has already spent the memory of the key. It is reaching for the memory of the sea.')),
-        q.done['sounder/key']==='admit'?p('The operator draws the second chair up beside yours. Neither hand moves until the other is ready.'):
+          p('A thick cable runs from the paddle shaft to every shelf in the Archive. A finer wire runs from the search wheel into the animal’s mantle. A pulse passes along it each time the Engine winds the night back.')),
+        q.done['sounder/key']==='admit'?p('The operator lays a hand beside yours. Neither hand moves until the other is ready.'):
           q.done['sounder/key']==='listen'?p('A promise comes back through the metal. No one would have to live this night twice.'):null,
         button('End the search and preserve the Archive',()=>{P.remember({sunrise:true});P.flushProgress();render();},'primary'),back);
     } else {
@@ -201,24 +277,39 @@ export function observatory(host,go) {
           h('span',{},h('strong',{},title),detail))));
       if(!m.council) box.append(p('The lantern fits a socket worn smooth by your hand. Four documents spread across the council table. The Engine winds the night back.'),fold('Read the Last Forecast',records.map(c=>p(c.document+' — '+c.resolution))));
       if(m.council>0) box.append(minutes(),fold('Consult the evidence',records.map(c=>p(c.document+' — '+c.resolution))));
-      if(m.council===5) box.append(p('Your hand finishes the signature before you read it. You are a reconstruction of the First Sounder. You hid the range, signed a simplified forecast and endorsed closure. The Concordance drowned. You set the Engine searching for a way to save everyone. It has never stopped.'));
-      box.append(hearingRecord(stage,evidence,q.done));
+      if(stage===2) box.append(p('Mother-of-Pearl sets three records beside you. Without looking, your thumb covers a single figure. You know this movement.'));
+      if(stage===3) box.append(p('There is a crescent of dried ink on the order. The stain on your cuff completes the circle.'));
+      if(stage===0) add(h('h3',{},'Harbour register · Returns'),
+        p('“All home.” Two call signs are entered for that watch. Gull and Tern.'),
+        fold('Compare the call signs in words',p('Gull and Tern appear in both books. Star and Wren appear only on the Wrecklight strip. The strip gives no names or outcomes.')));
+      if(stage===5) add(documentTable(),
+        fold('Trace the two comparisons',
+          p('The physician draws two arrows from illness at admission. One points to the ward a patient entered. One points to the chance of recovery.'),
+          p('The operator draws the same fork. Water already rising could move a crew to open a gate and still flood the houses.'),
+          p('“If we matched the first water marks,” the Watchmaker asks, “how different would the hidden current have to be to turn our verdict round?”')));
+      add(hearingRecord(stage,evidence,q.done));
       const margin=hearingMargin(stage,evidence.comparisons,P.quests().tables);
       if(margin)box.append(fold('Your lantern note · '+margin.title,p(margin.text)));
-      if(available.length) box.append(fold('Witnesses at the table · '+available.length,available.map(testimony)));
+      if(available.length) {
+        const {name,text}=letterFrom(available[0],q);
+        add(h('blockquote',{class:'witness-voice'},text,h('footer',{},'— '+name)),
+          fold('Witnesses at the table · '+available.length,available.map(testimony)));
+      }
       box.append(table,p(question),...answers.map((answer,i)=>button(answer,()=>{
         const problem=adviceResult(stage,exhibits[stage],i,right,why);
         if(problem) {result.textContent=problem;result.focus();return;}
         if(m.council!==stage) return;
-        (P.quests().advice||={})[stage]={exhibit:exhibits[stage],choice:i,letters:available.map(t=>t.id)};
+        if(stage===5) recalled=true;
+        const letters=available.map(t=>t.id);
+        (P.quests().advice||={})[stage]={exhibit:exhibits[stage],choice:i,letters};
         P.remember({council:stage+1});
-        clear(box).append(h('small',{},'Entered in the record'),h('h2',{},hearing.title),p(why),button('Continue',render,'primary'),back);
-        box.querySelector('button').focus();
+        clear(box);
+        add(h('small',{},'Entered in the record'),h('h2',{},hearing.title),p(why),
+          h('blockquote',{class:'hearing-reply'},hearingResponse(stage,letters)),stage===5?sounderMemory():null,button('Continue',render,'primary'),back);
+        readFromTop();
       },'ghost council-advice')),result,back);
     }
-    const focus=box.querySelector('.council-evidence input:checked') || box.querySelector('.council-evidence input') ||
-      box.querySelector(':scope > button.primary') || box.querySelector(':scope > button');
-    focus?.focus({preventScroll:true});
+    readFromTop();
   }
   render();
 }

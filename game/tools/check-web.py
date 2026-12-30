@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
-from voyage_checks import check_continue
+from voyage_checks import check_continue, check_opening
 from web_preview import serve_web
 
 root = Path(__file__).resolve().parents[2]
@@ -102,6 +102,7 @@ def test(browser, base, desktop, state):
         web.locator('.slot').nth(slot - 1).click()
         click(web, 'Female' if slot == 2 else 'Male')
         click(web, 'Begin voyage')
+        check_opening(web)
         web.wait_for_selector('.landing-scene')
         click(web, 'Leave')
         assert f'slot={slot}' in web.url

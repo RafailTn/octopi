@@ -3,10 +3,11 @@ import { h, s, button } from '../../app/runtime/dom.js';
 import { currentSignal } from './lesson-instruments.js';
 import { RNG } from '../../engine/rng.js';
 import { puzzles, initialBoard, weights } from './puzzles.js';
-import { guides } from './boss-guides.js';
+import { guides, practiceSignpost } from './boss-guides.js';
 import { commission } from './commissions.js';
 import { inspectionReading, stampRelease } from './customs-lamp.js';
-import { chamberRecord, readFragment } from './chamber-records.js';
+import { inspectFragment } from './pilot-register.js';
+import { chamberRecord, readFragment, bossOpening } from './chamber-records.js';
 import { projectBoard, sporeExample } from './chamber-optics.js';
 import { instrument, weightPosition } from './boss-instruments.js';
 import { BEACON, beaconTextures, canvasBeacon, shutter } from './beacon.js';
@@ -14,7 +15,7 @@ import { prefs } from './preferences.js';
 import { reducedMotion } from '../../app/widgets/draw2d.js';
 import { monsterSpeaker } from './speakers.js';
 import { portraitOf } from './vn.js';
-import { cases } from './concordance.js';
+import { cases, lanternMemory, wrecklight } from './concordance.js';
 import * as P from '../runtime/progress.js';
 
 // Interactive points on the four 2×2 machine sheets, in local percentages.
@@ -128,31 +129,30 @@ function practiceReel() {
     button('Turn one notch',()=>{n=(n+1)%bits.length;show();},'ghost small'));
 }
 
-// Retrievable evidence is derived from the victory itself. Turning a piece
-// over is optional and cannot award credit or change a witness's account.
-function inspectFragment(beacon) {
-  const done=P.quests().stories?.done || {};
-  const path=(d,fill,stroke='#c59f63',width=2)=>s('path',{d,fill,stroke,'stroke-width':width});
-  const piece=s('svg',{viewBox:'0 0 124 88','aria-hidden':'true'},
-    path('M7 17L111 11L119 69L15 79Z','#ac926b','#776041'),
-    path('M23 18L25 76M29 17L31 75M43 28L93 24M45 37L97 33M47 46L86 43M49 55L98 50','none','#695536',1),
-    path('M14 13L39 10L47 76L22 80Z','#20262c'),
-    path('M19 19L35 17M25 71L41 69','none','#c99d5f',4),
-    path('M29 36V28Q29 19 39 22L67 26Q74 27 74 34V51Q74 56 68 56H63','none','#3d271a',7),
-    path('M29 36V28Q29 19 39 22L67 26Q74 27 74 34V51Q74 56 68 56H63','none','#e4bc70',3));
-  if(!beacon) piece.append(path('M58 48L78 35L114 48L101 80L59 66Z','#a37340'),
-    path('M66 51L70 48L73 52L69 56Z','#231d1c'),
-    path('M79 49L104 57M76 55L102 63M73 61L94 68','none','#453122',2));
-  const note=beacon?
-    'The hooked brass staple fits the two holes in the harbour rubbing. '+
-    (done['knocking/wreck']?'The hatch taps with the waves. The bell carries across the water. Who answered?':'Who rang the bell? Ask Old Fen at Lantern Point.'):
-    'The tag hooks into the salt-black spine. The two fragments belong to one volume. '+
-    (done['voyage/pins']?'Entries 17 and 23 match both keels on Orra’s chart.':'Two entries need names. Compare the timbers at the drying stage.');
-  const echo=beacon && P.isDone('f02-conditional')?'The Cartographer’s lamp selected a group of pages. Here the clue selected a group of patterns.':
-    !beacon && P.isDone('f05-summaries')?'The fastener has the bend the Lantern Eel sketched in the margin.':null;
-  return h('details',{class:'recovered-piece'},
-    h('summary',{},beacon?'Fit the spine to the rubbing':'Turn over the catalogue tag'),
-    h('div',{},piece,h('div',{},h('p',{},note),echo?h('p',{},echo):null)));
+// Optional predictions belong to the conversation. They never touch a board,
+// a score or an assistance flag.
+function prediction(id) {
+  const prompts={
+    'forking-paths-hydra':[
+      'Twenty slips bear different bell numbers. Three more bear the same crooked blot. Which set might share a source?',
+      ['The bell slips','The stained slips'],
+      'The stained slips line up. One dispatch number shows through. Each test bell had its own chance to ring.'
+    ],
+    'dimension-leviathan':[
+      'A village is missing from the chart. What can rank alone tell you?',
+      ['Which detail the press lost','How many directions the sightings span'],
+      'Rank counts independent directions. To find out what happened to the village, look for marks on the plate.'
+    ]
+  };
+  const entry=prompts[id];
+  if(!entry) return null;
+  const [question,choices,reply]=entry;
+  const note=h('p',{role:'status'});
+  const keys=choices.map((label,i)=>button(label,()=>{
+    keys.forEach((key,j)=>key.setAttribute('aria-pressed',String(i===j)));
+    note.textContent=reply;
+  },'ghost small'));
+  return h('div',{class:'boss-prediction'},h('small',{},'Make a prediction · optional'),h('p',{},question),keys,note);
 }
 
 // The twenty alarm opportunities and the nine carbon copies have no
@@ -200,8 +200,11 @@ export function bossDuel(room, host, done) {
   document.querySelector('.victory')?.remove();
   const panel=h('section',{class:'chamber-challenge puzzle-intro','aria-label':monster});
   const start=button(saved?'Resume puzzle':'Start puzzle',open,'primary');
+  const practice=practiceSignpost(id);
   panel.append(portraitOf(monsterSpeaker(id,monster),'duel-portrait'),
-    h('div',{},h('small',{},monster),h('p',{},puzzle.line),fieldNote(guide),
+    h('div',{},h('small',{},monster),h('p',{},bossOpening(id,P.quests().stories?.done)),
+      practice?h('p',{},practice):null,
+      !saved?prediction(id):null,fieldNote(guide),
       start,button('Return later',close,'ghost')));
   host.append(panel);
   start.focus({preventScroll:true});
@@ -413,20 +416,36 @@ export function bossDuel(room, host, done) {
       panel.classList.add('solved');
       art.querySelectorAll('button').forEach(el=>{el.disabled=true;});
       const finish=button('Continue',close,'primary'), record=cases[island];
-      const piece=position<4 && recordGuide && readFragment(id,P.quests().stories?.done,
-        P.investigations().find(c=>c.id===island).passed);
-      desk.replaceChildren(h('small',{},monster+' · Defeated'),h('h2',{},puzzle.title),
+      const investigations=P.investigations(), local=investigations.find(c=>c.id===island);
+      const piece=position<4 && recordGuide && readFragment(id,P.quests().stories?.done,local.passed);
+      const recovered=position<4 && h('p',{class:'instrument-record',tabindex:-1},record.document+' · '+record.pieces[index]);
+      const jump=recovered && button('Read the finding ↓',()=>{
+        recovered.focus({preventScroll:true});
+        recovered.scrollIntoView({block:'start'});
+      },'ghost small finding-jump');
+      const hydra=id==='forking-paths-hydra';
+      const sealed=id==='simpsons-chimera'||id==='overfit-kraken';
+      desk.replaceChildren(...[
+        h('small',{},monster+' · Defeated'),jump,h('h2',{},puzzle.title),
         h('p',{role:'status'},puzzle.result),h('p',{class:'instrument-outcome'},guide.release),
-        position<4?h('p',{class:'instrument-record'},record.document+' · '+record.pieces[index]):null,
+        hydra?h('p',{class:'reel-caption'},'Click. A breath. Then the same broken call, a little farther away.'):null,
+        recovered,
         position<4 && (beacon || id==='outlier')?inspectFragment(beacon):null,
-        piece?h('details',{class:'chamber-fragment',open:true},h('summary',{},piece.find),
+        piece?h('details',{class:'chamber-fragment',open:!sealed},h('summary',{},piece.find),
           h('p',{},piece.record),id==='forking-paths-hydra' && piece.testimony?compareDispatch():null,
           h('p',{class:'chamber-testimony'},piece.note),
           piece.finding?h('p',{class:'chamber-finding'},piece.finding):null):null,
+        position===3 && local.complete && !P.memories().sunrise ? h('div',{class:'island-recovery'},
+          h('p',{},hydra?wrecklight[0]:local.resolution),
+          hydra?h('details',{},h('summary',{},'Watch the Heron turn the page'),h('p',{},wrecklight[1])):null,
+          h('p',{class:'lantern-note'},lanternMemory(investigations.filter(c=>c.complete).length))):null,
         position<4 && basilisk?h('p',{class:'instrument-outreach'},stampRelease(P.quests().stories?.done?.['boots/appeal'])):null,
         position===1 && id==='outlier' && P.checkpointState('foundations/0')?.best>=P.PASS?
-          h('p',{class:'instrument-outreach'},deskInvitation):null,finish);
-      finish.focus({preventScroll:true});
+          h('p',{class:'instrument-outreach'},deskInvitation):null,
+        position<4 && (beacon || id==='outlier')?h('small',{},'Reopen in the Journal · Driftwood Isle · The Archive'):null,
+        finish
+      ].filter(Boolean));
+      (jump || finish).focus({preventScroll:true});
       panel.scrollTop=0;
     },'primary');
     const reset=button('Reset',()=>{
@@ -440,6 +459,8 @@ export function bossDuel(room, host, done) {
     const desk=h('div',{class:'puzzle-desk'},h('small',{},room.hall+' · '+monster),
       h('h2',{},puzzle.title),
       id==='outlier'?h('small',{class:'test-load'},'Harbour master’s order · test load'):null,
+      id==='flat-prior-phantom'?h('small',{class:'test-load'},'Lamp calibration · one test flash'):null,
+      id==='overdispersion-ogre'?h('p',{class:'bed-label'},'The first jar still has its string tag. “North bed · keep jars from this bed together.”'):null,
       h('p',{class:'instrument-task'},puzzle.task),
       basilisk?h('p',{class:'lamp-order'},P.isDone(guide.lesson)?
         'The Cartographer’s inspection lamp is back. Gather both trays to see who was flagged. These practice rates cannot decide anyone’s case.':

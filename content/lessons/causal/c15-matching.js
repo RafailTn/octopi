@@ -248,9 +248,11 @@ Estimate the **ATC** by nearest-neighbour matching on age.`,
       kind: 'choice', phase: 'practice', id: 'dowhy-target-units',
       title: 'In DoWhy',
       body: md`
-Matching on a job-training dataset with the DoWhy library. The diagram says age confounds course and earnings, identification returns the backdoor estimand (adjust for age), and the estimator is distance matching. As written, the call estimates the ATE.
+The funder has enough money for another course. “What would the training do for people who **haven’t taken it**?”
 
-A funder asks what the course would do for the people who have **not** taken it. Which change to the call answers that?`,
+The DoWhy listing uses distance matching on the job-training data. The graph identifies age as the confounder, so the estimate adjusts for age. As written, the call estimates the ATE.
+
+Which change to the call answers the funder’s question?`,
       widget: { type: 'code', params: { file: 'c15-matching-dowhy.py', start: 1, highlight: [15], caption: 'Matching with DoWhy (after chapter 9 of the book)' } },
       options: [
         { text: "target_units='atc'", correct: true, why: md`\`target_units\` chooses the estimand. With \`'atc'\` every control is given a treated partner, so the average is over the people who did not take the course.` },
@@ -287,7 +289,7 @@ Suppose the study had recruited **no controls younger than ${c.cut}**. The switc
         right: c => md`
 With the young controls gone, the ATT estimate falls to ${fmt(c.trim.est.ATT.effect, 2)} (truth ${fmt(c.trim.truth.ATT, 2)}): each young treated person is paired with an older control who earns more than they would have, and the age gap within pairs grows from ${fmt(c.full.est.ATT.gap, 1)} to ${fmt(c.trim.est.ATT.gap, 1)} years. This is a positivity failure. The algorithm still returns a partner for everyone.
 
-The ATC estimate is ${fmt(c.trim.est.ATC.effect, 2)} (truth ${fmt(c.trim.truth.ATC, 2)}). Every remaining control is ${c.cut} or older, and there are treated people at all those ages. Overlap is needed for the units you are finding partners *for*. Always look at the match distances.`,
+The ATC estimate is ${fmt(c.trim.est.ATC.effect, 2)} (truth ${fmt(c.trim.truth.ATC, 2)}). Every remaining control is ${c.cut} or older, and there are treated people at all those ages. The funder can use this estimate for the people in the remaining control group. To plan places for younger people too, the office needs evidence about younger controls. Always look at the match distances.`,
         wrong: md`Remove the young controls and compare the age gaps of the two estimands.`,
       },
     },

@@ -47,6 +47,10 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         p.locator('.slot').first.press('Enter')
         btn('Female').press('Enter')
         btn('Begin voyage').press('Enter')
+        btn('Skip').wait_for()
+        p.keyboard.press('Tab')
+        assert btn('Skip').evaluate('el => document.activeElement === el')
+        p.keyboard.press('Enter')
         p.locator('.landing-scene').wait_for()
         for _ in range(4):
             p.keyboard.press('Enter')

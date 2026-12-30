@@ -4,10 +4,11 @@
 // the steps of one lesson or a mixed set drawn from many (review, warm-up,
 // checkpoint).
 
+import { svmReport } from '../widgets/svm-report.js';
 import { h, clear, button } from './dom.js';
 import { renderMd, renderInline, num } from './md.js';
 import { RNG } from '../../engine/rng.js';
-import { val, grade, solve, wrongResponse, widgetSpec, optionsOf, numericTarget, shuffledOrder, solutionPatch, stepKey, GRADED, REVIEWABLE, PHASES, PHASE_LABEL, RATINGS } from './steps.js';
+import { val, grade, exploreReading, solve, wrongResponse, widgetSpec, optionsOf, numericTarget, shuffledOrder, solutionPatch, stepKey, GRADED, REVIEWABLE, PHASES, PHASE_LABEL, RATINGS } from './steps.js';
 
 const MAX_TRIES_BEFORE_REVEAL = 3;
 const CONFIDENCE = [{ value: 'guess', label: 'Guessing' }, { value: 'think', label: 'Fairly sure' }, { value: 'certain', label: 'Certain' }];
@@ -45,6 +46,7 @@ export class StepView {
     if (this.showPhase && step.phase) this.headEl.append(h('p', { class: 'eyebrow', text: PHASE_LABEL[step.phase] || step.phase }));
     if (step.title) this.headEl.append(h('h2', { class: 'step-title', html: renderInline(val(step.title, ctx)) }));
     this.headEl.append(this.bodyEl);
+    if (step.fitReport) this.headEl.append(svmReport(val(step.fitReport, ctx)));
     this.figureEl.append(this.widgetEl, this.liveEl);
     this.answerEl.append(this.inputEl, this.hintEl, this.fbEl);
     this.el.append(this.headEl);
@@ -82,14 +84,28 @@ export class StepView {
   onWidget(st) {
     this.wstate = st;
     this.updateLive();
-    if (this.step.kind === 'explore' && !this.passed) this.checkExplore();
+    if (this.step.kind === 'explore') this.checkExplore();
     this.onChange();
   }
 
   checkExplore() {
-    if (!this.step.done || this.passed || !this.wstate) return;
+    if (!this.step.done || !this.wstate) return;
+    if (this.passed) {
+      // Refresh only the reading, without replaying the reward or moving focus.
+      const text = exploreReading(this.step, this.ctx, this.wstate);
+      if (text !== this.exploreText) {
+        this.exploreText = text;
+        const html = renderMd(text);
+        this.fbEl.querySelector('.feedback-body').innerHTML = html;
+      }
+      return;
+    }
     const g = grade(this.step, this.ctx, this.wstate);
-    if (g.ok) { this.showFeedback(true, g.feedback || 'Goal reached.', 'Goal reached'); this.pass(!this.revealed); }
+    if (g.ok) {
+      this.exploreText = g.feedback || 'Goal reached.';
+      this.showFeedback(true, this.exploreText, 'Goal reached');
+      this.pass(!this.revealed);
+    }
   }
 
   // ---- inputs ---------------------------------------------------------------
@@ -325,7 +341,15 @@ export class StepView {
     const step = this.step, ctx = this.ctx;
     if (step.kind === 'numeric') { const t = numericTarget(step, ctx); this.numEl.value = num(t.min !== undefined ? (t.min + t.max) / 2 : t.value, step.digits ?? 4); }
     else if (step.kind === 'order') { this.order = this.order.map((_, i) => i); this.drawOrder(); }
-    else if (step.kind === 'table') { const sol = solve(step, ctx); this.cellEls.forEach((row, i) => row.forEach((e, j) => { if (e && e.tagName === 'INPUT') { e.value = num(sol[i][j], 4); e.classList.remove('wrong'); } })); }
+    else if (step.kind === 'table') {
+      const cells = val(step.cells, ctx);
+      this.cellEls.forEach((row, i) => row.forEach((e, j) => {
+        if (e?.tagName !== 'INPUT') return;
+        const cell = cells[i][j];
+        e.value = num(cell.value, cell.digits ?? 4);
+        e.classList.remove('wrong');
+      }));
+    }
     else if (step.widget) { const patch = solutionPatch(step, ctx); if (patch) this.widget.setState(patch); }
     const g = step.kind === 'explore' ? null : grade(step, ctx, solve(step, ctx));
     if (step.kind !== 'explore') { this.showFeedback('neutral', g?.feedback || val(step.feedback?.right, ctx) || '', 'The answer'); this.pass(false); }
@@ -555,6 +579,7 @@ export class Player {
     if (e.defaultPrevented || e.metaKey || e.altKey || !this.view) return;
     const tag = e.target.tagName, typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
     if (e.key === 'Enter') {
+      if (tag === 'SUMMARY' || tag === 'SELECT') return; // the disclosure or menu owns Enter
       if (tag === 'TEXTAREA' && !e.ctrlKey) return;   // Enter is a new line there; Ctrl+Enter submits
       if (tag === 'BUTTON' && e.target !== this.mainBtn && !e.target.classList.contains('option')) return;
       if (!this.mainBtn.disabled) { e.preventDefault(); this.primary(); }

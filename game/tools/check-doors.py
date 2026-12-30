@@ -36,6 +36,16 @@ def solve_machine(page, island, index):
             Math.abs(parseFloat(style.backgroundPositionX)-col*100/3)<.001 &&
             Math.abs(parseFloat(style.backgroundPositionY)-row*100/3)<.001;
     }""",[index,islands.index(island)]), (island,index)
+    if island in ("foundations","maths") and index==3:
+        page.set_viewport_size({"width":412,"height":865})
+        intro=page.locator(".puzzle-intro")
+        assert intro.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+        guess=intro.locator(".boss-prediction")
+        guess.locator("button").first.click()
+        assert guess.locator("[role=status]").inner_text()
+        assert not page.locator(".puzzle-board").count()
+        page.screenshot(path=shots/f"prediction-{island}.png")
+        page.set_viewport_size({"width":1152,"height":800})
     page.get_by_text("Start puzzle", exact=True).click()
     board = page.locator(".puzzle-board")
     board.wait_for()
@@ -47,6 +57,10 @@ def solve_machine(page, island, index):
     }""")
     assert board.locator(".instrument-note").count() == 1
     assert not board.locator(".recovered-piece").count()
+    if boss == "flat-prior-phantom":
+        label = board.locator(".test-load")
+        assert label.is_visible() and "lamp calibration" in label.inner_text().lower()
+    if boss == "overdispersion-ogre": assert "North bed" in board.inner_text()
     if boss == "noise-gremlin":
         board.locator(".puzzle-machine.painted").wait_for()
         board.locator(".puzzle-machine canvas[data-cel]").first.wait_for()
@@ -238,11 +252,19 @@ def solve_machine(page, island, index):
         board.screenshot(path=shots/f"{boss}-{width}.jpg")
     page.get_by_text("Test mechanism", exact=True).click()
     assert board.get_attribute("data-reaction") == "released"
+    assert "null" not in board.locator(".puzzle-desk").inner_text()
+    board.locator(".finding-jump").click()
+    assert board.locator(".instrument-record").evaluate("el=>el===document.activeElement")
     assert board.locator(".instrument-outcome").inner_text()
+    assert board.locator(".island-recovery .lantern-note").count()==int(index==3)
     assert board.locator(".instrument-record").inner_text()
     if has_optics:
         assert not board.locator(".optical-turn").count()
         assert board.locator(".chamber-fragment").is_visible()
+        if boss in ["overfit-kraken","simpsons-chimera"]:
+            assert not board.locator(".chamber-testimony").is_visible()
+            board.locator(".chamber-fragment summary").click()
+            assert board.locator(".chamber-testimony").is_visible()
         assert board.locator(".chamber-testimony").inner_text()
         if boss in ["forking-paths-hydra","dimension-leviathan","simpsons-chimera"]:
             assert board.locator(".chamber-finding").inner_text()
@@ -295,6 +317,8 @@ def solve_locally(page, island, index, stop_after_three=False):
                 }
             }
             await wait(field);
+            if (Boolean(field().querySelector('.field-purpose')) !== (i%fieldLimit===0))
+                throw Error('A keeper should introduce each field set once');
             const problem=fieldProblem(island,index,i);
             if(!field().innerText.includes(problem[0])) throw Error('Wrong field prompt '+field().innerText);
             if(i===0) {

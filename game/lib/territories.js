@@ -14,7 +14,7 @@ export const outpostLessons = { foundations: { x2: 3 } };
 // Extra keepers have their own permanent posts, without a duplicate course
 // record. Ordinary local keepers also carry field riddles for their territory.
 export const posts = {
-  foundations: [['x0','Beacon Watch'], ['x1','Net Survey'], ['0','Customs Ledger']],
+  foundations: [['x0','Beacon Watch'], ['x1','Net Survey'], ['0','Catch Ledger']],
   maths: [['x0','Star Charts']],
   modelling: [['x0','Spore Census']],
   causal: [['2','Admissions Roll'], ['x0','Sluice Watch']],
@@ -49,7 +49,7 @@ export function fieldProblem(island, position, attempt) {
         [`One of five boats corrects its catch from ${a} fish to ${c+5}. How much does the mean catch per boat increase?`,(b+5)/5,'Divide the change in one catch by five.'],
         [`The lower quartile of the net weights is ${a} kg and the upper quartile is ${c} kg. What is the interquartile range in kilograms?`,b,'Subtract the lower quartile from the upper.'],
       ],[
-        [`Customs flagged ${a} ships that later sank and ${b} that returned safely. What fraction of the flagged ships sank?`,a/c,'Use only flagged ships as the denominator.'],
+        [`In a Customs training exercise, the lamp flagged ${a} ships that later sank and ${b} that returned safely. What fraction of the flagged ships sank?`,a/c,'Use only flagged ships as the denominator.'],
         [`Each of ${c*10} ships has a ${p}% chance of a fault. How many ships do you expect to have a fault?`,c*p/10,'Multiply fleet size by the rate.'],
         [`Of ${c} cracked seals, ${a} passed inspection. What fraction failed?`,b/c,'Subtract the pass count from the total before dividing.'],
         [`The prior odds in favour of a claim are 1 to ${a}. New evidence multiplies those odds by ${b}. What is the probability of the claim after this update?`,b/c,`Convert odds ${b} to ${a} into a proportion.`],

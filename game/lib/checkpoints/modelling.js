@@ -1,42 +1,162 @@
-import { calculate as calc, classify } from './questions.js';
+import { calculate as calc, classify, decide } from './questions.js';
 
 export const modelling = {
-  'm01-golems': (a,b) => classify(`The Foundry puts a rain Golem on trial after ${a*10} watches.`,
-    'Distinguish an impossible observation, a rare one and one that several models predict.',
-    ['The Golem assigns zero probability to hail. Verified hail falls.', 'A prediction rules out something that happened.'],
-    [`The model gives a storm a ${b}% chance. A storm arrives.`, 'The observation is unusual but allowed.'],
-    ['Two rival Golems give every possible reading the same probability as each other.', 'These readings cannot distinguish the rivals.']),
-  'm02-forking-data': (a,b) => calc(`Two equally likely kilns stamp blue tiles independently with probabilities ${a}/10 and ${b-1}/10. A worker sees two blue tiles from one unknown kiln.`,
-    'Multiply the two blue probabilities within each kiln, then normalise across kilns.',
-    ['What is the posterior probability of the first kiln?', a*a/(a*a+(b-1)**2)],
-    ['What are the posterior odds of the first kiln against the second?', a*a/(b-1)**2]),
-  'm03-globe': (a,b) => calc(`A forecasting globe lands on sea ${a} times and land ${b} times. The Golem starts with a uniform prior on the sea fraction and treats spins as independent given that fraction.`,
-    'A uniform prior adds one to each count for the beta posterior. Its interior peak uses the original counts.',
-    ['Where does the posterior density peak?', a/(a+b)],
-    ['What is the posterior mean sea fraction?', (a+1)/(a+b+2)]),
-  'm04-grid': (a,b,c) => calc(`Three settings on the forecast kiln have prior weights 1, ${a}, 2. A new reading has likelihoods 0.${b}, 0.1 and 0.${c}, respectively.`,
-    'Multiply the corresponding weights and likelihoods, then divide by the sum of all three products.',
-    ['What is the updated probability of the middle setting?', a/(b+a+2*c)],
-    ['What is the updated probability of the last setting?', 2*c/(b+a+2*c)],
-    ['What is the updated probability of the first setting?', b/(b+a+2*c)]),
-  'm05-quap': (a,b) => classify(`A Golem replaces a posterior with a normal curve around one peak. The kiln master inspects the result.`,
-    'A local quadratic fit follows curvature at one peak. Check for boundaries, asymmetry and other peaks.',
-    [`Two peaks of equal mass are ${a} local standard deviations apart.`, 'The fit around one peak can miss the other.'],
-    [`A probability peaks at 0.0${b} with fitted standard deviation 0.2.`, 'The fit assigns substantial mass below the allowed range.'],
-    ['The log density on the real line is a downward quadratic.', 'The normal approximation is exact.']),
-  'm06-intervals': (a,b) => calc(`The Foundry sorts ${a*100} equally weighted posterior draws of rainfall and removes ${a*b} draws from each end.`,
-    'Both tails are removed. Compare their combined count with the original number of draws.',
-    ['What fraction of posterior mass remains?', 1-2*b/100],
-    ['How many draws are in the retained interval?', a*(100-2*b)]),
-  'm07-loss': (a,b) => calc(`Tomorrow’s rain will be 0 mm with probability 0.75 or ${4*a} mm with probability 0.25. A Golem must announce one number.`,
-    'The mean minimises expected squared error. To score a particular forecast, average its losses with the stated probabilities.',
-    ['What forecast in mm minimises expected squared error?', a],
-    [`What is the expected absolute error of a ${b} mm forecast?`, .75*b+.25*(4*a-b)],
-    ['What is the expected squared error of a forecast of zero?', 4*a*a]),
-  'm08-ppc': (a,b) => calc(`The Golem simulates ${a*100} night logs from its posterior. Of these, ${a*b} have exactly as many alarm switches as the real log and ${b*10} have more.`,
-    'Count simulated logs in the requested tail and divide by the number of simulations.',
-    ['What share show at least as many switches as the real log?', (a*b+10*b)/(a*100)],
-    ['What share show strictly fewer switches?', 1-(a*b+10*b)/(a*100)]),
+  'm01-golems'(a,b,c,id) {
+    if (id === 'reject-null-meaning') return decide(
+      `A rain Golem says hail is impossible if its cloud map is right and the thermometer works. Witnesses collect hail on ${a} nights. What do the witnesses establish?`,
+      'An impossible observation challenges the combined assumptions. The witnesses have yet to test the map and thermometer separately.',
+      'At least one part of the prediction or its assumptions has failed.', 'The thermometer alone must have failed.', 'The cloud map alone must be wrong.');
+    if (id === 'black-swan-rate') return calc(
+      `Each of ${b} independent seed pods has a ${a*10}% chance of opening. The gardener promises that all will open.`,
+      'Multiply the opening probabilities to find the chance of an unbroken run. Its complement includes every way the promise can fail.',
+      ['What is the chance that at least one stays shut?', 1-(a/10)**b],
+      ['What is the chance that the gardener’s promise holds?', (a/10)**b]);
+    return decide(
+      `Two makers offer different mechanisms for the lighthouse. Both assign exactly the same probability to every possible log of ${a} flashes. The watch has just one such log. What should the Keeper ask for to tell the mechanisms apart?`,
+      'Evidence can separate the mechanisms only if they give different predictions for what is measured.',
+      'A new measurement for which the makers predict different distributions.', 'More copies of this log.', 'A more precise count of the flashes already in the log.');
+  },
+  'm02-forking-data'(a,b,c,id) {
+    if (id === 'update-fourth-draw') return calc(
+      `After the first signals, the odds of the east lamp against the west are ${a} to ${b}. The next signal is red. Given the earlier signals, red has probability ${c}/10 in the east and 1/10 in the west.`,
+      'Multiply the earlier odds by the ratio of the two chances of red, east over west.',
+      ['What are the new odds of east against west? Give the ratio as a number.', a*c/b]);
+    if (id === 'draws-to-half') return calc(
+      `Two equally likely presses cut shell tokens. Press A cuts a star with probability 1/${a*b}. Press B also cuts stars. After one star, the odds of B against A are ${b} to one.`,
+      'Equal starting odds mean the final odds are the ratio of the two star probabilities.',
+      ['What is the probability that press B cuts a star?', 1/a]);
+    if (id === 'factory-prior') return decide(
+      `A crate comes from one of two workshops. The east workshop sent ${a} times as many crates as the west. A clerk picks a crate uniformly. Each workshop puts the same brass mark on ${b} in ten crates. The chosen crate bears the mark. What are the odds for east against west?`,
+      'The stamp is equally likely at either workshop, so it leaves the supply odds unchanged.',
+      `${a} to one`, 'One to one', `One to ${a}`);
+    if (id === 'teabag-tin') return calc(
+      `A sealed jar comes from either of two equally likely gardens. A scoop smells of mint with probability ${a}/10 from the first and 1/10 from the second. Scoops are independent given the garden. The first scoop smells of mint.`,
+      'Use the first scoop to update the garden weights. Then average the two mint probabilities with those new weights.',
+      ['What is the probability that the next scoop from this jar smells of mint?', (a*a+1)/(10*(a+1))]);
+    return calc(`A worker sees two blue tiles from one of two equally likely kilns. Given the kiln, tiles are independent. The first kiln stamps blue with probability ${a}/10 and the second with probability 1/10.`,
+      'Multiply the two blue probabilities within each kiln, then normalise across kilns.',
+      ['What is the posterior probability of the first kiln?', a*a/(a*a+1)],
+      ['What is the posterior probability of the second kiln?', 1/(a*a+1)]);
+  },
+  'm03-globe'(a,b,c,id) {
+    if (id === 'order-invariance') return decide(
+      `A globe lands on sea ${a} times and land ${b} times. The apprentice sorts all the sea marks to the front of the log. Which rule guarantees equal likelihood for every ordering of those counts?`,
+      'With a fixed chance and independent tosses, the factors can be multiplied in any order.',
+      'Each toss is independent given the same sea fraction.', 'The first spin has a 10% sea chance and later independent spins have 80%.', 'The last spin has a 90% sea chance and earlier independent spins have 20%.');
+    if (id === 'tosses-for-precision') return decide(
+      `The maker compares ${a} sea marks in ${2*a} independent spins with ${10*a} sea marks in ${20*a} spins. Each record starts with the same uniform prior for the sea fraction. Which record gives the narrower central 90% posterior interval?`,
+      'The proportions agree. With this prior, more observations at the same half-and-half split concentrate the posterior around its centre.',
+      'The longer record.', 'The shorter record.', 'The widths are equal.');
+    if (id === 'small-sample-posterior') return calc(
+      `The nursery records ${a} sprouts and ${b} unsprouted seeds. Each seed sprouts independently given a common chance with a uniform prior.`,
+      'The uniform prior contributes one to each count. The posterior mean gives the predictive chance for one new seed.',
+      ['What is the chance that the next seed sprouts?', (a+1)/(a+b+2)]);
+    return calc(`A forecasting globe lands on sea ${a} times and land ${b} times. The Golem starts with a uniform prior on the sea fraction and treats spins as independent given that fraction.`,
+      'A uniform prior adds one to each count for the beta posterior. Its interior peak uses the original counts.',
+      ['Where does the posterior density peak?', a/(a+b)],
+      ['What is the posterior mean sea fraction?', (a+1)/(a+b+2)]);
+  },
+  'm04-grid'(a,b,c,id) {
+    if (id === 'step-prior-zero') return decide(
+      `A kiln has ${a} settings. The maker gives the coldest one zero prior weight. Every setting gives positive likelihood to the next reading. What happens to the coldest setting when the maker updates?`,
+      'The likelihood multiplies the prior weight at each setting before the weights are rescaled.',
+      'Its weight stays zero.', 'Its weight becomes positive because the likelihood is positive.', 'The posterior cannot be calculated.');
+    if (id === 'prior-pulls-peak') return calc(
+      `A gauge can be on low or high. A new reading is ${a} times as likely on high as on low.`,
+      'Equal final weights require the prior odds to cancel the likelihood ratio.',
+      ['Which prior odds of low against high would leave the settings tied? Give the ratio as a number.', a]);
+    if (id === 'data-overrule-prior') return calc(
+      `The odds for dry clay against wet start at 1 to ${a}. Each independent test, given the clay type, produces a mark twice as likely on dry clay as on wet. There are ${b} such marks.`,
+      'Each mark multiplies the previous odds by the same likelihood ratio.',
+      ['What are the new odds of dry against wet? Give the ratio as a number.', 2**b/a]);
+    if (id === 'grid-scaling') return calc(
+      `The furnace team tests ${a} heat settings, ${b} door openings and ${c} firing times. Every triple is possible.`,
+      'The choices multiply. To cost an extra setting, count the combinations of the other two controls.',
+      ['How many triples must the team test?', a*b*c],
+      ['How many extra triples would one more heat setting add?', b*c]);
+    return calc(`Three settings on the forecast kiln have prior weights 1, ${a}, 2. A new reading has likelihoods 0.${b}, 0.1 and 0.${c}, respectively.`,
+      'Multiply the corresponding weights and likelihoods, then divide by the sum of all three products.',
+      ['What is the updated probability of the middle setting?', a/(b+a+2*c)],
+      ['What is the updated probability of the last setting?', 2*c/(b+a+2*c)],
+      ['What is the updated probability of the first setting?', b/(b+a+2*c)]);
+  },
+  'm05-quap'(a,b,c,id) {
+    if (id === 'quap-output-reading') return calc(
+      `A maker approximates the posterior for a pot’s firing time with a normal curve centred at ${a*10} minutes. Its standard deviation is ${b} minutes.`,
+      'Each standard deviation is one step along the time scale, measured from the fitted centre.',
+      ['What time lies two standard deviations below the centre?', 10*a-2*b]);
+    if (id === 'quap-boundary-fail') return decide(
+      `A normal approximation for a probability has centre 0.0${a} and standard deviation 0.2. The maker wants to use its lower tail. What should the apprentice check first?`,
+      'A probability lies between zero and one. A normal curve spreads mass beyond both ends, especially when its centre is near an edge.',
+      'How much mass lies below zero.', 'Whether the curve has a second peak.', 'Whether the centre exceeds one.');
+    if (id === 'quap-when-to-trust') return decide(
+      `A workshop fits a normal curve around one peak after ${a*10} observations. For which record is the fit exact?`,
+      'A normal density on the real line has a downward quadratic log density. A local fit can miss a boundary or a second peak.',
+      `A log density of the form K − ${a}x² on the whole real line, with K constant.`,
+      'Two separated peaks of equal mass.', 'A density that rises all the way to its upper boundary.');
+    return decide(
+      `All ${a} trial bowls survive. The maker uses a uniform prior for the survival probability. A quadratic approximation puts its centre at 1 with almost zero spread. Should the workshop guarantee every bowl?`,
+      'With a finite run of successes the exact density still has mass below one. Its peak is at the boundary, where the normal fit is unreliable.',
+      'No. The boundary fit understates uncertainty.', 'Yes. The peak itself guarantees survival.', 'Yes. A uniform prior rules out failures after an unbroken run.');
+  },
+  'm06-intervals'(a,b,c,id) {
+    if (id === 'pi-or-hpdi') return decide(
+      `A continuous posterior density on [0, 1] rises strictly from left to right. The maker needs the shortest interval containing ${a*10}% of its mass. Where should the ribbon end?`,
+      'Move a fixed-width window towards the denser end. More mass fits inside it there.',
+      'At 1, the high-density end.', 'At the upper equal-tail percentile, below 1.', 'At the posterior mean.');
+    if (id === 'interval-meaning') return decide(
+      `The firing log gives a ${a*10}% credible interval from 0.4 to 0.8 for the chance of a crack. What lies in that interval with the reported probability?`,
+      'The posterior assigns mass to values of the parameter, conditional on the fitted model and the observations.',
+      'The crack probability, given this model and log.', 'The next bowl’s binary crack indicator.', 'The fraction of possible model assumptions that are correct.');
+    if (id === 'credible-vs-confidence') return decide(
+      `Two makers use the same ${a*100} tiles. Their 95% confidence and credible intervals have identical endpoints. Which claim describes a confidence procedure with exact 95% coverage?`,
+      'Imagine repeating the sampling and interval construction under the same conditions, with the true parameter fixed.',
+      'In repeated samples the procedure covers the true value 95% of the time.', 'The fitted posterior must be normal.', 'Exactly 95% of individual tiles lie inside the interval.');
+    return calc(`The Foundry sorts ${a*100} equally weighted posterior draws of rainfall and removes ${a*b} draws from each end.`,
+      'Both tails are removed. Compare their combined count with the original number of draws.',
+      ['What fraction of posterior mass remains?', 1-2*b/100],
+      ['How many draws are in the retained interval?', a*(100-2*b)]);
+  },
+  'm07-loss'(a,b,c,id) {
+    if (id === 'summaries-agree-when-symmetric') return decide(
+      `The maker’s posterior for a rod length is normal with mean ${a*10} cm. One clerk uses the median, another the mode. How will their entries compare with the mean?`,
+      'For a normal density, the unique peak and the point dividing the mass in half both lie at the centre of symmetry.',
+      'Both agree with the mean.', 'The mode must be higher.', 'The median must be lower.');
+    if (id === 'lopsided-loss-wind') return decide(
+      `A forecast for peak wind is normal with mean ${a*10} km/h and positive spread. Each km/h of understatement costs ${b} times as much as a km/h of overstatement. Which announcement minimises expected cost?`,
+      'A small increase at the median saves more on understatements than it costs on overstatements.',
+      'One above the mean.', 'The mean itself.', 'One below the mean.');
+    return calc(`Tomorrow’s rain will be 0 mm with probability 0.75 or ${4*a} mm with probability 0.25. A Golem must announce one number.`,
+      'The mean minimises expected squared error. To score a particular forecast, average its losses with the stated probabilities.',
+      ['What forecast in mm minimises expected squared error?', a],
+      [`What is the expected absolute error of a ${b} mm forecast?`, .75*b+.25*(4*a-b)],
+      ['What is the expected squared error of a forecast of zero?', 4*a*a]);
+  },
+  'm08-ppc'(a,b,c,id) {
+    if (id === 'retrodicting-the-fitted-count') return decide(
+      `The Golem fitted its model to ${a} wet nights out of ten. Its simulated ten-night logs often have exactly ${a} wet nights. What does that tell the watch about runs of wet nights?`,
+      'The fitted count is the same in a log full of clusters and one with scattered wet nights. Compare an order-sensitive feature.',
+      'It leaves the length of wet spells unchecked.', 'It shows that consecutive nights are independent.', 'It proves wet spells last exactly as long as predicted.');
+    if (id === 'count-switches') {
+      const pairs = 1 + a % 2;
+      const lights = ['on', 'on', ...Array(pairs).fill(['off','on']).flat(), 'on'];
+      return calc(`On watch ${a}, the lamp log reads ${lights.join(', ')}.`,
+        'Compare each signal with its immediate neighbour. Count a switch in either direction.',
+        ['How many times did the lamp change state between consecutive entries?', 2*pairs]);
+    }
+    if (id === 'check-unused-features') return decide(
+      `The nursery fits the number of sprouts among ${a*10} seeds. It treats neighbouring seeds as independent. Which feature of the planting map could expose clustering that the fitted count misses?`,
+      'Use the locations of the sprouting seeds. A total alone cannot distinguish scattered sprouts from a patch.',
+      'The number of adjacent pairs that both sprouted.', 'The overall proportion that sprouted.', 'The total number of unsprouted seeds.');
+    if (id === 'ppc-empty-days') return decide(
+      `A model with one constant call rate matches average demand. Only ${a} of 1,000 simulated schedules have as many idle days as the real dock or more. What should the steward investigate before hiring crews?`,
+      'Averages can agree while the model understates the number of idle days. Check whether the assumed rate fits the schedule.',
+      'Whether some days have a much lower call rate.', 'Why the dock’s mean is necessarily wrong.', 'Why the chance that the model is true must equal the simulated share.');
+    return calc(`The Golem simulates ${a*100} night logs from its posterior. Of these, ${a*b} have exactly as many alarm switches as the real log and ${b*10} have more.`,
+      'Count simulated logs in the requested tail and divide by the number of simulations.',
+      ['What share show at least as many switches as the real log?', (a*b+10*b)/(a*100)],
+      ['What share show strictly fewer switches?', 1-(a*b+10*b)/(a*100)]);
+  },
   'm09-why-normal': (a,b) => classify(`The Rain Ledger records ${a*10} kiln runs. The clerk needs a model for each measurement.`,
     'Sums of small independent effects tend toward a bell shape. Products become sums on a log scale.',
     ['Many independent small errors of similar size add to a gauge reading.', 'A normal approximation on the original scale.'],
@@ -56,11 +176,26 @@ export const modelling = {
     ['What is the fitted reading at dawn?', a+b/4],
     ['What is the fitted reading at dusk?', (a+b+c)/2],
     [`If the middle weight increases by ${a}, how much does the dawn reading rise?`, a/4]),
-  'm13-spurious': (a,b,c) => calc(`In the orchard, rain R and independent noise U both have variance 1. Bell count X = R + U. Harvest Y = ${a}R + ${b}X + ${c}.`,
-    'The crude slope is Cov(X,Y)/Var(X). Holding rain fixed leaves only the direct X term.',
-    ['What is the regression slope of Y on X alone?', a/2+b],
-    ['How much larger is the crude slope than the slope adjusted for R?', a/2],
-    ['What is the slope of X in a regression including R?', b]),
+  'm13-spurious'(a,b,c,id) {
+    if (id === 'joint-slope-meaning') return decide(
+      `A clerk fits the mean number of repairs as ${a} + ${b}T + ${c}S, using tide height T and storm duration S. What does the coefficient on T compare?`,
+      'Read the change in the fitted mean for one extra unit of T while leaving the other input unchanged.',
+      'Two tides one unit apart with the same storm duration.', 'Two storms one hour apart with the same tide.', 'Any two watches whose tides differ by one, regardless of storm duration.');
+    if (id === 'coefficient-vs-intervention') return calc(
+      `In a harbour model an unseen current U sets the usual flag height X = U. Rope tension Y = ${a}U + ${c}X. A new winch raises the flag by ${b} marks while leaving the current alone.`,
+      'On an ordinary watch, U and X move together. When the winch overrides the flag height, only the X term changes.',
+      ['How much does tension rise when the winch raises the flag?', b*c],
+      ['Under the original rules, how much higher is tension for a flag one mark higher?', a+c]);
+    if (id === 'control-common-cause') return decide(
+      `The archivist has ${a*10} harvest reports. Weather affects both frost warnings and fruit losses. A warning can prompt growers to cover the trees. Which adjustment blocks the common cause while preserving that response?`,
+      'Hold the prior weather fixed. Covers are a possible consequence of the warning.',
+      'Adjust for weather alone.', 'Adjust for covers alone.', 'Adjust for both weather and covers.');
+    return calc(`In the orchard, rain R and independent noise U both have variance 1. Bell count X = R + U. Harvest Y = ${a}R + ${b}X + ${c}.`,
+      'The crude slope is Cov(X,Y)/Var(X). Holding rain fixed leaves only the direct X term.',
+      ['What is the regression slope of Y on X alone?', a/2+b],
+      ['How much larger is the crude slope than the slope adjusted for R?', a/2],
+      ['What is the slope of X in a regression including R?', b]);
+  },
   'm14-masked': (a,b) => calc(`For standardised orchard readings X and Z with correlation −0.5, yield satisfies Y = ${a}X + ${b}Z plus independent noise.`,
     'The marginal slope adds the other coefficient times the correlation to the conditional coefficient.',
     ['What is the slope using X alone?', a-b/2],
@@ -74,11 +209,29 @@ export const modelling = {
     'Substitute Z in terms of X. Only the combined coefficient of X can be identified on these records.',
     ['If the second fit drops Z, what coefficient must X have?', b+2*a],
     ['If the second fit uses coefficient 3 on Z, what coefficient must X have?', b-a]),
-  'm17-post-treatment': (a,b,c) => calc(`A kiln trial follows the causal equations heat H = ${a}X and output Y = ${b}X + ${c}H. X is the switch setting.`,
-    'Holding heat fixed blocks the path through heat. Otherwise multiply along that path and add the direct change.',
-    ['How much does Y rise when X increases by one and heat responds?', b+a*c],
-    ['How much of that rise travels through heat?', a*c],
-    ['What is the change for one extra unit of X with heat held fixed?', b]),
+  'm17-post-treatment'(a,b,c,id) {
+    if (id === 'mediator-as-control') return decide(
+      `A trial on ${a*10} plots asks how much shade cloth protects fruit. Cloth cools the branches and cooler branches save fruit. What happens if the gardener holds branch temperature fixed?`,
+      'Trace the route from the cloth through cooling to the fruit. Fixing an intermediate variable blocks that route.',
+      'The estimate leaves out the protection that travels through cooling.', 'The estimate necessarily includes every benefit of the cloth.', 'Cooling becomes a cause of the earlier assignment.');
+    if (id === 'neutral-control') return decide(
+      `A new firing schedule is randomly assigned to ${a*10} kilns. Which measurement definitely predates the assignment and therefore cannot be its consequence?`,
+      'Check the date of each measurement against the date when the schedules were assigned.',
+      'The previous month’s fuel use.', 'Fuel used during the new schedule.', 'The number of pots that survived the trial.');
+    if (id === 'fit-versus-question') return decide(
+      `The dock fitted a model to ${a*10} rescues. Adding the number of people who climbed into a new boat improves prediction of lives saved. What should the crew check before adjusting for that count to estimate the boat’s total effect?`,
+      'A variable can aid prediction while carrying part of the effect of the boat itself.',
+      'Whether supplying the boat changed the boarding count.', 'Whether the prediction error fell by more than half.', 'Whether the boarding count has a large enough range.');
+    if (id === 'trial-adjusts-for-blood-pressure') return decide(
+      `Two infirmaries randomly assign a remedy to ${a*10} patients. The remedy can change a later pressure reading. Unrecorded illness affects both that later reading and recovery. Which comparison preserves the random assignment?`,
+      'Selecting on pressure after the remedy can link the assigned treatment to unrecorded illness.',
+      'Compare all patients by their original assignment.', 'Within each arm, retain only patients with low pressure afterwards.', 'Pair patients on their pressure after treatment.');
+    return calc(`A kiln trial follows the causal equations heat H = ${a}X and output Y = ${b}X + ${c}H. X is the switch setting.`,
+      'Holding heat fixed blocks the path through heat. Otherwise multiply along that path and add the direct change.',
+      ['How much does Y rise when X increases by one and heat responds?', b+a*c],
+      ['How much of that rise travels through heat?', a*c],
+      ['What is the change for one extra unit of X with heat held fixed?', b]);
+  },
   'm18-counterfactual-plots': (a,b,c) => calc(`The orchard model sets shade S = ${a+4} − 2X and yield Y = ${b}X + ${c}S. The investigator raises X from 0 to 2.`,
     'Compare the two predicted outcomes. For a total effect, update shade at both settings.',
     ['What is the signed change in yield if shade responds?', 2*b-4*c],

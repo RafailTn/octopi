@@ -4,6 +4,19 @@ import { PASS } from './gates.js';
 
 export const letter = 'When you reach the Observatory, they will ask you whether the sea must rise. Whatever you do, do not answer too quickly. And please, this time, remember the people who stayed behind.';
 export const oath = 'Before you take an instrument through this gate, show me you know how to use it.';
+// The islands can be resolved in any order. The dwindling drawing belongs
+// to the Sounder's journey, never to a particular house or optional errand.
+const memories=[
+  'The octopus draws a little brass key, right down to the nick in its third tooth. Beside it are two clocks. One has counted centuries. The other has yet to finish the night.',
+  'You turn the page. The octopus draws the key again, with two teeth. You hold up the first sketch. An arm smooths the paper over the missing tooth.',
+  'The octopus starts the key three times. Each time it reaches the teeth, the ink pools in one place. You set the pen down together.',
+  'One last key in the margin. A ring, a shaft, a smooth end. The octopus feels along the edge of the page for something it has forgotten.'
+];
+export const lanternMemory = resolved => memories[resolved-1] || '';
+export const wrecklight = [
+  'At Wrecklight Keep the court bell answers a signal from below. The records are genuine. Only returning crews could sign them.',
+  'The Heron opens a new register. Beside each unanswered call she rules a space for a name. “Bring me the next crew before they sail.”'
+];
 export const cases = {
   foundations: {
     house:'The Archive', question:'The Heron Archivist suspects a forgery. Why does every ship in the register come home?',
@@ -13,7 +26,7 @@ export const cases = {
       'The Flats kept only nets brought back to dry. The Weather Station copied its log from returning crews. The Heron finds a second catalogue number under the salt.'
     ],
     document:'Black Manifest', pieces:['A salt-black spine','The index of missing keels','A second accession stamp','The last distress calls'],
-    resolution:'At Wrecklight Keep the court bell answers a signal from below. The records are genuine. The sea took the archive of ships that never returned. The Heron opens a new register and enters the missing crews by name.',
+    resolution:wrecklight.join(' '),
     drawing:['A lighthouse with its beam under water','A tentacle writes in the margins of a ship’s log']
   },
   maths: {
@@ -29,7 +42,7 @@ export const cases = {
       'The surveyors tested their rulers on fresh strips. The Frost Observatory’s calibration log gives the original tilt. Along the edge someone has written “Fold to fit the press.”',
       'The press kept the largest variations. A faint deep-current arrow has no slot on the compact sky plates. The margin carries the stamp of the Winter Sorting House.',
       'The grit could have come from either bed. The clerk checks the shipping book. Inside is an independent storm buoy log. A deep surge preceded the harbour rise. One storm warrants further checks.',
-      'The inspector fits a lens well clear of the sorting line. Through it you can read the words on the ridge dome. “Frost Observatory is our lookout. The Forgotten Observatory was out at sea.”'
+      'The inspector fits a lens well clear of the sorting line. Through it you can read the words on the ridge dome. “Frost Lookout holds the records. The door to the Leviathan is at Frost Observatory. The Forgotten Observatory was out at sea.”'
     ],
     document:'Discarded Chart', pieces:['A brass alignment pin','The full set of axes','A scale for depth','A translucent chart leaf'],
     resolution:'The Great Orrery turns in time with the stars. A shifting mount explains the dispute. Compression also dropped a low-variance deep current. Its size alone says nothing about storm danger. The separate buoy record gives us reason to investigate.',
@@ -63,7 +76,7 @@ export const cases = {
       'Water could flow either way through the emergency outlets, depending on which side was higher. We lack continuous water levels on both sides.'
     ],
     document:'Order of Closure', pieces:['The bell schedule','A ministerial seal','Testimony refused at the door','A carbon copy of the order'],
-    resolution:'The council saw worse floods beside open channels and ordered closure. The crews opened the channels because the water was already rising. The Sluice Works illustrates a common cause, but cannot tell us what closure did that night. The Watchmaker disconnects the nightly order.',
+    resolution:'“The water was rising. The crews opened the channels. Then came the order to close them.” The council had seen worse floods beside open channels. The Watchmaker cuts the wire. “I can stop that order repeating. I cannot show you the harbour we would have had if they’d stayed open.”',
     drawing:['A key with teeth on the wrong side','A hand at the starting lever, its cuff wet with ink']
   }
 };

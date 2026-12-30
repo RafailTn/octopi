@@ -8,6 +8,7 @@ export const devices = {
     kind:'slide', max:9, control:'Reports under the lamp', commit:'Tie the reports together',
     prompt:'The Widow holds the first sheet to the flame. Slide the others onto its pins. Watch the black blot below the last line.',
     start:'The corner of each report bears the number of a different desk.',
+    stops:['One report pinned. A ragged blot sits just below the last line.'],
     finish:'Nine papers hang from the pins. The same ragged blot shows through all nine. The Widow wants the sender’s slip.'
   },
   'colour/light': {
@@ -17,18 +18,18 @@ export const devices = {
   },
   'brothers/stone': {
     kind:'layers', pieces:['First · blade','Second · impact','Miner · chalk','Third · peel'],
-    impressions:['One nick just below the handle. He remembers being alone.','The knife struck stone above his head. He was alone, too.','Chalk on the floor reappears overhead. Which way was down?', 'He watched the peel catch fire beneath the grate.'],
+    impressions:['One nick just below the handle. He remembers being alone.','He remembers being alone and hearing the knife strike stone above his head.','Chalk on the floor reappears overhead. Which way was down?', 'He remembers watching the peel catch fire beneath the grate.'],
     start:'Lay each rubbing on the stone. The knife, the sound and the peel all belong to a stair that turns back on itself.',
     finish:'The nick lines up. The ceiling belongs to another floor. The men still disagree about who held the knife.'
   },
   'mountain/traverse': {
-    start:'The hermit’s plumb line gives you a fixed point on the shore. Put a stake at each knot as you climb.',
+    start:'The hermit’s plumb line meets the old survey mark. All three heights use the same shore as zero. Put a stake at each knot as you climb.',
     sequence:['The lowest knot holds above the surf.', 'The rope clears the saddle.', 'The last stake holds at the shrine. The line is taut.'],
     miss:'The line doubles back or skips a knot. Lift the last stake and follow the heights from the same shore.',
     commit:'Tighten Neris’s line'
   },
   'window/pane': {
-    start:'Turn the paper key and lay two panes against the empty frame. Look for roofs in the square at the centre.',
+    start:'The square key opened the chart. Lay two panes against the empty frame. Look for roofs in the square at the centre.',
     impressions:['A roof shows under the pasted corner.', 'The copy has a blank square where the roofs should be.', 'The sculptor’s rubbing shows warm squares on the ridge.'],
     finish:'Three roofs, each with a lit window. The village shows through both layers.',
     commit:'Close the brass catches',miss:'A blank square covers the village. Lift the clean copy out of the frame.'
@@ -79,14 +80,14 @@ export const devices = {
   'blanket/return': {
     start:'Trace the red stitches left to right. Put both passages for the same case on the washing line.',
     impressions:['41 travels out from the village.', '14 is a different case. The stitches are reversed.', '41 returns on the hospital boat.'],
-    finish:'One stitched number, two crossings. Keep both visits on the same thread.',
+    finish:'One stitched number, two crossings. Keep both slips on the same thread.',
     miss:'The stripes change places. Read the number from the hem, then check the return passage.',
     commit:'Sew the two stubs together'
   },
   'envelope/open': {
     kind:'slide', max:4, control:'Envelope against the pane', commit:'Deliver it and take the receipt',
-    prompt:'The Keeper opens her palm. Slide the dry envelope up the old glass until the pressed paper wing meets its impression.',
-    start:'A paper wing remains in the frost near the top of the pane.',
+    prompt:'The Keeper opens her palm. Slide the dry envelope up the fixed glass beside the window until the pressed paper wing meets its impression.',
+    start:'A paper wing remains in the frost near the top of the fixed glass.',
     finish:'The wing fits. “It feels warm to me,” the Keeper says. She writes the temperature as she remembers it and signs for the letter.'
   },
   'ember/nurse': {
@@ -105,7 +106,7 @@ export const devices = {
   'sounder/key': {
     kind:'layers', pieces:['Trace the curled g','Turn the pane','Lower the wet cuff'],
     impressions:['Your finger repeats the letter before you remember writing it.', 'The Keeper’s two reflections differ by one empty chair.', 'Pearl remembers your sleeve touching the wheel. The key’s teeth fit the salt on your hand.'],
-    start:'The operator holds the key above your palm. Bring each memory into the lantern light.',
+    start:'The key lies on the table between you. Bring each memory into the lantern light.',
     finish:'The three marks fit your hand. The operator waits. None of the memories can answer for you.'
   }
 };
@@ -122,7 +123,7 @@ export function inspectDesk(key,step,draft) {
   if(d.kind==='slide') {
     const ready=draft===d.max;
     const text=ready?d.finish:!draft?d.start:d.stops?.[draft-1]||
-      (key==='nine/bundle'?draft+' of nine reports pinned. The blot stays put.':'The wing is still below the impression in the frost.');
+      (key==='nine/bundle'?draft+' of nine reports pinned. The desk numbers change. The blot stays put. “How many witnesses do you reckon we have?”':'The wing is still below the impression in the frost.');
     return {ready,text};
   }
   const last=draft.at(-1), n=draft.length;

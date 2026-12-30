@@ -8,13 +8,14 @@
 // rules: a node for the header, a story line above each step, and companions
 // who can be asked for a hint. Grading never changes.
 
+import { svmReport } from '../../app/widgets/svm-report.js';
 import { h, clear, button } from '../../app/runtime/dom.js';
 import { fieldText } from '../lib/records.js';
 import { mountInstrument, mountPlates } from '../lib/lesson-instruments.js';
 import { renderMd as markdown, renderInline, num } from '../../app/runtime/md.js';
 import { RNG } from '../../engine/rng.js';
 import { riddleFrame, typeInto, portraitOf } from '../lib/vn.js';
-import { val, grade, solve, wrongResponse, widgetSpec, optionsOf, numericTarget, shuffledOrder, solutionPatch, stepKey, GRADED, REVIEWABLE, PHASES, PHASE_LABEL, RATINGS } from '../../app/runtime/steps.js';
+import { val, grade, exploreReading, solve, wrongResponse, widgetSpec, optionsOf, numericTarget, shuffledOrder, solutionPatch, stepKey, GRADED, REVIEWABLE, PHASES, PHASE_LABEL, RATINGS } from '../../app/runtime/steps.js';
 
 const MAX_TRIES_BEFORE_REVEAL = 3;
 const CONFIDENCE = [{ value: 'guess', label: 'Guessing' }, { value: 'think', label: 'Fairly sure' }, { value: 'certain', label: 'Certain' }];
@@ -83,6 +84,7 @@ export class StepView {
     if (this.showPhase && step.phase) this.headEl.append(h('p', { class: 'eyebrow', text: PHASE_LABEL[step.phase] || step.phase }));
     if (step.title) this.headEl.append(h('h2', { class: 'step-title', html: renderInline(val(step.title, ctx)) }));
     this.headEl.append(this.bodyEl);
+    if (step.fitReport) this.headEl.append(svmReport(val(step.fitReport, ctx)));
     this.figureEl.append(this.widgetEl, this.liveEl);
     this.answerEl.append(this.inputEl, this.hintEl, this.fbEl);
     this.el.append(this.headEl);
@@ -144,14 +146,29 @@ export class StepView {
     this.wstate = st;
     this.updateLive();
     this.updateInstrument?.(st);
-    if (this.step.kind === 'explore' && !this.passed) this.checkExplore();
+    if (this.step.kind === 'explore') this.checkExplore();
     this.onChange();
   }
 
   checkExplore() {
-    if (!this.step.done || this.passed || !this.wstate) return;
+    if (!this.step.done || !this.wstate) return;
+    if (this.passed) {
+      // Refresh only the reading, without replaying the reward or moving focus.
+      const text = exploreReading(this.step, this.ctx, this.wstate);
+      if (text !== this.exploreText) {
+        this.exploreText = text;
+        const html = renderMd(text);
+        this.fbEl.querySelector('.feedback-body').innerHTML = html;
+        if (this.spokenFeedback) this.spokenFeedback.innerHTML = html;
+      }
+      return;
+    }
     const g = grade(this.step, this.ctx, this.wstate);
-    if (g.ok) { this.showFeedback(true, g.feedback || 'Goal reached.', 'Goal reached'); this.pass(!this.revealed); }
+    if (g.ok) {
+      this.exploreText = g.feedback || 'Goal reached.';
+      this.showFeedback(true, this.exploreText, 'Goal reached');
+      this.pass(!this.revealed);
+    }
   }
 
   // ---- inputs ---------------------------------------------------------------
@@ -409,7 +426,15 @@ export class StepView {
     const step = this.step, ctx = this.ctx;
     if (step.kind === 'numeric') { const t = numericTarget(step, ctx); this.numEl.value = num(t.min !== undefined ? (t.min + t.max) / 2 : t.value, step.digits ?? 4); }
     else if (step.kind === 'order') { this.order = this.order.map((_, i) => i); this.drawOrder(); }
-    else if (step.kind === 'table') { const sol = solve(step, ctx); this.cellEls.forEach((row, i) => row.forEach((e, j) => { if (e && e.tagName === 'INPUT') { e.value = num(sol[i][j], 4); e.classList.remove('wrong'); } })); }
+    else if (step.kind === 'table') {
+      const cells = val(step.cells, ctx);
+      this.cellEls.forEach((row, i) => row.forEach((e, j) => {
+        if (e?.tagName !== 'INPUT') return;
+        const cell = cells[i][j];
+        e.value = num(cell.value, cell.digits ?? 4);
+        e.classList.remove('wrong');
+      }));
+    }
     else if (step.widget) { const patch = solutionPatch(step, ctx); if (patch) this.widget.setState(patch); }
     const g = grade(step, ctx, solve(step, ctx));
     this.showFeedback('neutral', g?.feedback || val(step.feedback?.right, ctx) || '', 'The answer');
@@ -484,7 +509,7 @@ export class StepView {
       h('div', { class: 'feedback-body prose', html: renderMd(mdText) })));
     this.revealBtn = null;
     // in a scene the setter says it in the speech box instead
-    if (this.onFeedback) { this.onFeedback(kind, mdText, word); return; }
+    if (this.onFeedback) { this.spokenFeedback = this.onFeedback(kind, mdText, word); return; }
     requestAnimationFrame(() => this.fbEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   }
 
@@ -553,7 +578,7 @@ export class StepView {
 export class Player {
   // layout: 'page' (a standalone page) or 'scene' (inside the
   // world: the question on a card, the setter speaking below it; see scene()).
-  constructor(container, { title, items, lesson = null, startAt = 0, mixed = false, finishLabel = 'Finish', onExit, onComplete, onStep, onFlag, onAnswer, game = null, layout = 'page', run = null, onAttempt = null }) {
+  constructor(container, { title, items, lesson = null, startAt = 0, mixed = false, finishLabel = 'Finish', onExit, onComplete, onStep, onFlag, onAnswer, game = null, layout = 'page', run = null, onAttempt = null, returnToGuardian = false }) {
     Object.assign(this, { container, title, items, lesson, mixed, finishLabel, onExit, onComplete, onStep, onFlag, onAnswer, game, layout, run, onAttempt });
     this.isScene = layout === 'scene';
     this.results = new Map();
@@ -577,7 +602,7 @@ export class Player {
     if (this.isScene) this.buildScene(flag);
     else this.root = h('div', { class: `lesson${mixed ? ' mixed' : ''}` },
       h('header', { class: 'lesson-head' },
-        h('button', { class: 'btn ghost small', type: 'button', 'aria-label': 'Back to the island', onClick: () => this.onExit?.() }, '← Island'),
+        h('button', { class: 'btn ghost small', type: 'button', 'aria-label': returnToGuardian ? 'Return to the riddle' : 'Back to the island', onClick: () => this.onExit?.() }, returnToGuardian ? '← Riddle' : '← Island'),
         h('div', { class: 'lesson-title' }, this.nameEl, this.bar),
         this.counter, game?.aside || null, flag),
       this.stage,
@@ -643,6 +668,7 @@ export class Player {
     this.speechEl.replaceChildren(...[leadEl, body, h('p', { class: 'sr-only' }, lead)].filter(Boolean));
     if (lead) this.typing = typeInto(leadEl, lead, () => { if (body) { body.hidden = false; body.classList.add('fade-in'); } }, narr ? {} : this.speaker?.voice || {});
     this.speechEl.scrollTop = 0;
+    return body;
   }
 
   // One segment per step. In a lesson the segments are grouped under their phase.

@@ -8,7 +8,7 @@
 import { frame, tip } from './plot.js';
 import { buildControls, controlDefaults, resolve } from './base.js';
 import { s, clear, h } from '../runtime/dom.js';
-import { num } from '../runtime/md.js';
+import { num, renderMd } from '../runtime/md.js';
 
 const defaults = p => controlDefaults(p.controls);
 const derive = (p, st) => (p.out ? p.out(st, resolve(p.values, st)) : {});
@@ -52,7 +52,7 @@ function create(el, p, api) {
     scale.innerHTML = p.diverging
       ? `<span class="legend-item"><span class="swatch box" style="--c:var(--s2)"></span>${num(lo, 2)} (negative)</span><span class="legend-item"><span class="swatch box" style="--c:var(--lighter-background)"></span>0</span><span class="legend-item"><span class="swatch box" style="--c:var(--accent)"></span>${num(hi, 2)} (positive)</span>`
       : `<span class="legend-item"><span class="swatch box" style="--c:var(--lighter-background)"></span>${num(lo, 2)}</span><span class="legend-item"><span class="swatch box" style="--c:var(--accent)"></span>${num(hi, 2)}</span>`;
-    f.readout.innerHTML = p.readout ? resolve(p.readout, st, vals) : '';
+    f.readout.innerHTML = p.readout ? renderMd(resolve(p.readout, st, vals)) : '';
   };
   const emit = () => api?.emit({ ...st, ...derive(p, st) });
   const ctl = buildControls(f.controls, p.controls, st, () => { render(); emit(); });

@@ -28,7 +28,9 @@ export function course(bearings) {
 
 export function evidenceHint(pins,chart,step) {
   if(pins.includes(1)) return 'One seal cannot stand for two ships. Lift the handbook page off the chart and compare it with the original.';
-  if(!chart.linked) return 'Hold the printed page to the lamp. Whose seal did the printer copy?';
+  if(!chart.linked && pins.length===step.order.length && step.order.every(i=>pins.includes(i)))
+    return 'Three vessels. Your pins are right. Which two sheets share a source? Hold the handbook page to the lamp and link them.';
+  if(!chart.linked) return 'Hold the printed page to the lamp. Compare the seals.';
   if(pins.length!==step.order.length||!step.order.every(i=>pins.includes(i)))
     return 'Pin one trace per vessel. Look for the account brought home and the different numbers cut into the timber.';
   return '';

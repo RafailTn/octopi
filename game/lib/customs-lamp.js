@@ -13,8 +13,8 @@ export function inspectionReading([marked, hit, falseAlarm]) {
 }
 
 export function stampRelease(appealed) {
-  return 'The forked brass stamp fits a different catalogue slot. '+
-    (appealed ? 'Sella’s appeal left a rubbing of the maker’s mark. Lay it beside this stamp.' :
+  return 'A traveller holds out a stamped pass. “May I see both columns?” The forked brass stamp fits a different catalogue slot. '+
+    (appealed ? 'Sella kept a rubbing of the maker’s mark. The next family can take both impressions to the appeal desk.' :
       'A specimen from the customs desk lets you compare the impressions.')+
     ' Open Harbour register → Saltstone Customs → The second stamp.';
 }

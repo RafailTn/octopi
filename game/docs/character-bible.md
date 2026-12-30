@@ -2,6 +2,14 @@
 
 Use the canonical roster in game/lib/identities.js. A person keeps one key for the life of a save. Character art changes must leave the order of the resident sheet and the underlying course IDs intact. Consult the complete comparison sheet before drawing.
 
+## Writing a return visit
+
+Give each resident a reason to be here. A job, a friendship, a private joke or an unanswered question can carry a scene. Let the Net Mender worry about Sidney and the Hermit put the kettle on. Save a lesson discussion for a player who asks for it.
+
+Open with a personal consequence and offer a live lead when one exists. Put memories, field notes and comparisons behind questions the player can choose. A topic offered on screen has yet to be heard. Add the reply to the Journal only when the player reads it. Retire instructions when the work is done, even if the player visited the boss and the witness in an unexpected order.
+
+Keep the speaker’s knowledge local. A model can show what would happen under its assumptions. An institutional record can establish what was entered. A resident may remember something else. Preserve those distinctions in the hearing and on the first morning.
+
 ## Engraving and movement
 
 Use a near-black violet contour, desaturated local midtone, cool moonlight high on the left and a small amber reflection from below. Keep brass hard edged, wet stone broken into horizontal planes, cloth matte and wood grain directional. Reserve the hottest value for a hand, eye or tool that matters. Ink shadows anchor feet. Residents fit 96 px cells. Keep the centre of mass between the ankles and the working hand clear of the face. Inspect at walking size and in conversation. Use unfiltered integer pixel edges for distant sprites.

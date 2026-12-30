@@ -325,26 +325,26 @@ What is the problem with the filled-in analysis, even here?`,
     },
     {
       kind: 'choice', phase: 'transfer', id: 'no-statistical-rescue',
-      title: 'When no imputation can help',
+      title: 'What the surviving records can tell us',
       body: md`
-A historian asks whether medieval towns with a merchant guild ($G$) grew faster ($P$). Whether a town had a guild is known only where written town records survive ($W$), and records survive mainly in towns that grew, because growing towns kept archives. So $G \rightarrow P \rightarrow W \rightarrow R$, where $R$ marks a missing guild value, and the guild column with gaps, $G^*$, depends on both $G$ and $R$. Most small towns have no value.
+A historian asks whether medieval towns with a merchant guild ($G$) grew faster ($P$). Whether a town had a guild is known only where written town records survive ($W$), and records survive mainly in towns that grew, because growing towns kept archives. So $G \rightarrow P \rightarrow W \rightarrow R$, where $R$ marks a missing guild value, and the guild column with gaps, $G^*$, depends on both $G$ and $R$. Growth is known for every town. For an entire range of low growth rates, no guild records survive. You have no independent information about guilds in that range.
 
-Which conclusion is right?`,
+What can the surviving records alone establish about all the towns, without extrapolating?`,
       widget: c => ({ type: 'dag', params: { graph: c.gT, pos: { G: [0.1, 0.15], P: [0.5, 0.15], W: [0.9, 0.15], R: [0.9, 0.85], 'G*': [0.1, 0.85] }, mode: 'view' } }),
       options: [
-        { text: 'There is no statistical fix here: dropping rows selects on growth, and imputing G needs a model of guilds in towns that left no evidence', correct: true, why: md`Missingness depends on $W$, which depends on the outcome, so the complete cases are selected on growth. Imputation would need a generative model for $G$ in unrecorded towns, and the data cannot check it. Seeing that no method rescues the question is itself a useful result.` },
+        { text: 'We can compare the recorded towns. Extending that comparison to all towns requires assumptions about guilds at low growth rates.', correct: true, why: md`At a given growth rate $P$, the graph blocks the path from $G$ to missingness $R$. Where records survive, we can estimate the share of towns with guilds at that growth rate. In the gap there is no overlap. Different guild histories there could give exactly the same surviving records.` },
         { text: 'Adjust for W: it is the cause of missingness, so conditioning on it closes the path', misconception: 'adjust-cause-of-missingness', why: md`Conditioning on $W$ does block $R \leftarrow W \leftarrow P$, but $W$ is a consequence of the outcome $P$. Conditioning on it biases the estimate of $G \rightarrow P$.` },
-        { text: 'Impute G inside the model from the towns with records', misconception: 'imputation-is-automatic', why: md`The recorded towns are mostly the ones that grew, so they are a poor guide to small towns. The imputation would rest on assumptions about how guilds arise that these data cannot test.` },
+        { text: 'Impute G inside the model from the towns with records', misconception: 'imputation-is-automatic', why: md`No town in the missing growth range has an observed guild status. A model fitted elsewhere would have to extrapolate into that range.` },
         { text: 'Code every missing value as "no guild", since no guild is documented', misconception: 'absence-of-record-is-absence', why: md`That assumes every town with a guild left a record. It is the strongest imputation model of all, and here it would make guilds and growth look linked by construction.` },
       ],
-      hints: [md`Check which variable missingness depends on, and what causes that variable.`],
+      hints: [md`At each growth rate, can you find any towns whose guild status you know?`],
     },
     {
       kind: 'recall', phase: 'recap', id: 'recall-imputing-missing',
       title: 'From memory',
       body: md`Without looking back: how does a Bayesian model impute a missing predictor value, what does the imputation gain over dropping incomplete rows, and when can it not help?`,
       model: md`
-Each missing value becomes a parameter, and the variable with gaps gets its own model, such as a normal distribution or a joint normal with a correlated predictor. For observed rows that model is a likelihood that estimates its parameters; for missing rows it is the prior, which the rest of the model, the outcome included, then updates. The other variables of the incomplete rows are kept, so estimates are usually more precise than with complete cases, and the imputed values keep their uncertainty. Imputation only works if there is a believable model of how the missing values arise and of what caused them to go missing; when missingness is tied to the outcome and nothing informs the missing values, no statistical method fixes it.`,
+Each missing value becomes a parameter, and the variable with gaps gets its own model, such as a normal distribution or a joint normal with a correlated predictor. For observed rows that model is a likelihood that estimates its parameters; for missing rows it is the prior, which the rest of the model, the outcome included, then updates. The other variables of the incomplete rows are kept, so estimates are usually more precise than with complete cases, and the imputed values keep their uncertainty. Imputation needs credible assumptions about how values arise and go missing. If no records survive across an entire range of outcomes, predictions for that range require extrapolation or independent evidence.`,
     },
     {
       kind: 'recap', phase: 'recap',
@@ -354,7 +354,7 @@ Each missing value becomes a parameter, and the variable with gaps gets its own 
 - Keeping the ${c.nMiss} incomplete species narrowed both slope intervals compared with the ${c.nObs} complete cases, because their milk energy and body mass are used.
 - Modelling the predictors jointly ($\rho \approx ${fmt(c.rho, 2)}$) lets body mass inform each missing neocortex value. The outcome informs it too.
 - Filling gaps with a constant claims knowledge you do not have, even when it happens to give a similar slope.
-- Imputation is only as good as its generative model. When missingness follows the outcome and nothing informs the missing values, careful reasoning shows there is no statistical rescue.
+- Imputation is only as good as its generative model. Where no records survive at any growth rate in a whole range, the other towns alone cannot tell us how common guilds were there.
 
 Next: missing values that are discrete, such as an unknown category, which need a different trick.`,
     },

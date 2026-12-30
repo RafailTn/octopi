@@ -105,7 +105,7 @@ export default {
     tr.slope = tr.bStudy + tr.bInt * tr.sleep;
     tr.slopeUp = tr.bStudy + tr.bInt * 2;
 
-    const r2 = v => Math.round(v * 100) / 100;
+    const printed = v => Number(v.toFixed(4));
     const ctx = {
       n, maxBlooms, meanW, meanS, m4, m5, mu, slopeW, slopeS, pts, rawWater, nDraws, draws, drawMu, drawSlopesDark, drawSlopesLight, tr,
       bw4: iv(m4, 'bw'), bs4: iv(m4, 'bs'),
@@ -114,10 +114,10 @@ export default {
       sDry: slopeS(true, -1), sMid: slopeS(true, 0), sWet: slopeS(true, 1),
       levels: [...new Set(W)].sort((x, y) => x - y),
     };
-    // What a learner gets from the coefficients as printed, to two decimals.
+    // What a learner gets from the coefficients as printed, to four decimals.
     ctx.rounded = {
-      wHigh: r2(ctx.bw.mid) + r2(ctx.bws.mid), wLow: r2(ctx.bw.mid) - r2(ctx.bws.mid),
-      sWet: r2(ctx.bs.mid) + r2(ctx.bws.mid), raw: r2(ctx.bw.mid) - 2 * r2(ctx.bws.mid),
+      wHigh: printed(ctx.bw.mid) + printed(ctx.bws.mid), wLow: printed(ctx.bw.mid) - printed(ctx.bws.mid),
+      sWet: printed(ctx.bs.mid) + printed(ctx.bws.mid), raw: printed(ctx.bw.mid) - 2 * printed(ctx.bws.mid),
     };
     return ctx;
   },
@@ -228,8 +228,8 @@ $$\mu_i = \alpha + \beta_W W_i + \beta_S S_i + \beta_{WS}\, W_i S_i$$
 
 The product term is the whole interaction. In the figure, $\qa{\gamma}$ is the slope of the [[a:line at the chosen shade]]: ${f2(c.wLow.mid)}, ${f2(c.wMid.mid)} and ${f2(c.wHigh.mid)} at shade $-1$, $0$ and $1$.
 
-- $\beta_W = ${f2(c.bw.mid)}$ is the water slope **when shade is zero**, which after centring means average shade (the dashed line);
-- $\beta_{WS} = ${f2(c.bws.mid)}$ is how much the water slope **changes** for each unit of shade.`,
+- $\beta_W = ${fmt(c.bw.mid, 4)}$ is the water slope **when shade is zero**, which after centring means average shade (the dashed line);
+- $\beta_{WS} = ${fmt(c.bws.mid, 4)}$ is how much the water slope **changes** for each unit of shade.`,
       widget: c => tulipFigure(c, { along: 'water', level0: 1 }),
     },
     {
@@ -250,14 +250,14 @@ Two consequences for reading a table of coefficients:
     {
       kind: 'example', phase: 'example',
       title: 'Worked example: the water slope in the dark',
-      body: c => md`The interaction model fitted to the tulips gives $\beta_W = ${f2(c.bw.mid)}$ and $\beta_{WS} = ${f2(c.bws.mid)}$, with water and shade centred to $-1, 0, 1$. Find the slope of water in the **darkest** beds, $S = 1$.`,
+      body: c => md`The interaction model fitted to the tulips gives $\beta_W = ${fmt(c.bw.mid, 4)}$ and $\beta_{WS} = ${fmt(c.bws.mid, 4)}$, with water and shade centred to $-1, 0, 1$. Find the slope of water in the **darkest** beds, $S = 1$.`,
       lines: [
         md`The water slope at shade $S$ is $\gamma = \beta_W + \beta_{WS}\, S$.`,
-        c => md`Put in $S = 1$: $${f2(c.bw.mid)} + (${f2(c.bws.mid)}) \times 1 \approx ${f2(c.wHigh.mid)}$.`,
+        c => md`Put in $S = 1$: $${fmt(c.bw.mid, 4)} + (${fmt(c.bws.mid, 4)}) \times 1 \approx ${f2(c.wHigh.mid)}$.`,
         c => md`In deep shade, one more unit of water adds about ${f2(c.wHigh.mid)} of the largest bloom size: almost nothing.`,
         c => md`Its uncertainty comes from the joint posterior of both coefficients: the 89% interval of this slope is ${f2(c.wHigh.lo)} to ${f2(c.wHigh.hi)}.`,
       ],
-      ask: c => md`The table lists $\beta_W = ${f2(c.bw.mid)}$. Why is that number not "the effect of water"?`,
+      ask: c => md`The table lists $\beta_W = ${fmt(c.bw.mid, 4)}$. Why is that number not "the effect of water"?`,
       options: c => [
         { text: 'It is the water slope at average shade only. At any other shade the slope is a different number', correct: true, why: md`With a product term in the model there is no single water slope. $\beta_W$ is the slope where $S = 0$, and the slope runs from ${f2(c.wLow.mid)} in the light to ${f2(c.wHigh.mid)} in the dark.` },
         { text: 'It is the effect of water averaged over all 27 plants, so it applies to each of them', misconception: 'interaction-is-main-effect', why: md`It happens to equal the average slope here because shade is centred and balanced, but no plant in the light or the dark beds has that slope.` },
@@ -270,15 +270,15 @@ Two consequences for reading a table of coefficients:
       body: c => md`
 A model of tulip blooms on centred water $W$ and centred shade $S$ (each $-1$, $0$ or $1$) includes their product. The slope of water at shade $S$ is
 
-$$\gamma = \beta_W + \beta_{WS}\, S, \qquad \beta_W = ${f2(c.bw.mid)},\quad \beta_{WS} = ${f2(c.bws.mid)}$$
+$$\gamma = \beta_W + \beta_{WS}\, S, \qquad \beta_W = ${fmt(c.bw.mid, 4)},\quad \beta_{WS} = ${fmt(c.bws.mid, 4)}$$
 
 What is the slope of water in the **lightest** beds, $S = -1$?`,
       answer: c => ({ value: c.wLow.mid, tol: 0.012 }),
       digits: 2,
-      hints: [md`Put $S = -1$ into $\beta_W + \beta_{WS}\, S$. Two negatives multiply to a positive.`, c => md`$${f2(c.bw.mid)} + (${f2(c.bws.mid)}) \times (-1)$`],
+      hints: [md`Put $S = -1$ into $\beta_W + \beta_{WS}\, S$. Two negatives multiply to a positive.`, c => md`$${fmt(c.bw.mid, 4)} + (${fmt(c.bws.mid, 4)}) \times (-1)$`],
       feedback: {
         right: c => md`About **${f2(c.wLow.mid)}**: with plenty of light, water helps a great deal. In the darkest beds the same formula gives ${f2(c.wHigh.mid)}. One model, a different water slope at every shade.`,
-        wrong: c => md`$\beta_W + \beta_{WS} \times (-1) = ${f2(c.bw.mid)} - (${f2(c.bws.mid)}) \approx ${f2(c.wLow.mid)}$. The interaction coefficient is subtracted here because shade is one unit *below* average.`,
+        wrong: c => md`$\beta_W + \beta_{WS} \times (-1) = ${fmt(c.bw.mid, 4)} - (${fmt(c.bws.mid, 4)}) \approx ${f2(c.wLow.mid)}$. The interaction coefficient is subtracted here because shade is one unit *below* average.`,
       },
     },
     {
@@ -289,46 +289,46 @@ A model of tulip blooms (0 to 1) on centred water $W$ and centred shade $S$, eac
 
 $$\mu = \alpha + \beta_W W + \beta_S S + \beta_{WS}\, W S$$
 
-with $\beta_W = ${f2(c.bw.mid)}$, $\beta_S = ${f2(c.bs.mid)}$ and $\beta_{WS} = ${f2(c.bws.mid)}$.
+with $\beta_W = ${fmt(c.bw.mid, 4)}$, $\beta_S = ${fmt(c.bs.mid, 4)}$ and $\beta_{WS} = ${fmt(c.bws.mid, 4)}$.
 
 What is the slope of **shade** in the wettest beds, $W = 1$?`,
       answer: c => ({ value: c.sWet.mid, tol: 0.012 }),
       digits: 2,
-      hints: [md`Collect the terms that multiply $S$.`, c => md`The shade slope is $\beta_S + \beta_{WS}\, W = ${f2(c.bs.mid)} + (${f2(c.bws.mid)}) \times 1$.`],
+      hints: [md`Collect the terms that multiply $S$.`, c => md`The shade slope is $\beta_S + \beta_{WS}\, W = ${fmt(c.bs.mid, 4)} + (${fmt(c.bws.mid, 4)}) \times 1$.`],
       feedback: {
         right: c => md`About **${f2(c.sWet.mid)}**: when water is plentiful, each step into the shade costs a lot of blooms. In the driest beds it is ${f2(c.sDry.mid)}. The same $\beta_{WS}$ that changed the water slope with shade changes the shade slope with water.`,
-        wrong: c => md`The terms that multiply $S$ are $\beta_S S + \beta_{WS} W S$, so the shade slope is $\beta_S + \beta_{WS} W = ${f2(c.bs.mid)} + (${f2(c.bws.mid)}) \approx ${f2(c.sWet.mid)}$.`,
+        wrong: c => md`The terms that multiply $S$ are $\beta_S S + \beta_{WS} W S$, so the shade slope is $\beta_S + \beta_{WS} W = ${fmt(c.bs.mid, 4)} + (${fmt(c.bws.mid, 4)}) \approx ${f2(c.sWet.mid)}$.`,
       },
     },
     {
       kind: 'numeric', phase: 'practice', id: 'uncentred-water-coefficient',
       title: 'Without centring',
       body: c => md`
-A model of tulip blooms with a water-by-shade product term gives, with both predictors centred at their mean (level 2), a water coefficient of ${f2(c.bw.mid)} and an interaction coefficient of ${f2(c.bws.mid)}.
+A model of tulip blooms with a water-by-shade product term gives, with both predictors centred at their mean (level 2), a water coefficient of ${fmt(c.bw.mid, 4)} and an interaction coefficient of ${fmt(c.bws.mid, 4)}.
 
 Suppose the same fitted surface is described with the **raw** levels 1, 2, 3 instead. The coefficient labelled "water" is then the water slope where raw shade equals 0, which is 2 units below the mean.
 
 What is that coefficient?`,
       answer: c => ({ value: c.rawWater.mid, tol: 0.016 }),
       digits: 2,
-      hints: [md`It is the water slope $\beta_W + \beta_{WS}\, S$ at centred shade $S = -2$.`, c => md`$${f2(c.bw.mid)} + (${f2(c.bws.mid)}) \times (-2)$`],
+      hints: [md`It is the water slope $\beta_W + \beta_{WS}\, S$ at centred shade $S = -2$.`, c => md`$${fmt(c.bw.mid, 4)} + (${fmt(c.bws.mid, 4)}) \times (-2)$`],
       feedback: {
         right: c => md`
 About **${f2(c.rawWater.mid)}**, more than twice the centred coefficient, and it describes a shade level that was never used in the experiment. The predictions are the same surface, described from a different origin. (A real refit on raw levels would also need different priors, so its numbers would differ slightly.)
 
 Centring does not change what the model can fit. It makes each main coefficient mean "the slope at the average of the other predictor".`,
-        wrong: c => md`Raw shade 0 is centred shade $-2$, so the coefficient is $${f2(c.bw.mid)} + (${f2(c.bws.mid)}) \times (-2) \approx ${f2(c.rawWater.mid)}$. Without a product term shifting a predictor would change only the intercept. With one, it moves part of the product into the main coefficient.`,
+        wrong: c => md`Raw shade 0 is centred shade $-2$, so the coefficient is $${fmt(c.bw.mid, 4)} + (${fmt(c.bws.mid, 4)}) \times (-2) \approx ${f2(c.rawWater.mid)}$. Without a product term shifting a predictor would change only the intercept. With one, it moves part of the product into the main coefficient.`,
       },
     },
     {
       kind: 'choice', phase: 'practice', id: 'negative-interaction-reading',
       title: 'A negative interaction',
       body: c => md`
-A model of tulip blooms on centred water and shade gives a water coefficient $\beta_W = ${f2(c.bw.mid)}$ and an interaction coefficient $\beta_{WS} = ${f2(c.bws.mid)}$ (89% interval ${f2(c.bws.lo)} to ${f2(c.bws.hi)}). Shade runs from $-1$ to $1$.
+A model of tulip blooms on centred water and shade gives a water coefficient $\beta_W = ${fmt(c.bw.mid, 4)}$ and an interaction coefficient $\beta_{WS} = ${fmt(c.bws.mid, 4)}$ (89% interval ${f2(c.bws.lo)} to ${f2(c.bws.hi)}). Shade runs from $-1$ to $1$.
 
 A colleague reads the table and says: "the interaction is negative, so watering shaded tulips reduces their blooms." What is wrong with that?`,
       options: c => [
-        { text: `The coefficient is a change in slope, not a slope. The water slope in the darkest beds is ${f2(c.bw.mid)} + (${f2(c.bws.mid)}), about ${f2(c.wHigh.mid)}: smaller, not negative`, correct: true, why: md`$\beta_{WS}$ says how fast the water slope falls as shade rises. To know the slope anywhere you must combine it with $\beta_W$ and a value of shade, and to know its uncertainty you need the joint posterior, not two separate intervals.` },
+        { text: `The interaction measures a change in slope. The fitted slope in the darkest beds is ${fmt(c.bw.mid, 4)} + (${fmt(c.bws.mid, 4)}) ≈ ${f2(c.wHigh.mid)}, still positive`, correct: true, why: md`$\beta_{WS}$ says how fast the water slope falls as shade rises. To know the slope anywhere you must combine it with $\beta_W$ and a value of shade, and to know its uncertainty you need the joint posterior, not two separate intervals.` },
         { text: 'Nothing: a negative interaction means the predictor is harmful at high values of the other', misconception: 'interaction-coef-is-slope', why: md`A negative interaction only means the slope decreases. Whether it ever goes below zero depends on where it started and how far the other predictor ranges.` },
         { text: 'The interaction describes how shade changes with water, so it says nothing about watering', misconception: 'interaction-belongs-to-one', why: md`The product term modifies both slopes at once. It does say something about watering: the water slope falls by ${f2(Math.abs(c.bws.mid))} per unit of shade.` },
       ],

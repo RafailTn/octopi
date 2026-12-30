@@ -242,11 +242,11 @@ The **image** of a linear map is the set of all its outputs: for a matrix, its c
 
 The matrix $K = ${mat(c.K)}$ flattens the plane onto a line, so its image is that line. The dotted arrow is an input $w$ and the solid arrow is $Kw$.
 
-Drag $w$ to a **non-zero** vector in the kernel of $K$.`,
+Drag $w$ to a **non-zero** vector in the kernel of $K$, or focus the dot and use the arrow keys. Scroll this panel for the bottom of the grid and the $Kw$ readout.`,
       widget: c => ({
         type: 'linmap',
         params: {
-          mode: 'transform', matrix: c.K, matrixName: 'K', editable: false, animate: false, showDet: false, range: 4, snap: 0.5,
+          mode: 'transform', matrix: c.K, matrixName: 'K', columnLabels: ['col 1', 'col 2'], editable: false, animate: false, showDet: false, range: 4, snap: 0.5,
           vectors: [{ id: 'w', value: [1, 1], label: 'w', color: 3, draggable: true }],
           readout: (s, info) => `$w$ = ${vec(s.w)}, $Kw$ = **${vec(info.images.w)}**`,
           out: (s, info) => ({ kx: info.images.w[0], ky: info.images.w[1], len: Math.hypot(s.w[0], s.w[1]) }),

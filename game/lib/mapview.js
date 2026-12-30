@@ -1,8 +1,7 @@
 // The map of the island, opened over the world (M). It is filled in room by
-// room as each is first walked into. Unvisited rooms stay hatched except
-// for an explicitly marked destination or the guide ring.
-// A click on a place in a visited, open room walks the traveller straight
-// there, the same as the list of places under the map.
+// room as each is first walked into. A pin and the current open door can
+// both be shown on the hatching without revealing other unvisited places.
+// The map and Places share the same travel action and district gates.
 
 import { h, clear, button } from '../../app/runtime/dom.js';
 import { TILE, roomAt } from './worldgen.js';
@@ -10,7 +9,6 @@ import { TILE, roomAt } from './worldgen.js';
 // The end of the jetty lies outside the harbour's land region.
 export const placeRoom = (map, p) => p.kind === 'dock' ? map.rooms[0] : roomAt(map, p.x, p.y);
 
-// o: { map, island, seen (Set of room keys), at, col, label, lockedUnit, places, next, travel, close }
 export function openMap(host, o) {
   const { map, col } = o;
   // the host is still hidden when this runs, so measure the frame it sits in
@@ -54,7 +52,7 @@ export function openMap(host, o) {
     const room = placeRoom(map, p);
     return room && (room.unit < 0 || !o.lockedUnit(room.unit));
   };
-  const shown = o.places.filter(p => p === o.next || seenRoom(placeRoom(map, p)));
+  const shown = o.places.filter(p => p === o.entrance || p === o.next || seenRoom(placeRoom(map, p)));
   for (const p of shown) {
     const cx = (p.x + 0.5) * k, cy = (p.y + 0.5) * k, s = Math.max(2.5, k * 0.9);
     g.strokeStyle = col.inkDark; g.lineWidth = 1;
@@ -66,8 +64,15 @@ export function openMap(host, o) {
       g.fillText('!',cx,cy+s);
       continue;
     }
+    if (p === o.entrance) continue; // Paint the open door over the labels.
+    if (p.kind === 'monster' && p.index < o.cleared) {
+      g.font = 'bold '+Math.max(13,k*3)+'px system-ui';
+      g.fillStyle = col.okMark;
+      g.fillText('✓',cx,cy+s);
+      continue;
+    }
     if (p.kind === 'monster') {
-      g.fillStyle=col.accent;
+      g.fillStyle=col.soft;
       for(let i=0;i<10;i++) {
         const a=i*Math.PI/5, radius=s*(i%2 ? .9 : 2);
         g.lineTo(cx+Math.sin(a)*radius,cy-Math.cos(a)*radius);
@@ -106,15 +111,47 @@ export function openMap(host, o) {
   g.fillStyle = col.mascot; g.strokeStyle = col.strong; g.lineWidth = 2;
   g.beginPath(); g.arc((o.at.x + 0.5) * k, (o.at.y + 0.5) * k, Math.max(4, k * 1.4), 0, Math.PI * 2); g.fill(); g.stroke();
 
+  // The door has its own symbol even if a different lead is pinned. Keep
+  // both the star and the room name legible on a small, scaled canvas.
+  const door = o.entrance;
+  let doorLabel;
+  if (door) {
+    const cx = (door.x+.5)*k, cy = (door.y+.5)*k, radius = Math.max(9, k*2.2);
+    g.save();
+    g.beginPath();
+    for (let i=0; i<10; i++) {
+      const a=i*Math.PI/5, r=radius*(i%2 ? .46 : 1);
+      g.lineTo(cx+Math.sin(a)*r,cy-Math.cos(a)*r);
+    }
+    g.closePath();
+    g.lineWidth=2; g.strokeStyle=col.inkDark; g.fillStyle='#ffda78';
+    g.stroke(); g.fill();
+    g.font='bold 12px system-ui, sans-serif'; g.textAlign='center'; g.textBaseline='middle';
+    const half=g.measureText(door.title).width/2+5;
+    const x=Math.max(half,Math.min(W-half,cx)), y=cy+(cy>radius+22 ? -1 : 1)*(radius+11);
+    doorLabel = {x,y,half};
+    g.fillStyle=col.inkDark; g.fillRect(x-half,y-8,half*2,16);
+    g.fillStyle='#ffda78'; g.fillText(door.title,x,y);
+    g.restore();
+  }
+
   const marked = o.next && shown.includes(o.next) && allowed(o.next);
-  const hint = marked ? 'Ring · ' + placeRoom(map, o.next).title : 'Click a place in a visited room to go there.';
+  const hint = marked ? (o.unpin ? 'Pinned · ' : 'Ring · ') + placeRoom(map, o.next).title
+    : 'Click a place in a visited room to go there.';
   const caption = h('span', { 'aria-live': 'polite' }, hint);
-  const note = h('p', { class: 'world-map-note' }, caption,
-    marked ? [' · ', button('Go to ' + o.label(o.next), () => o.travel(o.next), 'link')] : null);
+  const lookout = o.lookout && shown.includes(o.lookout) && allowed(o.lookout);
+  const note = h('div', { class: 'world-map-note' },
+    door ? h('div',{class:'map-entrance'},o.gate ? '★ '+door.title+' · '+o.gate :
+      button('★ Go to '+door.title+' · '+door.name, () => o.travel(door), 'link door-link')) : null,
+    lookout ? h('div',{},button('■ Go to '+o.label(o.lookout), () => o.travel(o.lookout), 'link')) : null,
+    caption,
+    marked && o.next !== door ? [' · ', button('Go to ' + o.label(o.next), () => o.travel(o.next), 'link')] : null,
+    o.unpin ? [' · ',button('Unpin',o.unpin,'link')] : null);
   const nearest = e => {
     const r = canvas.getBoundingClientRect();
     const x = (e.clientX - r.left - canvas.clientLeft) * map.width / canvas.clientWidth;
     const y = (e.clientY - r.top - canvas.clientTop) * map.height / canvas.clientHeight;
+    if (doorLabel && Math.abs(x*k-doorLabel.x) <= doorLabel.half && Math.abs(y*k-doorLabel.y) <= 8) return door;
     let best = null, bd = 3.2;
     for (const p of shown) { const d = Math.hypot(p.x + 0.5 - x, p.y + 0.5 - y); if (d < bd) { best = p; bd = d; } }
     return best;
@@ -125,7 +162,7 @@ export function openMap(host, o) {
   const closeBtn = button('Close', o.close, 'ghost small');
   closeBtn.dataset.close = '1';
   clear(host).append(h('div', { class: 'world-map', role: 'dialog', 'aria-label': `Map of ${o.island}` },
-    h('div', { class: 'world-map-head' }, h('h2', {}, o.island), h('span', { class: 'muted small' }, '┄ territory   ● you   ○ keeper   ◆ guardian   ! field keeper   ★ boss   ■ landmark   ··· talk'), closeBtn),
+    h('div', { class: 'world-map-head' }, h('h2', {}, o.island), h('span', { class: 'muted small' }, '┄ territory   ● you   ○ keeper   ◆ guardian   ! field keeper   ★ boss   ✓ cleared   ■ landmark   ··· talk'), closeBtn),
     canvas, note));
   host.hidden = false;
   closeBtn.focus();

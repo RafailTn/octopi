@@ -72,6 +72,8 @@ const tiltFigure = c => ({
     ],
     view: s => {
       const g = c.geometry(s.tilt, s.shift), p = c.X[g.nearest];
+      const target = c.goalShare * c.hard.margin;
+      const status = g.margin >= target ? 'Target reached.' : target - g.margin < 0.01 ? 'Just below target. Adjust the tilt or shift a little.' : 'Below target.';
       const foot = [p[0] - g.signed[g.nearest] * g.n[0], p[1] - g.signed[g.nearest] * g.n[1]];
       return {
         ...frame,
@@ -79,7 +81,7 @@ const tiltFigure = c => ({
         segments: [...lineWithMargins(g.n, g.off, g.margin), ...(g.margin > 0 ? [{ x1: p[0], y1: p[1], x2: foot[0], y2: foot[1], color: 'var(--foreground)', width: 1.5 }] : [])],
         legend: [...LEGEND, MARGIN_KEY],
         readout: g.margin > 0
-          ? md`Every part is on its own side. The nearest part (ringed) is **${num(g.margin, 2)}** from the line: that is this line's margin. Largest possible margin: ${num(c.hard.margin, 2)}.`
+          ? md`Every part is on its own side. The nearest part (ringed) is **${g.margin.toFixed(5)}** from the line. The target is **${target.toFixed(5)}**. ${status} The largest possible margin is ${c.hard.margin.toFixed(5)}.`
           : md`**${g.wrong}** part${g.wrong === 1 ? ' is' : 's are'} on the wrong side of the line, so it has no margin. Largest possible margin: ${num(c.hard.margin, 2)}.`,
         out: { margin: g.margin, wrong: g.wrong },
       };
@@ -311,12 +313,12 @@ Two sliders tilt and shift the solid line. The dashed lines run parallel to it o
 
 The readout gives that smallest distance. If a part is on the wrong side, there is no margin at all.`,
       widget: c => tiltFigure(c),
-      goal: c => `Keep every part on its own side and bring the margin to at least ${Math.round(c.goalShare * 100)}% of the largest possible (${num(c.goalShare * c.hard.margin, 2)} or more).`,
+      goal: c => `Keep every part on its own side and bring the margin to at least ${Math.round(c.goalShare * 100)}% of the largest possible (about ${(c.goalShare * c.hard.margin).toFixed(5)}).`,
       done: (c, w) => w.margin >= c.goalShare * c.hard.margin,
       solution: c => ({ tilt: c.solTilt, shift: c.solShift }),
       feedback: {
         right: (c, w) => md`
-Margin ${num(w.margin, 2)}, against a largest possible ${fmt(c.hard.margin, 2)}. You cannot go further: at the best line, parts from **both** groups touch the dashed lines at once. Tilting or shifting from there brings the line closer to one of them.
+Your margin is ${w.margin.toFixed(5)}. The largest possible is ${c.hard.margin.toFixed(5)}. At the best line, parts from **both** groups touch the dashed lines at once. Tilting or shifting from there brings the line closer to one of them.
 
 Only those few touching parts stop you. The other parts could be anywhere behind the dashed lines.`,
       },

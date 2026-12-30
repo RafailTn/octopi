@@ -5,6 +5,7 @@ import { ISLANDS } from './story.js';
 import { LAYOUTS } from './islands.js';
 import { NAME } from './props.js';
 import { residents } from './remnants.js';
+import { residentName } from './resident-view.js';
 
 export function destination(at,state,{placeOnly=false}={}) {
   const resident=residents.find(p=>p.id===at);
@@ -13,7 +14,8 @@ export function destination(at,state,{placeOnly=false}={}) {
   const moved=at==='tired' && state?.game?.battle?.foes?.modelling?.monster>=3 && [0,1,2,3].every(passed);
   const room=moved?'4':home;
   const layout=LAYOUTS[island], extra=room.startsWith('x')?layout.extras[Number(room.slice(1))]:null;
-  const place=resident?.name || districtLandmark(island,room)?.name || NAME[(extra||layout.rooms[room]).landmark];
+  const place=resident ? residentName(resident,state?.game?.quests?.stories?.done) :
+    districtLandmark(island,room)?.name || NAME[(extra||layout.rooms[room]).landmark];
   const district=at==='tired' && !state?'The Testing Beds or the Aisle of Wandering Feet':
     extra?.name || (room==='h'?'Harbour':cases[island].names[Number(room)]);
   const words=[district,ISLANDS[island].name];

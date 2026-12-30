@@ -320,7 +320,9 @@ A **causal tree** estimates $\tau$ for a group of customers (a **leaf**) as in a
       kind: 'read', phase: 'name',
       title: 'From one tree to a forest',
       body: md`
-One tree gives a coarse picture: every customer in a leaf gets the same number. A **causal forest** grows many honest trees on random subsamples and averages their predictions, which gives a smoother estimate per customer.
+Before opening the code, the shopkeeper sets down two mailing lists. “One ranks people by what they’ll spend. The other ranks them by how much the email will change what they spend. How could I test which list to use?”
+
+One tree gives a coarse picture. Every customer in a leaf gets the same number. A **causal forest** grows many honest trees on random subsamples and averages their predictions, which gives a smoother estimate per customer.
 
 In EconML the usual entry point is \`CausalForestDML\`. It first partials out the outcome and the treatment as in double machine learning, then grows the forest on the residuals. Its output, like that of any model of uplift, is one predicted effect per customer.
 
@@ -430,16 +432,16 @@ Because the data are simulated, the estimate can be checked: the true total effe
       body: c => md`
 A shop wants to choose whom to email. A colleague proposes the customers with the highest **predicted spend**. Their spend model is good: its predictions correlate ${fmt(c.spendCor, 2)} with actual spend in a randomised test set.
 
-One summary of an uplift curve is its average height above the straight line of an unrelated ordering. For random orderings of this test set it averages ${fmt(c.randAreaMean, 0)}, give or take ${fmt(c.randAreaSd, 0)}.
+One summary of an uplift curve is its average height above the straight line of an unrelated ordering. For random orderings of this test set it averages ${fmt(c.randAreaMean, 0)}, with a standard deviation of ${fmt(c.randAreaSd, 0)}.
 
 - ordering by a causal model's predicted uplift: ${fmt(c.area['causal model'], 0)}
 - ordering by predicted spend: ${fmt(c.area['predicted spend'], 0)}
 
 What do these numbers say?`,
       options: [
-        { text: 'Ranking by predicted spend is no better than a random ordering for choosing whom to email', correct: true, why: md`Its value is inside the range that random orderings produce. In this simulation high spenders respond to the email no more than low spenders, so knowing who spends a lot says nothing about whom the email changes. Accuracy for the outcome is not accuracy for the effect.` },
+        { text: 'These results show no clear improvement over random ordering for predicted spend. Ranking by uplift looks much stronger.', correct: true, why: md`The spend score lies only a little over one standard deviation above the random average. That leaves room for chance variation. The uplift score stands much farther above it. The shopkeeper chooses the uplift list for the next trial and keeps a random comparison group to check how well it works.` },
         { text: 'The spend model needs to be more accurate before it can be used for targeting', misconception: 'prediction-is-causation', why: md`A perfect spend model would rank customers by spend even better, and spend is still unrelated to the effect here. The target is wrong, not the fit.` },
-        { text: 'High spenders should not be emailed', misconception: 'response-is-uplift', why: md`The curve says the ordering carries no information about the effect, not that high spenders are harmed. On average they gain as much as anyone else.` },
+        { text: 'High spenders should not be emailed', misconception: 'response-is-uplift', why: md`A weak ranking gives no reason to infer that high spenders are harmed. Here the email works equally well on average for big and small spenders.` },
       ],
       hints: [md`Compare each value with what random orderings give, including their spread.`],
     },

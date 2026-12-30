@@ -10,6 +10,8 @@
 import { tracks } from '../../content/course.js';
 import { home } from './gates.js';
 
+export const REVIEW_SIZE = 10;
+
 export const GUARDIANS = {
   'foundations-0': 'An armoured sentinel with a helm shaped like a die, holding a balance scale.',
   'foundations-1': 'A hooded warden with a sieve and an hourglass lantern.',
@@ -44,6 +46,27 @@ export const MOBS = {
   modelling: ['Prior Moth', 'Markov Toad', 'Residual Eel'],
   causal: ['Arrow Lizard', 'Knot Ferret', 'Twin Newt'],
 };
+
+// On the map the creature can meddle with its island's trade. Keep these
+// entrances out of the mixed review, where the subject must stay hidden.
+const FLOURISHES = {
+  'Dice Mite': 'The Dice Mite prises a dot off a die and scurries away with it.',
+  'Coin Sprite': 'The Coin Sprite rolls a counter under the ledger with one bare toe.',
+  'Tally Rat': 'The Tally Rat tears a page from the court ledger and drags it off by one corner.',
+  'Vector Wasp': 'The Vector Wasp lands on the compass needle. North swings round to meet it.',
+  'Gradient Slug': 'The Gradient Slug leaves a silver trail. A drop of rain slides uphill along it.',
+  'Matrix Crab': 'The Matrix Crab sidles across a survey grid, dragging the lines sideways.',
+  'Prior Moth': 'The Prior Moth has eaten a neat round hole in tomorrow’s forecast.',
+  'Markov Toad': 'The Markov Toad hops back into its own wet footprints, deepening each one.',
+  'Residual Eel': 'The Residual Eel flicks its tail. A spray of fresh dots lands on the tide chart.',
+  'Arrow Lizard': 'The Arrow Lizard twists a signpost. The arrow for the court now points out to sea.',
+  'Knot Ferret': 'The Knot Ferret ties two message cords together. A bell rings in the wrong house.',
+  'Twin Newt': 'The Twin Newt takes a loose end in each mouth. From here the cord looks whole.',
+};
+
+export function mobFlourish(lessonId) {
+  return FLOURISHES[mobFor(lessonId)?.name] || '';
+}
 
 // Which pictures exist yet; the others are drawn as plain shapes.
 export const PAINTED = new Set([

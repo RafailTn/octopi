@@ -10,7 +10,7 @@ Only **Test mechanism** submits the saved board. The field notes, practice jars,
 | Prism Vault | Follow both rays through each lens before moving the top carriage. | The Apprentice’s scratches identify the frame sequence. |
 | The Still Engine | Project a crystal on a square grid with equal-length axes. The dots show integer rays that cast the same shadow. | The brothers’ rubbings preserve contradictory memories. |
 | Meridian Spire | Probe four directions from the same origin. | The Hermit’s fixed point anchors the height comparison. |
-| Frost Observatory | Compare the mean constraint, assigned orbits and moving stars. | The Cartographer’s plate records a separate omission. The independent surge reading requires the ninth guardian. |
+| Frost Observatory | Compare the centring constraint with the available directions of variation. All 30 stars can vary. | The Cartographer’s plate records a separate omission. The independent surge reading requires the ninth guardian. |
 | The Hollow Kiln | Map equal log turns onto the positive scale. Read the integrated posterior mass under the selected lenses. | Blank’s kiln decision remains a personal choice. |
 | Spore Cathedral | Separate two components of total variance. The field note lets an early visitor add four equally likely sites with rates 3, 7, 7 and 7. | The choir’s repaired ribs have a distinct load record. |
 | The Spiral Cistern | Unwind the centre and two infinite lag sums. | The unswept trail distinguishes repeated prints from new ground. Divergent transitions are a separate diagnostic. |

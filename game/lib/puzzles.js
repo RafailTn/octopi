@@ -28,16 +28,16 @@ export function oracleScores(v) {
 
 export const puzzles = {
   'noise-gremlin': {
-    title:'Signal watch', line:'Four fair coins steer my lamps. I know at least one came up heads. Can you tell a real signal from the noise?',
+    title:'Signal watch', line:'My shutters are drowning out the ships offshore. Calibrate them on four fair coins. I know at least one came up heads.',
     task:'Four fair coins were tossed independently. At least one showed heads (H). Set impossible patterns to Out. Set patterns with three or four heads to Lit. Leave all other patterns Dark.',
     controls:tiles(sequences,'Dark','Lit','Out'),
     read:v=>v.every(x=>x===2)?'No patterns remain. Check the clue.':`${count(v,1)} lit / ${16-count(v,2)} possible`,
     solved:v=>v.every((x,i)=>x===(i===0?2:sequences[i].split('H').length>=4?1:0)),
     hint:'Only TTTT contradicts the clue. A lit pattern can have at most one T.',
-    result:'Five signals among fifteen possible patterns give a conditional probability of 1/3.'
+    result:'Five of the fifteen possible test patterns light the lamp. The conditional probability is 1/3. Only a listening watch can tell us who is out there.'
   },
   outlier:{
-    title:'The tide net',line:'The harbour master wants to test my net. What should I hang in place of its heaviest weight?',
+    title:'The tide net',line:'The net’s jammed halfway up. See that glint of brass in the mesh? Balance the harbour master’s test load and I can lift it clear.',
     task:'Lift the heaviest weight. Find the mean of the four weights left in the net. Set Replacement to twice that mean.',
     controls:[choice('Lift a weight','None',...weights),dial('Replacement',0,30)],
     read:([i,w])=>i?`Remaining total ${60-weights[i-1]} across 4 readings · New mean ${(60-weights[i-1]+w)/5}`:'Total 60 across 5 readings · Mean 12',
@@ -82,11 +82,11 @@ export const puzzles = {
     controls:[dial('Crystal x',-5,5),dial('Crystal y',-5,5)],
     read:([x,y])=>`Shadows ${x+2*y} / ${2*x+4*y} · Length² ${x*x+y*y}`,
     solved:([x,y])=>x+2*y===5&&x*x+y*y===5,
-    hint:'Slide along the line of matching shadows. The shortest ray points along (1, 2).',
+    hint:'Find two settings that cast the same shadow. The shortest ray meets the line between them at a right angle.',
     result:'The shortest ray is (1, 2), with squared length 5. It is perpendicular to (−2, 1), the direction that leaves both gauges unchanged.'
   },
   'saddle-wyvern':{
-    title:'Meridian relief',line:'My summit looks like a valley from the east. Set my compass and prove which way the land falls.',
+    title:'Meridian relief',line:'The old sea-level mark lies under this relief. Set my compass downhill so a drop of water can find the seam.',
     task:'The height is x² + 6xy + 4y². Set the three dials to the second derivatives. The mixed derivatives xy and yx share a dial. Choose a step that takes you below the height at the origin.',
     controls:[dial('xx',0,10),dial('xy and yx',0,10),dial('yy',0,10),choice('Step','East (1,0)','NE (1,1)','NW (−1,1)','North (0,1)')],
     read:([a,b,c,d])=>`Determinant ${a*c-b*b} · Step height ${[a,a+2*b+c,a-2*b+c,c][d]/2}`,
@@ -95,16 +95,16 @@ export const puzzles = {
     result:'The determinant is 2 × 8 − 6² = −20. Northwest descends while east climbs, revealing a saddle.'
   },
   'dimension-leviathan':{
-    title:'The silent orrery',line:'Thirty stars and eight sightings. Can you really make every orbit move?',
-    task:'The table has 8 sightings (rows) and 30 stars (columns). After centring each column, the eight row vectors add up to zero. Set one slot to Mean for this constraint and the rest to Orbit. Set Moving stars to the largest possible number of nonzero covariance eigenvalues.',
-    controls:[...tiles(Array.from({length:8},(_,i)=>'Slot '+(i+1)),'Idle','Orbit','Mean'),dial('Moving stars',0,30)],
-    read:v=>`${count(v.slice(0,8),1)} orbits · ${30-v[8]} silent stars`,
+    title:'The silent orrery',line:'Thirty stars can tremble together. The Academy gave its chart press eight sightings. How many independent movements could it record?',
+    task:'The table has 8 sightings (rows) and 30 stars (columns). After centring each column, the eight row vectors add up to zero. Set one slot to Mean for this constraint and the rest to Direction. Set Independent directions to the largest possible number of nonzero covariance eigenvalues.',
+    controls:[...tiles(Array.from({length:8},(_,i)=>'Slot '+(i+1)),'Idle','Direction','Mean'),dial('Independent directions',0,30)],
+    read:v=>`${count(v.slice(0,8),1)} direction slots · ${30-v[8]} zero eigenvalues at this rank`,
     solved:v=>count(v.slice(0,8),1)===7&&count(v.slice(0,8),2)===1&&v[8]===7,
     hint:'Once you know seven centred rows, you can deduce the eighth. Each nonzero covariance eigenvalue needs an independent direction.',
-    result:'Rank is at most 7, so at least 23 of the 30 covariance eigenvalues are zero.'
+    result:'Rank is at most 7, so at least 23 of the 30 covariance eigenvalues are zero. All 30 stars can still vary.'
   },
   'flat-prior-phantom':{
-    title:'The flash balance',line:'I spread my light evenly across log θ. One flash later, which part of the scale holds your prize?',
+    title:'The flash balance',line:'A pearl thread is caught in my wheel. The Foundry wound its forecasts in equal turns on log θ. Its reader is marked in θ. Use one test flash to set the stops and free the spool.',
     task:'The prior is uniform in log θ for 1 ≤ θ ≤ 16. The chance of a flash is θ/16. Choose the shapes of the prior density and the flash likelihood on the θ scale. Ignore constant factors. Set the stops to cover 2 ≤ θ ≤ 8.',
     controls:[choice('Prior','Empty',...shape),choice('Flash','Empty',...shape),dial('Lower stop',1,16,1),dial('Upper stop',1,16,16)],
     read:([p,l,a,b])=>!p||!l?'Fit both lenses':b<=a?'Stops crossed':`Posterior ∝ ${['1/θ²','1/θ','1','θ','θ²'][p+l-2]} · Width ${b-a} of 15`,
@@ -113,7 +113,7 @@ export const puzzles = {
     result:'Multiplying 1/θ by θ gives a constant. The posterior is uniform, so the interval from 2 to 8 contains 6/15 = 40% of the probability.'
   },
   'overdispersion-ogre':{
-    title:'Spore chambers',line:'Count the spores in one jar and you’ll miss the differences between jars.',
+    title:'Spore chambers',line:'One sack per harvest, the Foundry says. Have they seen the Counter’s beds? Sort the variation within each site from the variation between sites. Then I can unhook the weights.',
     task:'At each site, the spore count per jar is Poisson with rate λ. Across sites, λ has mean 4 and variance 9. Set Within sites to the average count variance within a site. Set Between sites to the variance of site means. Choose the divisor for the variance-to-mean ratio.',
     controls:[dial('Within sites',0,15),dial('Between sites',0,15),dial('Divisor',1,15,1)],
     read:([a,b,c])=>`Total variance ${a+b} · Ratio ${fmt((a+b)/c)}`,
@@ -122,7 +122,7 @@ export const puzzles = {
     result:'Total variance is 4 + 9 = 13. Dividing by the mean gives 3.25.'
   },
   'divergence-djinn':{
-    title:'Echo cistern',line:'I drew water 1,200 times. Listen closely and you’ll hear the same draw echoing through the spiral.',
+    title:'Echo cistern',line:'Twelve hundred steps round my cistern. Shall I enter twelve hundred valleys in the runner’s book? Listen for the echoes in my draws.',
     task:'A stationary chain has 1,200 draws. At lag k the correlation is (1/2)ᵏ. Set Lag 1, Lag 2 and Lag 3. Connect the central draw and the full series of echoes in both directions. Read the effective sample size for the mean.',
     controls:[...['Lag 1','Lag 2','Lag 3'].map(x=>choice(x,'Off','½','¼','⅛','1/16')),...tiles(['Past','Centre','Future'],'Closed','Flow')],
     read:([a,b,c,p,m,f])=>{const k=i=>i?2**-i:0;const t=k(a)+k(b)+2*k(c),d=m+(p+f)*t;return `Tail ${fmt(t)} · Inflation ${fmt(d)} · Effective draws ${d?fmt(1200/d):'—'}`;},
@@ -145,9 +145,9 @@ export const puzzles = {
     result:'A wins by log₂(0.1 / 0.064), about 0.644 bits, even though B wins the last tide.'
   },
   confounder:{
-    title:'Twin sluices',line:'One ward sees more high-risk patients. Give both wards the same mix before you judge the cure.',
-    task:'Set each group to 30% high-risk patients. With treatment, the chance of a poor outcome is 10% for low-risk patients and 50% for high-risk patients. Without treatment, those risks are 20% and 80% in the same order. Send the group with the lower overall risk to the refuge.',
-    controls:[dial('Treated · high %',0,100,80,5),dial('Untreated · high %',0,100,10,5),choice('Refuge','Shut','Treated','Untreated')],
+    title:'Twin sluices',line:'They blame Maro’s bell for the flood. At the refuge they blame the ward that takes the sickest patients. Try the court’s practice ledgers before you judge the bellman.',
+    task:'Set each group to 30% high-risk patients. With treatment, the chance of a poor outcome is 10% for low-risk patients and 50% for high-risk patients. Without treatment, those risks are 20% and 80% in the same order. Use Report to send the lower adjusted risk estimate to the refuge desk.',
+    controls:[dial('Treated · high %',0,100,80,5),dial('Untreated · high %',0,100,10,5),choice('Report','Unset','Treated','Untreated')],
     read:([a,b])=>{const [t,u]=risks(a,b);return `Treated ${t}% · Untreated ${u}% · Gap ${t-u} pp`;},
     solved:([a,b,r])=>a===30&&b===30&&r===1,
     hint:'Give both streams the same 70% low-risk share before comparing their gauges.',
@@ -172,7 +172,7 @@ export const puzzles = {
     result:'One of the six people admitted carries both glowing seals. Among those admitted, B glows on all four without A but only one of the two with A. The admission rule made independent seals look related.'
   },
   'simpsons-chimera':{
-    title:'The infirmary scales',line:'Treatment looks better in each ward. Why does it look worse when I combine the records?',
+    title:'The infirmary scales',line:'The physicians sent two ledgers. The council asked for one total. Balance the Sunspire scales and see why the verdict changes. Something is caught in the counterweight.',
     task:'In ward I, 9 of 10 treated patients and 72 of 90 controls recovered. In ward II, 18 of 90 treated patients and 1 of 10 controls recovered. Set the Original dials to the percentage of each group in ward I. Then give both wards equal weight on the Balanced dials.',
     controls:[dial('Original · treated % in I',0,100,50,5),dial('Original · control % in I',0,100,50,5),dial('Balanced · treated % in I',0,100,10,5),dial('Balanced · control % in I',0,100,90,5)],
     read:([a,b,c,d])=>{const gap=([t,u])=>fmt(t-u);const x=gap(strata(a,b)),y=gap(strata(c,d));return `Original ${x} pp · Balanced ${y} pp · Shift ${fmt(y-x)} pp`;},

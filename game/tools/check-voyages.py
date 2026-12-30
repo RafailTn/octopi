@@ -33,9 +33,11 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.keyboard.press('Escape')
         for n in range(1,4):
             click('New Voyage')
+            assert 'false' not in page.locator('.title-panel').inner_text()
             page.locator('.slot').nth(n-1).click()
             click('Female' if n==2 else 'Male')
             click('Begin voyage')
+            click('Skip')
             page.wait_for_selector('.world-dialog .vn-box')
             click('Leave')
             pause()

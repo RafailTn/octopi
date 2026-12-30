@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 
 from playwright.sync_api import sync_playwright
+from voyage_checks import check_opening
 
 root = Path(__file__).resolve().parents[2]
 with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
@@ -64,7 +65,10 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             if slot == 1:
                 click('Replace this voyage')
             click('Female')
+            if slot == 3:
+                page.set_viewport_size({'width':390,'height':844})
             click('Begin voyage')
+            check_opening(page, {2:'watch', 3:'tap', 1:'click'}[slot])
             page.wait_for_selector('.world-dialog .vn-box')
             assert page.locator('.vn-name').inner_text() == 'The Nameless Passenger'
             assert page.locator('.world-hint').is_hidden()
@@ -100,7 +104,6 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                 assert passenger.evaluate('el => el.isConnected'), 'The Passenger was replaced between questions'
                 click('Step ashore')
             elif slot == 3:
-                page.set_viewport_size({'width':390,'height':844})
                 check_outside()
                 for _ in range(4): page.locator('.vn-text').tap()
                 page.get_by_role('button',name='Have we met?').tap()
@@ -200,8 +203,8 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             if i<2 and not face.evaluate('el=>el.isConnected'): resets.append('Next field riddle')
         page.wait_for_selector('.field-riddle',state='detached')
         visit('keeper','f01-randomness')
-        follow_up('Find another keeper')
-        assert 'different keeper' in page.locator('.vn-text').inner_text()
+        follow_up('Find another desk or speaking tube')
+        assert 'different desk or speaking tube' in page.locator('.vn-text').inner_text()
         click('Close')
         assert page.locator('.world-dialog').is_hidden()
         assert not resets,resets

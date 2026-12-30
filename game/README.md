@@ -42,7 +42,9 @@ After the Passenger’s welcome, follow the Index Ray to the first commission or
 
 After resolving any two islands, open **Journal → Investigations → Across the water**. Unfold a pair of documents to read the original guardian entries side by side. If you have investigated a related local story, expand its title for your latest note. These comparisons are optional and award no grades or ink. See the [campaign plan](docs/campaign-mystery-plan.md) and [regression checks](docs/wave-zero-baseline.md).
 
-Select **New Voyage** to choose a slot, traveller and opening letter. **Load Voyage** shows all three slots. **Continue** returns to the most recently saved voyage. On desktop, the first slot uses the original file. The others use `progress-2.json` and `progress-3.json`. Each has a separate `.bak`. Explicit replacement keeps a `.previous` copy of the old campaign. Keep both windows open if a save fails, then resolve any conflict using the latest disk copy. Settings are local to the browser. Onboarding hints belong to each voyage.
+Select **New Voyage** to choose a slot and traveller, then read the opening letter. **Begin voyage** saves the new traveller and plays *The Last Ferry*. Watch the 12-second crossing or use **Skip** in the upper right to go straight to the jetty. Clicking or tapping elsewhere leaves the film playing.
+
+**Load Voyage** shows all three slots. **Continue** returns to the most recently saved voyage. Loading or importing a voyage bypasses the opening film. On desktop, the first slot uses the original file. The others use `progress-2.json` and `progress-3.json`. Each has a separate `.bak`. Explicit replacement keeps a `.previous` copy of the old campaign. Keep both windows open if a save fails, then resolve any conflict using the latest disk copy. Settings are local to the browser. Onboarding hints belong to each voyage.
 
 The Nameless Passenger meets you at the Driftwood jetty. Ask about your lantern and the Concordance, then choose **Step ashore**. Each new port has its own welcome. On an existing voyage, use **Recall the crossing** with the harbour resident or read the port account in the Journal under **Investigations**. A welcome grants no testimony, academic credit or visit progress.
 
@@ -77,9 +79,11 @@ and [campaign checklist](docs/sea/coverage.md).
   finished before. However, their questions still come back in
   review. Tracks do not lock each other.
 - **Boss rooms.** Each island has four permanent chambers outside the
-  harbour. Use **Boss clue** to learn which region to search. Walk within
-  three tiles of a door to chart it. A star then marks it on the map.
-  Previously discovered rooms stay charted on later laps. Only the current
+  harbour. Use **Boss clue** to learn which region to search. Walking within
+  three tiles charts a door early. When it opens, a named star and a link
+  appear on the map and in **Places on this island**, even if you have yet
+  to visit the building. **Mark entrance** pins the door. A closed district
+  gate still requires its guardian. Cleared rooms stay charted. Only the current
   boss can be challenged. Before its first defeat, two different completed local commissions satisfy the riddle requirement. For the riddle route, Driftwood’s first four fights take 10, 15, 15 and 20
   solves. The other islands require 10, 15, 20 and 25. Each territory has
   enough ordinary lessons for a first victory even on the fast path.
@@ -88,8 +92,11 @@ and [campaign checklist](docs/sea/coverage.md).
   Each boss also requires visits to two different places in its territory.
   **Boss clue** lists those regions. The map outlines the ones you have visited.
   Talk to keepers or guardians, inspect finds, or visit fieldwork or
-  investigation sites. The door can mark a keeper on the map. Returning
-  to the same place counts once per boss. Visit progress resets at victory.
+  investigation sites. Only visits while that boss is active count. Returning
+  to the same place counts once per boss. You can revisit two earlier desks
+  after a victory. The objective panel lists commissions that count toward
+  the boss door and the next guardian. Borrowed commissions give their district
+  a record, while their boss credit goes to their home island.
   Graded lesson riddles, reviews, checkpoints and trials count when solved
   unaided on the first attempt. Self-rated recall schedules review without adding a solve. An unaided investigation also counts. Extra solves
   carry forward. Approach the glowing doorway or use **Enter boss room**
@@ -108,8 +115,8 @@ and [campaign checklist](docs/sea/coverage.md).
   visit a speaking tube marked **!**. Each keeper has a single home and answers remote requests at correspondence desks. Linked commissions belong to another island.
   Each fresh correct answer adds one solve for the current boss. Mistakes
   show the solution and leave your total intact. More questions are available
-  even after completing all the lessons. After three attempts with one keeper,
-  answer a question with another before returning. Your place in the sequence
+  even after completing all the lessons. After three attempts at one desk or speaking tube,
+  answer a field riddle at another in the same territory before returning. Your place in the sequence
   survives a reload. Field riddles give no ink and leave lesson grades and
   review dates alone.
 - **Study days.** A day away costs nothing. Corrections can earn ink while the learning record keeps independent first attempts separate from help and retries.
@@ -142,8 +149,9 @@ the lesson then plays in a scene over the island: the question on a card, the
 keeper below it speaking in their own voice. Explanations are spoken in the
 speech box, and right and wrong answers get the keeper's reaction with the
 feedback. Mobs run review, guardians run checkpoints, and trials and
-investigations work the same way. At the end the keeper says how it went, and
-"Next" marks the next keeper on the map. Leaving keeps your place. Search
+investigations work the same way. At the end the keeper says how it went.
+Visit a ready guardian or boss, or mark another commission on the map.
+Leaving keeps your place. Search
 completed lesson summaries in the Journal. Click or tap the dialogue box,
 or press Enter or Space, to advance to the next line. Choices appear after
 the last line. Clicking the portrait or background keeps your place.
@@ -173,7 +181,7 @@ way, by the keeper or the gate guardian, in a small speech box.
   the harbour lodge. Completed fieldwork gives the telescope a blue glow.
   The game derives these changes from the same save as the lessons.
 - **Map and journal.** M opens a map that fills in as you walk and travels to
-  places already visited. J opens the field journal: sourced historical notes
+  charted places and marked destinations. J opens the field journal: sourced historical notes
   found off the roads, fieldwork, case leads, drawings, voices, a bestiary and the Scholar’s Index.
 - **Fieldwork** (`lib/fieldwork/`): six optional experiments standing on the
   islands, each in the order predict, run, observe, explain, then one question
@@ -181,7 +189,8 @@ way, by the keeper or the gate guardian, in a small speech box.
   elsewhere. Visiting a fieldwork site counts for exploration.
   The experiment itself gives no ink or points.
 - **Quiet exploration** in Settings lets you walk past mobs and reeds. **Guidance** toggles the
-  pointer to the next lesson. Everything can still be reached without walking,
+  pointer to your suggested destination. Your own pin stays until you arrive,
+  choose a different one or select **Unpin**. Everything can still be reached without walking,
   from the list of places under the island.
 - The journal is saved in `game.journal`. Dialogue and council progress live in `game.memories`. Boss visits are saved separately for each island in `game.battle.foes`.
 
@@ -240,7 +249,7 @@ node game/tools/build-web.mjs
 python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 ```
 
-Open [the preview](http://127.0.0.1:8080/). For separate hosting, serve only the contents of `dist/` at the root of an HTTPS origin. Keep `/octopi/` intact and serve `.js` and `.mjs` as JavaScript. The local Node server is for one player's desktop. Exposing it would share save files among visitors.
+Open [the preview](http://127.0.0.1:8080/). For separate hosting, copy only `dist/index.html` and `dist/octopi/` to the root of an HTTPS origin. Keep `/octopi/` intact and serve `.js` and `.mjs` as JavaScript and `.mp4` as video. The local Node server is for one player's desktop. Exposing it would share save files among visitors.
 
 With Playwright and Chromium installed, run the following after building. Both checks start temporary servers and use disposable browser profiles.
 
@@ -255,10 +264,17 @@ The [professional audit](docs/professional-audit/08-final-report.md) includes a
 [self-contained visual fieldbook](docs/professional-audit/visual-review/index.html)
 and a [reproducible verification procedure](docs/professional-audit/07-verification.md).
 Use the isolated procedure for a full run. The register check regenerates
-review pictures and the validator writes the bank index.
+review pictures and the validator writes the bank index. The professional audit's
+learning manifest fingerprints lesson wording, feedback and guardian text as
+well as grading. Keep that historical reference intact. The revised dialogue
+and exercises will differ in an exact comparison. Run the learning audit
+without a reference to check current answers, claims and review transitions.
+To reproduce the strict comparison with the historical build, run
+`node game/tools/audit-learning.mjs game/docs/professional-audit/evidence/learning.json`.
 
 ```
-node game/tools/audit-learning.mjs game/docs/professional-audit/evidence/learning.json
+node game/tools/audit-learning.mjs > /tmp/octopi-learning-candidate.json
+node game/tools/audit-campaign.mjs
 node game/tools/audit-stories.mjs
 node game/tools/audit-puzzles.mjs
 node --test --test-isolation=none game/test/*.test.mjs test/engine/*.test.mjs test/content/*.test.mjs
@@ -267,6 +283,8 @@ node --test --test-isolation=none game/test/*.test.mjs test/engine/*.test.mjs te
 .pixi/envs/default/bin/python game/tools/check-memory.py
 .pixi/envs/default/bin/python game/tools/check-register.py
 .pixi/envs/default/bin/python game/tools/check-quests.py
+.pixi/envs/default/bin/python game/tools/check-concordance.py   # six hearings and dawn without side quests
+.pixi/envs/default/bin/python game/tools/check-lesson-evidence.py # visible inputs, first attempts and keyboard use
 OCTOPI_ALL_INSTRUMENTS=1 .pixi/envs/default/bin/python game/tools/check-instruments.py
 node game/tools/coverage.mjs > game/docs/sea/coverage.md
 node game/tools/validate.mjs                           # every lesson, then the problem bank; writes game/problems/index.json
@@ -280,6 +298,7 @@ node game/tools/validate.mjs                           # every lesson, then the 
 .pixi/envs/default/bin/python game/tools/check-finals.py         # travellers, deferred riddles, overflow
 .pixi/envs/default/bin/python game/tools/check-scene.py         # in-world sessions
 .pixi/envs/default/bin/python game/tools/check-guidance.py      # map, dock and guardian directions
+.pixi/envs/default/bin/python game/tools/check-objectives.py    # both routes to all 16 doors at phone width
 .pixi/envs/default/bin/python game/tools/check-full-voyage.py   # fresh slot, all 140 commissions, dawn and reload
 .pixi/envs/default/bin/python game/tools/check-full-voyage.py --short  # reverse route and failed checkpoint
 .pixi/envs/default/bin/python game/tools/check-concordance.py   # all voices, council, dawn, four commissions
