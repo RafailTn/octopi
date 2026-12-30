@@ -1,3 +1,4 @@
+import { audio } from './audio.js';
 // A room owns its own feet, path and follower. The island body and camera
 // stay at the door, including when a conversation opens another overlay.
 import { h, button } from '../../app/runtime/dom.js';
@@ -123,7 +124,9 @@ export function enterInterior(stage,building,resident,options) {
     const distance=step(b,input||{x:0,y:0},dt/1000,blocked);
     if(input)hero.face=facing(hero.face,input);
     hero.moving=distance>.0001;
+    const stride=Math.floor(hero.phase/Math.PI);
     hero.phase=hero.moving?hero.phase+distance*Math.PI/(hero.face[0]?STEP_LENGTH:.8):0;
+    if (hero.moving && Math.floor(hero.phase/Math.PI)!==stride) audio.step();
     helper?.advance(b);
     if(b.y>9.55 && Math.abs(b.x-7.5)<1.05 && input?.y>0)return leave();
     const target=nearest();

@@ -48,6 +48,10 @@ Select **New Voyage** to choose a slot and traveller, then read the opening lett
 
 The Nameless Passenger meets you at the Driftwood jetty. Ask about your lantern and the Concordance, then choose **Step ashore**. Each new port has its own welcome. On an existing voyage, use **Recall the crossing** with the harbour resident or read the port account in the Journal under **Investigations**. A welcome grants no testimony, academic credit or visit progress.
 
+**Sound** starts at the title if your browser permits it. Choose **Enable sound** or use a game control to begin playback. The title and Sounder’s Desk each have a mute button. Open **Settings** to adjust music, ambience, sound effects and cinematics. All voyages in this browser share those preferences.
+
+**Study audio** defaults to **Quiet ambience**. This softens the environment and leaves the answer cues audible. **Soft study music** adds a quiet instrumental track. **Silence** also mutes answer and reward sounds while studying. The written feedback and puzzle clues remain available in every mode.
+
 **Escape** opens the Sounder’s Desk during exploration. The map, Journal and settings return to the desk when opened there. On desktop, **Save & Quit** waits for disk confirmation and shows a safe exit screen if the browser blocks closing the tab.
 
 Choose either traveller and visit the four institutions in any order. Read
@@ -228,6 +232,8 @@ The research behind this is in `docs/exploration-research.md`.
 | `index.html`, `main.js`, `game.css` | the page and its shell (the game's copy of `app/main.js`) |
 | `runtime/progress.js`, `runtime/player.js` | the game's copies of the app's progress store and lesson player, with the game hooks |
 | `lib/` | the game rules (pure modules: battle, gacha, companions, hints, gates, problems, story, types) and the world (`worldgen.js`, `world.js`, `ui.js`) |
+| `lib/audio-manifest.js`, `media/audio/` | MP3 components, island scores, creature cues and the ten room loops shared across twenty workplaces. The Outlier uses only the common chamber sounds. |
+| `lib/audio.js`, `lib/audio-mixer.js` | Game events, scheduled voices, environment changes, playback and cinematic handoff. The audition mixes and original masters stay outside the game. |
 | `lib/night.js`, `img/night/` | Night palettes, 32-pixel terrain tiles, local sprite sheets, moonlit horizon and lantern light. Sheets have four columns, with two rows for side strides and four for other sprites. Keep artwork aligned to the bottom of each cell and leave transparent gutters. |
 | `lib/engrave.js` | Water glints and fallback scenery while pixel art loads |
 | `lib/motion.js`, `lib/camera.js` | movement and camera, pure and tested |
@@ -261,12 +267,13 @@ node game/tools/build-web.mjs
 python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 ```
 
-Open [the preview](http://127.0.0.1:8080/). For separate hosting, copy only `dist/index.html` and `dist/octopi/` to the root of an HTTPS origin. Keep `/octopi/` intact and serve `.js` and `.mjs` as JavaScript and `.mp4` as video. The local Node server is for one player's desktop. Exposing it would share save files among visitors.
+Open [the preview](http://127.0.0.1:8080/). For separate hosting, copy only `dist/index.html` and `dist/octopi/` to the root of an HTTPS origin. Keep `/octopi/` intact and serve `.js` and `.mjs` as JavaScript, `.mp4` as video and `.mp3` as `audio/mpeg`. The local Node server is for one player's desktop. Exposing it would share save files among visitors.
 
-With Playwright and Chromium installed, run the following after building. Both checks start temporary servers and use disposable browser profiles.
+With Playwright and Chromium installed, run the following after building. These checks start temporary servers and use disposable browser profiles.
 
 ```sh
 .pixi/envs/default/bin/python game/tools/check-web.py
+.pixi/envs/default/bin/python game/tools/check-audio.py
 .pixi/envs/default/bin/python game/tools/check-full-voyage.py --web
 ```
 

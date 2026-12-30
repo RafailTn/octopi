@@ -1,3 +1,4 @@
+import { audio } from './audio.js';
 import { destination } from './destination.js';
 import { buildingFor } from './buildings.js';
 import { furnitureTarget, questTarget } from './indoor-quests.js';
@@ -134,6 +135,11 @@ function evidenceScene(host,q,t,s,resolved,close,changed,replay=false) {
       return;
     }
     save();
+    if (key==='knocking/wreck') {
+      audio.endWell();
+      audio.cue('hatch');
+      if (!replay && P.gameView('foundations').position>0) audio.cue('offshore',{delay:3.3,volume:.63});
+    } else if (!replay) audio.cue(key==='knocking/shell'?'shell':'evidence');
     heading.textContent=storyTitle(t,q.done);
     box.setAttribute('aria-label',heading.textContent);
     if(face) face.alt=residentName(portrait,q.done);

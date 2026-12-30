@@ -30,6 +30,8 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page = browser.new_page(viewport={"width":1280,"height":900}, reduced_motion="reduce", bypass_csp=True)
         page.set_default_timeout(6500)
         errors = []
+        cues = []
+        page.on('request',lambda r:cues.append(Path(r.url).stem) if '/game/media/audio/' in r.url else None)
         page.on("pageerror", lambda e: (errors.append(str(e)),print(e.stack)))
         if args.web:
             page.on("response", lambda r: errors.append((r.status, r.url)) if r.status >= 400 else None)
@@ -207,6 +209,12 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         assert sum(c.get("best",0)>=.8 for c in saved["checkpoints"].values())==25
         assert saved["game"]["memories"]["council"]==6
         assert all(saved["game"]["battle"]["foes"][island]["monster"]==4 for island,_ in tracks)
+        # These are actual game requests, including encounters and discoveries
+        # on a fresh voyage, with no synthetic dispatch from the test driver.
+        signatures=page.evaluate("import('/octopi/game/lib/audio-manifest.js').then(m=>Object.values(m.creatures).filter(Boolean))")
+        expected=set(signatures)|{'tension','solved','correct','again','ink','seal','unlock','drawing','engine','dawn'}
+        assert not expected-set(cues), expected-set(cues)
+        assert [c for c in cues if c in ('key1','key2','key3','key4')]==['key4','key3','key2','key1']
         assert not errors,errors
         print("Fresh voyage to dawn and reload passed")
     except Exception:

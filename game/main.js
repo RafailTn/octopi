@@ -1,3 +1,4 @@
+import { audio } from './lib/audio.js';
 import { deskInvitation } from './lib/pilot-evidence.js';
 import {isStation} from './lib/keepers.js';
 import { titleScreen } from './lib/voyage.js';
@@ -97,6 +98,7 @@ function endSession() {
   expose();
 }
 function startPlayer(opts) {
+  audio.study(true);
   if (surface) return surface.play(opts);
   setCurrent(new Player(app, { ...opts, returnToGuardian: Boolean(guardianReturn()) }));
 }
@@ -123,6 +125,7 @@ function worldSurface(w) {
     fadeScene(session.root);
     endSession();
     w.scene.close();
+    audio.study(false);
   }
   return {
     wait() { closePlayer(); w.scene.wait(); },
@@ -342,6 +345,7 @@ function gameFor(mode, { district = '', framed = true, island, unit, setter = nu
 function onGameEvent(ev) {
   UI.addToTally(tally, ev);
   if (ev.type !== 'strike') return;
+  if (ev.ink>0) audio.reward();
   badge?.update(ev);
   if (current?.api?.island === ev.island) current.api.refreshObjectives();
   if (ev.assist && activePlayer()) activePlayer().attach(UI.attackNode(ev));
@@ -499,6 +503,7 @@ function playLesson(meta, lesson, ctx, { startAt, skip }) {
 function finished(meta, lesson, results, ctx) {
   const sum = P.completeLesson(meta.id, results);
   if (!sum) return openLesson(meta.id);
+  if (!sum.game.repeat) audio.cue('seal',{delay:.18});
   const file = assignment(meta.id, current?.api?.island || meta.track, P.isDone);
   const [island,unit] = file.id.split('/');
   const plan = current?.api?.directions();
@@ -690,7 +695,14 @@ async function checkpoint(trackId, i) {
     const score = P.pendingCheckpoint(key);
     const invite=key==='foundations/0' && P.gameView(t.id).position>=2 && !P.quests().harbour?.stance;
     duel('Guardian of ' + u.title + ' · ' + score.right + '/' + score.total, guardians[t.id][Number(i)],
-      done(() => summary(score, results)), done(returnToIsland), () => P.finishCheckpoint(key), gsp, invite?deskInvitation:null, guardianNote(t.id,i,P.quests()));
+      done(() => summary(score, results)), done(returnToIsland), () => {
+        const count=()=>P.investigations().filter(c=>c.complete).length;
+        const before=count();
+        P.finishCheckpoint(key);
+        if (!wasPassed && nextUnit && !wasOpen && P.unitBarrier(t,Number(i)+1)<0)
+          audio.cue('unlock',{delay:.8,volume:.56});
+        if (!P.memories().sunrise) audio.discovery(before,count(),1.1);
+      }, gsp, invite?deskInvitation:null, guardianNote(t.id,i,P.quests()));
   }
   if (P.pendingCheckpoint(key)) return finalRiddle();
   const done = completedRecords(t,u);
@@ -885,6 +897,11 @@ function journal() {
 async function render() {
 
   const r = route();
+  if (r!=='/observatory' && r!=='/' && r!=='/world') {
+    const island=P.worldPos()?.island || 'foundations';
+    if (!parked && !current?.api?.interior?.()) audio.scene(island);
+    if (r==='/journal' && window.__octopi.route!==r) audio.cue('journal');
+  }
   if (current?.api && deskPages.has(r) && !session && !current.api.dialogOpen()) parkWorld(false);
   if (parked && !deskPages.has(r) && r!=='/' && r!=='/world') retireParked();
   window.__octopi.route = r;

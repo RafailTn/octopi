@@ -1,3 +1,4 @@
+import { audio } from './audio.js';
 // The chamber is 18 × 12 tiles. The upper third is the back wall and dais.
 // Keep the island's coordinates and follower path intact while inside.
 import { h, button } from '../../app/runtime/dom.js';
@@ -134,7 +135,9 @@ export function enterChamber(stage, room, party, paint, stop, leave) {
       const distance = step(b,input || {x:0,y:0},dt/1000,blocked);
       if (input) hero.face = facing(hero.face,input);
       hero.moving = distance > .0001;
+      const stride=Math.floor(hero.phase/Math.PI);
       hero.phase = hero.moving ? hero.phase + distance*Math.PI/(hero.face[0] ? STEP_LENGTH : .8) : 0;
+      if (hero.moving && Math.floor(hero.phase/Math.PI)!==stride) audio.step();
       helper?.advance(b);
       if (b.y > 11.55 && Math.abs(b.x-9)<1.1 && input?.y > 0) return leave();
     }

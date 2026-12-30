@@ -1,3 +1,4 @@
+import { audio } from './audio.js';
 // A hand-operated cross-section of the flooded beacon well. The same rope
 // length, contact and prompts are available as text beside the illustration.
 import { h,s } from '../../app/runtime/dom.js';
@@ -118,6 +119,7 @@ export function mountWell({scene,q,save,confirm,result,step}) {
     }
     const next=operate(w,action,value);
     if(next===w) return;
+    if (action!=='depth' || w.depth!==next.depth) audio.well(action,next,value);
     w=next;
     if(!replay) {storeWell(q,w);save();}
     result.textContent='';

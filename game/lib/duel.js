@@ -1,3 +1,4 @@
+import { audio } from './audio.js';
 import { portraitOf } from './vn.js';
 import { h, button } from '../../app/runtime/dom.js';
 import { correct, numericAnswer } from './riddles.js';
@@ -49,6 +50,7 @@ function challenge(problem, award, close, afterword, note) {
     if (solved) return close();
     if (!correct(problem, answer.value)) {
       const valid = numericAnswer(answer.value) !== null;
+      if (valid) audio.answer(false);
       result.textContent = valid ? 'Try again. ' + problem[2] : invalidAnswer;
       if (valid && help) help.hidden = false;
       answer.focus();
@@ -57,6 +59,7 @@ function challenge(problem, award, close, afterword, note) {
       return;
     }
     solved = true;
+    audio.answer(true);
     help?.remove();
     prep?.remove();
     exhibit.remove();
@@ -80,6 +83,7 @@ function challenge(problem, award, close, afterword, note) {
 
 export function duel(title, problem, finish, leave, award, speaker, afterword, note) {
   const dialog = h('dialog', { class:'last-riddle', 'aria-label':title });
+  audio.study(true);
   const { form, answer, solved } = challenge(problem, award, () => dialog.close(),afterword,note);
   dialog.append(h('div', { class:'duel-heading' }, portraitOf(speaker, 'duel-portrait'),
     h('div', {}, h('small', {}, 'THE FINAL RIDDLE'), h('h2', {}, title))), form);
@@ -87,6 +91,7 @@ export function duel(title, problem, finish, leave, award, speaker, afterword, n
   dialog.onclose = () => {
     window.removeEventListener('hashchange', cancel);
     dialog.remove();
+    audio.study(false);
     if (solved()) finish(); else leave();
   };
   window.addEventListener('hashchange', cancel, {once:true});
@@ -109,6 +114,7 @@ export function duel(title, problem, finish, leave, award, speaker, afterword, n
 // leaves on the feedback screen. Only a fresh prompt can earn more credit.
 export function fieldDialog(speaker, next, finish) {
   const dialog=h('dialog',{class:'last-riddle field-riddle','aria-label':'Field riddles'});
+  audio.study(true);
   const round=h('div');
   dialog.append(h('div',{class:'duel-heading'},portraitOf(speaker,'duel-portrait'),
     h('div',{},h('small',{},'FIELD RIDDLE'),h('h2',{},speaker.name))),round);
@@ -142,6 +148,7 @@ export function fieldDialog(speaker, next, finish) {
       const right=correct(problem,input.value);
       result=answer(right);
       if(!result) return dialog.close();
+      audio.answer(right);
       input.disabled=true;
       progress.remove();
       instructions.replaceChildren('Your answer',input);
@@ -156,6 +163,7 @@ export function fieldDialog(speaker, next, finish) {
   dialog.onclose=()=>{
     window.removeEventListener('hashchange',cancel);
     dialog.remove();
+    audio.study(false);
     finish();
   };
   window.addEventListener('hashchange',cancel,{once:true});

@@ -1,3 +1,4 @@
+import { audio } from './audio.js';
 import { marginFor,hearingMargin } from './crossings.js';
 import { fragmentNote } from './dispatches.js';
 import { morningLine } from './first-morning.js';
@@ -196,6 +197,7 @@ function sounderMemory() {
 
 export function observatory(host,go) {
   if(!P.investigations().every(c=>c.complete)) return go('/journal');
+  audio.observatory(P.memories().sunrise);
   const m=P.memories(), box=h('section',{class:'sea-council'});
   const q=storyLedger(), exhibits=P.quests().council ||= {};
   const records=P.investigations();
@@ -262,7 +264,13 @@ export function observatory(host,go) {
           p('A thick cable runs from the paddle shaft to every shelf in the Archive. A finer wire runs from the search wheel into the animal’s mantle. A pulse passes along it each time the Engine winds the night back.')),
         q.done['sounder/key']==='admit'?p('The operator lays a hand beside yours. Neither hand moves until the other is ready.'):
           q.done['sounder/key']==='listen'?p('A promise comes back through the metal. No one would have to live this night twice.'):null,
-        button('End the search and preserve the Archive',()=>{P.remember({sunrise:true});P.flushProgress();render();},'primary'),back);
+        button('End the search and preserve the Archive',()=>{
+          if (m.sunrise) return;
+          P.remember({sunrise:true});
+          audio.sunrise();
+          P.flushProgress();
+          render();
+        },'primary'),back);
     } else {
       const [question,answers,right,why]=council[m.council];
       const stage=m.council, hearing=hearings[stage];

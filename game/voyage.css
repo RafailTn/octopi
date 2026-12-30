@@ -132,3 +132,21 @@ html.game-contrast {filter:contrast(1.27)}
     var(--landfall) 62% top / auto max(50%, 34vw) no-repeat, #101425;
   image-rendering: pixelated;
 }
+.btn.sound-switch {
+  color:var(--gold);background:#08111be8;border:1px solid var(--edge);
+  border-radius:3px;min-height:44px;padding:.45em .9em;font:inherit;
+}
+.observatory-title>.sound-switch {
+  position:absolute;top:max(.5rem,env(safe-area-inset-top));right:max(.5rem,env(safe-area-inset-right));
+}
+.title-panel:is(.folio,[inert])~.sound-switch {display:none}
+.sounding-desk>.sound-switch {margin-bottom:.55rem}
+.preferences .volume {display:grid;grid-template-columns: minmax(0,1fr) minmax(3rem,42%) 3em}
+.preferences .volume input {width:100%;margin:0;min-width:0;height:44px}
+.preferences .volume span {font-variant-numeric:tabular-nums;text-align:right}
+@media (max-width:36rem) {
+  .observatory-title:has(>.sound-switch) .title-panel:not(.folio) {padding-top:4.5rem}
+  .preferences .volume {grid-template-columns:minmax(0,1fr) 3em}
+  .preferences .volume input {grid-column:1/-1;grid-row:2}
+  .preferences .volume span {grid-row:1;grid-column:2}
+}

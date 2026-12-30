@@ -1,3 +1,4 @@
+import { audio } from './audio.js';
 import { button, h } from '../../app/runtime/dom.js';
 import { reducedMotion } from '../../app/widgets/draw2d.js';
 import { prefs } from './preferences.js';
@@ -29,6 +30,7 @@ export function playSummon(companion, onFinish, { replay = false } = {}) {
     loading, video, skip, sound);
   const events = new AbortController();
   const { signal } = events;
+  const release=audio.film(video);
   let timeout;
   function waiting() {
     clearTimeout(timeout);
@@ -39,6 +41,7 @@ export function playSummon(companion, onFinish, { replay = false } = {}) {
     events.abort();
     clearTimeout(timeout);
     video.pause();
+    release();
     video.removeAttribute('src');
     video.load();
     film.close();

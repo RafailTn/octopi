@@ -3,12 +3,20 @@ import * as P from '../runtime/progress.js';
 import { ISLANDS } from './story.js';
 import { cases, letter } from './concordance.js';
 import { byId } from './companions.js';
-import { settings } from './preferences.js';
+import { audio } from './audio.js';
+import { settings, soundSwitch } from './preferences.js';
 import { browserSaves, listVoyages, readVoyage, writeVoyage } from '../runtime/saves.js';
 import { readFlags } from '../runtime/browser-storage.js';
 import { parseVoyage, downloadJSON, MAX_SAVE_BYTES } from './transfer.js';
 
-const action=(name,fn)=>{const b=button(name,fn,'brass');b.setAttribute('aria-label',name);return b;};
+function action(name,fn) {
+  const b=button(name,e=>{
+    audio.cue('select',{volume:.46});
+    return fn(e);
+  },'brass');
+  b.setAttribute('aria-label',name);
+  return b;
+}
 const date=t=>t?new Date(t).toLocaleString():'No save yet';
 const heading=text=>h('h2',{},text);
 const face=id=>h('img',{class:'voyager',alt:'',src:'/octopi/game/img/dialogue/sounder-'+(id==='female'?'female':'male')+'.webp'});
@@ -27,14 +35,17 @@ function playOpening(scene){
     const skip=button('Skip',finish,'intro-skip');
     const events=new AbortController();
     const {signal}=events;
+    const release=audio.film(video);
     function finish(){
       if(signal.aborted)return;
       events.abort();
       video.pause();
+      release();
       skip.remove();
       loading.remove();
       resolve();
     }
+    window.addEventListener('pagehide',finish,{signal});
     video.addEventListener('playing',()=>{loading.hidden=true;},{signal});
     video.addEventListener('waiting',()=>{loading.hidden=false;},{signal});
     video.addEventListener('ended',finish,{signal});
@@ -63,7 +74,7 @@ export async function titleScreen(app, startVoyage){
     clear(panel).append(...nodes.filter(Boolean));
     if(parent) panel.append(action('Back',parent));
     panel.scrollTop=0;
-    panel.querySelector('button:enabled')?.focus({preventScroll:true});
+    panel.querySelector('input:enabled:not([hidden]),button:enabled')?.focus({preventScroll:true});
   }
   function onKey(e){
     if(busy)return;
@@ -81,12 +92,17 @@ export async function titleScreen(app, startVoyage){
     window.removeEventListener('keydown',onKey);
     // Keep this scene on screen while the selected voyage and its island load.
     history.replaceState(null,'',location.pathname+'?slot='+slot+'#/world');
-    if(opening)await playOpening(scene);
+    if(opening) {
+      audio.scene('');
+      await playOpening(scene);
+    }
     const timer=setTimeout(()=>scene.append(h('p',{class:'voyage-loading',role:'status'},'Opening voyage…')),500);
     try { await startVoyage(String(slot)); }
     finally { clearTimeout(timer); }
   }
   if(location.search.includes('closed'))return show(null,heading('The Observatory is closed'),h('p',{},'You can safely close this tab.'),action('Return to title',()=>location.replace(location.pathname)));
+  audio.scene('title');
+  scene.append(soundSwitch());
   let slots;
   try{
     slots=await listVoyages();
@@ -231,6 +247,7 @@ export function desk({island,where,investigation,resume,map,go}){
       const ok=await P.saveNow().catch(()=>false);
       dialog.inert=false;busy=false;
       status.textContent=ok?'Saved · '+date(P.savedAt):'Save failed. Stay here and retry.';
+      if(ok) audio.cue('save');
       if(ok&&mode==='return')location.replace(location.pathname);
       if(ok&&mode==='quit')quit();
     }
@@ -242,7 +259,7 @@ export function desk({island,where,investigation,resume,map,go}){
         sub=true;clear(dialog).append(heading('Settings'),action('Back',back),settings());dialog.scrollTop=0;dialog.querySelector('button').focus();
       })),h('footer',{},action('Save',()=>write()),action('Save & Return to Title',()=>write('return')),browserSaves
         ? action('Export Voyage',()=>downloadJSON('octopi-voyage-'+P.slot,P.progress()))
-        : action('Save & Quit',()=>write('quit'))),status);
+        : action('Save & Quit',()=>write('quit'))),soundSwitch(),status);
     dialog.querySelector('button').focus();
   }
   main();dialog.showModal();

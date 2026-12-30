@@ -1,3 +1,4 @@
+import { audio } from './audio.js';
 import { deskInvitation } from './pilot-evidence.js';
 import { h, s, button } from '../../app/runtime/dom.js';
 import { currentSignal } from './lesson-instruments.js';
@@ -211,6 +212,7 @@ export function bossDuel(room, host, done) {
 
   function close() {
     if(!panel.isConnected) return;
+    audio.puzzle(false);
     if(boss.parentNode!==scene) scene.append(boss);
     panel.remove();
     done(won);
@@ -226,6 +228,7 @@ export function bossDuel(room, host, done) {
     const persist=()=>P.savePuzzle(island,position,values);
     if (!persist()) return close();
     opened=true;
+    audio.puzzle(true);
     panel.className='chamber-challenge puzzle-board '+island;
     panel.dataset.boss=id;
     panel.dataset.reaction='watch';
@@ -240,6 +243,7 @@ export function bossDuel(room, host, done) {
     const lamp={pooled:false,dial:0};
     const lever=basilisk ? button('Gather all flags',()=>{
       lamp.pooled=!lamp.pooled;
+      audio.mechanical('shutters');
       lamp.dial=0;
       showInstrument();
     },'ghost small lamp-lever') : null;
@@ -252,6 +256,7 @@ export function bossDuel(room, host, done) {
     const projection=h('div',{class:'optical-reading','aria-live':'polite',hidden:true});
     const turn=recordGuide ? button(recordGuide.turn,()=>{
       lifted=!lifted;
+      audio.mechanical('gears');
       showInstrument();
     },'ghost small optical-turn') : null;
 
@@ -268,6 +273,7 @@ export function bossDuel(room, host, done) {
         panel.style.setProperty('--sentry-angle',((x-50)*.19)+'deg');
       }
       if (!persist()) return close();
+      audio.mechanical(beacon?'shutters':island==='causal'?'chain':island==='modelling'?'release':'gears');
       refresh();
     };
     const cycle=i=>{
@@ -396,6 +402,7 @@ export function bossDuel(room, host, done) {
     const check=button('Test mechanism',()=>{
       if(won) return;
       dirty=true;
+      const before=P.investigations().filter(c=>c.complete).length;
       if (!P.finishBoss(island,position)) {
         panel.dataset.reaction='warning';
         feedback.textContent=guide.warn+' '+puzzle.hint;
@@ -403,6 +410,8 @@ export function bossDuel(room, host, done) {
         return;
       }
       won=true;
+      audio.victory(beacon && position===0);
+      if (!P.memories().sunrise) audio.discovery(before,P.investigations().filter(c=>c.complete).length,4.7);
       if(turn) {
         lifted=false;
         showInstrument();
@@ -453,10 +462,12 @@ export function bossDuel(room, host, done) {
     },'primary');
     const reset=button('Reset',()=>{
       stroke=null;
+      const previous=values;
       values=initialBoard(id);
       lamp.dial=0; lamp.pooled=false; lifted=false;
       for(const token of ['--sentry-x','--sentry-y','--sentry-angle']) panel.style.removeProperty(token);
       if(!persist())return close();
+      if (values.some((v,i)=>v!==previous[i])) audio.mechanical('release');
       refresh();
     },'ghost');
     const desk=h('div',{class:'puzzle-desk'},h('small',{},room.hall+' · '+monster),

@@ -44,6 +44,7 @@ const MIME = {
   '.png': 'image/png',
   '.webp': 'image/webp',
   '.mp4': 'video/mp4',
+  '.mp3': 'audio/mpeg',
   '.woff2': 'font/woff2',
   '.py': 'text/plain; charset=utf-8',
   '.r': 'text/plain; charset=utf-8',
@@ -275,8 +276,8 @@ const server = http.createServer(async (req, res) => {
     if (!stat.isFile()) return send(res, 404, 'Not found');
     const headers = { ...BASE_HEADERS, 'Content-Type': mime, 'Content-Length': stat.size };
     let range;
-    if (mime === 'video/mp4') {
-      // Some media players request the header and the rest of the film separately.
+    if (mime === 'video/mp4' || mime === 'audio/mpeg') {
+      // Some media players request the header and the rest of the file separately.
       headers['Accept-Ranges'] = 'bytes';
       const match = req.method === 'GET' && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
       if (match && (match[1] || match[2])) {

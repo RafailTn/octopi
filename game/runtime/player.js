@@ -1,3 +1,4 @@
+import { audio } from '../lib/audio.js';
 // The player: one step on screen at a time. The learner commits an answer or
 // reaches a goal in a figure, gets the reason straight away, and moves on.
 // `StepView` renders a single step; `Player` runs a sequence of them, either
@@ -395,6 +396,7 @@ export class StepView {
       this.pass(true);
       return g;
     }
+    if (this.graded) audio.answer(g.ok);
     if (g.ok) {
       this.markChoice(response, true);
       this.showFeedback(true, [g.why, g.feedback].filter(Boolean).join(' ') || 'Correct.');
@@ -801,7 +803,7 @@ export class Player {
       if (!v.canAskCompanion(c)) return;
       const reply = this.game.ask(c.id, it);
       this.closeAsk();
-      if (reply) v.companionHint(reply);
+      if (reply) { audio.cue('hint'); v.companionHint(reply); }
     };
     const picker = h('dialog', { class: 'companion-picker', 'aria-label': 'Ask a companion',
       onClose: () => { if (this.picker === picker) this.closeAsk(); } },

@@ -1,3 +1,4 @@
+import { audio } from './audio.js';
 import { campaignKey, loadCels } from './pilot-cels.js';
 import { residentName, residentTurn } from './resident-view.js';
 import { idleFrame, rigFor } from './idle.js';
@@ -313,6 +314,7 @@ export function mountWorld(host, opts) {
     const door=halls.find(o=>!discovered(o) && roomAt(map,o.x,o.y)===room &&
       Math.hypot(me.tile.x-o.x,me.tile.y-o.y)<=3);
     if (!door) return;
+    audio.cue('chirp');
     P.remember({doors:{...P.memories().doors,[door.id]:true}});
     places.querySelector('.world-place-groups').replaceWith(placeList());
     refreshObjectives();
@@ -352,6 +354,7 @@ export function mountWorld(host, opts) {
     kind:'building',id:o.buildingId,x:o.x,y:o.y,room:o.room,unit:map.rooms[o.room].unit,
   }));
   const entrances=new Map([...map.objects.filter(o=>o.kind==='building'),...sharedDoors].map(o=>[o.id,o]));
+  const soundSources=[...entrances.values(),...landmarks.filter(o=>!o.buildingId)];
   const doorSigns=new Map();
   const tenants=new Map(residents.filter(o=>entrances.has(o.id)).map(o=>[o.id,o]));
   const stationFor=id=>({kind:'furniture',id});
@@ -627,12 +630,14 @@ export function mountWorld(host, opts) {
         halt();
         interior.destroy();
         interior=null;
+        audio.building(null);
         stage.classList.remove('in-interior');
         hud.hidden=places.hidden=false;
         setOpen(false);
         refreshEncounters();
       },
     });
+    audio.building(o.id);
   }
 
   function enterRoom(v) {
@@ -651,12 +656,14 @@ export function mountWorld(host, opts) {
       halt();
       chamber.destroy();
       chamber = null;
+      audio.chamber(null);
       stage.classList.remove('in-chamber');
       hud.hidden = places.hidden = false;
       setOpen(false);
       if(v.position!==P.gameView(island).position) return opts.rerender();
       refreshEncounters();
     });
+    audio.chamber(v.monsterId);
   }
 
   function hallClue(door) {
@@ -770,6 +777,7 @@ export function mountWorld(host, opts) {
         return startField(o);
       }
       case 'resident': {
+        if (o.id===landings[island].id) audio.greet();
         setOpen(true);
         stage.scrollIntoView({block:'nearest'});
         const story=P.investigations().find(c=>c.id===island);
@@ -799,6 +807,7 @@ export function mountWorld(host, opts) {
         const f = findById(o.id);
         if (!f) return;
         const first = P.markFound(o.id);
+        if (first) audio.cue('evidence');
         return show(f.title, [first ? narr(f.where) : null, ...f.text, narr(`${f.source}${first ? ' Written into your field journal.' : ''}`)],
           [button('Open the journal', () => { vn.dismiss(); go('/journal'); }, 'ghost')]);
       }
@@ -912,7 +921,16 @@ export function mountWorld(host, opts) {
     return x || y ? { x, y } : null;
   }
   // On each new tile: save the spot, stir the reeds, and see who has noticed.
+  function soundNearby() {
+    let distance=5, id;
+    for (const o of soundSources) {
+      const d=Math.hypot(me.tile.x-o.x,me.tile.y-o.y);
+      if (d<distance) { distance=d; id=o.buildingId || o.id; }
+    }
+    audio.nearby(id,distance);
+  }
   function arrived() {
+    soundNearby();
     const r = logPosition();
     if (r && r !== room) { room = r; if (P.markSeen(island, r.key)) announce(r.title); }
     discover();
@@ -1114,8 +1132,9 @@ export function mountWorld(host, opts) {
 
   // ---- the view: zoom, the map, the name of a place newly entered, the opening hints
   function zoom(d) { prefs.zoom = Math.max(0, Math.min(ZOOMS.length - 1, prefs.zoom + d)); savePrefs(); snapCam = true; dirty = true; }
-  function showMap(marker = null, fromDesk=false) {
+  function showMap(marker = null, fromDesk=false, redraw=false) {
     if (open || lock) return;
+    if (!redraw) audio.cue('map');
     if (marker) {
       pin(marker);
       const routes = hud.querySelector('.hud-routes');
@@ -1131,10 +1150,11 @@ export function mountWorld(host, opts) {
       lookout:landmarks.find(o=>o.prop==='observatory'),
       entrance, cleared:v.position, gate: entrance && lockedUnit(door.unit) ? gateHint(door) : null,
       next: mark || (prefs.guide ? guideTarget() : null),
-      unpin: mark ? () => { pin(null); closeOverlay(); showMap(null,fromDesk); } : null,
+      unpin: mark ? () => { pin(null); closeOverlay(); showMap(null,fromDesk,true); } : null,
       travel: o => { closeOverlay(); travel(o); }, close: () => { closeOverlay(); if(fromDesk)pause(); } });
   }
   function closeOverlay() {
+    audio.endWell();
     fadeScene(overlay);
     overlay.hidden = true;
     clear(overlay);
@@ -2215,7 +2235,12 @@ export function mountWorld(host, opts) {
       me.phase += (went / length) * Math.PI;
       hintMoved += went; if (hintMoved > 3) hintDone('move');
       const foot = Math.floor(me.phase / Math.PI + contactOffset);
-      if (foot !== wasFoot && !reduced && prefs.particles) footfall(foot % 2 ? 1 : -1);
+      if (foot !== wasFoot) {
+        const pos=tileOf(me.b), tile=tileAt(map,pos.x,pos.y);
+        audio.step(tile===TILE.PLANK ? 'wood' : map.climate==='alpine' ? 'snow' :
+          tile===TILE.SAND || tile===TILE.SHALLOW ? 'sand' : tile===TILE.PATH || tile===TILE.FLOOR ? 'stone' : 'grass');
+        if (!reduced && prefs.particles) footfall(foot % 2 ? 1 : -1);
+      }
       lead?.advance(me.b);
       dirty = true;
     } else if (before > 0 || me.moving) dirty = true;
@@ -2264,6 +2289,8 @@ export function mountWorld(host, opts) {
     }
     draw(16); words();
     root.style.visibility = '';
+    audio.scene(island);
+    soundNearby();
     title?.remove();
     title = null;
     window.addEventListener('keydown', onKey);
@@ -2284,6 +2311,7 @@ export function mountWorld(host, opts) {
     if (other) show('The next shelf', [narr(`“${commission(m.id).title}” is kept on ${other.name}. The dock in the harbour sails there.`)], []);
   }
   function portScene(first) {
+    if (first) audio.greet();
     dialog.style.setProperty('--landfall','url('+harbourView(map.climate)+')');
     dialog.classList.add('landing-scene');
     setOpen(true);
@@ -2316,6 +2344,7 @@ export function mountWorld(host, opts) {
       syncFollower();
       api.refreshProgress();
       if (!canvas.isConnected) return; // A changed gate or boss replaced this island.
+      if (!interior) { audio.scene(island); soundNearby(); }
       if (reopenDesk) pause();
       else showHint();
     },

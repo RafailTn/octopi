@@ -36,7 +36,7 @@ function copy(relative) {
     for (const name of fs.readdirSync(src)) if (!name.startsWith('.')) copy(path.join(relative, name));
     return;
   }
-  if (!info.isFile() || !/\.(js|mjs|css|json|png|webp|svg|woff2|py|R|mp4)$/.test(relative)) return;
+  if (!info.isFile() || !/\.(js|mjs|css|json|png|webp|svg|woff2|py|R|mp4|mp3)$/.test(relative)) return;
   const dest = path.join(out, 'octopi', relative);
   fs.mkdirSync(path.dirname(dest), {recursive:true});
   // Keep the desktop server's /octopi/ layout, including absolute URLs
@@ -49,7 +49,7 @@ for (const relative of [
   'app/style.css', 'app/widgets-extra.css', 'app/img', 'app/widgets',
   ...['dom','lessons','md','steps','theme'].map(name => 'app/runtime/' + name + '.js'),
   'game/main.js', 'game/img', 'game/lib', 'game/runtime', 'game/problems', 'game/media/summons',
-  'game/media/the-last-ferry.mp4',
+  'game/media/the-last-ferry.mp4', 'game/media/audio',
   ...fs.readdirSync(path.join(root,'game')).filter(name => name.endsWith('.css')).map(name => 'game/' + name),
 ]) copy(relative);
 
