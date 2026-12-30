@@ -24,6 +24,7 @@
 .puzzle-board .puzzle-reading { margin:1.1rem 0 0; font:normal 1.09em/1.5 Georgia,serif; font-variant-numeric:tabular-nums; }
 .instrument-glass,.instrument-live { position:absolute; inset:0; width:100%;height:100%;pointer-events:none; }
 .instrument-live .flow { stroke-dasharray:13 10; }
+.instrument-live text { font-variant-numeric:tabular-nums; }
 /* Only the creature follows a control. Rotating a full-width grid row
    pushes the board outside narrow viewports during a live adjustment. */
 .instrument-sentry {
@@ -124,8 +125,15 @@
 @container (max-width:480px) {
   [data-boss="noise-gremlin"] .machine-window { aspect-ratio:.96; }
   [data-boss="noise-gremlin"] .puzzle-machine { width:270%; left:-132%; top:-7%; }
-  [data-boss="noise-gremlin"] .puzzle-machine .btn.puzzle-tile { font-size:clamp(8px,2.76cqw,14px); }
+  [data-boss="noise-gremlin"] .puzzle-machine .btn.puzzle-tile { font-size:clamp(10px,3.2cqw,15px); }
 }
+/* The gate uses the same pigments for an envelope, its button and its tray. */
+[data-boss="collider-golem"] .btn:is(.puzzle-tile,.puzzle-pin):is([data-state="1"],[data-state="2"],[data-state="3"]) {
+  color:#0b1524; background:var(--tray); border-color:var(--tray);
+}
+[data-boss="collider-golem"] [data-state="1"] { --tray:#ff977d; }
+[data-boss="collider-golem"] [data-state="2"] { --tray:#86e4ff; }
+[data-boss="collider-golem"] [data-state="3"] { --tray:#ffe09c; }
 @media (max-width:760px) {
   .puzzle-board { grid-template-columns:minmax(0,1fr);gap:.5rem; }
   .puzzle-board .puzzle-view { width:min(100%,26rem); }

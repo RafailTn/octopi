@@ -6,7 +6,7 @@ const ink='#152130',sun='#ecc684',chalk='#f7e7c9',red='#f6a287',sea='#70c9c1';
 const stroke=(d,color=sun,width=2,dash)=>s('path',{d,stroke:color,fill:'none','stroke-width':width,'stroke-dasharray':dash});
 const box=(x,y,width,height,fill=ink,color=sun)=>s('rect',{x,y,width,height,fill,stroke:color});
 const dot=(cx,cy,r,fill=ink,stroke=sun)=>s('circle',{cx,cy,r,fill,stroke,'stroke-width':2});
-const text=(x,y,label,fill=chalk)=>s('text',{x,y,fill,'font-size':13,'text-anchor':'middle'},label);
+const text=(x,y,label,fill=chalk)=>s('text',{x,y,fill,'font-size':15,'text-anchor':'middle'},label);
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i));
 const at=(x,y,...body)=>s('g',{transform:'translate('+x+' '+y+')'},body);
 const hull=()=>[stroke('M-29 1h58l-9 10h-38ZM-2 0v-30L-25 -5h21M3 -22l17 15H3',chalk),
@@ -64,14 +64,14 @@ function draw(id,n) {
       text(77,51,n===2?'Low tide':'High tide')];
     case 'causal/1':return repeat(4,i=>{
       const visible=n===0 || (n===1?i>0:i===1);
-      return at(13+i*76,22,box(0,0,67,86,visible?'#28424a':ink),
+      return at(13+i*76,22,box(0,0,67,86,visible?'#28424a':ink,visible?sun:red),
         text(33,22,i&2?'Leak':'Dry'),text(33,42,i&1?'Strike':'Work'),
-        i>0?stamp(33,65):text(33,71,'—'),visible?null:stroke('M1 1L66 85',red,3));
+        i>0?stamp(33,65):text(33,71,'—'),visible?null:stroke('M47 64l14 14m0 -14l-14 14',red,3));
     });
     case 'causal/2':return [text(85,26,'Towed'),text(237,26,'Untreated'),
       box(18,34,136,75),box(166,34,136,75),
-      at(85,78,hull()),n===1?at(104,68,hull()):null,
-      n===2?[stroke('M179 46L288 96M179 96L288 46',red,2),text(235,77,'Empty')]:null];
+      n===1?[at(50,78,hull()),at(119,78,hull())]:at(85,78,hull()),
+      n===2?[stroke('M193 62l18 18m0 -18l-18 18',red,3),text(247,77,'Empty')]:null];
     case 'causal/3':return [
       text(160,27,'Treatment probability · Ward '+(n?'II':'I')),
       repeat(5,i=>at(48+56*i,60,dot(0,0,17,i<(n?4:1)?'#30575b':ink),

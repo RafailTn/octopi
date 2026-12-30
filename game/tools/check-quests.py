@@ -28,6 +28,10 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                 shots=Path(os.environ['OCTOPI_TEST_SHOTS'])
                 shots.mkdir(exist_ok=True,parents=True)
                 page.screenshot(path=str(shots/(file+'.png')))
+        def plate_geometry():
+            # A different number, colour or feedback line alone cannot show a bent rib or jam.
+            return page.locator('.quest-plate svg').evaluate("""svg=>Array.from(
+                svg.querySelectorAll('path,g[transform]'), e=>e.getAttribute('d') || e.getAttribute('transform'))""")
         def save():
             assert page.evaluate("import('/octopi/game/runtime/progress.js').then(P=>P.saveNow())")
             return json.loads(path.read_text())
@@ -151,12 +155,28 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                         else: slide.press('End')
                     elif 'choices' in step:
                         for i in reversed(range(pieces.count())): pieces.nth(i).tap()
+                        if key=='thimble/file':
+                            patterns=device.locator('.quest-route-sample path').evaluate_all(
+                                "paths=>paths.map(p=>p.getAttribute('stroke-dasharray'))")
+                            assert len(set(patterns))==4
+                            strokes=device.locator('.quest-plate path[stroke-dasharray]').evaluate_all(
+                                "paths=>paths.map(p=>p.getAttribute('stroke-dasharray'))")
+                            assert sorted(patterns)==sorted(strokes)
                     else:
-                        wrong=next(i for i in range(len(step['pieces'])) if i not in step['order'][:1])
-                        pieces.nth(wrong).tap()
+                        if key in ['colour/light','cathedral/roof','blanket/return']:
+                            trial=[0,1] if key=='blanket/return' else reversed(step['order'])
+                            for i in trial: pieces.nth(i).press('Enter')
+                            assert device.locator('.quest-fasten button').first.is_disabled(),key
+                            failed=plate_geometry()
+                            screen(key.replace('/','-')+'-miss')
+                        else:
+                            wrong=next(i for i in range(len(step['pieces'])) if i not in step['order'][:1])
+                            pieces.nth(wrong).tap()
+                            failed=None
                         device.locator('.quest-reset').tap()
                         assert not device.locator('[aria-pressed=true]').count()
                         for i in step['order']: pieces.nth(i).tap()
+                        if failed is not None: assert failed!=plate_geometry(),key
                     assert device.locator('.quest-fasten button').first.is_enabled(),key
                     assert device.evaluate('e=>e.scrollWidth<=e.clientWidth+1'),key
                     device.locator('.quest-plate').scroll_into_view_if_needed()
@@ -208,6 +228,12 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                         buoy(1,0)
                         page.locator('.chart-sail').tap()
                         page.get_by_text('Grounded at keel',exact=False).wait_for()
+                        assert page.locator('.quest-desk').evaluate("""desk=>{
+                            const bounds=desk.getBoundingClientRect();
+                            const chart=desk.querySelector('.chart-sea').getBoundingClientRect();
+                            const error=desk.querySelector('.chart-grounding').getBoundingClientRect();
+                            return chart.top>=bounds.top && error.bottom<=bounds.bottom && chart.bottom<=error.top;
+                        }""")
                         screen('channel-grounded')
                         save()
                         page.reload()

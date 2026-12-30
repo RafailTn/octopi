@@ -7,7 +7,7 @@
 // With lockMargins, the learner moves only cell a and the other cells follow.
 // state out: { a, b, c, d, p, oddsRatio, hitRate, baseRate, enrichment, minP }
 
-import { Plot, frame } from './plot.js';
+import { fitPlots, Plot, frame } from './plot.js';
 import { h } from '../runtime/dom.js';
 import { num } from '../runtime/md.js';
 import { fisherExact } from '../../engine/tests.js';
@@ -77,12 +77,13 @@ function create(el, p, api) {
     f.readout.innerHTML = `<span>rate in "${rows[0]}" <b>${num(100 * r.hitRate, 1)}%</b></span><span>overall rate <b>${num(100 * r.baseRate, 1)}%</b></span><span>ratio <b>${num(r.enrichment, 2)}×</b></span><span class="hl">Fisher p (${p.alternative || 'greater'}) = <b>${num(r.p, 4)}</b></span>`;
   };
   const emit = () => api?.emit({ ...st, ...derive(p, st) });
-  render();
+  const stopResize = plot ? fitPlots(f.plot, render, plot) : null;
+  if (!plot) render();
   emit();
   return {
     getState: () => ({ ...st, ...derive(p, st) }),
     setState(patch) { Object.assign(st, patch); render(); emit(); },
-    destroy() {},
+    destroy() { stopResize?.(); },
   };
 }
 

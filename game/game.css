@@ -24,7 +24,7 @@
 .portrait.unknown { border-style: dashed; color: var(--text-soft); }
 
 /* ---- island status and reports ---- */
-.marks { letter-spacing: .12em; font-size: 1.05rem; }
+:not(svg) > .marks { letter-spacing: .12em; font-size: 1.05rem; }
 .marks.hearts { color: var(--bad); }
 .marks.shields { color: var(--s2-text); }
 .pool-ink { margin: 0; font-size: 1rem; color: var(--text-soft); display: flex; align-items: baseline; gap: .4rem; }
@@ -296,11 +296,11 @@ body:has(.summon-film[open]) { overflow:hidden; }
 .lesson-stage :is(button,input,select,textarea,[tabindex]) { scroll-margin-block-end:5rem; }
 .plot-zoom { display:none; }
 @media (max-width:540px) {
-  .step .plot-zoom { display:block; min-height:44px; margin:0 0 .45rem auto; }
-  .step .w-plot.enlarged { overflow-x:auto; }
-  .step .w-plot.enlarged > svg.plot { min-width:40rem; }
-  .step .w-plot.enlarged .dot.draggable { scroll-margin-inline:.5rem; scroll-margin-block-start:.5rem; }
-  .step .w-plot.enlarged > :is(.legend,.dag-paths) { position:sticky; left:0; }
+  :is(.step,.plate-widget) .plot-zoom { display:block; min-height:44px; margin:0 0 .45rem auto; }
+  :is(.step,.plate-widget) .w-plot.enlarged { overflow-x:auto; }
+  :is(.step,.plate-widget) .w-plot.enlarged > svg.plot { width:max(100%,40rem); }
+  :is(.step,.plate-widget) .w-plot.enlarged .dot.draggable { scroll-margin-inline:.5rem; scroll-margin-block-start:.5rem; }
+  :is(.step,.plate-widget) .w-plot.enlarged > :is(.legend,.dag-paths) { position:sticky; left:0; }
   .lesson-head { position:static; }
 }
 @media (max-width: 48rem) {
@@ -325,6 +325,9 @@ body:has(.summon-film[open]) { overflow:hidden; }
   .step .w { padding:.65rem; }
   .step .goal { flex-wrap:wrap; overflow-wrap:anywhere; }
   .step .option { gap:.5rem; padding:.6rem; }
+  .step .option-text { overflow-x:auto; }
+  .step .option-text .katex-base:has(> .minner > .mpunct) { white-space:normal; width:auto; overflow-wrap:normal; }
+  .step .option-text .minner > .mpunct::after { content:"\200b"; white-space:normal; }
 }
 @media (prefers-reduced-motion: reduce) {
   .vn-in .vn-box, .vn-in .vn-scrim, .vn-more { animation: none; }
@@ -432,7 +435,19 @@ body:has(.summon-film[open]) { overflow:hidden; }
 .field-wrong { border-left: 3px solid var(--note); padding-left: .7rem; }
 .field-note { color: var(--text-soft); font-size: .93rem; }
 .field-row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
-.field-plot { width: 100%; max-width: 560px; height: auto; background: var(--well); border: 1px solid var(--line); border-radius: var(--radius-s); }
+.field-plot { flex:none; align-self:center; width:100%; max-width:560px; height:auto; background:var(--well); border:1px solid var(--line-strong); border-radius:var(--radius-s); }
+.field-plot:focus-visible { outline:2px solid var(--note); outline-offset:2px; }
+/* The live instrument stays within reach while its controls advance. Give
+   the full height back to the explanation and to short landscape screens. */
+@media (min-height: 650px) {
+  .field-body:not(.field-results):has(> .field-plot) { scroll-padding-top:calc(var(--plot-height, 0px) + 1rem); }
+  .field-body:not(.field-results) > .field-plot { position:sticky; top:-.4rem; z-index:1; box-shadow:0 0 0 .4rem var(--surface); }
+}
+@media (max-width: 480px) {
+  .field-body { padding-inline:.65rem; }
+  .field-head { padding-inline:.65rem; }
+  .field-row .btn { white-space:normal; }
+}
 .field-list, .field-log { margin: 0; padding-left: 1.2rem; line-height: 1.5; font-size: .95rem; }
 .field-log { max-height: 9rem; overflow-y: auto; color: var(--text-soft); width: 100%; }
 .field-slider { display: flex; flex-direction: column; gap: .2rem; font-size: .9rem; color: var(--text-soft); flex: 1 1 14rem; }

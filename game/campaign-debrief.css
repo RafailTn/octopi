@@ -53,3 +53,13 @@ details.campaign-study>summary { color:var(--metal); padding:.75rem; min-height:
 .campaign-study .wreck-docket i { display:grid;place-items:center; min-width:1.55rem; min-height:1.8rem; color:#412817; background:#e4c891; border-bottom:3px double #6d4a2d; }
 .campaign-study .wreck-strip input { width:100%; min-height:44px; }
 .campaign-study .plate-box blockquote {margin:.7rem 0; padding:.45rem; color:#e4dbcd; border-inline-start:1px solid var(--metal); text-align:left;}
+
+/* Nested Journal panels already provide a frame. Give that space back to
+   the drawing on phones, especially the equal-scale geometry plates. */
+@media (max-width: 540px) {
+  .campaign-study .plate-widget { padding-inline:0; }
+  .campaign-study .plate-widget .w { border-inline:0; padding-inline:.32rem; }
+  .campaign-study .plate-widget .ctl { min-width:0; flex-wrap:wrap; }
+  .campaign-study .plate-widget input { max-width:100%; }
+  .campaign-study .plate-box p { text-wrap:pretty; overflow-wrap:anywhere; }
+}

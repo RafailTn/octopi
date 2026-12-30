@@ -101,11 +101,25 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         }""")
         print(result,flush=True)
         assert not result['errors'] and result['count']==143 and not errors,errors
-        for width,lesson in [(390,'f11-correlation'),(1280,'mm02-matrices'),(390,'m23-waic'),(390,'c29-project')]:
+        for width,lesson in [(320,'mm23-gradient-descent'),(390,'f11-correlation'),(768,'m27-metropolis'),
+                             (1280,'mm02-matrices'),(390,'m23-waic'),(390,'c29-project'),(1366,'c31-deep-causal')]:
             page.set_viewport_size({'width':width,'height':844})
             pane=page.locator('.campaign-study[data-lesson="'+lesson+'"]').first
             pane.locator('summary').press('Enter')
             pane.locator('.plate-keys button').last.tap()
+            assert pane.evaluate('''async e => {
+                await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+                return e.scrollWidth <= e.clientWidth+2 && [...e.querySelectorAll('svg.plot text')].every(t=>{
+                    const m=t.getScreenCTM();
+                    return !t.getBoundingClientRect().width || Math.hypot(m.a,m.b)*parseFloat(getComputedStyle(t).fontSize)>=9.99;
+                });
+            }'''), (width,lesson)
+            if width==320:
+                zoom=pane.locator('.plot-zoom')
+                zoom.press('Enter')
+                assert pane.locator('.w-plot').evaluate('e=>e.scrollWidth>e.clientWidth')
+                zoom.press('Enter')
+                assert pane.locator('.plate-keys button').last.get_attribute('aria-pressed')=='true'
             if folder:=os.environ.get('OCTOPI_TEST_SHOTS'):
                 Path(folder).mkdir(exist_ok=True,parents=True)
                 pane.screenshot(path=str(Path(folder)/(lesson+'-record.png')))

@@ -2,6 +2,7 @@
 // widget. Its own getState, grading, solution and seeded draws are authoritative.
 // No marks, responses or snapshots outlive the step.
 import { h, button } from '../../app/runtime/dom.js';
+import { benchPlate } from './bench-art.js';
 import { licence, lens, balance, bundle, strip } from './driftwood-devices.js';
 import { samplingRegister, shufflePress } from './salt-lesson.js';
 import { parse } from '../../engine/dag.js';
@@ -96,6 +97,17 @@ function carriage(v, body) {
   body.append(row(key('← Left',()=>move(0,-1)),key('Right →',()=>move(0,1)),
     key('↓ Down',()=>move(1,-1)),key('Up ↑',()=>move(1,1))),result);
   return st => { result.textContent = 'Input ('+st.w.join(', ')+')  →  beam ('+st.ax+', '+st.ay+')'; };
+}
+
+// The recorder has one counter for the draw index shared by all chains.
+// Its digits echo the existing reading. Pin, swap and reset all repaint it.
+function recorder(v, body) {
+  const digits = h('span',{class:'bench-digits'});
+  const label = v.spec.params.chains > 1 ? 'per chain' : 'draws';
+  body.querySelector('strong').append(h('span',{class:'bench-counter','aria-hidden':'true'},digits,label));
+  return st => {
+    digits.replaceChildren(...Array.from(String(st.n).padStart(4,'0'), digit => h('i',{},digit)));
+  };
 }
 
 function furnace(v, body) {
@@ -236,6 +248,22 @@ const custom = {
   'c10-backdoor': {dag:['Dispatch board', dispatch]},
 };
 
+// The same viewport is used during a commission and in its Journal replay.
+// Zoom never remounts the widget or emits a response.
+export function mountPlotZoom(host) {
+  const plot = host.querySelector('.w-plot:has(> svg.plot)');
+  if (!plot) return;
+  const zoom = button('Enlarge plot', () => {
+    const large = plot.classList.toggle('enlarged');
+    zoom.textContent = large ? 'Fit plot' : 'Enlarge plot';
+    zoom.setAttribute('aria-pressed', String(large));
+    if (large || plot.classList.contains('wide-grid')) plot.tabIndex = 0;
+    else plot.removeAttribute('tabindex');
+  }, 'small ghost plot-zoom');
+  zoom.setAttribute('aria-pressed','false');
+  plot.before(zoom);
+}
+
 export function mountInstrument(v) {
   const {lesson, step, spec, instrument} = v;
   if (!instrument || !spec || !['explore','interact','numeric'].includes(step.kind) ||
@@ -243,10 +271,14 @@ export function mountInstrument(v) {
   const {type, params} = spec;
   const customView = custom[lesson.id]?.[type];
   const [name, install] = customView && (!customView[2] || customView[2](v)) ? customView : [instrument.instrument];
-  const header = row(h('strong',{},name));
+  const island = instrument.id?.split('/')[0];
+  const plate = benchPlate(island);
+  const header = row(h('strong',{},plate,name));
   const body = h('div',{class:'bench-instrument','data-device':type},header);
+  if (plate) body.dataset.island = island;
   v.figureEl.prepend(body);
-  const fitted = install && (type !== 'dag' || (params.mode || 'condition') === 'condition') ? install(v,body) : null;
+  const fit = type === 'chain' && !params.readout ? recorder : install;
+  const fitted = fit && (type !== 'dag' || (params.mode || 'condition') === 'condition') ? fit(v,body) : null;
   const initial = sampleSettings(spec, v.widget.getState());
   if (Object.keys(initial).length && v.widget.setState) {
     let captured;
@@ -255,12 +287,15 @@ export function mountInstrument(v) {
       const now = sampleSettings(spec,v.widget.getState());
       v.widget.setState(captured);
       captured = now;
+      body.classList.toggle('bench-swapped');
       message.textContent = 'Previous setting restored. Swap again to compare.';
     });
     recall.disabled = true;
     const pin = key('Pin setting', () => {
       captured = sampleSettings(spec,v.widget.getState());
       recall.disabled = false;
+      body.classList.add('bench-pinned');
+      body.classList.remove('bench-swapped');
       message.textContent = 'Setting pinned for this step. Change a control, then swap to compare.';
     });
     header.append(pin,recall);

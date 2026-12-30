@@ -8,7 +8,7 @@
 .linmap-plot .lm-area { font-weight: 600; }
 .plot .handle-xy .hit { pointer-events: all; }
 .plot .handle-xy:focus-visible circle:not(.hit) { stroke: var(--foreground); stroke-width: 3; }
-.contour-plot .ct-level-label { font-size: 10.5px; fill: var(--muted); }
+.contour-plot .ct-level-label { font-size: 12px; fill: var(--text-soft); }
 .contourw .w-plot svg.plot + svg.plot { margin-top: .2rem; }
 
 /* icons */

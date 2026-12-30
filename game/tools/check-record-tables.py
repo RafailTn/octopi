@@ -20,14 +20,27 @@ def open_fold(loc):
     loc.locator(':scope > summary').press('Enter')
     assert loc.evaluate('e=>e.open')
 
+def binding_aligned(plate):
+    return plate.evaluate("""e=>{
+        const holes=Array.from(e.querySelectorAll('.binding-holes circle'));
+        const rings=Array.from(e.querySelectorAll('.binding-strip circle'));
+        const centre=el=>new DOMPoint(el.cx.baseVal.value,el.cy.baseVal.value).matrixTransform(el.getScreenCTM());
+        return holes.length===4 && holes.every(h=>rings.some(r=>Math.hypot(
+            centre(h).x-centre(r).x,centre(h).y-centre(r).y)<.1));
+    }""")
+
 def check_plate(plate):
     plate.wait_for()
     assert plate.evaluate('e=>e.scrollWidth<=e.clientWidth+1 && e.querySelector("svg").getBoundingClientRect().width>100')
+    assert plate.locator('figcaption').evaluate('e=>e.innerText.trim() && parseFloat(getComputedStyle(e).fontSize)>=14')
+    binding=plate.get_attribute('data-plate')=='manifest'
+    if binding: assert not binding_aligned(plate)
     for group in plate.locator('[role=group]').all():
         for button in group.locator('button').all():
             button.tap()
             assert button.get_attribute('aria-pressed')=='true'
             assert len(plate.locator('.record-note').inner_text())>10
+    if binding: assert binding_aligned(plate)
 
 def shot(loc,name):
     if folder:=os.environ.get('OCTOPI_TEST_SHOTS'):
@@ -83,6 +96,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         open_fold(founding)
         assert 'Each family' in founding.inner_text()
         assert 'holes coincide' in founding.inner_text()
+        assert binding_aligned(founding.locator('[data-plate=manifest]'))
         # The F02 home rubbing belongs to the pilot, but the linked plate belongs to the Academy.
         linked=page.locator('.record-studies')
         assert linked.count()==1

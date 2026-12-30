@@ -9,7 +9,7 @@
 // }
 // state out: { threshold, above: [count per group], frac: [share per group], n: [..] }
 
-import { Plot, frame } from './plot.js';
+import { fitPlots, Plot, frame } from './plot.js';
 import { buildControls, controlDefaults, resolve } from './base.js';
 import { num } from '../runtime/md.js';
 import { quantile, sorted } from '../../engine/summary.js';
@@ -72,6 +72,7 @@ function create(el, p, api) {
     if (st.threshold !== undefined) {
       f.readout.innerHTML = `<span>${p.thresholdLabel || 'threshold'} <b>${num(st.threshold, 2)}</b></span>` + groups.map((grp, i) => `<span>${grp.label}: <b>${d.above[i]}</b> of ${d.n[i]} at or above (${num(100 * d.frac[i], 1)}%)</span>`).join('');
     } else f.readout.innerHTML = p.readout ? resolve(p.readout, st, groups) : '';
+    plot.placeAnnotations();
   };
   const emit = () => api?.emit({ ...st, ...derive(p, st) });
   const ctl = buildControls(f.controls, p.controls, st, () => { render(); emit(); });
@@ -79,11 +80,12 @@ function create(el, p, api) {
   if (st.threshold !== undefined) {
     handle = plot.handle({ axis: 'x', x: st.threshold, label: p.thresholdLabel || 'threshold', onDrag: x => { st.threshold = x; render(); emit(); } });
   }
+  const stopResize = fitPlots(f.plot, render, plot);
   emit();
   return {
     getState: () => ({ ...st, ...derive(p, st) }),
     setState(patch) { Object.assign(st, patch); ctl.sync(); render(); emit(); },
-    destroy() {},
+    destroy() { stopResize(); },
   };
 }
 

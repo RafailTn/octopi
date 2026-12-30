@@ -25,7 +25,12 @@ export function openSite(host, site, ctx) {
   clear(host).append(h('div', { class: 'field', role: 'dialog', 'aria-label': `Fieldwork: ${site.title}` },
     h('div', { class: 'field-head' }, h('div', {}, h('p', { class: 'field-kicker' }, 'Fieldwork'), h('h2', {}, site.title)), closeBtn), body));
   host.hidden = false;
-  const add = node => { body.append(node); node.scrollIntoView?.({ block: 'nearest' }); return node; };
+  let plot, reading = false;
+  const add = node => {
+    body.append(node);
+    if (!reading) node.scrollIntoView?.({ block: 'nearest' });
+    return node;
+  };
   const col = { text: css('--text-strong') || '#ddd', soft: css('--text-soft') || '#999', line: css('--line-strong') || '#777', accent: css('--accent-mark') || '#e66', ok: css('--ok') || '#8c8', note: css('--note') || '#dc8', s2: css('--s2') || '#8ad', s3: css('--s3') || '#c9f', bg: css('--well') || '#222' };
   const api = {
     col,
@@ -43,13 +48,41 @@ export function openSite(host, site, ctx) {
       opts[0].focus({ preventScroll: true });
     }),
     // a button to press before going on
-    press: label => new Promise(resolve => { const b = button(label, () => { b.disabled = true; resolve(); }, 'primary'); add(h('div', { class: 'field-row' }, b)); b.focus({ preventScroll: true }); }),
+    press: label => new Promise(resolve => {
+      const b = button(label, () => { b.disabled = true; resolve(); }, 'primary');
+      add(h('div', { class: 'field-row' }, b));
+      (reading ? plot : b).focus({ preventScroll: true });
+    }),
+    // Keep the last reading alongside its explanation. Both leave the panel
+    // together for recall and stay together in the reopened transcript.
+    results() {
+      reading = true;
+      body.append(plot);
+      body.classList.add('field-results');
+    },
     canvas(w, hgt, label) {
-      const dpr = Math.min(2, window.devicePixelRatio || 1), el = h('canvas', { class: 'field-plot', role: 'img', 'aria-label': label });
-      el.width = w * dpr; el.height = hgt * dpr; el.style.aspectRatio = `${w} / ${hgt}`;
-      const g = el.getContext('2d'); g.scale(dpr, dpr);
-      add(el);
-      return { el, g, w, h: hgt };
+      plot = h('canvas', { class: 'field-plot', role: 'img', 'aria-label': label, tabindex: -1,
+        style: w === hgt ? { aspectRatio: '1', maxWidth: 'clamp(240px, 45vh, 420px)' } : { height: hgt + 'px' } });
+      add(plot);
+      // Draw in CSS pixels. Resizing replays only the most recent painting,
+      // never a simulation, a control action or a later reveal.
+      const g = plot.getContext('2d');
+      let repaint;
+      const p = { el: plot, g, paint(fn) { repaint = fn; fn(); } };
+      const resize = () => {
+        const width = plot.clientWidth, height = plot.clientHeight;
+        if (!width || !height || (p.w === width && p.h === height)) return;
+        p.w = width; p.h = height;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        plot.width = Math.round(width * dpr);
+        plot.height = Math.round(height * dpr);
+        g.setTransform(plot.width / width, 0, 0, plot.height / height, 0, 0);
+        body.style.setProperty('--plot-height', plot.offsetHeight + 'px');
+        repaint?.();
+      };
+      resize();
+      new ResizeObserver(resize).observe(plot);
+      return p;
     },
     // was the answer right: one plain line
     verdict: (right, yes, no) => api.say(right ? yes : no, right ? 'field-right' : 'field-wrong'),
@@ -66,8 +99,13 @@ export function openSite(host, site, ctx) {
     if (!alive) return;
     // Give the player time to read the explanation, then remove the worked
     // comparison until they commit an answer. Keep the experiment available.
-    await api.press('Close the notes and try from memory');
+    const closeNotes = api.press('Close the notes and try from memory');
+    body.scrollTop += plot.getBoundingClientRect().top - body.getBoundingClientRect().top - 10;
+    await closeNotes;
     if (!alive) return;
+    reading = false;
+    body.classList.remove('field-results');
+    body.style.removeProperty('--plot-height');
     const notes = h('details', {class:'field-notes'}, h('summary', {}, 'Reopen the field notes'), h('div', {class:'field-transcript'}, ...body.childNodes));
     body.replaceChildren();
     api.stage('From memory');
@@ -91,14 +129,24 @@ export function openSite(host, site, ctx) {
 }
 
 // ---- drawing helpers ---------------------------------------------------------------
-function axes(p, { x0, x1, y0, y1, xl = '', yl = '', xt = [], yt = [] }, col) {
-  const { g, w, h: H } = p, L = 44, R = 12, T = 12, B = 34;
+function ticks(values, end, step) {
+  const lo = Math.floor(Math.min(0, ...values) / step);
+  const hi = Math.ceil(Math.max(end, ...values) / step);
+  return Array.from({ length: hi - lo + 1 }, (_, i) => (lo + i) * step);
+}
+function axes(p, { xt, yt, xl, yl, formatX = String }, col) {
+  const { g, w, h: H } = p, L = 47, R = 22, T = 14, B = 42;
+  const x0 = xt[0], x1 = xt.at(-1), y0 = yt[0], y1 = yt.at(-1);
   const X = v => L + ((v - x0) / (x1 - x0)) * (w - L - R), Y = v => H - B - ((v - y0) / (y1 - y0)) * (H - T - B);
   g.clearRect(0, 0, w, H);
-  g.strokeStyle = col.line; g.fillStyle = col.soft; g.lineWidth = 1; g.font = '12px system-ui, sans-serif';
+  g.strokeStyle = col.line; g.fillStyle = col.text; g.lineWidth = 1; g.font = '13px system-ui, sans-serif';
+  g.save();
+  g.globalAlpha = .28;
+  for (const t of yt.slice(1)) { g.beginPath(); g.moveTo(L, Y(t)); g.lineTo(w - R, Y(t)); g.stroke(); }
+  g.restore();
   g.beginPath(); g.moveTo(L, T); g.lineTo(L, H - B); g.lineTo(w - R, H - B); g.stroke();
   g.textAlign = 'center'; g.textBaseline = 'top';
-  for (const t of xt) { g.beginPath(); g.moveTo(X(t), H - B); g.lineTo(X(t), H - B + 4); g.stroke(); g.fillText(String(t), X(t), H - B + 6); }
+  for (const t of xt) { g.beginPath(); g.moveTo(X(t), H - B); g.lineTo(X(t), H - B + 4); g.stroke(); g.fillText(formatX(t), X(t), H - B + 6); }
   g.textAlign = 'right'; g.textBaseline = 'middle';
   for (const t of yt) { g.beginPath(); g.moveTo(L - 4, Y(t)); g.lineTo(L, Y(t)); g.stroke(); g.fillText(String(t), L - 6, Y(t)); }
   g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText(xl, (L + w - R) / 2, H - 2);
@@ -132,16 +180,16 @@ export const SITES = [
       register.append(shells);
       api.row(register);
       const p = api.canvas(560, 240, 'The share of shells hollow side up, against the number of waves watched');
-      const draw = (n, reveal) => {
-        const ticks = [1, 10, 100, 1000], { X, Y } = axes(p, { x0: 0, x1: 3, y0: 0, y1: 1, xl: 'waves watched', yl: 'share hollow side up', xt: [], yt: [0, 0.5, 1] }, col);
-        p.g.fillStyle = col.soft; p.g.textAlign = 'center'; p.g.textBaseline = 'top';
-        for (const t of ticks) p.g.fillText(String(t), X(Math.log10(t)), p.h - 28);
+      const draw = (n, reveal) => p.paint(() => {
+        const { X, Y } = axes(p, { xl: 'waves watched', yl: 'share hollow side up', xt: [0, 1, 2, 3], formatX: t => String(10 ** t), yt: [0, 0.5, 1] }, col);
+        if (!n) return;
         if (reveal) { p.g.setLineDash([5, 4]); p.g.strokeStyle = col.note; p.g.beginPath(); p.g.moveTo(X(0), Y(r.p)); p.g.lineTo(X(3), Y(r.p)); p.g.stroke(); p.g.setLineDash([]); }
         p.g.strokeStyle = col.accent; p.g.lineWidth = 2; p.g.beginPath();
         for (let i = 0; i < n; i++) { const x = X(Math.log10(i + 1)), y = Y(r.running[i]); i ? p.g.lineTo(x, y) : p.g.moveTo(x, y); }
         p.g.stroke();
         dot(p.g, X(Math.log10(n)), Y(r.running[n - 1]), 4, col.accent, col.text);
-      };
+      });
+      draw(0, false);
       const seen = {};
       for (const [i,n] of stops.entries()) {
         await api.press(`Watch ${n === 10 ? 'ten' : n === 100 ? 'a hundred' : 'a thousand'} waves`);
@@ -156,6 +204,7 @@ export const SITES = [
         api.say(`After ${n.toLocaleString('en')} waves: ${Math.round(seen[n] * n).toLocaleString('en')} hollow side up, a share of ${fmt(seen[n], 3)}.`);
       }
       draw(1000, true);
+      api.results();
       api.stage('What happened');
       api.verdict(guess === 1, 'Yes. As the count grows, each new shell has less influence.', 'Each new shell changes the share by at most 1 divided by the new count.');
       api.say(`The dashed line is the long-run share, ${fmt(r.p)}. This run gave ${fmt(seen[10], 3)}, ${fmt(seen[100], 3)} and ${fmt(seen[1000], 3)}. The share can hit the line and move away again. It need not get closer at every stop.`);
@@ -176,25 +225,36 @@ export const SITES = [
       const guess = await api.ask('You keep fishing from the landing stage. What changes if you catch 200 fish per sample instead of 20?', [
         'An answer nearer the bay\'s true share', 'Less variation around the same biased average', 'An answer further from the truth']);
       api.stage('Cast the nets');
-      const p = api.canvas(560, 230, 'Share of striped fish in each cast, for four ways of netting');
+      const p = api.canvas(560, 310, 'Share of striped fish in each cast, for four ways of netting');
       const rows = [['stage', 20, 'Stage, 20 fish'], ['stage', 200, 'Stage, 200 fish'], ['lot', 20, 'By lot, 20 fish'], ['lot', 200, 'By lot, 200 fish']];
       const casts = rows.map(() => []);
-      const draw = reveal => {
-        const { g, w } = p, L = 128, R = 16;
+      const draw = reveal => p.paint(() => {
+        const { g, w } = p, narrow = w < 405, L = narrow ? 16 : 124, R = 16;
         const X = v => L + v * (w - L - R);
         g.clearRect(0, 0, p.w, p.h);
-        g.font = '12px system-ui, sans-serif'; g.textBaseline = 'middle';
+        g.font = '13px system-ui, sans-serif'; g.textBaseline = 'middle';
         rows.forEach(([how, , name], i) => {
-          const y = 28 + i * 44;
-          g.fillStyle = col.soft; g.textAlign = 'right'; g.fillText(name, L - 10, y);
+          const y = (narrow ? 44 : 36) + i * 65;
+          g.fillStyle = col.text; g.textAlign = narrow ? 'left' : 'right';
+          g.fillText(name, narrow ? L : L - 10, narrow ? y - 32 : y);
           g.strokeStyle = col.line; g.lineWidth = 1; g.beginPath(); g.moveTo(X(0), y); g.lineTo(X(1), y); g.stroke();
-          for (const s of casts[i]) dot(g, X(s), y, 5, how === 'stage' ? col.s3 : col.s2, col.text);
+          if (reveal) {
+            g.setLineDash([5, 4]); g.strokeStyle = col.note; g.lineWidth = 2; g.beginPath();
+            g.moveTo(X(M.bayShare()), y - 24); g.lineTo(X(M.bayShare()), y + 24); g.stroke(); g.setLineDash([]);
+          }
+          // A repeated share is still a separate cast. Stack crowded dots
+          // across the rail, keeping every horizontal coordinate exact.
+          const marks = [];
+          for (const x of casts[i].map(X)) {
+            const lane = [0,-1,1,-2,2].find(k => marks.every(m => m.lane !== k || Math.abs(m.x - x) >= 10));
+            marks.push({ x, lane });
+            dot(g, x, y + 10 * lane, 4, how === 'stage' ? col.s3 : col.s2, col.text);
+          }
         });
-        g.fillStyle = col.soft; g.textAlign = 'center'; g.textBaseline = 'top';
-        for (const t of [0, 0.25, 0.5, 0.75, 1]) g.fillText(String(t), X(t), 28 + 4 * 44 - 18);
-        g.fillText('share striped in the cast', X(0.5), p.h - 16);
-        if (reveal) { g.setLineDash([5, 4]); g.strokeStyle = col.note; g.lineWidth = 2; g.beginPath(); g.moveTo(X(M.bayShare()), 8); g.lineTo(X(M.bayShare()), 28 + 3 * 44 + 14); g.stroke(); g.setLineDash([]); }
-      };
+        g.fillStyle = col.text; g.textAlign = 'center'; g.textBaseline = 'top';
+        for (const t of [0, 0.25, 0.5, 0.75, 1]) g.fillText(String(t), X(t), p.h - 39);
+        g.fillText('share striped in the cast', X(0.5), p.h - 19);
+      });
       draw(false);
       const cast = round => rows.forEach(([how, n], i) => casts[i].push(M.castNet(`${seed}#${i}#${round}`, how, n).share));
       api.say('The mender has hung four nets on the rail. Pick the order of the first casts. Each dot records one cast.');
@@ -223,6 +283,7 @@ export const SITES = [
       api.say(`Five casts each. From the stage the casts averaged ${fmt(avg(0))} with 20 fish and ${fmt(avg(1))} with 200. By lot they averaged ${fmt(avg(2))} and ${fmt(avg(3))}.`);
       await api.press('Count the whole bay');
       draw(true);
+      api.results();
       api.stage('What happened');
       api.verdict(guess === 1, 'Yes. More fish reduce scatter while the sampling bias stays fixed.', 'Look at the sampling rule. The stage still reaches only the shallows.');
       api.say(`Over repeated casts the stage share has standard deviation ${fmt(M.netLaw('stage',20).sd,3)} with 20 fish and ${fmt(M.netLaw('stage',200).sd,3)} with 200. Five casts may look different by chance.`);
@@ -247,18 +308,17 @@ export const SITES = [
       const p = api.canvas(560, 200, 'How plausible each explanation is after the nights read so far');
       const list = api.row(h('ol', { class: 'field-log' }));
       const ol = list.querySelector('ol');
-      const draw = k => {
-        const { g, w } = p, L = 200, R = 50;
-        g.clearRect(0, 0, p.w, p.h); g.font = '12px system-ui, sans-serif'; g.textBaseline = 'middle';
+      const draw = k => p.paint(() => {
+        const { g, w } = p, L = 15, R = 15;
+        g.clearRect(0, 0, p.w, p.h); g.font = '13px system-ui, sans-serif'; g.textBaseline = 'middle';
         M.HYPOTHESES.forEach((q, i) => {
-          const y = 36 + i * 56, v = post[k][i];
-          g.fillStyle = col.soft; g.textAlign = 'right'; g.fillText(q.name, L - 10, y);
-          g.fillStyle = col.bg; g.fillRect(L, y - 14, w - L - R, 28);
-          g.fillStyle = [col.s3, col.accent, col.s2][i]; g.fillRect(L, y - 14, (w - L - R) * v, 28);
-          g.strokeStyle = col.line; g.strokeRect(L, y - 14, w - L - R, 28);
-          g.fillStyle = col.text; g.textAlign = 'left'; g.fillText(fmt(v), w - R + 6, y);
+          const y = 41 + i * 62, v = post[k][i];
+          g.fillStyle = col.text; g.textAlign = 'left'; g.fillText(q.name, L, y - 22);
+          g.textAlign = 'right'; g.fillText(fmt(v), w - R, y - 22);
+          g.fillStyle = [col.s3, col.accent, col.s2][i]; g.fillRect(L, y - 9, (w - L - R) * v, 18);
+          g.strokeStyle = col.line; g.strokeRect(L, y - 9, w - L - R, 18);
         });
-      };
+      });
       draw(0);
       const read = k => {
         const n = nights[k - 1];
@@ -268,6 +328,7 @@ export const SITES = [
       for (let k = 1; k <= 3; k++) { await api.press(k === 1 ? 'Read the first night' : 'Read the next night'); read(k); }
       await api.press(`Read the other ${nights.length - 3} nights`);
       for (let k = 4; k <= nights.length; k++) read(k);
+      api.results();
       api.stage('What happened');
       api.verdict(guess === 2, 'As you expected: the draught.', `It counts most against the draught. A clear night leaves the lamp lit with probability ${M.HYPOTHESES.map(q => fmt(1 - q.out.clear)).join(', ')} under the three explanations, and the draught's is the smallest.`);
       const last = post.at(-1), lead = last.indexOf(Math.max(...last));
@@ -288,15 +349,17 @@ export const SITES = [
       const mine = { level: 3, rise: 0.3 }, fittings = [];
       api.say('Compare lines by root mean squared error (RMSE). Square each miss, average the squares, then take the square root. A smaller value means a closer fit.');
       let showNew = false;
-      const draw = () => {
-        const { X, Y } = axes(p, { x0: 0, x1: 10, y0: 0, y1: 10, xl: 'rain upstream yesterday', yl: 'water level today', xt: [0, 2, 4, 6, 8, 10], yt: [0, 2, 4, 6, 8, 10] }, col), g = p.g;
-        g.strokeStyle = col.s3; g.lineWidth = 1.5; g.beginPath();
+      const draw = () => p.paint(() => {
+        const heights = (showNew ? old.concat(fresh) : old).map(q => q.y);
+        heights.push(M.lineAt(mine, 10));
+        const { X, Y } = axes(p, { xl: 'rain upstream yesterday', yl: 'water level today', xt: [0, 2, 4, 6, 8, 10], yt: ticks(heights, 10, 2) }, col), g = p.g;
+        g.strokeStyle = col.s3; g.lineWidth = 1.75; g.setLineDash([6, 3]); g.beginPath();
         for (let x = 0; x <= 10.001; x += 0.05) { const y = Y(M.dotsAt(old, x)); x ? g.lineTo(X(x), y) : g.moveTo(X(x), y); }
-        g.stroke();
+        g.stroke(); g.setLineDash([]);
         g.strokeStyle = col.accent; g.lineWidth = 2.5; g.beginPath(); g.moveTo(X(0), Y(M.lineAt(mine, 0))); g.lineTo(X(10), Y(M.lineAt(mine, 10))); g.stroke();
         for (const q of old) dot(g, X(q.x), Y(q.y), 4.5, col.text, col.bg);
         if (showNew) for (const q of fresh) cross(g, X(q.x), Y(q.y), 4.5, col.note);
-      };
+      });
       const readout = h('p', { class: 'field-say' });
       const say = () => { readout.textContent = `Your line: level ${fmt(mine.level, 1)} with no rain, rising ${fmt(mine.rise)} for each unit of rain. Training RMSE ${fmt(M.miss(x => M.lineAt(mine, x), old))}. The curve passes through every reading for an RMSE of 0.`; };
       const slider = (label, key, min, max, stepv) => {
@@ -314,6 +377,7 @@ export const SITES = [
       api.stage('Say what you expect');
       const guess = await api.ask(`Which fit will have lower RMSE on twelve new readings? Count differences of at most ${M.gaugeTolerance} units as a tie.`, ['My straight line', 'The curve through every old reading', 'About the same']);
       api.stage('The new readings');
+      api.results();
       showNew = true; draw();
       const mMine = M.miss(x => M.lineAt(mine, x), fresh), mDots = M.miss(x => M.dotsAt(old, x), fresh), mBest = M.miss(x => M.lineAt(best, x), fresh);
       api.say(`Test RMSE on the new readings (crosses) · your line ${fmt(mMine,4)}, curve ${fmt(mDots,4)}. The least-squares line fitted to the old readings (level ${fmt(best.level,1)}, rise ${fmt(best.rise)}) scored ${fmt(mBest,4)}.`);
@@ -335,11 +399,16 @@ export const SITES = [
       api.say('Two channels, A and B, run side by side below the works. The log has forty days of readings of both, taken with no one touching the sluices.');
       const p = api.canvas(560, 300, 'The level of channel B against the level of channel A');
       let set = [];
-      const draw = () => {
-        const { X, Y } = axes(p, { x0: 0, x1: 10, y0: 0, y1: 9, xl: 'level of channel A', yl: 'level of channel B', xt: [0, 2, 4, 6, 8, 10], yt: [0, 3, 6, 9] }, col);
+      const draw = () => p.paint(() => {
+        // The simulated levels are unbounded. Only already-visible days
+        // contribute to the axes, including the display offsets on crosses.
+        const days = seen.concat(set);
+        const xt = ticks(days.map(r => r.a + (r.jit || 0)), 10, 2);
+        const yt = ticks(days.map(r => r.b), 9, 3);
+        const { X, Y } = axes(p, { xl: 'level of channel A', yl: 'level of channel B', xt, yt }, col);
         for (const r of seen) dot(p.g, X(r.a), Y(r.b), 4, col.s2, col.bg);
         for (const r of set) cross(p.g, X(r.a + r.jit), Y(r.b), 4, col.accent);
-      };
+      });
       draw();
       api.say(`Each dot is a day. When A ran high, B ran high too: the correlation over the forty days is ${fmt(M.corr(seen))}.`);
       api.stage('Say what you expect');
@@ -352,6 +421,7 @@ export const SITES = [
         return M.meanB(rows);
       };
       const lowB = await hold(3, 'low'), highB = await hold(7, 'high');
+      api.results();
       api.say(`The crosses are the days you set A by hand. With A held low, B averaged ${fmt(lowB)}. With A held high, B averaged ${fmt(highB)}.`);
       const hi = seen.filter(r => r.a > M.WORKS.a.base), lo = seen.filter(r => r.a <= M.WORKS.a.base);
       api.stage('What happened');
@@ -376,13 +446,19 @@ export const SITES = [
       const Mx = [[1, 0], [0, 1]], cranks = [];
       const p = api.canvas(420, 420, 'The figure as the frame now sends it, and the outline to match');
       const readout = h('p', { class: 'field-say' });
-      const draw = () => {
+      const draw = () => p.paint(() => {
         const g = p.g, c = p.w / 2, u = p.w / 7;
         const X = v => c + v * u, Y = v => c - v * u;
         g.clearRect(0, 0, p.w, p.h);
-        g.strokeStyle = col.line; g.lineWidth = 0.6; g.globalAlpha = 0.6;
-        for (let k = -3; k <= 3; k++) { g.beginPath(); g.moveTo(X(k), Y(-3.4)); g.lineTo(X(k), Y(3.4)); g.moveTo(X(-3.4), Y(k)); g.lineTo(X(3.4), Y(k)); g.stroke(); }
-        g.globalAlpha = 1; g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(0), Y(-3.4)); g.lineTo(X(0), Y(3.4)); g.moveTo(X(-3.4), Y(0)); g.lineTo(X(3.4), Y(0)); g.stroke();
+        g.strokeStyle = col.line; g.globalAlpha = 0.8;
+        for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++)
+          dot(g, X(i), Y(j), 1.4, col.line);
+        g.globalAlpha = 1; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(0), Y(-3)); g.lineTo(X(0), Y(3)); g.moveTo(X(-3), Y(0)); g.lineTo(X(3), Y(0)); g.stroke();
+        g.font = '12px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col.text;
+        for (let k = -3; k <= 3; k++) {
+          g.fillText(String(k), X(k), Y(-3.25));
+          g.fillText(String(k), X(-3.25), Y(k));
+        }
         const shape = (Mm, stroke, fill, dash) => {
           g.beginPath(); M.FIGURE.forEach((q, i) => { const [x, y] = M.apply(Mm, q); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); }); g.closePath();
           if (fill) { g.fillStyle = fill; g.globalAlpha = 0.45; g.fill(); g.globalAlpha = 1; }
@@ -390,15 +466,25 @@ export const SITES = [
         };
         shape(target.M, col.note, null, [6, 5]);
         shape(Mx, col.text, col.s2);
-        const arrow = (v, colr, name) => {
-          g.strokeStyle = colr; g.fillStyle = colr; g.lineWidth = 2.5; g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(v[0]), Y(v[1])); g.stroke();
-          g.beginPath(); g.arc(X(v[0]), Y(v[1]), 4.5, 0, Math.PI * 2); g.fill();
-          g.font = '600 13px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillText(name, X(v[0]) + 6, Y(v[1]) - 4);
-        };
-        arrow([Mx[0][0], Mx[1][0]], col.accent, 'e₁');
-        arrow([Mx[0][1], Mx[1][1]], col.ok, 'e₂');
+        const tips = [0,1].map(i => [X(Mx[0][i]), Y(Mx[1][i])]);
+        const together = tips[0][0] === tips[1][0] && tips[0][1] === tips[1][1];
+        const colors = [col.accent, col.ok];
+        tips.forEach(([x, y], i) => {
+          g.strokeStyle = colors[i]; g.lineWidth = 2.5;
+          g.setLineDash(i ? [6, 4] : []); g.beginPath(); g.moveTo(c,c); g.lineTo(x,y); g.stroke();
+        });
+        g.setLineDash([]);
+        // Shared locations retain both labels and a two-colour bullseye.
+        tips.forEach(([x,y], i) => {
+          const left = together && i === 0;
+          dot(g, x, y, left ? 7 : 4, colors[i], col.bg);
+          g.font = 'bold 14px system-ui, sans-serif'; g.textAlign = left ? 'right' : 'left'; g.textBaseline = 'bottom';
+          const name = i ? 'e₂' : 'e₁', labelX = x + (left ? -8 : 8);
+          g.lineWidth = 4; g.strokeStyle = col.bg; g.strokeText(name, labelX, y - 4);
+          g.fillStyle = col.text; g.fillText(name, labelX, y - 4);
+        });
         readout.textContent = `e₁ goes to (${Mx[0][0]}, ${Mx[1][0]}) and e₂ to (${Mx[0][1]}, ${Mx[1][1]}). As a matrix, those are its columns: first row ${Mx[0][0]}, ${Mx[0][1]}; second row ${Mx[1][0]}, ${Mx[1][1]}. ${M.areaReading(Mx)}${M.sameMap(Mx, target.M) ? ' The figure sits on the outline.' : ''}`;
-      };
+      });
       let matched = null;
       const done = new Promise(resolve => { matched = resolve; });
       const crank = (label, i, j) => {
@@ -420,6 +506,7 @@ export const SITES = [
         for (const b of val.parentElement.querySelectorAll('button')) b.disabled = true;
       }
       show.disabled = true;
+      api.results();
       api.stage('What happened');
       api.verdict(guess === 0, 'As you expected: two arrows were enough.', 'Two arrows were enough: where e₁ and e₂ go.');
       api.say(`${unaided ? 'You matched the outline' : 'The outline is matched'} with e₁ sent to (${target.M[0][0]}, ${target.M[1][0]}) and e₂ to (${target.M[0][1]}, ${target.M[1][1]}): ${target.name}. Every other point is so many steps of e₁ and so many of e₂, and the map keeps that recipe, so (x, y) goes to x times the first column plus y times the second.`);

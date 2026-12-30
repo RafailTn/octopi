@@ -180,15 +180,17 @@ function create(el, p, api) {
 
   const drawStatic = () => {
     const g = clipped('contours'), gl = plot.layer('levels');
-    iso.forEach((segs, k) => g.append(s('path', { class: 'ct-level', d: segPath(segs), fill: 'none', stroke: 'var(--foreground)', 'stroke-width': 1.1, opacity: 0.5 })));
+    const every = Math.max(1, Math.ceil(levels.length / 5));
+    const major = k => k % every === Math.floor(every / 2) % every;
+    iso.forEach((segs, k) => g.append(s('path', { class: 'ct-level', d: segPath(segs), fill: 'none',
+      stroke: 'var(--foreground)', 'stroke-width': major(k) ? 1.3 : 1, opacity: major(k) ? .52 : .24 })));
     // direct labels on a few levels, along a ray from the lowest point towards the farthest corner
     const [ox, oy] = [plot.sx(lowest[0]), plot.sy(lowest[1])];
     const corner = [[plot.x0, plot.m.top], [plot.x0 + plot.w, plot.m.top], [plot.x0, plot.y0], [plot.x0 + plot.w, plot.y0]].sort((a, b) => Math.hypot(b[0] - ox, b[1] - oy) - Math.hypot(a[0] - ox, a[1] - oy))[0];
     const rl = Math.hypot(corner[0] - ox, corner[1] - oy) || 1, rx = (corner[0] - ox) / rl, ry = (corner[1] - oy) / rl;
-    const every = Math.max(1, Math.ceil(levels.length / 5));
     let lastAlong = -Infinity;
     iso.forEach((segs, k) => {
-      if (k % every !== Math.floor(every / 2) % every) return;
+      if (!major(k)) return;
       let best = null, bestD = Infinity;
       for (const q of segs) {
         const mx = plot.sx((q[0] + q[2]) / 2), my = plot.sy((q[1] + q[3]) / 2), along = (mx - ox) * rx + (my - oy) * ry, off = Math.abs((mx - ox) * ry - (my - oy) * rx);
@@ -226,7 +228,12 @@ function create(el, p, api) {
       const gn = d.gradNorm;
       if (p.showGradient !== false && !d.diverged && gn >= 1e-3 && Number.isFinite(gn) && inside(cx, cy)) {
         // uphill: the gradient direction in screen space (perpendicular to the contour when the axes share a scale)
-        const ux = d.grad[0] * kx, uy = -d.grad[1] * ky, ul = Math.hypot(ux, uy) || 1, L = 44;
+        const ux = d.grad[0] * kx, uy = -d.grad[1] * ky, ul = Math.hypot(ux, uy) || 1;
+        // Only the schematic direction arrow is shortened. The descent
+        // segment below retains the calculated step length.
+        const L = Math.max(0, Math.min(44,
+          ux ? ((ux > 0 ? plot.x0 + plot.w : plot.x0) - cx) * ul / ux : Infinity,
+          uy ? ((uy > 0 ? plot.y0 : plot.m.top) - cy) * ul / uy : Infinity));
         arrow(g, cx, cy, cx + (ux / ul) * L, cy + (uy / ul) * L, { color: 'var(--foreground)', dash: '5 3', width: 2 });
         labelAt(gl, cx + (ux / ul) * L, cy + (uy / ul) * L, 'uphill ∇f', { dx: ux, dy: uy, gap: 10 });
         const ex = px(cx - d.lr * d.grad[0] * kx), ey = px(cy + d.lr * d.grad[1] * ky);
@@ -264,6 +271,8 @@ function create(el, p, api) {
       if (Y >= loss.m.top - 2 && Y <= loss.y0 + 2) gt.append(s('circle', { cx: loss.sx(k), cy: Y, r: 4.5, fill: 'var(--background)', stroke: 'var(--s1)', 'stroke-width': 2.5 }));
       gt.append(s('text', { class: 'mark-label', x: loss.x0 + loss.w - 4, y: loss.m.top + 11, 'text-anchor': 'end' }, d.diverged ? `diverged after ${d.stepsTaken} steps` : `f = ${sig(vals[k], 4)} after ${k} step${k === 1 ? '' : 's'}`));
     }
+    plot.placeAnnotations();
+    loss?.placeAnnotations();
     const { values, grad, ...pub } = d;
     const msg = p.readout ? resolve(p.readout, st, pub) : defaultReadout(p, d);
     f.readout.innerHTML = msg ? renderMd(msg) : '';
@@ -297,7 +306,7 @@ function create(el, p, api) {
       constrain: (x, y) => { const q = onCurve(p, [x, y]); return q[0] >= p.x[0] && q[0] <= p.x[1] && q[1] >= p.y[0] && q[1] <= p.y[1] ? q : [NaN, NaN]; },
       onDrag: (x, y) => { st.c = [x, y]; changed(); },
     });
-    loss = optimizer && !p.probe && p.showLoss !== false ? new Plot(f.plot, { width: W, height: 138, x: [0, 10], y: [0, 1], xLabel: 'iteration', yLabel: 'f', margin: { left: m.left, right: m.right, top: 8 }, title: 'f along the path' }) : null;
+    loss = optimizer && !p.probe && p.showLoss !== false ? new Plot(f.plot, { width: W, height: 185, x: [0, 10], y: [0, 1], xLabel: 'iteration', yLabel: 'f', margin: { left: m.left, right: m.right, top: 8 }, title: 'f along the path' }) : null;
     render();
   };
 

@@ -1,3 +1,4 @@
+import { mountPlotZoom } from './lesson-instruments.js';
 import { keysMargin } from './keys-watch.js';
 import { studyTrail,firstLead } from './dispatches.js';
 import { destination } from './destination.js';
@@ -184,6 +185,7 @@ function mountPlate(parent,record,loaded) {
     update?.(st);
     if(!fixed)mark(-1);
   }});
+  mountPlotZoom(figure);
   function set(i){
     fixed=true;
     try {

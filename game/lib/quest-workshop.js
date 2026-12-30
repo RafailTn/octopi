@@ -1,6 +1,6 @@
 import { h,button } from '../../app/runtime/dom.js';
 import { devices, recoverDesk, inspectDesk } from './quest-devices.js';
-import { questPlate } from './quest-plates.js';
+import { questPlate,routeSample } from './quest-plates.js';
 
 // Leave each control mounted as the drawing changes. Only the player can
 // choose to finish. Closing on a solved arrangement still preserves a draft.
@@ -55,8 +55,9 @@ export function mountDevice({scene,q,step,key,save,confirm,replay}) {
       else delete q.drafts[key];
       save();
     }
-    const {ready,text}=inspectDesk(key,step,draft);
-    image.replaceChildren(questPlate(key,draft));
+    const reading=inspectDesk(key,step,draft);
+    const {ready,text}=reading;
+    image.replaceChildren(questPlate(key,draft,reading));
     if(slider) {
       input.value=draft;
       count.textContent=draft+' / '+d.max;
@@ -69,6 +70,7 @@ export function mountDevice({scene,q,step,key,save,confirm,replay}) {
       const idx=draft.indexOf(i);
       b.setAttribute('aria-pressed',String(idx!==-1));
       b.textContent=(idx===-1?'':step.order&&!step.set?idx+1+' · ':'✓ ')+pieces[i];
+      if(key==='thimble/file') b.prepend(routeSample(i));
       b.disabled=idx===-1 && !!step.order && draft.length===step.order.length;
     });
     for(const b of row.children) b.disabled=!ready;

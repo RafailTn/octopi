@@ -27,7 +27,7 @@ export function arrow(g, x1, y1, x2, y2, { color = 'var(--foreground)', width = 
 export function labelAt(g, x, y, str, { dx = 0, dy = -1, gap = 12, cls = 'mark-label' } = {}) {
   const d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
   const anchor = ux > 0.35 ? 'start' : ux < -0.35 ? 'end' : 'middle';
-  return g.appendChild(s('text', { class: cls, x: x + ux * gap, y: y + uy * gap + 4 + (uy > 0.35 ? 5 : 0), 'text-anchor': anchor }, str));
+  return g.appendChild(s('text', { class: cls, 'data-ax': x, 'data-ay': y, x: x + ux * gap, y: y + uy * gap + 4 + (uy > 0.35 ? 5 : 0), 'text-anchor': anchor }, str));
 }
 
 export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -130,7 +130,8 @@ export function inspectDesk(key,step,draft) {
   if(!n) return {ready:false,text:d.start};
   const ready=d.kind==='layers'?n===d.pieces.length:validEvidence(step,draft);
   const mismatch=d.sequence && !draft.every((i,j)=>step.order[j]===i);
-  const text=mismatch || (step.order && !ready && n===step.order.length)?d.miss:
+  const missed=!!(mismatch || (step.order && !ready && n===step.order.length));
+  const text=missed?d.miss:
     ready&&d.finish?[d.impressions?.[last],d.finish].filter(Boolean).join(' '):d.impressions?.[last]||d.sequence[n-1];
-  return {ready,text};
+  return {ready,text,missed};
 }

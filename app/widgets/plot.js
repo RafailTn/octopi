@@ -3,6 +3,7 @@
 // follows the Omarchy theme live without redrawing.
 
 import { s, h, clear } from '../runtime/dom.js';
+import { responsive } from './draw2d.js';
 import { num } from '../runtime/md.js';
 
 // Fixed categorical order (never cycled). Themes can be muted, so every
@@ -49,6 +50,52 @@ export function tip(node, html) {
   node.addEventListener('pointermove', e => showTip(e, typeof html === 'function' ? html() : html));
   node.addEventListener('pointerleave', hideTip);
   return node;
+}
+
+// Break only at word boundaries. Measure the actual typeface, including
+// mathematical symbols, in the SVG's own units.
+function wrapLabel(node, room, centred = true) {
+  const value = node.textContent;
+  if (!node.isConnected || value.length * 10 < room || !node.getSubStringLength ||
+      node.getComputedTextLength() <= room) return 1;
+  const lines = [];
+  let start = 0, end = 0;
+  for (const word of value.matchAll(/\S+/gu)) {
+    const next = word.index + word[0].length;
+    if (end > start && node.getSubStringLength(start, next - start) > room) {
+      lines.push(value.slice(start, word.index));
+      start = word.index;
+    }
+    end = next;
+  }
+  lines.push(value.slice(start));
+  const x = node.getAttribute('x') || 0;
+  node.replaceChildren(...lines.map((line,i) => s('tspan', { x, dy: i ? 14 : centred ? -7 * (lines.length - 1) : 0 }, line)));
+  return lines.length;
+}
+
+// Resize the drawing in its own coordinate system. Repaint the same sample,
+// controls and handles without dispatching a widget change or losing focus.
+export function fitPlots(host, render, ...plots) {
+  const sheets = plots.filter(Boolean).map(plot => ({
+    plot, width: plot.o.width, height: plot.o.height, left: plot.m.left, ratio: plot.hgt / plot.w,
+  }));
+  return responsive(host, available => {
+    for (const {plot, width, height, left, ratio} of sheets) {
+      const o = plot.o;
+      o.width = Math.min(width, available);
+      if (o.yTickFormat && !o.fixedAspect) plot.m.left = Math.min(left, Math.floor(o.width * 0.46));
+      const compact = Math.max(0, Math.min(1, (width - o.width) / 340));
+      // Preserve calibrated geometry such as a unit circle. Ordinary plots
+      // retain more vertical space for observations, intervals and labels.
+      o.height = o.fixedAspect ? plot.m.top + plot.m.bottom + plot.w * ratio
+        : height - compact * Math.max(0, Math.min(54, height - 240));
+      if (!o.fixedAspect && o.yLabel) o.height = Math.max(o.height,
+        Math.min(310, 6.5 * o.yLabel.length) + plot.m.top + plot.m.bottom);
+      plot.drawAxes();
+    }
+    render();
+  }, { min: 240, max: Math.max(...sheets.map(s => s.width)) });
 }
 
 export class Plot {
@@ -107,9 +154,9 @@ export class Plot {
     this.drawAxes();
   }
 
-  ticksFor(dom, log, custom) {
+  ticksFor(dom, log, custom, count) {
     if (custom) return custom;
-    if (!log) return niceTicks(dom[0], dom[1], 6);
+    if (!log) return niceTicks(dom[0], dom[1], Math.max(2, Math.min(6, count)));
     const out = [];
     for (let e = Math.ceil(Math.log10(dom[0]) - 1e-9); e <= Math.floor(Math.log10(dom[1]) + 1e-9); e++) out.push(10 ** e);
     return out;
@@ -117,26 +164,116 @@ export class Plot {
 
   drawAxes() {
     clear(this.axes);
+    this.svg.setAttribute('viewBox', '0 0 ' + this.o.width + ' ' + this.o.height);
     for (const [k, v] of Object.entries({ x: this.m.left - 2, y: this.m.top - 2, width: this.w + 4, height: this.hgt + 4 })) this.clipRect.setAttribute(k, v);
     const o = this.o;
     if (o.yAxis) {
-      for (const t of this.ticksFor(this.yd, o.yLog, o.yTicks)) {
+      const ticks = this.ticksFor(this.yd, o.yLog, o.yTicks, Math.floor(this.hgt / 25));
+      const stride = Math.ceil(ticks.length / 5);
+      const origin = Math.max(0, ticks.indexOf(0));
+      for (const [i,t] of ticks.entries()) {
         const y = this.sy(t);
-        if (o.grid) this.axes.append(s('line', { class: 'grid', x1: this.x0, x2: this.x0 + this.w, y1: y, y2: y }));
-        this.axes.append(s('text', { class: 'tick', x: this.x0 - 7, y: y + 3.5, 'text-anchor': 'end' }, o.yTickFormat ? o.yTickFormat(t) : tickLabel(t)));
+        if (o.grid) {
+          // Keep the entire scale. Only the major guides run across the data.
+          const major = (i-origin) % stride === 0 && !(o.xAxis && Math.abs(y-this.y0) < 1);
+          this.axes.append(s('line', { class: major ? 'grid' : 'axis', x1: this.x0 - 4, x2: this.x0 + (major ? this.w : 0), y1: y, y2: y }));
+        }
+        const tick = s('text', { class: 'tick', x: this.x0 - 7, y: y + 3.5, 'text-anchor': 'end' }, o.yTickFormat ? o.yTickFormat(t) : tickLabel(t));
+        this.axes.append(tick);
+        if (o.yTickFormat) wrapLabel(tick, this.x0 - 10);
       }
-      if (o.yLabel) this.axes.append(s('text', { class: 'axis-label', transform: `translate(14 ${this.m.top + this.hgt / 2}) rotate(-90)`, 'text-anchor': 'middle' }, o.yLabel));
+      if (o.yLabel) {
+        const label = s('text', { class: 'axis-label', 'text-anchor': 'middle' }, o.yLabel);
+        this.axes.append(label);
+        const lines = wrapLabel(label, this.hgt + 12);
+        label.setAttribute('transform', `translate(${lines > 1 ? 18 : 14} ${this.m.top + this.hgt / 2}) rotate(-90)`);
+      }
     }
     if (o.xAxis) {
       this.axes.append(s('line', { class: 'axis', x1: this.x0, x2: this.x0 + this.w, y1: this.y0, y2: this.y0 }));
-      const ticks = this.ticksFor(this.xd, o.xLog, o.xTicks);
-      ticks.forEach((t, i) => {
-        const x = this.sx(t);
+      const ticks = this.ticksFor(this.xd, o.xLog, o.xTicks, Math.floor(this.w / 43));
+      // Stagger close categorical and custom ticks instead of dropping
+      // assigned names or rounding a supplied coordinate.
+      const ends = [];
+      const labels = ticks.map((t, i) => ({ x: this.sx(t), label: String(o.xTickFormat ? o.xTickFormat(t, i) : tickLabel(t)) }));
+      labels.sort((a,b) => a.x - b.x);
+      for (const {x, label} of labels) {
         this.axes.append(s('line', { class: 'axis', x1: x, x2: x, y1: this.y0, y2: this.y0 + 4 }));
-        const label = o.xTickFormat ? o.xTickFormat(t, i) : tickLabel(t);
-        this.axes.append(s('text', { class: 'tick', x, y: this.y0 + 17, 'text-anchor': 'middle' }, label));
-      });
-      if (o.xLabel) this.axes.append(s('text', { class: 'axis-label', x: this.x0 + this.w / 2, y: this.o.height - 8, 'text-anchor': 'middle' }, o.xLabel));
+        const half = label.length * 3.6;
+        const tx = Math.max(half + 2, Math.min(o.width - half - 2, x));
+        let row = 0;
+        while (row < ends.length && tx - half < ends[row] + 4) row++;
+        ends[row] = tx + half;
+        this.axes.append(s('text', { class: 'tick', x: tx, y: this.y0 + 20 + 14 * row, 'text-anchor': 'middle' }, label));
+      }
+      let extra = Math.max(0, ends.length - 1) * 14;
+      if (o.xLabel) {
+        const centre = o.xLabel.length * 7 > this.w ? o.width / 2 : this.x0 + this.w / 2;
+        const label = s('text', { class: 'axis-label', x: centre, y: o.height + extra - 8, 'text-anchor': 'middle' }, o.xLabel);
+        this.axes.append(label);
+        extra += (wrapLabel(label, o.width - 10, false) - 1) * 14;
+      }
+      this.svg.setAttribute('viewBox', '0 0 ' + o.width + ' ' + (o.height + extra));
+    }
+  }
+
+  placeAnnotations() {
+    const svg = this.svg;
+    if (!svg.isConnected || !svg.querySelector('.mark-label') || !svg.clientWidth) return;
+    svg.querySelectorAll('.annotation-leader').forEach(e => e.remove());
+    const occupied = [...svg.querySelectorAll('.tick, .handle circle:not(.hit), .ct-current, .ct-mark, .arrow path, .draggable')].map(e => e.getBBox());
+    // Keep the labelled vectors, residuals and right-angle witnesses visible.
+    // Sample boundedly: a diverging descent step may end far off the sheet.
+    for (const shaft of svg.querySelectorAll('.arrow line, .lm-resid, .lm-right, .lm-ellipse, .lm-unit, .lm-semi')) {
+      const length = shaft.getTotalLength(), samples = Math.min(64, Math.ceil(length / 8));
+      for (let i = 1; i < samples; i++) {
+        const {x,y} = shaft.getPointAtLength(i * length / samples);
+        occupied.push({x:x-1, y:y-1, width:2, height:2});
+      }
+    }
+    const space = { l: this.o.yAxis ? this.x0 : 4, r: this.o.width - 4,
+      t: 3, b: this.o.xAxis ? this.y0 : this.o.height - 3 };
+    // Always start from the original position, including on static contour
+    // layers that survive a drag. Measure before writing any transforms.
+    const labels = [...svg.querySelectorAll('.mark-label')].map(e => {
+      if (!e.firstElementChild) wrapLabel(e, space.r - space.l - 5);
+      return {e, box: e.getBBox()};
+    });
+    for (const {e, box} of labels) {
+      const w = box.width, h = box.height;
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const ax = Number(e.getAttribute('data-ax') ?? e.getAttribute('x'));
+      const ay = Number(e.getAttribute('data-ay') ?? e.getAttribute('y'));
+      let best;
+      function consider(left, top) {
+        const x = clamp(left, Math.max(2, Math.min(space.l, space.r - w)), space.r - w);
+        const y = clamp(top, space.t, space.b - h);
+        let score = Math.hypot(x - box.x, y - box.y);
+        for (const b of occupied) {
+          const dx = Math.min(x + w, b.x + b.width) - Math.max(x, b.x) + 3;
+          const dy = Math.min(y + h, b.y + b.height) - Math.max(y, b.y) + 2;
+          if (dx > 0 && dy > 0) score += 200 + dx * dy;
+        }
+        if (!best || score < best.score) best = { x, y, score };
+      }
+      consider(box.x, box.y);
+      if (best.score > 0) {
+        for (const gap of [10, 18, 28, 46, 64]) {
+          for (const x of [ax - w / 2, ax + 8, ax - w - 8]) {
+            consider(x, ay - gap - h);
+            consider(x, ay + gap);
+          }
+          consider(ax + gap, ay - h / 2);
+          consider(ax - gap - w, ay - h / 2);
+          if (best.score < 100) break;
+        }
+      }
+      occupied.push({x:best.x, y:best.y, width:w, height:h});
+      e.setAttribute('transform', 'translate(' + (best.x - box.x) + ' ' + (best.y - box.y) + ')');
+      const x = clamp(ax, best.x, best.x + w), y = clamp(ay, best.y, best.y + h);
+      if (Math.hypot(ax - x, ay - y) > 20 && Math.hypot(best.x - box.x, best.y - box.y) > 8) {
+        e.before(s('line', {class:'annotation-leader', x1:ax, y1:ay, x2:x, y2:y}));
+      }
     }
   }
 
@@ -269,20 +406,23 @@ export class Plot {
   }
 
   text(g, x, y, str, { anchor = 'start', dx = 0, dy = 0, cls = 'mark-label' } = {}) {
-    return g.appendChild(s('text', { class: cls, x: this.sx(x) + dx, y: this.sy(y) + dy, 'text-anchor': anchor }, str));
+    return g.appendChild(s('text', { class: cls, 'data-ax': this.sx(x), 'data-ay': this.sy(y), x: this.sx(x) + dx, y: this.sy(y) + dy, 'text-anchor': anchor }, str));
   }
 
   // Legend drawn as HTML under the plot (keeps text in text ink).
   static legend(container, items) {
     const el = h('div', { class: 'legend' }, items.map(it => h('span', { class: 'legend-item' },
-      h('span', { class: `swatch ${it.kind || 'line'}`, style: { '--c': color(it.color ?? 0), '--dash': it.dash ? 'dashed' : 'solid' } }), h('span', { html: it.label }))));
+      typeof it.dash === 'string'
+        ? s('svg', { width: 28, height: 10, 'aria-hidden': 'true' }, s('path', { d: 'M0 5H28', stroke: color(it.color), 'stroke-width': 2, 'stroke-dasharray': it.dash }))
+        : h('span', { class: `swatch ${it.kind || 'line'}`, style: { '--c': color(it.color ?? 0), '--dash': it.dash ? 'dashed' : 'solid' } }),
+      h('span', { html: it.label }))));
     container.append(el);
     return el;
   }
 
   pointer(evt) {
     const r = this.svg.getBoundingClientRect();
-    const px = ((evt.clientX - r.left) / r.width) * this.o.width, py = ((evt.clientY - r.top) / r.height) * this.o.height;
+    const px = ((evt.clientX - r.left) / r.width) * this.o.width, py = ((evt.clientY - r.top) / r.height) * this.svg.viewBox.baseVal.height;
     return { px, py, x: this.ix(px), y: this.iy(py) };
   }
 
@@ -348,6 +488,56 @@ export class Plot {
     this.top.append(g);
     return { el: g, set: (nx, ny = state.y) => set(nx, ny, false), get x() { return state.x; }, get y() { return state.y; }, redraw: draw, remove: () => g.remove() };
   }
+}
+
+// A local viewing aid for ensembles. Change the emphasis of existing marks
+// without sampling, emitting a widget change, or rerunning the simulation.
+export function lineFocus(frame) {
+  const input = h('input', {type:'range', min:0, step:1, value:0});
+  const label = h('span'), value = h('span');
+  const all = h('button', {type:'button', class:'btn small ghost'}, 'All');
+  const row = h('div', {class:'plot-follow', hidden:true}, h('label', {}, label, input, value), all);
+  const ends = s('g', {class:'pair-ends', 'aria-hidden':'true', 'pointer-events':'none'});
+  let groups = [], noun;
+  const highlight = () => {
+    const n = Number(input.value);
+    value.textContent = (n || '–') + ' / ' + groups.length;
+    all.disabled = !n;
+    input.setAttribute('aria-valuetext', n ? noun + ' ' + n + ' of ' + groups.length : 'All');
+    groups.forEach((marks, i) => {
+      for (const el of marks) {
+        el.classList.toggle('followed', n === i + 1);
+        el.classList.toggle('receding', n > 0 && n !== i + 1);
+      }
+    });
+    // The pair can be shorter than the surrounding dots. Ring both actual
+    // endpoints above the point cloud, leaving every observation in place.
+    ends.remove();
+    if (n && noun === 'pair') {
+      const link = groups[n-1][0];
+      clear(ends);
+      for (const k of [1,2]) {
+        const cx = link.getAttribute('x'+k), cy = link.getAttribute('y'+k);
+        ends.append(s('circle', {cx,cy,r:5.5,fill:'none',stroke:'var(--well)','stroke-width':4}),
+          s('circle', {cx,cy,r:5.5,fill:'none',stroke:'var(--text-strong)','stroke-width':1.8}));
+      }
+      link.ownerSVGElement.append(ends);
+    }
+  };
+  input.oninput = highlight;
+  all.onclick = () => { input.value = 0; highlight(); input.focus({preventScroll:true}); };
+  return (lines, kind = 'line') => {
+    if (kind !== noun || groups.length !== lines.length) input.value = 0;
+    groups = lines;
+    noun = kind;
+    if (!groups.length) { ends.remove(); row.hidden = true; return; }
+    if (!row.parentNode) frame.plot.after(row);
+    row.hidden = false;
+    label.textContent = 'Follow ' + noun;
+    input.setAttribute('aria-label', label.textContent);
+    input.max = groups.length;
+    highlight();
+  };
 }
 
 // Shared scaffold: a widget root with a controls row, a plot area and a readout line.

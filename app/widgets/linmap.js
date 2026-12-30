@@ -153,6 +153,10 @@ function create(el, p, api) {
   const st = defaults(p), mode = modeOf(p), R = p.range || 4, specs = vecSpecs(p);
   const editable = mode === 'transform' && p.editable !== false, snap = p.snap ?? 0.25;
   const f = frame(el, 'linmap');
+  // A fixed circle comparison is about the input and its image. The two
+  // matrix columns are optional here, but always visible when draggable.
+  const extraColumns = mode === 'transform' && p.showUnitCircle && !editable && p.showDet === false;
+  let gridVisible = !(extraColumns || p.showEigen);
   let plot = null, handles = {}, playBtn = null, tSlider = null;
 
   const inView = (X, Y) => X >= plot.m.left - 2 && X <= plot.o.width - plot.m.right + 2 && Y >= plot.m.top - 2 && Y <= plot.o.height - plot.m.bottom + 2;
@@ -178,27 +182,48 @@ function create(el, p, api) {
 
   const drawBase = (g, ghost) => {
     const [xa, xb] = plot.xd, step = R <= 5 ? 1 : R <= 10 ? 2 : 5;
-    for (let k = Math.ceil(xa); k <= xb; k++) g.append(s('line', { class: k === 0 ? 'axis' : 'grid', x1: plot.sx(k), x2: plot.sx(k), y1: plot.sy(-R), y2: plot.sy(R) }));
-    for (let k = -Math.floor(R); k <= R; k++) g.append(s('line', { class: k === 0 ? 'axis' : 'grid', x1: plot.sx(xa), x2: plot.sx(xb), y1: plot.sy(k), y2: plot.sy(k) }));
+    const ox = plot.sx(0), oy = plot.sy(0);
+    g.append(s('path', {class:'axis', fill:'none', d:`M${ox} ${plot.sy(-R)}V${plot.sy(R)}M${plot.sx(xa)} ${oy}H${plot.sx(xb)}`}));
+    let ticks = '', guides = '';
+    for (let k = Math.ceil(xa); k <= xb; k++) if (k) {
+      ticks += `M${plot.sx(k)} ${oy-3}v6`;
+      guides += `M${plot.sx(k)} ${plot.sy(-R)}V${plot.sy(R)}`;
+    }
+    for (let k = -Math.floor(R); k <= R; k++) if (k) {
+      ticks += `M${ox-3} ${plot.sy(k)}h6`;
+      guides += `M${plot.sx(xa)} ${plot.sy(k)}H${plot.sx(xb)}`;
+    }
+    g.append(s('path', {class:'axis', fill:'none', d:ticks}));
+    if (gridVisible) g.append(s('path', {class:'grid', d:guides, fill:'none',
+      'stroke-dasharray':ghost ? '1 4' : '1 5', 'stroke-linecap':'round'}));
     if (ghost) return;
     for (let k = Math.ceil(xa / step) * step; k <= xb; k += step) if (k !== 0) g.append(s('text', { class: 'tick', x: plot.sx(k), y: plot.sy(0) + 13, 'text-anchor': 'middle' }, String(k).replace('-', '−')));
     for (let k = -Math.floor(R / step) * step; k <= R; k += step) if (k !== 0 && Math.abs(k) < R) g.append(s('text', { class: 'tick', x: plot.sx(0) - 6, y: plot.sy(k) + 3.5, 'text-anchor': 'end' }, String(k).replace('-', '−')));
+  };
+
+  const drawGrid = (gg, M, ci, cj, dT) => {
+    // Keep consecutive unit lines on each side of the origin. A nearly
+    // singular map may squeeze dozens of them into just a few pixels.
+    // Narrow the patch of graph paper, never change the unit spacing.
+    const K = Math.ceil(R * 3);
+    const spacing = Math.abs(dT) * (plot.sx(1) - plot.sx(0)) / Math.max(1e-9, norm2(ci), norm2(cj));
+    const extent = dT === 0 ? 0 : Math.min(K, Math.max(2, Math.ceil(spacing / 4)));
+    const fam = [['', ''], ['', '']];
+    for (let k = -extent; k <= extent; k++) {
+      const a1 = P(mv(M, [k, -K])), a2 = P(mv(M, [k, K])), b1 = P(mv(M, [-K, k])), b2 = P(mv(M, [K, k])), z = k === 0 ? 1 : 0;
+      fam[z][0] += `M${a1[0].toFixed(1)} ${a1[1].toFixed(1)}L${a2[0].toFixed(1)} ${a2[1].toFixed(1)}`;
+      fam[z][1] += `M${b1[0].toFixed(1)} ${b1[1].toFixed(1)}L${b2[0].toFixed(1)} ${b2[1].toFixed(1)}`;
+    }
+    gg.append(s('path', { class: 'lm-grid', d: fam[0][0] + fam[0][1], fill: 'none', stroke: 'var(--s2)', 'stroke-width': 1, opacity: 0.38 }),
+      s('path', { class: 'lm-grid lm-axes', d: fam[1][0] + fam[1][1], fill: 'none', stroke: 'var(--s2)', 'stroke-width': 1.6, opacity: 0.7 }));
   };
 
   const drawTransform = i => {
     const t = Math.max(0, Math.min(1, st.t ?? 1)), M = lerpM(i.matrix, t), ci = [M[0][0], M[1][0]], cj = [M[0][1], M[1][1]], dT = det2(M);
     const gb = layer('base');
     if (p.showGhost !== false) drawBase(gb, true);
-    // transformed grid: images of the lines x = k and y = k
-    const gg = layer('grid'), K = Math.ceil(R * 3);
-    const fam = [['', ''], ['', '']];
-    for (let k = -K; k <= K; k++) {
-      const a1 = P(mv(M, [k, -K])), a2 = P(mv(M, [k, K])), b1 = P(mv(M, [-K, k])), b2 = P(mv(M, [K, k])), z = k === 0 ? 1 : 0;
-      fam[z][0] += `M${a1[0].toFixed(1)} ${a1[1].toFixed(1)}L${a2[0].toFixed(1)} ${a2[1].toFixed(1)}`;
-      fam[z][1] += `M${b1[0].toFixed(1)} ${b1[1].toFixed(1)}L${b2[0].toFixed(1)} ${b2[1].toFixed(1)}`;
-    }
-    gg.append(s('path', { class: 'lm-grid', d: fam[0][0] + fam[0][1], fill: 'none', stroke: 'var(--s2)', 'stroke-width': 1.1, opacity: 0.7 }),
-      s('path', { class: 'lm-grid lm-axes', d: fam[1][0] + fam[1][1], fill: 'none', stroke: 'var(--s2)', 'stroke-width': 2, opacity: 0.95 }));
+    const gg = layer('grid');
+    if (gridVisible) drawGrid(gg, M, ci, cj, dT);
     const gs = layer('shapes'), gl = layer('labels', false);
     if (p.showDet !== false) {
       const c = [P([0, 0]), P(ci), P([ci[0] + cj[0], ci[1] + cj[1]]), P(cj)];
@@ -210,13 +235,13 @@ function create(el, p, api) {
         const a = (2 * Math.PI * k) / 96, c0 = P([Math.cos(a), Math.sin(a)]), c1 = P(mv(M, [Math.cos(a), Math.sin(a)]));
         d0 += `${k ? 'L' : 'M'}${c0[0].toFixed(1)} ${c0[1].toFixed(1)}`; d1 += `${k ? 'L' : 'M'}${c1[0].toFixed(1)} ${c1[1].toFixed(1)}`;
       }
-      if (p.showGhost !== false) gs.append(s('path', { d: d0, fill: 'none', stroke: 'var(--muted)', 'stroke-width': 1.2, 'stroke-dasharray': '3 3' }));
+      if (p.showGhost !== false) gs.append(s('path', { class:'lm-unit', d: d0, fill: 'none', stroke: 'var(--text-soft)', 'stroke-width': 1.4, 'stroke-dasharray': '3 4' }));
       gs.append(s('path', { class: 'lm-ellipse', d: d1, fill: 'none', stroke: 'var(--s4)', 'stroke-width': 2.2 }));
       if (p.showSvd) {
         const sv = svd2(M);
         sv.s.forEach((sg, k) => {
           const tip = [sv.u[k][0] * sg, sv.u[k][1] * sg], [x0, y0] = P([0, 0]), [x1, y1] = P(tip);
-          gs.append(s('line', { x1: x0, y1: y0, x2: x1, y2: y1, stroke: 'var(--s4)', 'stroke-width': 2.2, 'stroke-dasharray': '2 3', 'stroke-linecap': 'round' }));
+          gs.append(s('line', { class:'lm-semi', x1: x0, y1: y0, x2: x1, y2: y1, stroke: 'var(--s4)', 'stroke-width': 2.2, 'stroke-dasharray': '2 3', 'stroke-linecap': 'round' }));
           if (inView(x1, y1)) labelAt(gl, x1, y1, `σ${'₁₂'[k]} = ${n2(sg)}`, { dx: x1 - x0 || 1, dy: y1 - y0, gap: 12 });
         });
       }
@@ -254,8 +279,10 @@ function create(el, p, api) {
       if (t > 0.02 || p.showGhost !== false) addRay(val, t > 0.02 ? name : '', { col, dash: '2 3', width: 1.8, opacity: 0.8, away: image });
       addRay(image, t > 0.02 ? `${p.matrixName || 'M'}${name}` : name, { col, away: t > 0.02 ? val : undefined });
     });
-    addRay(ci, p.columnLabels?.[0] ?? 'î', { col: 'var(--s1)', away: cj });
-    addRay(cj, p.columnLabels?.[1] ?? 'ĵ', { col: 'var(--s5)', dash: '7 3', away: ci });
+    if (!extraColumns || gridVisible) {
+      addRay(ci, p.columnLabels?.[0] ?? 'î', { col: 'var(--s1)', away: cj });
+      addRay(cj, p.columnLabels?.[1] ?? 'ĵ', { col: 'var(--s5)', dash: '7 3', away: ci });
+    }
     for (const { tip, name, style } of rays) vec(gv, gl, tip, { ...style, label: name && `${name} ${pt(tip)}` });
     if (editable) {
       handles.i?.set(i.matrix[0][0], i.matrix[1][0]); handles.j?.set(i.matrix[0][1], i.matrix[1][1]);
@@ -356,6 +383,7 @@ function create(el, p, api) {
     if (!plot) return;
     const i = info(p, st);
     if (mode === 'vectors') drawVectors(i); else if (mode === 'project') drawProject(i); else drawTransform(i);
+    plot.placeAnnotations();
     const msg = p.readout ? resolve(p.readout, st, i) : defaultReadout(p, st, i);
     f.readout.innerHTML = msg ? renderMd(msg) : '';
     plot.svg.setAttribute('aria-label', mode === 'transform' ? `the plane under the matrix with columns ${pt(i.columns[0])} and ${pt(i.columns[1])}, determinant ${n2(i.det)}` : mode === 'project' ? 'projection of b onto the line through a' : `vectors ${specs.map(v => `${v.label ?? v.id} ${pt(st[v.id])}`).join(', ')}`);
@@ -419,6 +447,16 @@ function create(el, p, api) {
     const reset = button('Reset', () => { anim.stop(); Object.assign(st, defaults(p)); ctl.sync(); syncT(); changed(); }, 'small');
     reset.dataset.act = 'reset';
     f.controls.append(reset);
+  }
+  if (mode === 'transform') {
+    const caption = () => (gridVisible ? 'Hide' : 'Show') + (extraColumns ? ' grid and columns' : ' grid');
+    const toggle = button(caption(), () => {
+      gridVisible = !gridVisible;
+      toggle.textContent = caption();
+      render();
+    }, 'small ghost');
+    toggle.dataset.act = 'grid';
+    f.controls.append(toggle);
   }
   const stopResize = responsive(f.plot, build);
   emit();

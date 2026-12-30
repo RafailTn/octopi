@@ -23,6 +23,33 @@ def await_still(sentry):
         return el.toDataURL()===a;
     }""")
 
+def check_illustration(board, boss, width):
+    """Keep live labels and neighbouring circular controls clear at phone scale."""
+    problems = board.evaluate("""el=>{
+        const out=[];
+        if(el.scrollWidth>el.clientWidth+1)out.push('horizontal overflow');
+        const pins=[...el.querySelectorAll('.puzzle-pin')].filter(p=>p.offsetWidth);
+        const labels=[...el.querySelectorAll('.instrument-live text')];
+        const circle=p=>{
+            const r=p.getBoundingClientRect();
+            return {x:r.x+r.width/2,y:r.y+r.height/2,r:r.width/2};
+        };
+        pins.forEach((pin,i)=>{
+            const a=circle(pin);
+            for(const other of pins.slice(i+1)){
+                const b=circle(other);
+                if(Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r-1)out.push([pin.title,other.title]);
+            }
+            for(const label of labels){
+                const r=label.getBoundingClientRect();
+                const dx=Math.max(r.left-a.x,0,a.x-r.right),dy=Math.max(r.top-a.y,0,a.y-r.bottom);
+                if(Math.hypot(dx,dy)<a.r-1)out.push([pin.title,label.textContent]);
+            }
+        });
+        return out;
+    }""")
+    assert not problems, (boss, width, problems)
+
 def solve_machine(page, island, index):
     floor = page.locator(".chamber-floor")
     box = floor.bounding_box()
@@ -245,11 +272,19 @@ def solve_machine(page, island, index):
           const b=t.getBBox();return b.x>0 && b.x+b.width<768 && b.y>0 && b.y+b.height<512;
         })'''),boss
         board.locator('.puzzle-view').screenshot(path=shots/f"{boss}-view.png")
+        if boss == "commutator-imp":
+            assert "shift left 3 → (5, 6)" in sheet.text_content()
+        if boss == "simpsons-chimera":
+            assert all(label in sheet.text_content() for label in ["Ward I share","Recovery","10%","27%"])
+        for width,height in [(320,740),(390,844),(768,900),(1366,920)]:
+            page.set_viewport_size({"width":width,"height":height})
+            check_illustration(board, boss, width)
         turn.click()
-    for width,height in [(390,844),(1152,800)]:
+    for width,height in [(320,740),(390,844),(768,900),(1366,920),(1152,800)]:
         page.set_viewport_size({"width":width,"height":height})
-        assert board.evaluate("el=>el.scrollWidth<=el.clientWidth+1"), boss
-        board.screenshot(path=shots/f"{boss}-{width}.jpg")
+        check_illustration(board, boss, width)
+        if width in (390,1152):
+            board.screenshot(path=shots/f"{boss}-{width}.jpg")
     page.get_by_text("Test mechanism", exact=True).click()
     assert board.get_attribute("data-reaction") == "released"
     assert "null" not in board.locator(".puzzle-desk").inner_text()

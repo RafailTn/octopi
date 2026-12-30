@@ -5,7 +5,7 @@ import { h,s,button } from '../../app/runtime/dom.js';
 const brass='#eac27d', ice='#9fe1df', paper='#f6e5c4', ember='#f19a77', dark='#122330', slate='#405667';
 const line=(d,stroke=brass,width=2,dash)=>s('path',{d,fill:'none',stroke,'stroke-width':width,'stroke-dasharray':dash});
 const ring=(cx,cy,r,stroke=brass,fill=dark)=>s('circle',{cx,cy,r,fill,stroke,'stroke-width':2});
-const word=(x,y,text,fill=paper)=>s('text',{x,y,fill,'font-size':14,'text-anchor':'middle'},text);
+const word=(x,y,text,fill=paper)=>s('text',{x,y,fill,'font-size':16,'text-anchor':'middle'},text);
 const block=(x,y,width,height,fill,stroke=brass)=>s('rect',{x,y,width,height,fill,stroke});
 const group=(transform,...items)=>s('g',{transform},items);
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i));
@@ -15,13 +15,13 @@ function pin(x,y) {
   return [ring(x,y,4,'#917247','#342e33'),line('M'+(x-2)+' '+(y+2)+'l4 -4',brass,1)];
 }
 function grid() {
-  return [repeat(13,i=>line('M'+(36+i*24)+' 17v106',slate,.65)),
-    repeat(5,i=>line('M28 '+(23+i*24)+'h304',slate,.65))];
+  return repeat(13,i=>repeat(5,j=>s('circle',{cx:36+i*24,cy:23+j*24,r:1.35,fill:slate})));
 }
-function dial(x,y,angle,title) {
+function dial(x,y,angle,title,divisions=12) {
   return group('translate('+x+' '+y+')',
     ring(0,0,46),ring(0,0,40,slate),
-    repeat(13,i=>group('rotate('+(i-6)*20+')',line('M0 -39v'+(i%3?5:10),i%3?brass:paper,1.5))),
+    repeat(divisions+1,i=>group('rotate('+(-120+i*240/divisions)+')',
+      line('M0 -39v'+(i%3?6:10),i%3?brass:paper,1.5))),
     group('rotate('+angle+')',line('M0 9V-35',ice,3),line('M-3 -28L0 -36L3 -28',ice)),
     ring(0,0,5,brass,dark),word(0,64,title));
 }
@@ -43,7 +43,11 @@ const designs={
       const spot=([x,y])=>[68+x*43,115-y*43];
       const turn=first[0]===0;
       const [x,y]=spot(last);
-      return [grid(),line('M38 115H191M68 127V17',brass,1.5),
+      // Use the beam's own origin and unit spacing for the engraved grid.
+      return [repeat(3,i=>[line('M'+spot([i,0])[0]+' 17V115',slate,1),
+          line('M68 '+spot([0,i])[1]+'H191',slate,1)]),
+        line('M38 115H191M68 127V17',brass,1.5),
+        [1,2].map(n=>[word(spot([n,0])[0],138,n),word(51,spot([0,n])[1]+5,n)]),
         line('M68 115H111',paper,3),
         first[0]===2?line('M111 115H154',ice,3):null,
         turn?line('M111 115A43 43 0 0 0 68 72',ice,2,'4 3'):
@@ -106,7 +110,7 @@ const designs={
       return {x,square:x*x,text:'X = '+x+' · X² = '+x*x+'. '+(x?'Set the first needle to '+(-x)+' and compare the second.':'At zero both needles read zero.')};
     },
     draw({x,square}){
-      return [dial(88,69,x*40,'X = '+x),dial(272,69,-120+square*240/9,'X² = '+square),
+      return [dial(88,69,x*40,'X = '+x,6),dial(272,69,-120+square*240/9,'X² = '+square,9),
         line('M144 69h72l-10 -6m10 6l-10 6'),word(180,53,'Square')];
     }
   },

@@ -18,6 +18,7 @@
 // derived: { nOpen, nOpenBackdoor, nOpenCausal, dSeparated, validBackdoor, acyclic, paths: [{ text, open, kind, blockedBy }] }
 
 import * as D from '../../engine/dag.js';
+import { responsive } from './draw2d.js';
 import { frame, tip } from './plot.js';
 import { buildControls, controlDefaults } from './base.js';
 import { s, clear, h } from '../runtime/dom.js';
@@ -80,13 +81,15 @@ function arrow([x,y], [u,v], others, r, width, height) {
   return s('line', {x1:x+dx*(r+2),y1:y+dy*(r+2),x2:u-dx*(r+5),y2:v-dy*(r+5)});
 }
 
+let nextMarker = 0;
 function create(el, p, api) {
   const st = defaults(p);
   const f = frame(el, 'dagw');
   const mode = p.mode || 'condition';
-  const W = p.width || 640, H = p.height || 300, R = 21, pad = 44;
+  let W = p.width || 640, H = p.height || 300, R = 21, pad = 44;
+  const marker = document.getElementById('dag-arrow') ? 'dag-arrow-' + (++nextMarker) : 'dag-arrow';
   const svg = s('svg', { class: 'plot dag', viewBox: `0 0 ${W} ${H}`, role: mode === 'view' ? 'img' : 'group', 'aria-label': 'causal diagram' });
-  svg.append(s('defs', {}, s('marker', { id: 'dag-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, s('path', { d: 'M0 0L10 5L0 10z', fill: 'context-stroke' }))));
+  svg.append(s('defs', {}, s('marker', { id: marker, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 12, markerHeight: 12, orient: 'auto-start-reverse' }, s('path', { d: 'M0 0L10 5L0 10z', fill: 'context-stroke' }))));
   const gE = s('g'), gN = s('g');
   svg.append(gE, gN);
   f.plot.append(svg);
@@ -95,9 +98,18 @@ function create(el, p, api) {
   f.plot.append(key, list);
   const nodes = base(p).nodes;
   const auto = D.layout(base(p));
-  const pos = n => { const q = (p.pos && p.pos[n]) || auto[n] || [0.5, 0.5]; return [pad + q[0] * (W - 2 * pad), pad + q[1] * (H - 2 * pad)]; };
+  const point = n => p.pos?.[n] || auto[n] || [0.5, 0.5];
+  const row = nodes.slice().sort((a,b) => point(a)[0] - point(b)[0]);
+  const singleRow = row.every(n => point(n)[1] === point(row[0])[1]);
+  const pos = n => {
+    const [u,v] = point(n);
+    const x = pad + u * (W - 2 * pad);
+    // Stagger a long single row while keeping time strictly left to right.
+    const tight = singleRow && (W - 2*pad) / (row.length - 1) < 55;
+    return [x, tight ? H/2 + (row.indexOf(n) % 2 ? 24 : -24) : pad + v * (H - 2*pad)];
+  };
   const unobs = new Set(p.unobserved || []);
-  let picked = null, hover = null;
+  let picked = null;
 
   const click = n => {
     if (mode === 'condition') {
@@ -134,20 +146,30 @@ function create(el, p, api) {
     const arrows = i.original.edges.map(([a,b]) => `${a} to ${b}${cut.has(b) ? ' (cut)' : ''}`);
     svg.setAttribute('aria-description', 'Nodes ' + nodes.join(', ') + '. ' +
       (arrows.length ? 'Arrows ' + arrows.join(', ') : 'No arrows'));
-    const hl = hover !== null && i.paths[hover] ? i.paths[hover].nodes : null;
-    const onHl = (a, b) => hl && hl.some((n, k) => k > 0 && ((hl[k - 1] === a && n === b) || (hl[k - 1] === b && n === a)));
+    const edges = [];
     for (const [a, b] of i.original.edges) {
       const edge = arrow(pos(a), pos(b), nodes.filter(n => n !== a && n !== b).map(pos), R, W, H);
       const removed = cut.has(b), dashed = unobs.has(a) || unobs.has(b);
-      edge.setAttribute('class', `dag-edge${removed ? ' removed' : ''}${onHl(a, b) ? ' hl' : ''}`);
+      // Separate crossings with a narrow break underneath the upper edge.
+      // Only a labelled node represents a junction.
+      const gap = edge.cloneNode(false);
+      gap.setAttribute('class', 'edge-gap');
+      gap.setAttribute('aria-hidden', 'true');
+      edge.setAttribute('class', `dag-edge${removed ? ' removed' : ''}`);
       edge.setAttribute('stroke-dasharray', removed ? '2 5' : dashed ? '6 4' : '');
-      edge.setAttribute('marker-end','url(#dag-arrow)');
-      gE.append(edge);
+      edge.setAttribute('marker-end',`url(#${marker})`);
+      edges.push({edge, a, b});
+      gE.append(gap, edge);
+      if (removed && edge.getPointAtLength) {
+        const {x,y} = edge.getPointAtLength(edge.getTotalLength() / 2);
+        gE.append(s('path', { class: 'dag-cut', d: 'M-4 -4L4 4M-4 4L4 -4', transform: 'translate(' + x + ' ' + y + ')' }));
+      }
     }
     for (const n of nodes) {
       const [x, y] = pos(n), cond = st.conditioned.includes(n), doN = cut.has(n);
       const g = s('g', { class: `dag-node${n === p.exposure ? ' exposure' : ''}${n === p.outcome ? ' outcome' : ''}${cond ? ' cond' : ''}${doN ? ' do' : ''}${unobs.has(n) ? ' unobs' : ''}${picked === n ? ' picked' : ''}${mode !== 'view' ? ' clickable' : ''}`, tabindex: mode === 'view' ? -1 : 0, 'data-node': n, role: 'button', 'aria-label': `${n}${cond ? ', adjusted for' : ''}${doN ? ', intervened on' : ''}` });
       g.append(cond ? s('rect', { x: x - R, y: y - R, width: 2 * R, height: 2 * R, rx: 4 }) : s('circle', { cx: x, cy: y, r: R }));
+      if (n === p.outcome && !cond) g.append(s('circle', { class:'outcome-ring', cx:x, cy:y, r:R-4 }));
       g.append(s('text', { x, y: y + 4.5, 'text-anchor': 'middle' }, doN ? `do(${n})` : n));
       g.addEventListener('click', () => click(n));
       g.addEventListener('keydown', e => {
@@ -165,22 +187,31 @@ function create(el, p, api) {
     }
     key.innerHTML = [
       p.exposure && `<span class="legend-item"><span class="swatch dot" style="--c:var(--accent)"></span>exposure ${p.exposure}</span>`,
-      p.outcome && `<span class="legend-item"><span class="swatch dot" style="--c:var(--s2)"></span>outcome ${p.outcome}</span>`,
+      p.outcome && `<span class="legend-item"><span class="swatch dot outcome-ring" style="--c:var(--s2)"></span>outcome ${p.outcome}</span>`,
       mode === 'condition' && '<span class="legend-item"><span class="swatch box" style="--c:var(--foreground)"></span>square = adjusted for (click a node)</span>',
       unobs.size && '<span class="legend-item"><span class="swatch" style="--c:var(--muted);--dash:dashed"></span>dashed = unobserved</span>',
       mode === 'do' && '<span class="legend-item">click a node to intervene on it</span>',
       mode === 'edit' && `<span class="legend-item">${picked ? `arrow from <b>${picked}</b> to… (click a second node)` : 'click two nodes to draw an arrow from the first to the second; repeat the same clicks to remove it, or click them in the other order to reverse it'}</span>`,
-    ].filter(Boolean).join('') + (p.labels ? `<span class="legend-item dag-names">${Object.entries(p.labels).map(([k, v]) => `<b>${k}</b> ${v}`).join(' · ')}</span>` : '');
+    ].filter(Boolean).join('') + (p.labels ? `<span class="legend-item dag-names">${Object.entries(p.labels).map(([k, v]) => `<span><b>${k}</b> ${v}</span>`).join(' · ')}</span>` : '');
     clear(list);
     if (!i.acyclic) list.append(h('div', { class: 'dag-path blocked' }, 'This graph has a cycle, so it is not a DAG.'));
     else if (p.showPaths !== false && p.exposure && p.outcome) {
-      i.paths.forEach((q, k) => {
-        const row = h('div', { class: `dag-path ${q.open ? 'open' : 'blocked'}` },
+      i.paths.forEach(q => {
+        const row = h('div', { class: `dag-path ${q.open ? 'open' : 'blocked'}`, tabindex:0 },
           h('span', { class: 'dag-path-tag' }, q.kind === 'causal' ? 'causal' : q.kind === 'backdoor' ? 'backdoor' : 'non-causal'),
           h('span', { class: 'dag-path-text' }, q.text),
           h('span', { class: 'dag-path-status' }, q.open ? 'open' : `blocked at ${q.blockedBy}`));
-        row.addEventListener('mouseenter', () => { hover = k; render(); });
-        row.addEventListener('mouseleave', () => { hover = null; render(); });
+        // Trace the already-listed route without replacing the hovered or
+        // focused element. Hidden path lists still expose no extra marks.
+        const highlight = active => {
+          for (const {edge,a,b} of edges) {
+            const onPath = q.nodes.some((n,j) => j > 0 && ((q.nodes[j-1] === a && n === b) || (q.nodes[j-1] === b && n === a)));
+            edge.classList.toggle('hl', active && onPath);
+            edge.classList.toggle('dim', active && !onPath);
+          }
+        };
+        for (const event of ['mouseenter','focus']) row.addEventListener(event, () => highlight(true));
+        for (const event of ['mouseleave','blur']) row.addEventListener(event, () => highlight(false));
         list.append(row);
       });
       if (!i.paths.length) list.append(h('div', { class: 'dag-path blocked' }, `No path connects ${p.exposure} and ${p.outcome}.`));
@@ -202,8 +233,21 @@ function create(el, p, api) {
     reset.addEventListener('click', () => { Object.assign(st, defaults(p)); picked = null; note = ''; ctl.sync(); render(); emit(); });
     f.controls.append(reset);
   }
-  render(); emit();
-  return { getState: () => ({ ...st, ...derive(p, st) }), setState(patch) { Object.assign(st, patch); picked = null; note = ''; ctl.sync(); render(); emit(); }, destroy() {} };
+  const stopResize = responsive(f.plot, width => {
+    const radius = Math.max(21, ...nodes.map(n => n.length * 3.8 + 5));
+    pad = width < 450 ? (nodes.length > 6 ? 18 : radius + 5) : 44;
+    W = width;
+    H = Math.min(p.height || 300, Math.max(212, Math.round(width * 0.72)));
+    // Keep a visible shaft between adjacent nodes on a crowded row.
+    // The positions, direction and membership still come from the graph.
+    const all = nodes.map(pos);
+    const gap = Math.min(...all.flatMap(([x,y],j) => all.slice(j+1).map(([a,b]) => Math.hypot(a-x,b-y))));
+    R = Math.max(15, Math.min(radius, (gap - 23) / 2, pad - 3));
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    render();
+  }, {min:240, max:p.width || 640});
+  emit();
+  return { getState: () => ({ ...st, ...derive(p, st) }), setState(patch) { Object.assign(st, patch); picked = null; note = ''; ctl.sync(); render(); emit(); }, destroy() { stopResize(); } };
 }
 
 export default { name: 'dag', defaults, derive, create };

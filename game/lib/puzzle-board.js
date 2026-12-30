@@ -23,19 +23,19 @@ import * as P from '../runtime/progress.js';
 const fittings = {
   outlier:[[50,85]],
   'base-rate-basilisk':[[50,55],[35,49],[65,49]],
-  'forking-paths-hydra':[[50,46],[24,57],[45,57],[74,57]],
-  'commutator-imp':[[33,31],[67,31],[33,54],[67,54],[50,68]],
+  'forking-paths-hydra':[[50,35],[24,57],[45,57],[74,57]],
+  'commutator-imp':[[20,27],[42,27],[20,52],[42,52],[50,84]],
   'singular-shade':[[26,79],[74,79]],
-  'saddle-wyvern':[[27,49],[50,41],[73,49],[50,69]],
+  'saddle-wyvern':[[20,87],[40,87],[60,87],[80,87]],
   'dimension-leviathan':[[50,15],[69,22],[78,40],[70,57],[50,65],[30,57],[22,40],[31,22],[50,40]],
-  'flat-prior-phantom':[[33,57],[67,57],[27,78],[73,78]],
-  'overdispersion-ogre':[[25,34],[75,34],[50,63]],
+  'flat-prior-phantom':[[33,63],[67,63],[27,85],[73,85]],
+  'overdispersion-ogre':[[25,30],[75,30],[50,63]],
   'divergence-djinn':[[29,26],[69,34],[51,48],[29,78],[50,78],[71,78]],
   'overfit-kraken':[[23,26],[19,58],[50,43],[77,26],[81,58],[39,80],[61,80]],
-  confounder:[[35,39],[65,39],[50,70]],
+  confounder:[[27,77],[73,77],[50,77]],
   'mediator-mimic':[[27,36],[73,36],[50,59],[24,60],[76,60]],
-  'collider-golem':[[50,67],[27,29],[73,29],[50,24]],
-  'simpsons-chimera':[[26,52],[74,52],[38,25],[62,25]]
+  'collider-golem':[[50,63],[27,32],[73,32],[50,32]],
+  'simpsons-chimera':[[20,36],[80,36],[20,69],[80,69]]
 };
 
 // A tap advances one detent. A drag spans the full range in half a
@@ -371,7 +371,10 @@ export function bossDuel(room, host, done) {
       art.append(pin);
       update.push(()=>{
         const text=String(options?.[values[k]]??values[k]);
-        pin.textContent=pinLabel(text);
+        if(id==='collider-golem'){
+          pin.dataset.state=values[k];
+          pin.textContent=['–','×','✓','✓✓'][values[k]];
+        }else pin.textContent=pinLabel(text);
         if (!options) pin.style.setProperty('--turn',((values[k]-min)/(max-min))+'turn');
         pin.title=control.label+' · '+text+(options?'':' · Drag left or right');
         pin.setAttribute('aria-label','Adjust '+pin.title);

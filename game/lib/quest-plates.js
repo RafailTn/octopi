@@ -8,7 +8,7 @@ const ring=(cx,cy,r,stroke=brass,fill='none',w=1.5)=>s('circle',{cx,cy,r,fill,st
 const box=(x,y,width,height,fill=slate,stroke=brass,rx=2)=>s('rect',{x,y,width,height,rx,fill,stroke});
 const at=(x,y,...children)=>s('g',{transform:'translate('+x+' '+y+')'},children);
 const turn=(a,x,y,...children)=>s('g',{transform:'rotate('+a+' '+x+' '+y+')'},children);
-const note=(x,y,text,fill=paper,size=12)=>s('text',{x,y,fill,'font-size':size,'text-anchor':'middle','font-weight':'600'},text);
+const note=(x,y,text,fill=paper,size=16)=>s('text',{x,y,fill,'font-size':size,'text-anchor':'middle','font-weight':'600'},text);
 const many=(n,fn)=>Array.from({length:n},(_,i)=>fn(i));
 const selected=(d,i)=>d.includes(i)?glass:'#627183';
 const wave=(x,y,n=6)=>at(x,y,line('M0 0'+'q8 6 16 0t16 0'.repeat(n),glass,1.3));
@@ -27,20 +27,25 @@ function reports(n) {
       many(5,j=>line('M12 '+(30+j*7)+'h'+[56,48,54,38,53][j],'#856644',1.8)),
       line('M46 81l-10 -7 8 1 4 -8 3 8 13 -2 -5 7 4 9 -10 -4 -6 6 1 -8 -9 1Z',slate,1,slate),
       ring(33,71,2,slate,slate))),
-    n===9?[line('M170 76H264M216 48V104',brass,1),ring(216,76,20,brass),
-      note(216,80,'9 / 9')]:null
+    n===9?[line('M170 76H186M246 76H264M216 40V48M216 104V112',brass,1),ring(216,76,27,brass),
+      note(216,82,'9 / 9')]:null
   ];
 }
 
-function frame(d) {
-  const wound=d.includes(2),aligned=d.includes(0),open=d.includes(1);
-  return [box(33,34,40,82,dark),many(6,i=>line('M38 '+(49+i*9)+'l30 -9',wound?brass:chalk)),
-    line('M52 32V22H87',brass,6),ring(88,22,6,brass,plum),line('M73 76H135',paper,4),
-    ring(156,76,46),ring(156,76,41,glass),many(12,i=>turn(i*30,156,76,line('M156 30V36'))),
-    turn(aligned?0:24,156,76,box(149,39,14,74,'#45697e',chalk),line('M156 38V114',paper,1)),
-    line('M164 76H226',glass,3),box(222,open?16:51,13,51,plum),
-    open?line(aligned?'M235 76H298':'M235 76L296 108',glass,4):null,
-    note(54,133,'I'),note(156,133,'II'),note(229,133,'III')];
+function frame(d,{ready,missed}) {
+  // The same three fittings can be engaged in either a jammed or a working frame.
+  const wound=d.includes(2),aligned=d.includes(0)&&!missed;
+  return [box(33,34,40,78,dark),many(6,i=>line('M38 '+(49+i*(wound?7:10))+'l30 -9',wound?brass:chalk)),
+    line('M52 32V22H87',brass,6),ring(88,22,6,brass,plum),
+    ring(148,72,46),ring(148,72,41,glass),many(12,i=>turn(i*30,148,72,line('M148 26V32'))),
+    line('M73 66H146M73 78H146',paper,2.5),
+    turn(missed?-32:aligned?0:24,148,72,box(141,35,14,74,'#45697e',chalk),line('M148 35V109',paper,1.5)),
+    line('M212 22V112M239 22V112',brass,1),
+    ready?[box(216,17,19,45,plum),line('M155 66L194 72H296M155 78L194 72',glass,3.5)]:
+      [line(missed?'M155 66L212 45M155 78L212 89':aligned?'M155 66L216 70M155 78L216 74':'M155 66L216 57M155 78L216 86',glass,2.5),
+        turn(missed?-14:0,226,72,box(216,44,19,56,plum),line('M220 50H231M220 94H231',paper,2)),
+        missed?line('M234 40l8 -9M240 48l13 -3M242 56l10 5','#ffad8b',3):null],
+    note(54,135,'I'),note(148,135,'II'),note(226,135,'III')];
 }
 
 function stair(d) {
@@ -79,13 +84,22 @@ function kiln(d) {
     line('M149 93C132 44 179 40 177 71Q177 91 161 97Z',selected(d,0),3,d.includes(0)?'#ac7055':dark)];
 }
 
-function roof(d) {
+function roof(d,{missed}) {
+  // Both the bent timber and the suspended load use the same attachment point.
+  const joints=[[59,58],[112,49],[160,46]];
+  const ribs=[
+    y=>'M26 120Q26 81 59 '+y+'Q99 32 160 22Q294 53 294 120',
+    y=>'M56 120Q59 68 112 '+y+'Q135 40 160 34Q260 61 264 120',
+    y=>'M86 120Q89 66 160 '+y+'Q231 66 234 120'
+  ];
+  const sag=i=>missed&&i===d.length-1?24:0;
   return [wave(30,124,8),wave(62,132,6),
-    many(3,i=>line('M'+(26+i*30)+' 120Q'+(27+i*28)+' '+(72-i*8)+' 160 '+(22+i*12)+'Q'+(293-i*28)+' '+(72-i*8)+' '+(294-i*30)+' 120',
-      ['#b4855e','#d1ac7a','#f0d7a1'][i],7-i*2)),
-    [[61,65],[113,52],[160,47]].map(([x,y],i)=>at(x,y,
-      line('M0 0v16'),ring(0,16,3),d[i]!=null?[
-        line('M0 16l-10 8q-8 26 10 26q18 0 10 -26Z',brass,2,plum),note(0,41,[4,9,1][d[i]])]:null)),
+    joints.map(([,y],i)=>[
+      sag(i)?line(ribs[i](y),chalk,1.5,'none',{'stroke-dasharray':'4 5'}):null,
+      line(ribs[i](y+sag(i)),['#b4855e','#d1ac7a','#f0d7a1'][i],7-i*2)]),
+    joints.map(([x,y],i)=>at(x,y+sag(i),
+      line('M0 0v12'),ring(0,12,3),d[i]!=null?[
+        line('M0 12l-11 8q-8 25 11 25q19 0 11 -25Z',brass,2,plum),note(0,38,[4,9,1][d[i]],paper,16)]:null)),
     many(4,i=>ring(204+i*14,115+(i%2)*4,2,glass,glass))];
 }
 
@@ -134,8 +148,13 @@ function gate(d) {
 
 function washing(d) {
   return [line('M19 18Q155 59 301 18M26 16V134M294 16V134',brass,3),
-    d.map((n,i)=>at(62+110*i,33,box(0,0,85,84,paper),many(4,j=>line('M'+(9+j*22)+' 2v80',plum,6)),
-      box(16,22,53,35,slate),note(42,45,n===1?'14':'41',paper,18),note(42,101,n===2?'Return':'Out')))];
+    d.map((n,i)=>at(62+110*i,33,box(0,0,85,84,paper),
+      // The four close stitches and the single far stitch reverse together.
+      s('g',{transform:n===1?'translate(85 0) scale(-1 1)':null},
+        [10,20,30,40,73].map(x=>line('M'+x+' 3v74',plum,5)),
+        line('M6 69H44M68 69H78',plum,3)),
+      line('M5 80H80','#875042',1.5,'none',{'stroke-dasharray':'3 4'}),
+      box(16,20,53,35,slate),note(42,45,n===1?'14':'41',paper,21),note(42,102,n===2?'Return':'Out',paper,16)))];
 }
 
 function pane(n) {
@@ -153,16 +172,22 @@ function tube(n) {
     wave(54,75,1),n===3?[wave(244,75,2),note(160,122,'Em · ber',glass,20)]:note(160,122,n===2?'Em …':'…',paper,18)];
 }
 
+const traces=[
+  ['M56 96Q104 28 243 38L264 24','#ff9c82','12 5'],
+  ['M56 96Q154 134 216 50L230 26','#93d2ff','8 4 2 4'],
+  ['M56 96Q114 84 178 31L214 21',paper,'2 5'],
+  ['M56 96Q263 151 245 68C207 15 26 39 36 102L25 90M36 102L48 89',glass,'none']
+];
+function trace(i,path=traces[i][0]) {
+  return line(path,traces[i][1],3,'none',{'stroke-dasharray':traces[i][2],'stroke-linecap':'butt'});
+}
+export function routeSample(i) {
+  return s('svg',{class:'quest-route-sample',viewBox:'0 0 54 8','aria-hidden':'true'},trace(i,'M1 4H53'));
+}
 function routes(d) {
-  const traces=[
-    ['M56 96Q104 28 243 38L264 24', '#ed937a','8 3'],
-    ['M56 96Q154 134 216 50L230 26', '#86ccff','3 3'],
-    ['M56 96Q114 84 178 31L214 21',paper,'2 5'],
-    ['M56 96Q263 151 245 68C207 15 26 39 36 102L25 90M36 102L48 89',glass,'none']
-  ];
   return [line('M15 115L35 86L51 89L56 96L69 122L83 131M227 15L248 44L296 76L291 104L304 120',chalk,2),
     wave(92,64,3),wave(126,91,2),ring(56,96,6,brass,brass),
-    d.map(i=>line(traces[i][0],traces[i][1],3,'none',{'stroke-dasharray':traces[i][2]}))];
+    d.map(i=>trace(i))];
 }
 
 function promise(d) {
@@ -179,10 +204,10 @@ export const plates={
   'envelope/open':pane,'ember/nurse':tube,'thimble/file':routes,'sounder/key':promise
 };
 
-export function questPlate(key,draft) {
+export function questPlate(key,draft,reading) {
   return s('svg',{viewBox:'0 0 320 150','aria-hidden':'true','stroke-linejoin':'round','stroke-linecap':'round'},
     box(2,2,316,146,dark,'#997552',7),box(6,6,308,138,slate,'#674f3e',4),
     many(13,i=>line('M15 '+(15+i*10)+'h290','#243044',1)),
     [14,306].map(x=>[14,136].map(y=>at(x,y,ring(0,0,4,brass,'#866442'),line('M-2 2L2 -2',dark,1.2)))),
-    plates[key](draft));
+    plates[key](draft,reading));
 }

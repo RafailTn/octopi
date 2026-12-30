@@ -11,7 +11,7 @@
 import { svmReport } from '../../app/widgets/svm-report.js';
 import { h, clear, button } from '../../app/runtime/dom.js';
 import { fieldText } from '../lib/records.js';
-import { mountInstrument, mountPlates } from '../lib/lesson-instruments.js';
+import { mountInstrument, mountPlates, mountPlotZoom } from '../lib/lesson-instruments.js';
 import { renderMd as markdown, renderInline, num } from '../../app/runtime/md.js';
 import { RNG } from '../../engine/rng.js';
 import { riddleFrame, typeInto, portraitOf } from '../lib/vn.js';
@@ -98,18 +98,7 @@ export class StepView {
       if (this.wstate === null) this.wstate = this.widget.getState();
       this.updateLive();
       this.updateInstrument = mountInstrument(this);
-      // Reuse the same SVG and its coordinate transforms. Zoom is purely
-      // presentational and must never emit a response or recreate the widget.
-      const plot = this.widgetEl.querySelector(':is(.fnplot,.dagw) > .w-plot');
-      if (plot) {
-        const zoom = button('Enlarge plot', () => {
-          const large = plot.classList.toggle('enlarged');
-          zoom.textContent = large ? 'Fit plot' : 'Enlarge plot';
-          if (large) plot.tabIndex = 0;
-          else plot.removeAttribute('tabindex');
-        }, 'small ghost plot-zoom');
-        plot.before(zoom);
-      }
+      mountPlotZoom(this.widgetEl);
     }
     if (step.plan || (step.phase === 'transfer' && step.kind === 'choice')) {
       this.buildPlan();

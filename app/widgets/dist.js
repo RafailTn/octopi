@@ -13,7 +13,7 @@
 // }
 // state out: { a, b, prob, mean, sd, ...controls }
 
-import { Plot, frame, tip } from './plot.js';
+import { fitPlots, Plot, frame, tip } from './plot.js';
 import { buildControls, controlDefaults, resolve } from './base.js';
 import { num } from '../runtime/md.js';
 import { families } from '../../engine/dist.js';
@@ -84,7 +84,8 @@ function create(el, p, api) {
       for (let k = Math.ceil(xd[0]); k <= Math.floor(xd[1]); k++) { ks.push(k); ps.push(d.pdf(k)); }
       ymax = Math.max(...ps);
       plot.setDomain({ x: [xd[0] - 0.6, xd[1] + 0.6], y: [0, p.yMax || ymax * 1.15] });
-      plot.bars(g, ks, ps, { width: 1, color: ks.map(k => (inShade(k, d) ? 'var(--accent)' : 'var(--s2)')), gap: ks.length > 40 ? 1 : 2, maxPx: 34, tipFn: i => `P(X = ${ks[i]}) = <b>${num(ps[i], 4)}</b>` });
+      const bars = plot.bars(g, ks, ps, { width: 1, color: ks.map(k => (inShade(k, d) ? 'var(--accent)' : 'var(--s2)')), gap: ks.length > 40 ? 1 : 2, maxPx: 34, tipFn: i => `P(X = ${ks[i]}) = <b>${num(ps[i], 4)}</b>` });
+      bars.forEach((bar,i) => { if (bar && inShade(ks[i], d)) bar.classList.add('marked'); });
     } else if (p.dots) {
       plot.setDomain({ x: xd, y: [0, 1] });
       plot.dotstack(g, quantileDots(d, p.dots), { bins: p.dotBins || Math.min(40, Math.max(16, p.dots)), color: 'var(--s2)', mark: mode === 'none' ? null : x => inShade(x, d), tipFn: v => `one of ${p.dots} equally likely values: <b>${num(v, 2)}</b>` });
@@ -98,7 +99,7 @@ function create(el, p, api) {
         const sx = [], sy = [];
         xs.forEach((x, i) => { if (inShade(x, d)) { sx.push(x); sy.push(ys[i]); } else if (sx.length && sx[sx.length - 1] !== null) { sx.push(null); sy.push(null); } });
         let cx = [], cy = [];
-        const flush = () => { if (cx.length > 1) plot.area(g, cx, cy, { color: 'var(--accent)', opacity: 0.35 }); cx = []; cy = []; };
+        const flush = () => { if (cx.length > 1) plot.area(g, cx, cy, { color: 'var(--accent)', opacity: 0.46 }); cx = []; cy = []; };
         sx.forEach((x, i) => { if (x === null) flush(); else { cx.push(x); cy.push(sy[i]); } });
         flush();
       }
@@ -118,6 +119,7 @@ function create(el, p, api) {
     const pr = probOf(d, p, st);
     const label = { upper: d.discrete ? `P(X ≥ ${Math.round(st.a)})` : `P(X ≥ ${num(st.a, 2)})`, lower: d.discrete ? `P(X ≤ ${Math.round(st.a)})` : `P(X ≤ ${num(st.a, 2)})`, between: `P(${num(Math.min(st.a, st.b), d.discrete ? 0 : 2)} ≤ X ≤ ${num(Math.max(st.a, st.b), d.discrete ? 0 : 2)})`, 'two-sided': `P(at least as far from ${num(d.mean, 2)} as ${num(st.a, 2)})` }[mode];
     f.readout.innerHTML = `<span>mean <b>${num(d.mean, 3)}</b></span><span>SD <b>${num(Math.sqrt(d.variance), 3)}</b></span>${label ? `<span class="hl">${label} = <b>${num(pr, 4)}</b></span>` : ''}${p.dots && !d.discrete && label ? `<span class="hl"><b>${quantileDots(d, p.dots).filter(x => inShade(x, d)).length}</b> of ${p.dots} dots</span>` : ''}`;
+    plot.placeAnnotations();
   };
   const emit = () => api?.emit({ ...st, ...derive(p, st) });
   const ctl = buildControls(f.controls, p.controls, st, () => { render(); emit(); });
@@ -129,11 +131,12 @@ function create(el, p, api) {
     if (mode === 'between') handles.push(mk('b'));
     render();
   }
+  const stopResize = fitPlots(f.plot, render, plot);
   emit();
   return {
     getState: () => ({ ...st, ...derive(p, st) }),
     setState(patch) { Object.assign(st, patch); ctl.sync(); render(); emit(); },
-    destroy() {},
+    destroy() { stopResize(); },
   };
 }
 

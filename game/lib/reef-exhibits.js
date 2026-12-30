@@ -8,7 +8,7 @@ const line=(d,stroke=gold,w=2,dash)=>s('path',{d,fill:'none',stroke,'stroke-widt
 const box=(x,y,width,height,fill=ink,stroke=gold)=>s('rect',{x,y,width,height,fill,stroke,rx:2});
 const dot=(cx,cy,r,fill=mint,stroke=ink)=>s('circle',{cx,cy,r,fill,stroke});
 const at=(x,y,...items)=>s('g',{transform:'translate('+x+' '+y+')'},items);
-const label=(x,y,text,fill=light)=>s('text',{x,y,'text-anchor':'middle','font-size':14,fill},text);
+const label=(x,y,text,fill=light)=>s('text',{x,y,'text-anchor':'middle','font-size':15,fill},text);
 const many=(n,fn)=>Array.from({length:n},(_,i)=>fn(i));
 const cross=(x,y)=>line('M'+(x-5)+' '+(y-5)+'l10 10m0 -10l-10 10',rust,3);
 const plate=(text,items)=>s('svg',{viewBox:'0 0 320 136',role:'img','aria-label':text},
@@ -68,8 +68,9 @@ const works={
       mode===1?cross(100,53):null,
       box(136,30,48,46,mode===1?'#57392f':'#19403e'),
       many(3,i=>[dot(147+i*13,45,4,light),line('M'+(147+i*13)+' 50v16',light,4)]),
-      mode===1?[line('M137 29l46 48M183 29l-46 48',rust,3),line('M190 53h49m-9 -7l9 7 -9 7',mint)]:
-        line('M190 53h49m-9 -7l9 7 -9 7',mint),
+      // Clamp the node without crossing out the people or the outgoing path.
+      mode===1?line('M140 36v-7h40v7M140 70v7h40v-7',rust,3):null,
+      line('M190 53h49m-9 -7l9 7 -9 7',mint),
       box(245,30,40,47),many(4,i=>line('M252 '+(39+i*9)+'h26',light,1)),
       label(49,104,'Bell'),label(160,104,mode===1?'Fixed':'Evacuation'),label(265,104,'Losses')]
   },
@@ -94,9 +95,9 @@ const works={
       'None of these sketches crosses the gap. An even split of starting points cannot tell us the relative mass of the peaks.'
     ][mode],
     draw:mode=>[
-      mode===2?[box(39,17,238,37,'#1b3d42',mint),box(39,77,238,37,'#47342d',rust)]:null,
+      mode===2?[box(39,15,238,41,'#1b3d42',mint),box(39,75,238,41,'#47342d',rust)]:null,
       many(mode?4:1,i=>{
-        const y=[28,44,87,103][i];
+        const y=[25,46,85,106][i];
         const pts=many(32,j=>(45+j*7.2)+','+(y+Math.sin(j*2.7+i)*3+Math.sin(j*4)*2));
         return [label(26,y+4,i+1),line('M'+pts.join('L'),i<2?mint:rust,2,i%2?'4 2':null)];
       }),mode?line('M41 65H276',gold,1,'4 4'):label(160,81,'Three covered tracks',gold)]

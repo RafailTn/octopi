@@ -152,3 +152,49 @@ input.beam-column { outline: 1px dashed var(--accent-mark); outline-offset: 2px;
 .salt-press b::before { content:'◆'; }
 .salt-press i { top:0; color:#b5edff; }
 .salt-press i::before { content:'↓'; }
+
+/* The plate is scaled to the bench. Keep engraved numbers legible at 320px. */
+@media (max-width:380px) {
+  .harbour-plate text { font-size:17px; }
+}
+
+/* Fitted stops and nameplates sit on the rail, clear of the data. */
+.bench-instrument[data-island] {
+  --metal:#cb9e65;
+  border-inline-start-color:var(--metal);
+  border-block-color:color-mix(in srgb,var(--metal) 55%,var(--well));
+  background:linear-gradient(90deg,color-mix(in srgb,var(--metal) 8%,var(--well)),var(--well));
+}
+.bench-instrument[data-island=maths] { --metal:#88b9cc; }
+.bench-instrument[data-island=modelling] { --metal:#90bfa8; }
+.bench-instrument[data-island=causal] { --metal:#d59c7b; }
+.bench-instrument[data-island] > .bench-keys:first-child strong {
+  display:flex;
+  align-items:center;
+  gap:.55rem;
+  min-width:0;
+}
+.bench-plate { display:block; flex:none; width:4.7rem; height:auto; }
+.bench-catch { transition:transform 150ms ease-out; }
+.bench-pinned .bench-catch { transform:translateY(-17px); }
+.bench-swapped .bench-catch { transform:translateY(-8px); }
+.bench-pinned .bench-catch circle:last-of-type { fill:#ad6339; }
+@media (prefers-reduced-motion: reduce) { .bench-catch { transition:none; } }
+.bench-counter {
+  display:grid; justify-items:center; gap:.1rem; margin-inline-start:auto;
+  font:500 .76rem/1.2 system-ui,sans-serif; color:var(--text-soft);
+}
+.bench-digits {
+  display:flex; gap:1px; padding:2px; color:#ffe4ad; background:#0f151c;
+  border:1px solid #a87c4e; border-radius:4px;
+}
+.bench-digits i {
+  padding:.1rem .18rem; font:600 .94rem/1.15 var(--mono,monospace);
+  background:linear-gradient(#313436,#161d26 48%,#101317 50%,#323944 54%,#202631);
+}
+.bench-instrument[data-island=maths] ~ .step-widget :is(.linmap-plot,.contour-plot) .handle-xy:not(:focus-visible) .hit {
+  stroke:var(--text-soft); stroke-width:1.75; stroke-dasharray:1.5 23.63;
+}
+.bench-instrument[data-island=causal] ~ .step-widget .dag-path-tag {
+  letter-spacing:.045em; font-weight:650;
+}

@@ -3,6 +3,7 @@
 import { s } from '../../app/runtime/dom.js';
 import { beam, alarmMass, admissions, oracleScores, risks, strata } from './puzzles.js';
 import { chamberRecord } from './chamber-records.js';
+import { pairInk, pairMark, routeMark } from './boss-instruments.js';
 
 const gold='#f5d399', deep='#101928', white='#f5eedb', water='#97e3df', rust='#ffad8c', etch='#766950';
 const num=(n,places=3)=>+n.toFixed(places);
@@ -103,14 +104,18 @@ export function projectBoard(id,values) {
         stops.forEach((v,i)=>text(115+240*i,y+11,pair(v),white,34));
         return stops.map(pair).join(' → ');
       });
-      return finish('Top carriage · shift left '+e, 'Upper '+rows[0]+'. Lower '+rows[1]+'. Shift is applied after both lenses.');
+      const [x,y]=beam(a,b);
+      return finish('Top · shift left '+e+' → '+pair([x-e,y]), 'Upper '+rows[0]+' → after shift '+pair([x-e,y])+'. Lower '+rows[1]+'. Shift is applied after both lenses.');
     }
     case 'singular-shade': {
       // Equal x and y units are essential here: length is the comparison.
       const X=x=>230+x*29, Y=y=>248-y*29;
+      line(X(0),Y(-5),X(0),Y(5),gold,3);
+      line(X(-5),Y(0),X(5),Y(0),gold,3);
       for(let i=-5;i<=5;i++) {
-        line(X(i),Y(-5),X(i),Y(5),i?etch:gold,i?1:3);
-        line(X(-5),Y(i),X(5),Y(i),i?etch:gold,i?1:3);
+        line(X(i),Y(0)-4,X(i),Y(0)+4,gold,2);
+        line(X(0)-4,Y(i),X(0)+4,Y(i),gold,2);
+        for(let j=-5;j<=5;j++)if(i&&j)dot(X(i),Y(j),2.2,etch,'none');
       }
       line(X(-5),Y(5),X(5),Y(0),water,5);
       for(let i=-5;i<=5;i+=2)dot(X(i),Y((5-i)/2),7,water);
@@ -179,10 +184,10 @@ export function projectBoard(id,values) {
     }
     case 'overdispersion-ogre': {
       [a,b].forEach((v,i)=>{
-        const x=198+i*372,colour=i?gold:water;
-        text(x,131,i?'Across sites':'Within sites',colour);
+        const x=198+i*372,colour=pairInk[i];
+        text(x,131,i?'Between sites':'Within sites',colour);
         path('M'+(x-65)+' 162h130v22l36 32v93q0 12 -12 12h-178q-12 0 -12 -12v-93l36 -32Z',colour,4,deep);
-        for(let j=0;j<15;j++)dot(x-68+34*(j%5),296-34*Math.floor(j/5),11,j<v?colour:deep,etch);
+        for(let j=0;j<15;j++)svg.append(pairMark(i,x-68+34*(j%5),296-34*Math.floor(j/5),13,j<v));
         text(x,371,v+' units',colour);
       });
       text(384,267,'+',white,50);
@@ -198,13 +203,14 @@ export function projectBoard(id,values) {
         text(384+side*184,135,side<0?'Past':'Future',colour);
         lag.concat(lag[2]).forEach((v,i)=>{
           const x=384+side*(85+i*64);
-          rect(x-20,326-v*295,40,Math.max(3,v*295),colour);
-          text(x,376,['1','2','3','…'][i],white);
+          const h=180*v;
+          rect(x-20,330-h,40,Math.max(2,h),i===3?deep:colour,colour);
+          text(x,376,['1','2','3','Tail'][i],white);
         });
       });
       line(56,330,712,330,gold,3);
-      rect(358,148,52,179,deep,e?gold:etch,8);
-      text(384,250,e?1:0,e?gold:etch,37);
+      if(e)rect(358,150,52,180,deep,gold,5);
+      text(384,e?250:308,e?1:0,e?gold:etch,37);
       text(384,376,0,gold);
       return finish('Lag 3 and the remaining tail',
         'With the halving rule the sum beyond lag 3 equals lag 3. Past '+num(d*tail)+' + centre '+e+' + future '+num(f*tail)+'. Divergence is a separate diagnostic.');
@@ -214,12 +220,15 @@ export function projectBoard(id,values) {
       const n=a+b+c+d+e;
       const leak=a+d;
       const rows=[['Old','.99','.20'],['New','.80','.40'],['New','.50','.40'],['Old','.90','.10'],['New','.25','.40']];
-      text(67,232,'A',gold);text(67,307,'B',water);
+      pairInk.forEach((colour,i)=>{
+        svg.append(pairMark(i,66,182+i*92,13));
+        text(66,221+i*92,i?'B':'A',colour,34);
+      });
       rows.forEach(([when,p,q],i)=>{
         const x=154+i*124;
         rect(x-53,109,106,267,values[i]?'#283c4d':deep,values[i]&&when==='Old'?rust:etch,6);
         text(x,162,when,when==='Old'?rust:gold);
-        text(x,232,p,gold);text(x,307,q,water);
+        text(x,221,p,pairInk[0]);text(x,313,q,pairInk[1]);
         text(x,355,values[i]?'✓':'–',white,35);
       });
       return finish(leak?leak+' old tides in the forge':n+' unseen tides in the forge',
@@ -248,10 +257,11 @@ export function projectBoard(id,values) {
       line(97,270,384,146,e?water:etch,7,e);
       line(384,146,675,270,e?water:etch,7,e);
       line(97,270,675,270,d?rust:etch,7,d);
+      svg.append(routeMark(295,184,384,146,e,water),routeMark(577,228,675,270,e,water),routeMark(556,270,675,270,d,rust));
       block(97,270,'X');block(384,146,'M');block(675,270,'Y');
       text(202,177,signed(a),water);text(565,177,signed(b),water);
       text(384,254,signed(c),rust);
-      text(384,383,'Via M   '+signed(via)+'    ·    Direct   '+signed(direct));
+      text(384,383,'Delivered · Via M '+signed(via)+'   ·   Direct '+signed(direct));
       return finish('Hold M fixed · '+signed(direct)+' delivered',
         'Open routes deliver '+signed(direct+via)+'. Clamp M and only the open direct contribution remains, '+signed(direct)+'.');
     }
@@ -268,7 +278,7 @@ export function projectBoard(id,values) {
           if(i%2)line(x-11,y-20,x-11,y+4,water,6);
           if(i>=2)dot(x+7,y-8,8,gold);
         }
-        text(601,y,trays[v],v===1?rust:v?water:white);
+        text(601,y,trays[v],[white,rust,water,gold][v]);
         deposited[v]+=admissions[i];
       });
       const inside=deposited[2]+deposited[3];
@@ -276,18 +286,22 @@ export function projectBoard(id,values) {
         'The full ledger contains one double seal among ten. The current inside tray has '+deposited[3]+' labelled double among '+inside+'. '+deposited[0]+' await a decision.');
     }
     case 'simpsons-chimera': {
+      text(347,115,'Ward I share',gold);
+      text(616,115,'Recovery',gold);
       const readings=[[a,b],[c,d]].map(([t,u],j)=>{
-        const y=121+j*166, [tRate,uRate]=strata(t,u);
+        const y=158+j*148, [tRate,uRate]=strata(t,u);
         text(384,y,(j?'Balanced':'Original')+'   ·   '+signed(tRate-uRate)+' pp',gold);
         [t,u].forEach((v,i)=>{
-          const h=y+27+i*49;
-          text(145,h+23,i?'Control':'Treated');
-          strip(238,h,282,v/100,i?gold:water);
+          const h=y+16+i*45;
+          svg.append(pairMark(i,61,h+13,13));
+          text(145,h+23,i?'Control':'Treated',pairInk[i]);
+          strip(238,h,166,v/100,pairInk[i]);
+          text(466,h+23,v+'%',pairInk[i]);
           text(616,h+23,num(i?uRate:tRate)+'%');
         });
         return 'Ward I shares '+t+'% / '+u+'% give '+num(tRate)+'% / '+num(uRate)+'% success.';
       });
-      return finish('Bars · share in ward I',readings.join(' '));
+      return finish('Gap · treated minus control',readings.join(' '));
     }
   }
 }

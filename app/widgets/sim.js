@@ -12,7 +12,7 @@
 // }
 // state out: { n, mean, sd, tailFrac, tailCount, last, ...controls }
 
-import { Plot, frame } from './plot.js';
+import { fitPlots, Plot, frame } from './plot.js';
 import { buildControls, controlDefaults, resolve } from './base.js';
 import { button, h } from '../runtime/dom.js';
 import { num } from '../runtime/md.js';
@@ -82,7 +82,8 @@ function create(el, p, api) {
     const t = resolve(p.tail, st);
     const centers = counts.map((_, i) => lo + (i + 0.5) * w);
     const inTail = x => t && (t.dir === 'le' ? x <= t.from : t.dir === 'abs' ? Math.abs(x - (t.center ?? 0)) >= Math.abs(t.from - (t.center ?? 0)) - 1e-12 : x >= t.from);
-    plot.bars(g, centers, counts, { width: w, color: centers.map(x => (inTail(p.discrete ? x : x + (t?.dir === 'le' ? w / 2 : -w / 2)) ? 'var(--accent)' : 'var(--s2)')), gap: bins > 60 ? 0.5 : 2, maxPx: 60, tipFn: i => `${p.discrete ? num(centers[i]) : `${num(centers[i] - w / 2, 2)} to ${num(centers[i] + w / 2, 2)}`}: <b>${counts[i]}</b> of ${n}` });
+    const bars = plot.bars(g, centers, counts, { width: w, color: centers.map(x => (inTail(p.discrete ? x : x + (t?.dir === 'le' ? w / 2 : -w / 2)) ? 'var(--accent)' : 'var(--s2)')), gap: bins > 60 ? 0.5 : 2, maxPx: 60, tipFn: i => `${p.discrete ? num(centers[i]) : `${num(centers[i] - w / 2, 2)} to ${num(centers[i] + w / 2, 2)}`}: <b>${counts[i]}</b> of ${n}` });
+    bars.forEach(bar => { if (bar?.getAttribute('fill') === 'var(--accent)') bar.classList.add('marked'); });
     if (ref && n) {
       const xs = [], ys = [];
       if (p.discrete) for (let k = Math.round(xd[0]); k <= xd[1]; k++) { xs.push(k); ys.push(ref(k) * n); }
@@ -96,6 +97,7 @@ function create(el, p, api) {
     if (n > 1) txt += `<span>mean <b>${num(sum.mean, 3)}</b></span><span>SD <b>${num(sum.sd, 3)}</b></span>`;
     if (t && n) txt += `<span class="hl">${t.label || 'in the shaded tail'}: <b>${sum.tailCount}</b> of ${n} = <b>${num(sum.tailFrac, 4)}</b></span>`;
     f.readout.innerHTML = txt;
+    plot.placeAnnotations();
     return sum;
   };
   const emit = () => api?.emit({ ...st, ...summarise(p, st, box.values) });
@@ -104,12 +106,12 @@ function create(el, p, api) {
   for (const b of p.batches || [1, 100, 1000]) row.append(button(`+${b.toLocaleString('en-US')}`, () => { st.n = Math.min(max, st.n + b); render(); emit(); }, 'small'));
   row.append(button('Reset', () => { st.n = 0; render(); emit(); }, 'small ghost'));
   f.controls.append(row);
-  render();
+  const stopResize = fitPlots(f.plot, render, plot);
   emit();
   return {
     getState: () => ({ ...st, ...summarise(p, st, box.values) }),
     setState(patch) { Object.assign(st, patch); ctl.sync(); render(); emit(); },
-    destroy() {},
+    destroy() { stopResize(); },
   };
 }
 
