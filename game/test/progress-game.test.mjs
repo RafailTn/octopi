@@ -22,6 +22,19 @@ async function load(t, file, date = TODAY) {
 const flush = () => new Promise(r => setTimeout(r, 200));
 const answer = (id, firstTry = true, extra = {}) => ({ id, kind: 'choice', graded: true, reviewable: true, firstTry, ...extra });
 
+test('a voyage chosen after startup reads and writes only the selected slot', async t => {
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    requests.push([opts?.method || 'GET', url]);
+    return {ok:true, json:async () => ({version:2, game:{traveller:'female'}})};
+  });
+  await P.initProgress({slot:'3'});
+  assert.equal(P.slot, '3');
+  assert.equal(P.traveller(), 'female');
+  assert.ok(await P.saveNow());
+  assert.deepEqual(requests, [['GET', '/api/progress?slot=3'], ['PUT', '/api/progress?slot=3']]);
+});
+
 test('a saved file from before the game gets a fresh battle, with no xp key', async t => {
   await load(t, { version: 2, lessons: { a: { done: true, best: 1 } }, days: { '2026-12-20': 1 } });
   const s = P.progress();

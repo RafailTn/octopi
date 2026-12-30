@@ -68,11 +68,12 @@ function migrate(p) {
   return out;
 }
 
-export const slot = new URLSearchParams(globalThis.location?.search).get('slot') ?? '1';
+export let slot = '1';
 export let savedAt = 0;
 let writer, base, notify, conflict, changed, sent, saved, pending, failures, attempt;
 
-export async function initProgress({ ephemeral = false, onSaveError = () => {} } = {}) {
+export async function initProgress({ slot: selectedSlot = '1', ephemeral = false, onSaveError = () => {} } = {}) {
+  slot = selectedSlot;
   clearTimeout(saveTimer);
   saveTimer = null;
   changed = sent = saved = failures = 0;

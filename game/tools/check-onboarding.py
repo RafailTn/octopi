@@ -28,6 +28,18 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         def click(text):
             page.get_by_role('button', name=text, exact=True).click()
 
+        def check_outside():
+            dialog = page.locator('.world-dialog')
+            line = dialog.locator('.vn-text').inner_text()
+            focused = page.evaluate_handle('document.activeElement')
+            area = dialog.bounding_box()
+            portrait = dialog.locator('.vn-portrait').bounding_box()
+            page.mouse.click(area['x'] + 10, area['y'] + 10)
+            page.touchscreen.tap(portrait['x'] + portrait['width']/2, portrait['y'] + portrait['height']/3)
+            assert dialog.is_visible() and page.evaluate('__octopi.world.dialogOpen()')
+            assert dialog.locator('.vn-text').inner_text() == line
+            assert focused.evaluate('el => document.activeElement === el')
+
         def leave():
             page.keyboard.press('Escape')
             click('Save & Return to Title')
@@ -72,6 +84,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                 harbour = page.locator('.landing-scene .vn-scrim')
                 harbour.evaluate('el => Promise.all(el.getAnimations().map(a => a.finished))')
                 passenger = page.locator('.vn-figure').element_handle()
+                check_outside()
                 for _ in range(4): page.keyboard.press('Enter')
                 click('What is a Sounder?')
                 page.keyboard.press('Enter')
@@ -88,6 +101,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                 click('Step ashore')
             elif slot == 3:
                 page.set_viewport_size({'width':390,'height':844})
+                check_outside()
                 for _ in range(4): page.locator('.vn-text').tap()
                 page.get_by_role('button',name='Have we met?').tap()
                 page.locator('.vn-text').tap()
@@ -158,11 +172,19 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             else: click(action)
             if fades()!=before or not face.evaluate('el=>el.isConnected'): resets.append(action)
         visit('resident','passenger')
+        check_outside()
         follow_up('Read the harbour signal strip')
         assert 'First watch' in page.locator('.vn-text').inner_text()
-        page.keyboard.press('Escape')
+        check_outside()
+        click('Leave')
+        assert page.locator('.world-dialog').is_hidden()
+        visit('keeper','f01-randomness')
+        check_outside()
+        click('Leave')
+        assert page.locator('.world-dialog').is_hidden()
         for action in ('Not now','Escape'):
             visit('keeper','f01-randomness')
+            check_outside()
             follow_up(action)
             click('Close')
             assert page.locator('.world-dialog').is_hidden()

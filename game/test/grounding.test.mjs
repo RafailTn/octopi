@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawStructure } from '../lib/grounding.js';
+import { drawStructure, travellerSole } from '../lib/grounding.js';
 import { drawAftermath } from '../lib/quest-traces.js';
 import { copyPropCell, treeCell } from '../lib/night.js';
 
@@ -45,6 +45,19 @@ function context() {
     drawImage(sprite,...args) { this.layer=sprite; this.image=args; },
   };
 }
+
+test('the planted boot sets each traveller pose’s ground line, independent of padding and zoom', () => {
+  for (const bottom of [88, 89, 90, 92, 93]) {
+    const pose = cell(96,96);
+    pose.row(80,30,40); // Raised boot.
+    pose.row(bottom-1,58,60); // The heel can touch down on just two pixels.
+    pose.row(94,59,62,60);
+    pose.row(95,63,64);
+    assert.equal(travellerSole(pose), bottom);
+    assert.equal(travellerSole(pose), bottom);
+    assert.equal(pose.reads,1);
+  }
+});
 
 test('padded facade and attached door move together without resizing or rescanning at zoom', () => {
   const sprite = cell(100,100);

@@ -23,10 +23,13 @@ export function restorePrefs(saved) {
   }
   return result;
 }
-let saved;
-try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
-export const prefs = restorePrefs(saved);
-export function applySettings(){
+export let prefs = restorePrefs();
+export function loadSettings(){
+  // Preferences can change in another window while the title is open.
+  try { prefs = restorePrefs(JSON.parse(localStorage.getItem(key))); } catch {}
+  applySettings();
+}
+function applySettings(){
   const root=document.documentElement;
   root.style.fontSize=prefs.text+'%';
   root.style.setProperty('--game-scale', prefs.scale/100);

@@ -631,7 +631,7 @@ body:has(.traveller-picker) { background:#0f1020; }
   .chamber-challenge { font-size:.92rem; }
 }
 
-.world-stage:has(.world-dialog:not([hidden]) .remnant-portrait) :is(.world-tools,.world-banner,.world-hint,.world-prompt) { display:none; }
+.world-stage:has(.world-dialog:not([hidden]) .vn-leave:not([hidden])) :is(.world-tools,.world-banner,.world-hint,.world-prompt) { display:none; }
 .remnant-portrait { display:block; object-fit:contain; object-position:center bottom; }
 @media (min-width:40.01rem) {
   .world-dialog:has(.remnant-portrait) .vn-box { max-width:55%; }

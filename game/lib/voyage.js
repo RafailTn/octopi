@@ -12,13 +12,12 @@ const action=(name,fn)=>{const b=button(name,fn,'brass');b.setAttribute('aria-la
 const date=t=>t?new Date(t).toLocaleString():'No save yet';
 const heading=text=>h('h2',{},text);
 const face=id=>h('img',{class:'voyager',alt:'',src:'/octopi/game/img/dialogue/sounder-'+(id==='female'?'female':'male')+'.webp'});
-const enter=n=>location.replace(location.pathname+'?slot='+n+'#/world');
 function quit(){
   window.close();
   if(!window.closed) location.replace(location.pathname+'?closed');
 }
 
-export async function titleScreen(app){
+export async function titleScreen(app, startVoyage){
   const panel=h('section',{class:'title-panel'});
   const scene=h('main',{class:'observatory-title'},['wake','mist','sound','lamp','lantern'].map(c=>h('i',{class:c,'aria-hidden':'true'})),panel);
   clear(app).append(scene);
@@ -30,14 +29,26 @@ export async function titleScreen(app){
     panel.scrollTop=0;
     panel.querySelector('button:enabled')?.focus({preventScroll:true});
   }
-  window.addEventListener('keydown',e=>{
+  function onKey(e){
     if(busy)return;
     if(e.key==='Escape')back?.();
     if(['ArrowDown','ArrowUp'].includes(e.key)&&e.target.tagName==='BUTTON'){
       const items=[...panel.querySelectorAll('button:enabled')];
       e.preventDefault();items[(items.indexOf(e.target)+(e.key==='ArrowDown'?1:-1)+items.length)%items.length]?.focus();
     }
-  });
+  }
+  window.addEventListener('keydown',onKey);
+  async function enter(slot){
+    if(panel.inert)return;
+    busy=true;
+    panel.inert=true;
+    window.removeEventListener('keydown',onKey);
+    // Keep this scene on screen while the selected voyage and its island load.
+    history.replaceState(null,'',location.pathname+'?slot='+slot+'#/world');
+    const timer=setTimeout(()=>scene.append(h('p',{class:'voyage-loading',role:'status'},'Opening voyage…')),500);
+    try { await startVoyage(String(slot)); }
+    finally { clearTimeout(timer); }
+  }
   if(location.search.includes('closed'))return show(null,heading('The Observatory is closed'),h('p',{},'You can safely close this tab.'),action('Return to title',()=>location.replace(location.pathname)));
   let slots;
   try{

@@ -8,6 +8,11 @@
   background:linear-gradient(90deg,#03091280,transparent 58%),url('img/night/title.webp') center / cover no-repeat,#060e18;
 }
 .observatory-title>i {position:absolute;pointer-events:none;z-index:-1}
+.observatory-title:has([inert]) {cursor:progress;z-index:10}
+.voyage-loading {
+  position:fixed;bottom:1rem;right:1rem;margin:0;padding:.45rem .9rem;
+  background:#060e18e6;color:var(--gold);border:1px solid var(--edge);
+}
 .lamp,.lantern {width:15%;height:28%;right:2%;top:42%;background:radial-gradient(ellipse,#ffad4360,transparent 70%);mix-blend-mode:screen;animation:flicker 3.4s ease-in-out infinite alternate}
 .lantern {right:13%;top:16%;opacity:var(--windows);animation:window 11s ease infinite}
 .mist {inset:41% 5% 37% 18%;background:radial-gradient(ellipse,#aec8da26,transparent 65%);animation:drift 18s ease-in-out infinite alternate}
@@ -93,7 +98,7 @@ html.game-contrast {filter:contrast(1.27)}
 .attack .attack-hero {animation:none}
 .landing-scene .vn-more {margin-top:.4rem}
 .landing-scene .vn-more:not([hidden]):before {content:'Continue  ';letter-spacing:.04em}
-.world-dialog.landing-scene .vn-box {max-height:calc(100% - 4.5rem)}
+:where(.world-dialog):has(.vn-leave:not([hidden])) .vn-box {max-height:calc(100% - 4.5rem)}
 
 /* The harbour as seen from the ferry, including the south-facing Keys. */
 .landing-scene .vn-scrim {

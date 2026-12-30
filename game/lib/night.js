@@ -158,7 +158,7 @@ export function copyPropCell(ctx,img,name,i,columns,n) {
   }
 }
 
-export function nightArt(redraw, bossIndex, climate) {
+export function nightArt(redraw, bossIndex, climate, makeImage = () => new Image()) {
   const pending=new Set();
   const art={dispose(){
     for(const image of pending)image.onload=null;
@@ -167,7 +167,7 @@ export function nightArt(redraw, bossIndex, climate) {
   }};
   const sheets = ['places','relics','traces','keepers','horizon','ground','travellers','stride','gateposts','structures','strongholds','chambers'];
   for(const name of sheets){
-    const img=new Image();
+    const img=makeImage(name);
     pending.add(img);
     img.onload=()=>{
       pending.delete(img);

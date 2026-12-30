@@ -28,14 +28,28 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             page.wait_for_timeout(450)
             page.focus(".world-canvas")
             # Track distinct source frames that the renderer actually paints.
-            page.evaluate("""() => {
+            page.evaluate("""async () => {
               if (window.steps) return;
               window.steps = new Set();
+              window.footGaps = [];
+              const {MOVE} = await import('/octopi/game/lib/motion.js');
               const proto = CanvasRenderingContext2D.prototype, draw = proto.drawImage;
               proto.drawImage = function(src,...args) {
                 if (this.canvas.matches('.world-canvas') && window.__octopi.world && args.length === 8 && args[5] === -args[7] &&
-                    Math.abs(args[6] - window.__octopi.world.state().T * 1.48) < .01)
+                    Math.abs(args[6] - window.__octopi.world.state().T * 1.48) < .01) {
                   window.steps.add(src);
+                  const {face,y,cam,T,vx} = window.__octopi.world.state();
+                  if (face[0] && vx) {
+                    // Measure the actual painted boot against the shadow centre,
+                    // independently of the game's calculation of the sole.
+                    const pixels = src.getContext('2d').getImageData(0,0,96,96).data;
+                    let i = pixels.length-1;
+                    while (i > 0 && pixels[i] < 128) i -= 4;
+                    const bottom = Math.floor(i/(4*96))+1;
+                    const foot = this.getTransform().f + args[5] + bottom*args[7]/96;
+                    window.footGaps.push(Math.abs(foot - ((y+MOVE.hh)*T - Math.round(cam.y*T))));
+                  }
+                }
                 return draw.call(this,src,...args);
               };
             }""")
@@ -50,6 +64,16 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                 page.evaluate("window.steps.clear()")
                 page.wait_for_timeout(180)
                 assert page.evaluate("window.steps.size") == 1, "feet still moving at rest"
+            for key, x in [('ArrowLeft', 25), ('ArrowRight', 21)]:
+                page.evaluate('x => { __octopi.world.place(x,9); footGaps.length=0; }', x)
+                page.keyboard.down(key)
+                try:
+                    page.wait_for_function('() => footGaps.length >= 12')
+                finally:
+                    page.keyboard.up(key)
+                page.wait_for_function('() => !__octopi.world.busy()')
+                gap = page.evaluate('Math.max(...footGaps)')
+                assert gap <= 1.8, (key, 'boot gap in pixels', gap)
 
         page.goto(base+"#/")
         page.wait_for_selector(".traveller-picker")

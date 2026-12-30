@@ -144,10 +144,10 @@ speech box, and right and wrong answers get the keeper's reaction with the
 feedback. Mobs run review, guardians run checkpoints, and trials and
 investigations work the same way. At the end the keeper says how it went, and
 "Next" marks the next keeper on the map. Leaving keeps your place. Search
-completed lesson summaries in the Journal. Talking opens a visual-novel
-dialog with the speaker standing beside a
-text box whose lines type out; click, Enter or Space moves on, and the choices
-come after the last line. Riddles in lessons and checkpoints are set the same
+completed lesson summaries in the Journal. Click or tap the dialogue box,
+or press Enter or Space, to advance to the next line. Choices appear after
+the last line. Clicking the portrait or background keeps your place.
+Choose **Leave** to return to the island. Riddles in lessons and checkpoints are set the same
 way, by the keeper or the gate guardian, in a small speech box.
 
 ## Walking the islands

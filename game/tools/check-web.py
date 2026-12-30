@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
+from voyage_checks import check_continue
 from web_preview import serve_web
 
 root = Path(__file__).resolve().parents[2]
@@ -111,8 +112,7 @@ def test(browser, base, desktop, state):
         }""", slot)
         return_home(web)
     web.reload()
-    click(web, 'Continue')
-    web.wait_for_selector('.world-canvas')
+    check_continue(web)
     assert 'slot=3' in web.url
     # Another profile cannot load the first player's slots, even on the same host.
     other = browser.new_page(viewport={'width':390, 'height':780})

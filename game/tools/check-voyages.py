@@ -2,6 +2,7 @@
 from pathlib import Path
 import tempfile, os, json, subprocess
 from playwright.sync_api import sync_playwright
+from voyage_checks import check_continue
 
 root = Path(__file__).resolve().parents[2]
 with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
@@ -62,7 +63,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.wait_for_selector('text=Replace this voyage')
         click('Back')
         click('Back')
-        click('Continue')
+        check_continue(page)
         pause()
         assert 'slot=3' in page.url
         competing=browser.new_page()

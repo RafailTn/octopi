@@ -48,7 +48,7 @@ import { islandInput, ISLAND_ORDER } from './world-data.js';
 import { ISLANDS, keeperOf, creatureFor } from './story.js';
 import { guardianOf, mobFor } from './bestiary.js';
 import { drawGate, hitsGate } from './gatehouse.js';
-import { drawStructure } from './grounding.js';
+import { drawStructure, travellerSole } from './grounding.js';
 import { spareDoor, spareResident, spareDesk } from './world-fallbacks.js';
 import { noise, sceneryLayout } from './scenery-layout.js';
 import { coverAtlas } from './undergrowth.js';
@@ -171,13 +171,13 @@ const ringColour = (c, status) => ({ new: c.line, started: c.soft, practised: c.
 const sprites = new Map();
 // Any three-mask picture, tinted with a palette variable; null until loaded
 // (or if it fails to load, in which case the caller draws its plain shape).
-function sprite(src, fillVar, onReady, engraved = false) {
+function tintedSprite(src, fillVar, makeImage, onReady, engraved = false) {
   const cs = getComputedStyle(document.documentElement);
   const fill = Array.isArray(fillVar) ? fillVar : hex(cs.getPropertyValue(fillVar)) || [200, 80, 80];
   const k = `${src}|${fill}`;
   if (sprites.has(k)) return sprites.get(k);
   sprites.set(k, null);
-  const img = new Image();
+  const img = makeImage();
   img.onload = () => {
     const n = img.height, out = document.createElement('canvas');
     out.width = out.height = n;
@@ -456,7 +456,11 @@ export function mountWorld(host, opts) {
     currentCase.complete?null:h('p',{},witness(currentCase)),
     h('p',{},currentCase.lead),button('Read the letter and evidence',()=>go('/journal'),'ghost small')].filter(Boolean);
   const leadPanel = h('details',{class:'sea-lead'}, leadContents());
-  clear(host).append(h('div', { class: P.memories().sunrise && !P.memories().night ? 'world dawn' : 'world' }, hud, stage, leadPanel, places));
+  const root = h('div', { class: P.memories().sunrise && !P.memories().night ? 'world dawn' : 'world' }, hud, stage, leadPanel, places);
+  let title = host.querySelector(':scope > .observatory-title');
+  if (title) root.style.visibility = 'hidden'; // Still measure the real viewport for the first draw.
+  else clear(host);
+  host.append(root);
   if (returning) window.scrollTo(0, pose.scrollY);
   let col = colours(map.climate);
   const sketches = new Map();
@@ -503,7 +507,6 @@ export function mountWorld(host, opts) {
     halt();
     vn.show({ title, speaker, actions, closeLabel, lines: lines.filter(Boolean).map(l => (speaker || typeof l !== 'string' ? l : { text: l, narr: true })) });
   }
-  const close = () => vn.close();
   const narr = text => (text ? { text, narr: true } : null);
   const readSignalStrip = () => vn.reply({
     title: 'The sea wall', lines: watchNotes(victories>0,currentSignal()).map(narr)
@@ -1059,7 +1062,7 @@ export function mountWorld(host, opts) {
         e.preventDefault();
         if (e.repeat) return;
         if (!overlay.hidden) overlay.querySelector('[data-close]')?.click();
-        else close();
+        else vn.close();
       }
       if (e.key === 'Tab') {
         const modal = vn.open ? dialog : overlay.querySelector('.world-map');
@@ -1122,11 +1125,10 @@ export function mountWorld(host, opts) {
     }
     return gates.find(p => !p.part && hitsGate(p, fx, fy)) || (fy - y < 0.75 ? objectAt(x, y + 1) : null);
   }
-  // The inert canvas passes background taps to its stage during dialogue.
+  // The inert canvas passes background taps to the stage. Keep the current
+  // line and keyboard focus until the player uses a dialogue control.
   stage.addEventListener('pointerdown', e => {
-    if (e.target !== stage || !vn.open) return;
-    if (dialog.classList.contains('landing-scene')) vn.advance();
-    else close();
+    if (vn.open && e.target === stage) e.preventDefault();
   });
   const onPointer = e => {
     if (open || lock || (e.pointerType === 'touch' && !e.isPrimary)) return;
@@ -1153,9 +1155,6 @@ export function mountWorld(host, opts) {
     // Discard the provisional route as well as steering in that case.
     if (e.type !== 'pointerup') halt();
   };
-  window.addEventListener('keydown', onKey);
-  window.addEventListener('keyup', onKeyUp);
-  window.addEventListener('blur', onBlur);
   canvas.addEventListener('pointerdown', onPointer);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);
@@ -1244,15 +1243,27 @@ export function mountWorld(host, opts) {
   }
   // trees, crags and reeds as engraved sprites, with code shapes until each picture arrives
   const redraw = () => { dirty = true; };
-  const localsArt = new Image();
+  // Only collect images requested by the initial scene. Later exploration
+  // and live world rebuilds can keep drawing while their artwork streams in.
+  const { index: bossIndex, pending: openDoor } = P.gameView(island);
+  let openingImages = title ? [] : null;
+  function makeImage(sheet) {
+    const img = new Image();
+    // The chamber can only be seen through an open boss door.
+    if (sheet === 'chambers' && !openDoor) img.fetchPriority = 'low';
+    else openingImages?.push(img);
+    return img;
+  }
+  const sprite = (src, fill, engraved) => tintedSprite(src, fill, makeImage, redraw, engraved);
+  const localsArt = makeImage();
   localsArt.onload=redraw;
   localsArt.src='/octopi/game/img/night/remnants.png';
-  const operatorArt = island==='causal' ? new Image() : null;
+  const operatorArt = island==='causal' ? makeImage() : null;
   if (operatorArt) {
     operatorArt.onload=redraw;
     operatorArt.src=operatorSprite;
   }
-  const art = nightArt(() => redraw(), P.gameView(island).index, map.climate);
+  const art = nightArt(redraw, bossIndex, map.climate, makeImage);
   const reeds=coverAtlas(map.climate);
   const biome = ['coast', 'alpine', 'tropic', 'arid'].indexOf(map.climate);
   const restored = track.units.every((_, i) => guardState(i) === 'passed');
@@ -1264,7 +1275,7 @@ export function mountWorld(host, opts) {
     if (tile) return tile;
     const tree = name==='tree', variant = Math.floor(noise(x,y,7)*(tree ? 3 : 2));
     const key = `${name}-${variant}`, a = scenery(key);
-    const tinted = a && sprite(a.src,(tree ? col.treeRgb : col.cragRgb) || a.fill,redraw);
+    const tinted = a && sprite(a.src,(tree ? col.treeRgb : col.cragRgb) || a.fill);
     if (tinted) return tinted;
     // Keep the same roots, scale and flip while both artwork sheets load.
     // Each island needs at most three tree sketches and two crags.
@@ -1374,7 +1385,7 @@ export function mountWorld(host, opts) {
   function spriteOf(o) {
     if(remote.has(o)||o.kind==='scout'){
       const desk=scenery('desk');
-      return art.places?.[15] || sprite(desk.src,desk.fill,redraw) || spareDesk();
+      return art.places?.[15] || sprite(desk.src,desk.fill) || spareDesk();
     }
     const cell = { camp: 3, case: 15 }[o.kind];
     if (cell != null && art.places) return art.places[cell];
@@ -1385,12 +1396,12 @@ export function mountWorld(host, opts) {
     switch (o.kind) {
       case 'keeper': {
         const { art: portrait } = keeperFor(o.id, island);
-        return sprite(portrait.src, portrait.fill, redraw, true);
+        return sprite(portrait.src, portrait.fill, true);
       }
-      case 'guardian': { const gd = guardianOf(track.id, o.unit); return gd.painted ? sprite(gd.img, GUARD_FILL[guardState(o.unit)], redraw, true) : null; }
-      case 'creature': { const m = mobFor(o.id); return m?.painted ? sprite(m.img, '--s3', redraw, true) : null; }
-      case 'sign': case 'pool': case 'camp': { const a = scenery(o.kind); return a && sprite(a.src, a.fill, redraw); }
-      case 'case': { const a = scenery('desk'); return a && sprite(a.src, a.fill, redraw); }
+      case 'guardian': { const gd = guardianOf(track.id, o.unit); return gd.painted ? sprite(gd.img, GUARD_FILL[guardState(o.unit)], true) : null; }
+      case 'creature': { const m = mobFor(o.id); return m?.painted ? sprite(m.img, '--s3', true) : null; }
+      case 'sign': case 'pool': case 'camp': { const a = scenery(o.kind); return a && sprite(a.src, a.fill); }
+      case 'case': { const a = scenery('desk'); return a && sprite(a.src, a.fill); }
       default: return null;
     }
   }
@@ -1703,24 +1714,23 @@ export function mountWorld(host, opts) {
       if (dx<0) g.scale(-1,1);
       light(g, (dy>0 && !dx?-.25:.25)*T,-.35*T,T*1.75);
 
+      const sheet = dx ? art.stride : art.travellers;
+      let pose = sheet[frame];
       if (dx && actor.moving) {
         if (!cycles.has(frame)) cycles.set(frame, profileCycle(art.stride[frame]));
-        const frames = cycles.get(frame);
         // Begin with the feet passing under the coat, halfway between contacts.
-        const pose = walkIndex(actor.phase + Math.PI/2);
-        stand(g,frames[pose],0,0,T,[1.48,1.48]);
-      } else {
-        const sheet = dx ? art.stride : art.travellers;
-        // The trailing boot disappears behind the coat in the front/back
-        // contact poses. Draw it bent under the hem, behind the leading foot.
-        if (!dx && frame % 4) {
-          const farFoot = frame % 4 === 1 ? 49 : 40;
-          const u = T * 1.48 / 96;
-          g.drawImage(sheet[frame - frame % 4], farFoot, 76, 8, 16,
-            (farFoot - 48) * u, -21 * u, 8 * u, 12 * u);
-        }
-        stand(g,sheet[frame],0,0,T,[1.48,1.48]);
+        pose = cycles.get(frame)[walkIndex(actor.phase + Math.PI/2)];
       }
+      // Register the planted boot at the shadow without scaling the pose.
+      const u = T * 1.48 / pose.height;
+      g.translate(0, (pose.height - travellerSole(pose)) * u);
+      // Draw the trailing boot bent under the hem in front/back contact poses.
+      if (!dx && frame % 4) {
+        const farFoot = frame % 4 === 1 ? 49 : 40;
+        g.drawImage(sheet[frame - frame % 4], farFoot, 76, 8, 16,
+          (farFoot - 48) * u, -21 * u, 8 * u, 12 * u);
+      }
+      stand(g,pose,0,0,T,[1.48,1.48]);
       g.restore();
       return;
     }
@@ -1737,7 +1747,7 @@ export function mountWorld(host, opts) {
     if (avatar < 0) { lead = null; return; }
     lead ??= makeFollower(me.b, blocked);
     if (!companions) {
-      companions = new Image();
+      companions = makeImage();
       companions.onload = redraw;
       companions.src = '/octopi/game/img/night/companions.png';
     }
@@ -2048,11 +2058,33 @@ export function mountWorld(host, opts) {
     for (let i = effects.length - 1; i >= 0; i--) if (clock - effects[i].t0 > effects[i].ms) effects.splice(i, 1);
     if (dirty || !reduced) { draw(dt); words(); dirty = false; }
   });
-  loop.start();
-  draw(16); words();
-  const arriving = P.memories().arrival===island;
-  if (!arriving) showHint();
-  if (fresh || saved?.x<0) announce(ISLANDS[island].name+' · '+stories[island].house);
+  async function reveal() {
+    if (title) {
+      draw(16); // Request the sprites at the saved position behind the title.
+      const loaded = Promise.all(openingImages.map(img => new Promise(resolve => {
+        img.addEventListener('load', resolve, {once:true});
+        img.addEventListener('error', resolve, {once:true});
+      })));
+      openingImages = null;
+      // Keep the existing fallback art usable if a request stalls.
+      let timeout;
+      await Promise.race([loaded, new Promise(resolve => { timeout = setTimeout(resolve, 4000); })]);
+      clearTimeout(timeout);
+      if (!root.isConnected) return;
+    }
+    draw(16); words();
+    root.style.visibility = '';
+    title?.remove();
+    title = null;
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    loop.start();
+    if (fresh || saved?.x<0) announce(ISLANDS[island].name+' · '+stories[island].house);
+    canvas.focus({ preventScroll: true });
+    if (P.memories().arrival===island) portScene(true);
+    else showHint();
+  }
   function markKeeper(id) {
     mark = id;
     dirty = true;
@@ -2061,9 +2093,6 @@ export function mountWorld(host, opts) {
     if (other) show('The next shelf', [narr(`“${commission(m.id).title}” is kept on ${other.name}. The dock in the harbour sails there.`)], []);
     mark = null;
   }
-  canvas.focus({ preventScroll: true });
-
-  if (arriving) portScene(true);
   function portScene(first) {
     dialog.style.setProperty('--landfall','url('+harbourView(map.climate)+')');
     dialog.classList.add('landing-scene');
@@ -2150,6 +2179,7 @@ export function mountWorld(host, opts) {
   };
   return {
     api,
+    ready: reveal(),
     destroy() {
       loop.stop();
       ground=null;

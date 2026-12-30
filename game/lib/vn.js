@@ -81,7 +81,11 @@ export function vnDialog(host, { onClose }) {
   const more = h('span', { class: 'vn-more', 'aria-hidden': 'true' }, '▼');
   const choices = h('div', { class: 'vn-choices' });
   const box = h('div', { class: 'vn-box', tabindex: 0 }, name, title, text, live, more, choices);
-  const leave=button('Leave',()=>controller.close(),'ghost small vn-leave');
+  const leave = button('Leave', () => {
+    // “Not now” still plays the keeper's farewell. Leave exits directly.
+    farewell = null;
+    controller.close();
+  }, 'ghost small vn-leave');
   clear(host).append(h('div', { class: 'vn-scrim' }), portrait, box, leave);
   host.classList.add('vn');
 
@@ -131,6 +135,7 @@ export function vnDialog(host, { onClose }) {
     typing?.finish();
     isOpen = true;
     farewell = opts.farewell || null;
+    leave.hidden = !speaker || opts.closeLabel === null;
     name.textContent = speaker?.name || opts.title || '';
     title.textContent = speaker?.name && opts.title && opts.title !== speaker.name ? opts.title : '';
     title.hidden = !title.textContent;
@@ -147,14 +152,12 @@ export function vnDialog(host, { onClose }) {
   }
 
   const controller = {
-    advance,
     reply(opts) { if (isOpen) showTurn(opts); },
     // show({ title, speaker, lines, actions, closeLabel, farewell, onClose }): actions
     // are buttons; a close button is added unless closeLabel is null
     show(opts) {
       after = opts.onClose || null;
       speaker = opts.speaker;
-      leave.hidden = !speaker?.residentId;
       clear(portrait);
       host.classList.toggle('has-speaker', Boolean(speaker?.art || speaker?.residentId));
       const pic = portraitOf(speaker, 'vn-figure');

@@ -1,7 +1,7 @@
 import { deskInvitation } from './lib/pilot-evidence.js';
 import {isStation} from './lib/keepers.js';
 import { titleScreen } from './lib/voyage.js';
-import { applySettings } from './lib/preferences.js';
+import { loadSettings } from './lib/preferences.js';
 import { canSkipPractice } from './lib/territories.js';
 import {commission} from './lib/commissions.js';
 import { assignment } from './lib/districts.js';
@@ -249,7 +249,6 @@ function world() {
   setCurrent(null);
   P.settle();
   worldDay = P.today();
-  clear(app);
   window.scrollTo(0, 0);
   setCurrent(mountWorld(app, { go, fromDesk, play: playInWorld, returnPose, available, nextLesson, eligible: canRedo, titleOf: lessonTitle, rerender: () => render() }));
 }
@@ -878,6 +877,7 @@ async function render() {
       world();
     }
     if (activePlayer()) await activePlayer().ready;
+    else if (current?.ready) await current.ready;
   } catch (err) {
     window.__octopi.errors.push(String(err?.stack || err));
     console.error(err);
@@ -888,12 +888,20 @@ async function render() {
 async function boot() {
   if (browserSaves) applyPalette(FALLBACK_PALETTE);
   else await initTheme();
-  applySettings();
-  if (browserSaves && !/^[123]$/.test(P.slot)) return location.replace(location.pathname);
-  if (!TEST && !location.hash && !params.has('slot')) return titleScreen(app);
+  const slot = params.get('slot');
+  if (browserSaves && slot !== null && !/^[123]$/.test(slot)) return location.replace(location.pathname);
+  if (!TEST && !location.hash && slot === null) {
+    loadSettings();
+    return titleScreen(app, startVoyage);
+  }
+  return startVoyage(slot);
+}
+
+async function startVoyage(slot) {
+  loadSettings();
   const warning = h('div', { class: 'save-warning', role: 'alert', hidden: true });
   document.body.append(warning);
-  const loaded = await P.initProgress({ ephemeral: TEST, onSaveError(message) {
+  const loaded = await P.initProgress({ slot: slot ?? '1', ephemeral: TEST, onSaveError(message) {
     if (warning.textContent === message) return;
     warning.textContent = message;
     warning.hidden = !message;
@@ -937,7 +945,7 @@ async function boot() {
       return lesson.steps.map((s, i) => (REVIEWABLE.has(s.kind) ? stepKey(s, i) : null)).filter(Boolean);
     });
   }
-  if (!TEST && params.has('slot') && P.traveller()) await P.saveNow();
+  if (!TEST && slot !== null && P.traveller()) await P.saveNow();
   P.onGame(onGameEvent);
   P.settle();
   // Coming back to an open window on a new day: judge the days and redraw the world.
