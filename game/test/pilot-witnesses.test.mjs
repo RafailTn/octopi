@@ -10,13 +10,20 @@ function speak(id,count,done={},lessons=[]) {
 
 test('the first crossing raises the register question before the lamp uncovers its heading',()=>{
   const {lines}=landings.foundations;
-  assert.equal(lines.length,5);
   assert.match(lines[1],/two holes.*All home/);
   assert.equal(lines[2].id,'fenCups');
   assert.doesNotMatch(lines.join(' '),/Returns/);
   assert.doesNotMatch(speak('passenger',2),/no hull visible|Returns/);
   assert.match(speak('passenger',0,{},['f01-randomness']),/no hull visible/);
   assert.match(speak('passenger',0,{},['f02-conditional']),/Returns/);
+});
+
+test('the Passenger explains the watch book and reply signal before offering a way ashore',()=>{
+  const {lines}=landings.foundations;
+  const crossing=lines.map(l=>l.text ?? l).join(' ');
+  assert.match(crossing,/Predict.*experiment.*example.*Scored.*watch book/);
+  assert.match(crossing,/correct first try without help.*Ask a companion.*glows.*hint.*joke/);
+  assert.match(lines.at(-1),/first commission.*signal log.*Pip/);
 });
 
 test('Fen points to the next unresolved action when the beacon is restored first',()=>{

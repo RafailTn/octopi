@@ -15,12 +15,19 @@ export const landings = {
       'Look at this rubbing of the harbour register. A hooked brass staple left those two holes. Salt blurred the headings, but “All home” is still clear. Who was allowed to write in that book?',
       {id:'fenCups',text:'If everyone came home, why does Old Fen still set two cups out every night? His brother’s boat was due the evening the beacon went dark.'},
       'The four islands once kept watch together. We called it the Concordance. The night it broke, the Observatory sent one last order. Nobody here agrees on what it said.',
+      'My first commission began on a slate. Predict, experiment, follow the keeper’s example. Then try a fresh case yourself. Only pages marked “Scored” go in the watch book.',
+      'You earn a mark for a correct first try without help. When “Ask a companion” glows, a scientist in your party can reply. A hint counts as help. A joke doesn’t. Both use a daily turn.',
       'Your lantern reveals the old ink. For your first commission, find the '+firstKeeper+' and check the signal log. Or visit Pip at Lantern Point to investigate the knocking under the boards.'
     ],
     topics:[
       ['What is a Sounder?',[
         'We used to lower a lead weight to find the depth. You do much the same with a story. Find out what it rests on.',
         'Bring what you learn from all four islands to the Forgotten Observatory. If anyone asks you to swear to something you haven’t seen, remember that second cup.'
+      ]],
+      ['Which answers go in the watch book?',[
+        'I once predicted six tails in a row. The keeper handed me a coin and told me to try it. “Unscored,” she said. “That’s what the chalk’s for.”',
+        'Then she asked me to work out the odds. Look for “Scored” by the page number, even when the answer means moving a dial. You can keep trying after a miss.',
+        'If a keeper asks for a plan, choose “Show options” or “Use this plan” before asking a scientist. At the end, put the slate away and see what you can recall. That part’s yours to judge.'
       ]],
       ['Why is my lantern moving?',[
         'There’s a little octopus in there. Hold the glass against your letter. See how the ink reaches back?',

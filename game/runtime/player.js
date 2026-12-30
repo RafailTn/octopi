@@ -179,7 +179,8 @@ export class StepView {
     const prompt = this.step.plan || 'What’s your answer, and why? You can jot down a thought or go straight to the options.';
     this.draft = h('textarea', { class: 'recall', rows: 3, placeholder: this.step.plan ? 'Write your plan here' : 'Optional notes', 'aria-label': prompt });
     this.draft.addEventListener('input', () => this.onChange());
-    this.inputEl.append(h('label', { class: 'plan' }, prompt, this.draft));
+    this.inputEl.append(h('label', { class: 'plan' }, prompt,
+      this.graded ? h('small', { class: 'muted' }, 'Only your answer after this plan is scored.') : null, this.draft));
   }
 
   commitPlan() {
@@ -447,6 +448,10 @@ export class StepView {
     return this.graded && !this.passed && !this.planning;
   }
 
+  canAskCompanion(c) {
+    return this.canAsk && c.left > 0 && !this.asked.has(c.id);
+  }
+
   // Restore effects only when the answer controls exist. Leave the saved
   // scoring decision alone, including after an incorrect answer cleared it.
   restoreReplies() {
@@ -593,10 +598,13 @@ export class Player {
     this.askBtn = h('button', { type: 'button', class: 'btn ask', hidden: !lead,
       'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-keyshortcuts': 'A',
       onClick: () => this.toggleAsk() },
-      lead && game.portrait?.(lead), 'Ask a companion', h('kbd', { 'aria-hidden': 'true' }, 'A'));
+      lead && game.portrait?.(lead), 'Ask a companion', h('kbd', { 'aria-hidden': 'true' }, 'A'),
+      h('span', { class: 'reply-spark', 'aria-hidden': 'true' }, '✦'));
     this.mainBtn = button('Check', () => this.primary(), 'primary');
     this.backBtn = button('Back', () => this.go(this.pos - 1), 'ghost');
-    this.counter = h('span', { class: 'step-counter' });
+    this.pageNumber = h('span');
+    this.scoreLabel = h('span', { class: 'step-score' });
+    this.counter = h('span', { class: 'step-counter' }, this.pageNumber, this.scoreLabel);
     this.nameEl = h('span', { class: 'lesson-name', text: title });
     const flag = h('button', { class: 'btn ghost small', type: 'button', title: 'Something on this step looks wrong? Leave a note.', onClick: () => this.flag() }, 'Flag');
     if (this.isScene) this.buildScene(flag);
@@ -764,7 +772,18 @@ export class Player {
     this.segs.forEach((sg, i) => { sg.className = `seg${i < this.pos || (i === this.pos && v.passed) ? ' done' : ''}${i === this.pos ? ' current' : ''}`; });
     this.groups.forEach(g => g.el.classList.toggle('current', this.pos >= g.from && this.pos <= g.to));
     this.bar.setAttribute('aria-valuenow', this.pos + 1);
-    this.counter.textContent = `${this.pos + 1} / ${n}`;
+    this.pageNumber.textContent = `${this.pos + 1} / ${n}`;
+    const scored = v.graded && !v.planning;
+    this.scoreLabel.textContent = scored ? 'Scored' : 'Unscored';
+    this.scoreLabel.classList.toggle('scored', scored);
+    // Signal that someone can reply, even if every available reply is a joke.
+    // Never use the subject here. In mixed sessions it must stay hidden.
+    if (!this.askBtn.hidden) {
+      const ready = v.canAsk && this.game.party().some(c => v.canAskCompanion(c));
+      this.askBtn.classList.toggle('reply-ready', ready);
+      if (ready) this.askBtn.setAttribute('aria-description', 'A scientist can reply with a hint or a joke.');
+      else this.askBtn.removeAttribute('aria-description');
+    }
     if (this.mixed) this.nameEl.textContent = v.passed ? `${this.title} · from “${v.lesson.title}”` : this.title;
     const last = this.pos === n - 1;
     this.mainBtn.textContent = v.passed ? (last ? this.finishLabel : 'Continue') : v.primaryLabel;
@@ -787,7 +806,7 @@ export class Player {
       : v.passed ? 'You’ve answered this question. Ask again on the next scored question.'
       : 'Each reply uses one daily hint, including jokes. If you get a useful hint, your answer counts as assisted.';
     const pick = c => {
-      if (!v.canAsk || v.asked.has(c.id)) return;
+      if (!v.canAskCompanion(c)) return;
       const reply = this.game.ask(c.id, it);
       this.closeAsk();
       if (reply) v.companionHint(reply);
@@ -801,7 +820,7 @@ export class Player {
         const used = v.asked.has(c.id);
         const action = used ? 'Already asked' : !c.left ? 'Back tomorrow' : !v.canAsk ? ''
           : !subject ? 'Ask' : c.type === subject ? 'Get hint' : 'Get joke';
-        return h('button', { class: 'btn companion-pick', type: 'button', disabled: !v.canAsk || used || c.left <= 0,
+        return h('button', { class: 'btn companion-pick', type: 'button', disabled: !v.canAskCompanion(c),
           onClick: () => pick(c) },
           this.game.portrait?.(c) || null,
           h('span', { class: 'companion-pick-name' }, c.short, ' · ', c.typeLabel,

@@ -54,6 +54,12 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         def scientist(name):
             return picker.locator('.companion-pick', has_text=name)
 
+        def signal(label, ready):
+            assert page.locator('.step-score').inner_text() == label
+            assert ask.locator('.reply-spark').is_visible() == ready
+            assert ask.evaluate("el => getComputedStyle(el).boxShadow !== 'none'") == ready
+            assert bool(ask.get_attribute('aria-description')) == ready
+
         def no_free_hints():
             for label in ('Hint', 'Another hint'):
                 assert not page.get_by_role('button', name=label, exact=True).count()
@@ -63,13 +69,25 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             assert page.evaluate('() => __octopi.view().firstTry')
             assert left() == [2, 3, 1]
 
+        signal('Unscored', False)
         ask.tap()
         assert 'scored question' in picker.inner_text()
         assert not picker.locator('.companion-pick:enabled').count()
         page.keyboard.press('Escape')
         assert ask.is_visible() and not picker.count() and left() == [2, 3, 1]
 
+        # A prediction and a worked example can both ask for an answer without scoring it.
+        for kind in ['predict', 'explore', 'example', 'recall']:
+            page.evaluate("""async kind => {
+                const p = __octopi.player;
+                p.go(p.items.findIndex(i => i.lesson.steps[i.index].kind === kind));
+                await p.ready;
+                if (p.view.kind !== kind) throw Error(kind);
+            }""", kind)
+            signal('Unscored', False)
+
         jump('five-heads')
+        signal('Scored', True)
         number = page.locator('input.numeric')
         number.fill('0.4')
         number.press('a')
@@ -84,11 +102,18 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             number.fill('0.4')
             page.get_by_role('button', name='Check', exact=True).click()
         reveal.click()
+        signal('Scored', False)
         assert page.evaluate('() => __octopi.view().passed && __octopi.view().revealed')
         assert left() == [2, 3, 1]
 
         jump('after-streak')
+        signal('Scored', True)
         no_free_hints()
+        if shots := os.environ.get('OCTOPI_TEST_SHOTS'):
+            for width, height in [(390, 844), (1280, 900)]:
+                page.set_viewport_size({'width': width, 'height': height})
+                page.screenshot(path=Path(shots) / f'companion-ready-{width}.png')
+            page.set_viewport_size({'width': 390, 'height': 844})
         page.keyboard.press('a')
         assert 'Get hint' in scientist('Bernoulli').inner_text()
         assert 'Get joke' in scientist('Nightingale').inner_text()
@@ -98,6 +123,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.keyboard.press('1')
         assert page.evaluate('() => __octopi.view().response === null && !__octopi.view().passed')
         scientist('Nightingale').tap()
+        signal('Scored', True)
         assert left() == [2, 2, 1]
         assert not page.evaluate('() => __octopi.view().assist')
         ask.tap()
@@ -123,9 +149,11 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             await p.ready;
         }""")
         assert page.locator('.companion-hint').all_inner_texts() == replies
+        signal('Scored', True)
         assert left() == [1, 2, 1]
         assert not reply.evaluate('el => document.activeElement === el')
         page.evaluate('() => __octopi.view().autoSolve()')
+        signal('Scored', False)
         assert page.evaluate("""async () => {
             const p = __octopi.player, result = p.results.get(p.items[p.pos]);
             const P = await import('/octopi/game/runtime/progress.js');
@@ -135,11 +163,14 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         assert not picker.locator('.companion-pick:enabled').count()
         page.keyboard.press('Escape')
         jump('roulette-red')
+        signal('Unscored', False)
+        assert 'scored' in page.locator('.plan small').inner_text()
         ask.tap()
         assert 'plan' in picker.inner_text()
         assert not picker.locator('.companion-pick:enabled').count()
         page.keyboard.press('a')
         page.get_by_role('button', name='Show options', exact=True).tap()
+        signal('Scored', True)
         ask.tap()
         scientist('Laplace').tap()
         assert left() == [1, 2, 0]
@@ -166,9 +197,27 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         assert reply.inner_text() == before_miss and left() == [0, 2, 0]
         assert page.evaluate('() => !__octopi.view().firstTry && !__octopi.view().assist')
 
+        # Only a joke is left. The glow lasts until the last eligible reply,
+        # even though this scientist still has another charge for a different question.
+        signal('Scored', True)
+        ask.tap()
+        assert 'Get joke' in scientist('Nightingale').inner_text()
+        scientist('Nightingale').tap()
+        assert left() == [0, 1, 0]
+        signal('Scored', False)
+        jump('roulette-red')
+        page.get_by_role('button', name='Show options', exact=True).tap()
+        signal('Scored', True)
+        ask.tap()
+        scientist('Nightingale').tap()
+        assert left() == [0, 0, 0]
+        jump('after-streak')
+        signal('Scored', False)
+
         # A standalone mixed review keeps the subject hidden until the player chooses.
         page.goto(base + '?slot=2#/review')
         page.wait_for_selector('.lesson-foot .ask')
+        signal('Scored', True)
         no_free_hints()
         ask.tap()
         assert picker.locator('.companion-pick-action').all_inner_texts() == ['Ask'] * 3
@@ -185,9 +234,13 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.reload()
         reply.wait_for()
         assert reply.inner_text() == original and left() == [3]
+        signal('Scored', True)
         ask.tap()
         assert not scientist('Bernoulli').count()
         assert scientist('Nightingale').is_enabled()
+        assert scientist('Nightingale').locator('.companion-pick-action').inner_text() == 'Ask'
+        scientist('Nightingale').tap()
+        signal('Scored', False)
         assert not errors, errors
         browser.close()
         print('Companion picker, charge limits, planning, and restored replies after Back, misses and party changes passed.')

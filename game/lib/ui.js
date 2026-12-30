@@ -238,7 +238,7 @@ function companionCard(c, { owned = true, extra = null } = {}) {
 function hintGuide() {
   return h('div', { class: 'note how' },
     h('p', {}, 'On a graded question, select ', h('strong', {}, 'Ask a companion'),
-      ' or press ', h('kbd', {}, 'A'), '. Choose a scientist who knows the subject.'),
+      ' or press ', h('kbd', {}, 'A'), '. The button glows when someone can reply. Choose a scientist who knows the subject for a hint.'),
     h('details', {}, h('summary', {}, 'How hints work'),
       h('ul', {},
         h('li', {}, 'Common scientists suggest a strategy. Rare scientists give specific hints. Legendary scientists can narrow down the answer.'),

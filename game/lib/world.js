@@ -1075,12 +1075,19 @@ export function mountWorld(host, opts) {
   }
   let bannerTimer = 0;
   discover();
-  function announce(title) {
-    announcement.textContent = title;
-    banner.textContent = title; banner.hidden = false;
+  function announce(title, detail = '') {
+    const duration = detail ? 6500 : 2600;
+    banner.textContent = title;
+    if (detail) banner.append(' ', h('small', {}, detail));
+    announcement.textContent = banner.textContent;
+    banner.style.setProperty('--banner-duration', duration + 'ms');
+    banner.hidden = false;
     banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show');
     clearTimeout(bannerTimer);
-    bannerTimer = setTimeout(() => { banner.hidden = true; }, 2600);
+    bannerTimer = setTimeout(() => { banner.hidden = true; }, duration);
+  }
+  function announceIsland() {
+    announce(ISLANDS[island].name+' · '+stories[island].house);
   }
   // Three one-line hints for a first landing, each gone as soon as it is done.
   const HINTS = [
@@ -2168,10 +2175,12 @@ export function mountWorld(host, opts) {
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
     loop.start();
-    if (fresh || saved?.x<0) announce(ISLANDS[island].name+' · '+stories[island].house);
     canvas.focus({ preventScroll: true });
     if (P.memories().arrival===island) portScene(true);
-    else showHint();
+    else {
+      if (fresh || saved?.x<0) announceIsland();
+      showHint();
+    }
   }
   function markKeeper(id) {
     const keeper = keepers.find(o => o.id === id && !lockedUnit(o.unit) && canOpen(id));
@@ -2188,8 +2197,12 @@ export function mountWorld(host, opts) {
       heard(id){ P.remember({portClues:{...P.memories().portClues,[id]:true}}); },
       leave(){
         dialog.classList.remove('landing-scene');
-        if (first) P.remember({arrival:null});
-        if(first && skiff && !victories) announce('A flash on the sea wall. No ship in sight. Signal strip added to Investigations.');
+        if (first) {
+          P.remember({arrival:null});
+          // Start the reading time only once the crossing has left the screen.
+          if (skiff && !victories) announce('A flash on the sea wall. No ship in sight.', 'Signal strip added to Investigations.');
+          else announceIsland();
+        }
         showHint();
       }
     });

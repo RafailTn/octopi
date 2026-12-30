@@ -46,7 +46,21 @@
 @keyframes hit { 0% { transform: translateY(5px) scale(1.25); opacity: 0; } 40% { opacity: 1; } 100% { transform: none; opacity: 1; } }
 
 
-.btn.ask { display:inline-flex; align-items:center; justify-content:center; gap:.55rem; padding:.4rem .65rem; border-color:var(--line-strong); }
+.step-counter { display:grid; justify-items:center; line-height:1.25; gap:.1rem; }
+.step-score { font-size:.75rem; font-weight:600; }
+.step-score.scored { color:var(--note); }
+.btn.ask { position:relative; display:inline-flex; align-items:center; justify-content:center; gap:.55rem; padding:.4rem .65rem; border-color:var(--line-strong); }
+.btn.ask.reply-ready {
+  border-color:var(--note);
+  box-shadow:inset 0 0 .65rem color-mix(in srgb, var(--note) 18%, transparent),
+    0 0 .75rem color-mix(in srgb, var(--note) 48%, transparent);
+}
+.reply-spark { display:none; }
+.reply-ready .reply-spark {
+  display:grid; place-items:center; position:absolute; top:-.38rem; right:-.28rem;
+  width:1rem; height:1rem; border-radius:50%; background:var(--surface);
+  color:var(--note); font-size:1.05rem; line-height:1; pointer-events:none;
+}
 .btn.ask kbd { font:inherit; font-size:.8rem; color:var(--text-soft); border:1px solid var(--line-strong); border-radius:4px; padding:.08rem .3rem; }
 @media (max-width: 30rem) and (pointer:coarse) {
   .btn.ask kbd { display:none; }
@@ -370,8 +384,9 @@ body:has(.summon-film[open]) { overflow:hidden; }
 /* ---- the island: name banner, opening hints, tools, map ------------------------ */
 .world-banner { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); margin: 0; padding: .35rem 1.4rem; font-family: Georgia, 'Iowan Old Style', serif; font-size: clamp(1.3rem, 3.2vw, 2.1rem); letter-spacing: .08em; color: var(--text-strong); background: color-mix(in srgb, var(--surface) 82%, transparent); border-top: 2px solid var(--line-strong); border-bottom: 2px solid var(--line-strong); pointer-events: none; white-space: nowrap; }
 .world-banner[hidden] { display: none; }
-.world-banner.show { animation: banner 2.6s ease both; }
-@keyframes banner { 0% { opacity: 0; letter-spacing: .2em; } 18% { opacity: 1; letter-spacing: .08em; } 80% { opacity: 1; } 100% { opacity: 0; } }
+/* Changing the tracking while a line fades in can move words between rows. */
+.world-banner.show { animation: banner var(--banner-duration) ease both; }
+@keyframes banner { 0%, 100% { opacity: 0; } 8%, 92% { opacity: 1; } }
 .world-hint { position: absolute; left: 50%; bottom: 3.4rem; transform: translateX(-50%); display: flex; align-items: center; gap: .8rem; max-width: min(40rem, calc(100% - 1.4rem)); padding: .5rem .9rem; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-s); font-size: .95rem; color: var(--text-strong); box-shadow: 0 4px 14px rgb(0 0 0 / .3); }
 .world-hint[hidden] { display: none; }
 .world-tools { position: absolute; top: .6rem; right: .6rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .3rem; max-width: 60%; }
@@ -669,7 +684,9 @@ body:has(.traveller-picker) { background:#0f1020; }
 }
 @keyframes ink-sun { from { stroke-dashoffset:400; } to { stroke-dashoffset:0; } }
 .world.dawn .world-stage:not(.in-scene) .world-canvas {filter:brightness(1.24) sepia(.24)}
-.world-banner {white-space:normal;width:max-content;max-width:90%;text-align:center;overflow-wrap:anywhere}
+.world-banner {white-space:normal;width:max-content;max-width:90%;text-align:center;text-wrap:balance;overflow-wrap:anywhere}
+.world-banner:has(small) { font-size:clamp(1.07rem, 2.1vw, 1.65rem); line-height:1.35; padding-block:.55rem; }
+.world-banner small { display:block; margin-top:.25rem; font:clamp(.9rem, 1.3vw, 1.05rem)/1.35 var(--font); letter-spacing:normal; color:var(--text-strong); }
 @media (max-width: 600px) {
   .world-banner { top:calc(44px + 1.5rem); padding:.5rem .65rem; font-size:1.07rem; line-height:1.35; }
   .world-hint { gap:.4rem; padding:.45rem .6rem; }
@@ -691,6 +708,10 @@ body:has(.traveller-picker) { background:#0f1020; }
 }
 @media (max-width:48rem) {
   .world-stage:has(.world-banner:not([hidden])) :is(.world-where,.world-hint) { visibility:hidden; }
+  /* The longer harbour notice leaves room for movement help on tall phones. */
+  @media (min-height:44rem) {
+    .world-stage .world-banner:not([hidden]):has(small) ~ .world-hint { visibility:visible; }
+  }
   .world-stage.in-scene { position:fixed; inset:0; z-index:12; }
   .world-stage.in-scene .world-canvas { height:100%; }
   .scene-top { flex-wrap:wrap; justify-content:flex-end; padding:.3rem .5rem; }

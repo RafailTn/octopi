@@ -72,6 +72,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             page.wait_for_selector('.world-dialog .vn-box')
             assert page.locator('.vn-name').inner_text() == 'The Nameless Passenger'
             assert page.locator('.world-hint').is_hidden()
+            assert page.locator('.world-banner').get_attribute('hidden') is not None
             if slot == 2:
                 if os.environ.get('OCTOPI_TEST_SHOTS'):
                     page.locator('.vn-figure').evaluate('e=>e.decode()')
@@ -90,8 +91,19 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                 passenger = page.locator('.vn-figure').element_handle()
                 check_outside()
                 for _ in range(4): page.keyboard.press('Enter')
+                assert '“Scored”' in page.locator('.vn-text').inner_text()
+                page.keyboard.press('Enter')
+                assert '“Ask a companion” glows' in page.locator('.vn-text').inner_text()
+                page.keyboard.press('Enter')
+                assert 'signal log' in page.locator('.vn-text').inner_text()
                 click('What is a Sounder?')
                 page.keyboard.press('Enter')
+                click('Which answers go in the watch book?')
+                assert 'Unscored' in page.locator('.vn-text').inner_text()
+                page.keyboard.press('Enter')
+                assert 'page number' in page.locator('.vn-text').inner_text()
+                page.keyboard.press('Enter')
+                assert 'recall' in page.locator('.vn-text').inner_text()
                 click('Why is my lantern moving?')
                 page.keyboard.press('Enter')
                 lantern = page.locator('.vn-text').inner_text()
@@ -105,17 +117,38 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                 click('Step ashore')
             elif slot == 3:
                 check_outside()
-                for _ in range(4): page.locator('.vn-text').tap()
+                for _ in range(10):
+                    if page.locator('.vn-choices').is_visible(): break
+                    page.locator('.vn-text').tap()
                 page.get_by_role('button',name='Have we met?').tap()
                 page.locator('.vn-text').tap()
                 assert page.get_by_role('button',name='Have we met?').count() == 0
                 assert page.evaluate('window.harbourFades') == 1
                 page.get_by_role('button',name='Step ashore').tap()
+                assert page.evaluate("""() => {
+                    const box = s => document.querySelector(s).getBoundingClientRect();
+                    const banner = box('.world-banner');
+                    return banner.top > box('.world-tools').bottom && banner.bottom < box('.world-hint').top
+                        && banner.left >= 0 && banner.right <= innerWidth;
+                }""")
                 page.set_viewport_size({'width':1280,'height':900})
             else:
                 page.keyboard.press('Escape')
             landing('Arrow keys or E S D F')
-            assert 'signal strip' in page.locator('.world-banner').inner_text().lower()
+            banner = page.locator('.world-banner')
+            assert banner.inner_text().splitlines() == [
+                'A flash on the sea wall. No ship in sight.', 'Signal strip added to Investigations.']
+            assert banner.text_content() == page.locator('.world-stage > .sr-only').text_content()
+            if slot == 2:
+                # The clue stays legible while fading. Changing the tracking used to
+                # move words from the second line to the first during the entrance.
+                assert banner.evaluate("""el => {
+                    const effect = el.getAnimations()[0].effect;
+                    return effect.getTiming().duration >= 6000 &&
+                        effect.getKeyframes().every(k => !('letterSpacing' in k));
+                }""")
+                banner.wait_for(state='hidden', timeout=8000)
+                assert page.locator('.world-hint').is_visible()
             leave()
             save = first if slot==1 else Path(state)/f'progress-{slot}.json'
             memory = json.loads(save.read_text())['game']['memories']

@@ -52,7 +52,8 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         assert btn('Skip').evaluate('el => document.activeElement === el')
         p.keyboard.press('Enter')
         p.locator('.landing-scene').wait_for()
-        for _ in range(4):
+        for _ in range(10):
+            if p.locator('.vn-choices').is_visible(): break
             p.keyboard.press('Enter')
         visible_focus()
         for _ in range(6):
