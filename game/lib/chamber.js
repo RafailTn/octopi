@@ -4,11 +4,10 @@ import { h, button } from '../../app/runtime/dom.js';
 import { body, facing, step } from './motion.js';
 import { STEP_LENGTH } from './profile.js';
 import { makeFollower } from './follower.js';
-import { ISLAND_IDS } from './battle.js';
 import { chamberSheet } from './night.js';
-import { idleFrame, rigFor } from './idle.js';
-import { paintRestingBoss } from './boss-motion.js';
-import { bossSprite } from './boss-portrait.js';
+import { chamberPlayback } from './chamber-motion.js';
+import { paintCel } from './pilot-cels.js';
+import { bossPortrait, bossSheet, bossSprite, validBossSheet } from './boss-portrait.js';
 import { reducedMotion } from '../../app/widgets/draw2d.js';
 import { prefs } from './preferences.js';
 import { bossDuel } from './puzzle-board.js';
@@ -25,32 +24,31 @@ export function enterChamber(stage, room, party, paint, stop, leave) {
   const helper = party ? makeFollower(b, blocked) : null;
   if (helper) helper.p.face = [0,-1];
   let goal = null, challenge = null, scale = 1, offset = 0;
-  // The atlas follows island order down the rows and roster order across.
+  // Keep the correct portrait visible until this room's sheet is ready,
+  // including when a request fails or returns a malformed image.
+  const {cell,columns}=bossPortrait(room.monsterId);
+  const pos=i=>i*100/(columns-1)+'%';
   const boss = h('div', { class: 'chamber-boss', role: 'img', 'aria-label': room.monster,
-    style: { backgroundPosition: `${room.index * 100 / 3}% ${ISLAND_IDS.indexOf(room.island) * 100 / 3}%` } });
-  const rig=rigFor('boss',room.island,room.index,room.monsterId);
-  let bossFrame=null, elapsed=0, poseClock=0, lastReaction='', reactionStart=0;
+    style: { backgroundPosition: pos(cell%columns)+' '+pos(Math.floor(cell/columns)) } });
   const still=reducedMotion() || prefs.reduced;
-  const {src,cell,columns}=bossSprite(room.monsterId);
+  const playback=chamberPlayback(room.monsterId,bossSheet);
+  let elapsed=0, cel=0, ink=null;
   const sheet=new Image();
+  function drawBoss() {
+    paintCel(ink,sheet,bossSheet,cel);
+    ink.canvas.dataset.cel=String(cel);
+  }
   sheet.onload=()=>{
-    if (!boss.isConnected) return;
-    const n=sheet.naturalWidth/columns, sx=cell%columns*n, sy=Math.floor(cell/columns)*n;
-    let frame;
-    if (still) {
-      frame=document.createElement('canvas');
-      frame.width=frame.height=n;
-      paintRestingBoss(frame.getContext('2d'),sheet,sx,sy,n,room.monsterId);
-    } else {
-      bossFrame=idleFrame(sheet,sx,sy,n,rig);
-      frame=bossFrame(poseClock);
-    }
+    if (!boss.isConnected || !validBossSheet(sheet)) return;
+    const frame=h('canvas',{width:bossSheet.size,height:bossSheet.size});
     frame.dataset.actor='boss/'+room.monsterId;
-    frame.dataset.motion=still?'rest':'rig';
+    frame.dataset.motion=still?'rest':'sheet';
+    ink=frame.getContext('2d');
+    drawBoss();
     boss.replaceChildren(frame);
     boss.style.backgroundSize='0 0';
   };
-  sheet.src=src;
+  sheet.src=bossSprite(room.monsterId).src;
   const scene = h('div', { class: 'chamber-art ' + room.island, style: { backgroundImage: `url(${chamberSheet(room.index)})` } }, boss);
   const canvas = h('canvas', { class: 'chamber-floor', tabindex: 0,
     'aria-label': room.hall + '. Walk up to ' + room.monster + ' with arrows or ' + prefs.keys.split('').join(' ') + ', then press Enter. Escape leaves.' });
@@ -116,21 +114,12 @@ export function enterChamber(stage, room, party, paint, stop, leave) {
     elapsed+=dt;
     // The encounter owns no independent timers. Its clock pauses with the
     // world and stops immediately on exit, including during a reaction.
-    const reaction=challenge?.reaction() || 'watch';
-    if(lastReaction!==reaction) {
-      reactionStart=elapsed;
-      lastReaction=reaction;
-    }
-    // A warning interrupts the idle with the actor's own rapid attack.
-    // On release the grip slackens and slows to a stop. The eye of the
-    // Beacon is painted directly in its scene instead of in the dais.
-    const age=elapsed-reactionStart;
-    const rate=reaction==='warning' ? (age<530?2:1) :
-      reaction==='released' ? Math.max(0,1.8-age/380) : 1;
-    poseClock+=dt*rate;
-    if (!challenge?.hidesSprite()) {
-      const stroke=reaction==='watch' ? challenge?.stroke() : null;
-      bossFrame?.(poseClock,stroke);
+    if (!still && !challenge?.hidesSprite()) {
+      const next=playback(elapsed,challenge?.reaction(),challenge?.stroke());
+      if (cel!==next) {
+        cel=next;
+        if (ink) drawBoss();
+      }
     }
     if (challenge?.tick(elapsed)) return;
     if (!challenge) {
@@ -166,5 +155,5 @@ export function enterChamber(stage, room, party, paint, stop, leave) {
     g.translate(offset,0);
     paint(g,scale,hero,helper);
   }
-  return { tick, key, destroy(){sheet.onload=null;bossFrame=null;root.remove();} };
+  return { tick, key, destroy(){sheet.onload=null;sheet.removeAttribute('src');ink=null;root.remove();} };
 }

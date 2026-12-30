@@ -37,7 +37,7 @@ for(const track of tracks)test(track.id+' has one physical home per keeper, incl
 import { keeperSpeaker, monsterSpeaker, guardianSpeaker } from '../lib/speakers.js';
 import { ROSTER } from '../lib/battle.js';
 
-test('named encounters keep their canonical face from the island into the conversation',()=>{
+test('named encounters keep their canonical portraits and link each boss to its own chamber sheet',()=>{
   for(const entry of identities){
     const {kind,key,cell,island,name,portrait,sprite}=entry;
     if(kind==='keeper'||kind==='guardian'){
@@ -48,8 +48,10 @@ test('named encounters keep their canonical face from the island into the conver
     if(kind==='boss'){
       const id=key.split('/')[1];
       assert.deepEqual(monsterSpeaker(id,name).art.boss,portrait,key);
-      assert.equal(ROSTER[sprite.cell].id,id,key);
-      assert.deepEqual(portrait,sprite,key);
+      assert.equal(ROSTER[portrait.cell].id,id,key);
+      assert.deepEqual(sprite,{src:'/octopi/game/img/bosses/'+id+'.png',cell:0,columns:6},key);
+      const sheet=readFileSync(new URL('../img/bosses/'+id+'.png',import.meta.url));
+      assert.deepEqual([sheet.readUInt32BE(16),sheet.readUInt32BE(20)],[768,768],key);
     }
   }
 });

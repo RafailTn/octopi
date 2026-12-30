@@ -54,3 +54,29 @@ export function chamberMotion(id) {
     });
   };
 }
+
+// Keep the drawings intact. A detent speeds up or checks the gesture using
+// the same reach, hold and return as the original articulated animation.
+export function chamberPlayback(id, sheet) {
+  const respond=chamberMotion(id);
+  const rest={gesture:0,follow:0,lead:0};
+  const period=sheet.cols*sheet.rows*sheet.frameMs;
+  let time=0, previous=0, mode, start=0;
+  return (ms,reaction='watch',stroke=null)=>{
+    const dt=ms-previous;
+    previous=ms;
+    if(mode!==reaction){
+      mode=reaction;
+      start=ms;
+    }
+    const [a,b,c]=respond(rest,ms,reaction==='watch'?stroke:null);
+    if(reaction==='released'){
+      // Finish the action and hold the resting drawing, even after a leap.
+      time=Math.min(period,time+dt*2);
+    }else{
+      const rate=reaction==='warning' && ms-start<530 ? 2 : 1+a+b+c;
+      time=(time+dt*rate)%period;
+    }
+    return Math.floor((time%period)/sheet.frameMs);
+  };
+}

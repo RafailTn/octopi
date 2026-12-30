@@ -6,6 +6,40 @@ import { rosters } from '../lib/keepers.js';
 import { MOBS, GUARDIANS } from '../lib/bestiary.js';
 import { AVATARS } from '../lib/follower.js';
 import { ROSTERS } from '../lib/battle.js';
+import { bossSheet } from '../lib/boss-portrait.js';
+import { chamberPlayback, detents } from '../lib/chamber-motion.js';
+
+test('the chamber holds each drawing for 100 ms and completes the loop before resting on victory',()=>{
+  const play=chamberPlayback('saddle-wyvern',bossSheet);
+  for(let i=0;i<72;i++){
+    assert.equal(play(i*100),i%36);
+    assert.equal(play(i*100+99),i%36);
+  }
+  assert.equal(play(7200),0);
+  assert.equal(play(7200,'warning'),0);
+  assert.equal(play(7400,'warning'),4);
+  assert.equal(play(7400,'released'),4);
+  assert.equal(play(7500,'released'),6);
+  assert.equal(play(9100,'released'),0);
+  assert.equal(play(16000,'released'),0);
+});
+
+test('controls change the pace of the painted frames without snapping on a reversal',()=>{
+  for(const [id,controls] of Object.entries(detents)){
+    for(const [index,limb] of controls.entries()){
+      const play=chamberPlayback(id,bossSheet);
+      const forward={index,direction:Math.sign(limb)};
+      const reverse={index,direction:-forward.direction};
+      play(0,'watch',forward);
+      const peak=play(200,'watch',forward);
+      assert.ok(peak>2,id);
+      assert.equal(play(200,'watch',reverse),peak,id);
+      assert.ok(play(400,'watch',reverse)-peak<2,id);
+      const reset=play(400);
+      assert.equal(play(500),reset+1,id);
+    }
+  }
+});
 
 test('every NPC has a distinct, repeatable idle cycle',()=>{
   const seen=new Set();

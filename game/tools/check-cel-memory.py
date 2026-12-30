@@ -39,6 +39,11 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                 page.locator('.chamber-boss canvas[data-actor]').wait_for()
                 page.keyboard.press('Escape')
                 page.locator('.world-canvas:visible').wait_for()
+                assert not page.evaluate("()=>images.some(ref=>ref.deref()?.src.includes('/img/bosses/'))")
+                # The Journal keeps a free-roaming island suspended for Back.
+                # Navigate from inside a chamber to test full world disposal too.
+                page.keyboard.press('Enter')
+                page.locator('.chamber-boss canvas[data-actor]').wait_for()
                 page.goto(base+'#/journal')
                 page.locator('.sea-book').wait_for()
                 page.wait_for_timeout(250)
@@ -46,7 +51,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                 cdp.send('HeapProfiler.collectGarbage')
                 sample=cdp.send('Memory.getDOMCounters')
                 sample['jsMiB']=round(cdp.send('Runtime.getHeapUsage')['usedSize']/1048576,2)
-                live=page.evaluate(r"""()=>images.map(ref=>ref.deref()?.src).filter(src=>src&&/img\/(production|pilot)\//.test(src))""")
+                live=page.evaluate(r"""()=>images.map(ref=>ref.deref()?.src).filter(src=>src&&/img\/(production|pilot|bosses)\//.test(src))""")
                 print(lap,island,sample,'live atlas refs',live,flush=True)
                 samples.append(sample)
                 assert not live,live

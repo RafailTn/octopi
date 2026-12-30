@@ -25,20 +25,23 @@ The [night plate check](travelling-party.mjs) verifies the two travellers, six c
 
 The [Operator drawing source](operator.mjs) uses a browser canvas. Pass the decoded original `dialogue/operator.webp` and `night/remnants.png` images to `operatorPlates`. Save the returned field canvas as `night/operator-empty.png` and encode the portrait canvas as lossless `dialogue/operator-empty.webp`. The [story check](../../tools/check-operator.py) covers both choices, the first victory and a reload.
 
-[The pilot](../pilot/README.md) has its own exporters. The shared [manifest and player](../../lib/pilot-cels.js) keep the original nine entries available as `pilotCels`. Map and chamber lookups use `campaignCels`. The identity key with slashes changed to hyphens names each new PNG. The world fits the original engraving’s resting box at the foot anchor. Never refit a moving frame. The chamber keeps the entire 128 px cell on its dais.
+[The pilot](../pilot/README.md) has its own exporters. The shared [manifest and player](../../lib/pilot-cels.js) keep the original nine entries available as `pilotCels`. Map lookups use `campaignCels`. The identity key with slashes changed to hyphens names each new PNG. The world fits the original engraving’s resting box at the foot anchor. Never refit a moving frame. The chamber keeps the entire 128 px cell on its dais.
 
 | Role | Sheet | Zero-based drawings |
 |---|---|---|
 | Keeper | 7 × 2 | 0–3 rest, 4–9 work, 10–13 greeting. Resume goes back through the turn. |
 | Guardian | 6 × 3 | 0–3 waiting, 4–9 ready, 10–13 final pending, 14–17 passage |
 | Creature | 5 × 4 | 0–3 idle, 4–11 distance cycle, 12–15 alert, 16–19 settle |
+| Boss | 6 × 6 | 0–35 in row order at 100 ms per drawing. Frame 0 is the resting pose. |
 | Boss (archived) | 7 × 4 | 0–5 idle, 6–9 notice, 10–13 and 14–17 instrument responses, 18–21 warning, 22–27 release |
 
-The signed [detents](../../lib/chamber-motion.js) select a joint and the direction of its response. The [Beacon](../../lib/beacon.js) takes eight poses from the Noise Gremlin’s original motion cycle. Reduced motion holds a resting pose in the chamber and uses still reactions on the Beacon.
+The [chamber player](../../lib/chamber-motion.js) adjusts playback speed in response to puzzle controls. The [Beacon](../../lib/beacon.js) takes eight poses from the Noise Gremlin’s sheet. Reduced motion holds a resting pose in the chamber and uses still reactions on the Beacon.
 
 ## Comparisons
 
-All 16 bosses use the [original sprite sheet](../../img/night/bosses.png) and the [interactive rig](../../lib/boss-motion.js). The [manifest](../../lib/pilot-cels.js) marks them with `originalRig`. The later atlases remain available for the left panel of the gallery. The right panel replays the original 36-tick idle. Run [check-idles.py](../../tools/check-idles.py) to compare those ticks and the eight Beacon poses with the game canvas.
+The game loads [one approved PNG per boss](../../img/bosses/) by roster ID. The [original atlas](../../img/night/bosses.png) supplies portraits, badges and the fallback while loading. Run [check-idles.py](../../tools/check-idles.py) to compare the 576 chamber frames and eight Beacon poses with the game canvas.
+
+The offline production gallery documents an earlier comparison. Its `originalRig` entries show the archived 7 × 4 sheets on the left and the former interactive rigs on the right. The boss exporters above only rebuild those archived sheets.
 
 The [archived baseline](../originals) contains 36 exposures per legacy idle, captured before the new atlases were connected. [capture-originals.py](../../tools/capture-originals.py) overwrites that baseline, so use it only when deliberately recording a new reference. It runs the legacy renderer in Chromium with a standard violet tint for three-mask art. For the nine pilot identities this is the earlier rig, not a reconstruction of the pre-expansion pilot build. Dialogue art in the gallery uses the registry source with a neutral tint for masks. The game retains its contextual colours.
 

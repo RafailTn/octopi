@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Octopi · Boss studies</title>
+<style>
+:root{color-scheme:dark;--paper:#f7ecd8;--gold:#e5b977;--faint:#a5b1c8;--line:#35425c;--deep:#0b1120;--accent:#ffac8c;--swatch:#1a253e;--size:384px;font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--paper);min-height:100vh;background:radial-gradient(ellipse at 50% 20%,#17243c 0%,#0b1120 66%,#090f1c)}
+main{margin:auto;max-width:1136px;padding:20px 34px 30px}
+button,a,select{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--gold);text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:4px}
+button,select{border:1px solid transparent;background:none;border-radius:4px;line-height:1.2;padding:8px 11px;font-size:14px}
+button:hover,select:hover{background:#ffffff0b}
+button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #ace4ed;outline-offset:3px}
+svg{display:block;width:18px;height:18px;fill:currentColor}
+header,.brand,.head,.tools,.playback,.transport,.segments,.links,.legend,footer,.frames{display:flex;align-items:center}
+header,.head,.tools,footer{justify-content:space-between}
+.brand{gap:12px}
+.brand svg{height:30px;width:34px;color:var(--gold)}
+h1{font:normal 23px/1.2 Georgia,"Nimbus Roman",serif;margin:0}
+.wordmark{font-family:Georgia,"Nimbus Roman",serif;color:var(--gold);font-size:16px;letter-spacing:.15em}
+.brand i{width:3px;height:3px;transform:rotate(45deg);background:var(--gold)}
+.mono,.tag,output,.no,small{font:12px/1.4 "IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+small,.tag,.mono{letter-spacing:.11em;text-transform:uppercase}
+.mono,small,footer{color:var(--faint)}
+nav{margin:18px 0 24px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+nav button{display:flex;align-items:center;text-align:left;gap:12px;border:1px solid #34425e;background:#111b2e;padding:10px 12px;color:#c5cfe3}
+nav button[aria-pressed=true]{border-color:var(--c);box-shadow:inset 0 -2px var(--c);background:linear-gradient(102deg,color-mix(in srgb,var(--c) 12%,#151d30),#151e31);color:var(--paper)}
+nav canvas{width:48px;height:48px;flex-shrink:0}
+nav strong{font-weight:550;display:block;font-size:15px;margin-top:3px}
+nav small{display:block;font-size:10px}
+nav button[aria-pressed=true] small{color:var(--c)}
+h2{font:normal clamp(27px,3vw,38px)/1.1 Georgia,"Nimbus Roman",serif;margin:0}
+.head{margin-bottom:13px;gap:14px}
+.head p{margin:4px 0 0;color:#bdc9dc;line-height:1.35;font-size:14px}
+.links{gap:20px;font-size:14px;white-space:nowrap}
+.links a{display:flex;align-items:center;gap:6px}
+.links svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7}
+.board{background:#10182b;border:1px solid var(--line);border-radius:7px;overflow:hidden;box-shadow:0 12px 40px #03081652}
+.tools{padding:9px 13px;border-bottom:1px solid var(--line);gap:10px}
+.segments{gap:2px;color:#b8c5dc}
+.segments [aria-pressed=true]{background:#2b3a54;color:#fff4db}
+#match [aria-pressed=true]{color:var(--gold)}
+#zoom button{padding:7px 10px;font:13px/1.3 "IBM Plex Mono",monospace}
+#roomName{color:var(--gold)}
+[hidden]{display:none!important}
+#stage{position:relative;background:var(--swatch);isolation:isolate;display:flex;align-items:stretch;overflow:hidden}
+#stage:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse farthest-side at 50% 44%,#26345166,transparent),linear-gradient(0deg,#080d1a42,transparent 34%)}
+#stage figure{flex:1;display:grid;justify-items:center;align-content:center;position:relative;min-width:0;margin:0;padding:14px 0 42px;min-height:clamp(280px,41vh,400px)}
+#stage figure+figure{border-left:1px solid #3c4861}
+#stage figcaption{position:absolute;bottom:15px;text-align:center;color:#c4cce1;display:flex;align-items:center;gap:9px}
+#stage figcaption:before,#stage figcaption:after{content:'';display:block;width:13px;height:1px;background:currentColor;opacity:.5}
+#stage .pilot figcaption{color:var(--accent)}
+canvas{display:block;image-rendering:pixelated}
+figure canvas{width:min(var(--size),100%);height:auto;max-width:100%}
+#room{width:100%;aspect-ratio:3/2;position:relative;background-size:200% 200%;image-rendering:pixelated;margin-bottom:-28%}
+#room::before{content:'';position:absolute;inset:30.5% 42% 61.5%;background:radial-gradient(ellipse,#0d0615ed,transparent 70%)}
+#live{position:absolute;width:15%;aspect-ratio:1;left:42.5%;bottom:65%;filter:drop-shadow(0 2px 1px #10071ac9)}
+#stage.chamber figure,#stage.solo .original{display:none}
+#stage.solo .pilot{border:0}
+#stage:not(.chamber) #room{display:none}
+.playback{border-top:1px solid var(--line);gap:15px;padding:12px 16px}
+.transport{gap:5px}
+.transport button{display:grid;place-items:center;min-width:35px;height:36px;color:#cfdaeb;padding:4px}
+button#play{background:var(--gold);color:#152039;width:43px;box-shadow:inset 0 -2px #b58b51}
+button#play:hover{background:#f6d395}
+.frames{flex:1;min-width:0;gap:18px}
+input[type=range]{appearance:none;min-width:20px;width:100%;margin:0;height:22px;cursor:ew-resize;background:linear-gradient(90deg,var(--gold) var(--progress,0%),#3d4a65 var(--progress,0%)) no-repeat center/100% 4px}
+input::-webkit-slider-thumb{appearance:none;width:11px;height:17px;border-radius:2px;background:#ffe0a6;box-shadow:0 0 0 2px #10182b}
+input::-moz-range-thumb{width:11px;height:17px;border-radius:2px;background:#ffe0a6;border:2px solid #10182b}
+output{white-space:nowrap;color:var(--gold);font-size:14px}
+output span{color:#95a5c1}
+select{background:#172339;border:1px solid var(--line);padding:7px;font:13px "IBM Plex Mono",monospace}
+option{background:#172339}
+.legend{gap:6px;margin-top:13px;flex-wrap:wrap}
+.legend small{margin:0 9px 0 2px;font-size:11px}
+.legend button{font-size:13px;color:#ccd8ed;border:1px solid #33425d;background:#131e32;padding:6px 10px;display:flex;align-items:center;gap:8px}
+.legend button:hover{border-color:var(--gold)}
+.legend .no{color:var(--accent)}
+footer{margin-top:22px;border-top:1px solid #26314a;padding-top:13px;font-size:13px;gap:12px}
+footer a,footer button{color:#c8d3e6;font-size:13px}
+footer button{padding:0}
+dialog{background:#121d32;color:var(--paper);max-width:min(91vw,610px);border:1px solid #536078;border-radius:8px;padding:24px 30px}
+dialog::backdrop{background:#040916c7}
+dialog h2{font-size:28px}
+dialog p{color:#ced9ee}
+dialog form{text-align:right}
+dialog form button{background:var(--gold);color:var(--deep);padding:9px 22px}
+dialog form button:hover{background:#f6d395}
+
+footer div{display:flex;gap:16px}
+@media(min-width:881px) and (max-height:840px){
+  main{padding-block:12px}nav{margin:12px 0 16px}nav button{padding:6px 10px}
+  .head{margin-bottom:10px}h2{font-size:30px}
+  .tools{padding-block:6px}.playback{padding-block:8px}
+  #stage figure{padding-block:6px 33px}#stage figcaption{bottom:9px}
+}
+@media(max-width:950px){
+  nav button{gap:7px;padding:8px}
+  nav strong{font-size:14px}nav small{letter-spacing:.05em}
+  nav canvas{width:38px;height:38px}
+  main{padding:16px 20px}
+}
+@media(max-width:790px){
+  header>.mono,footer>span{display:none}
+  nav{grid-template-columns:1fr 1fr;gap:6px;margin:12px 0 19px}
+  .head{flex-wrap:wrap;gap:8px}.head p{font-size:13px}.links{font-size:13px}
+  .tools{padding:7px;gap:4px;flex-wrap:wrap}.segments button,#zoom button{font-size:13px;padding:7px}
+  #stage figure{min-height:0;padding:14px 4px 40px}
+  #stage figure canvas{width:min(var(--size),100%)}
+  .playback{gap:7px;padding:10px 8px;display:grid;grid-template-columns:auto 1fr auto}
+  .transport{gap:0}.frames{gap:9px}.legend{gap:5px}.legend button{font-size:12px}
+  .legend small{display:none}footer{margin-top:16px;padding-top:12px}
+}
+@media(max-width:580px){
+  main{padding:13px 10px}nav{margin-bottom:16px}nav button{padding:8px 4px}nav canvas{width:34px;height:34px}
+  h1{font-size:21px}nav small{font-size:9px}nav strong{font-size:12px}#zoom button{padding:7px 5px}
+  #stage figcaption{font-size:10px;letter-spacing:.06em;gap:5px;bottom:10px}
+  #stage figcaption:before,#stage figcaption:after{width:8px}#stage figure{padding-bottom:32px}
+  #roomName{font-size:10px;letter-spacing:0}#stage.chamber #room{margin-bottom:0}
+  .playback{grid-template-columns:1fr auto auto;gap:5px 12px}
+  .frames{display:contents}input[type=range]{grid-column:1/-1;grid-row:1}
+  .legend button{padding:6px 8px}.tag{font-size:11px}.links{gap:16px}
+  .transport{gap:8px}.transport button{height:33px}.brand{gap:9px}
+}
+
+/* The gallery shows one island per column. The inspection view keeps the
+   other three bosses of the current island within reach. */
+#overviewBar,#navigation,.paging,#overviewPlay,#return{display:flex;align-items:center}
+#overviewBar,#navigation{gap:16px;margin:18px 0 14px;padding-top:13px;border-top:1px solid #35415a}
+#filters{border-radius:5px;border:1px solid var(--line);padding:3px;background:#0d1426}
+#filters button[aria-pressed=true]{color:var(--gold)}
+#overviewBar p{font-size:14px;color:#bcc8dc;margin:0}
+#overviewPlay,#return{gap:8px;color:var(--gold)}
+#overviewPlay{margin-left:auto;border:1px solid #5b5148;background:#231f2352}
+#overviewPlay svg{width:14px;height:14px}
+#return{padding-left:0}
+#return svg{width:15px;height:15px}
+#islands{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.isle{display:flex;flex-direction:column;gap:9px}
+.isle h2{color:#f1d5a5;font:normal 19px/1.35 Georgia,"Nimbus Roman",serif;text-align:center;margin:3px 0 2px;display:flex;gap:10px;justify-content:center;align-items:center}
+.isle h2:before,.isle h2:after{content:'';background:#3a465e;height:1px;flex:1}
+.tile{display:grid;width:100%;justify-items:center;gap:6px;position:relative;padding:7px 3px 11px;background:radial-gradient(ellipse at 50% 49%,#202e49,#141e35 74%);border:1px solid #303d57;border-radius:6px}
+.tile:hover,.tile:focus-visible{background:radial-gradient(ellipse at 50% 46%,color-mix(in srgb,var(--c) 17%,#1c2740),#141e35 77%);border-color:var(--c)}
+.tile:before,.tile:after{content:'';position:absolute;inset:7px auto auto 7px;width:7px;height:7px;border:solid #a48662;border-width:1px 0 0 1px}
+.tile:after{inset:auto 7px 7px auto;transform:rotate(180deg)}
+.tile strong{font-size:15px;line-height:20px;font-weight:550;color:var(--c)}
+.tile canvas{max-width:100%;height:auto;filter:drop-shadow(0 4px 1px #060b1b8c)}
+#navigation{justify-content:space-between;margin-bottom:10px}
+#navigation select{font:14px/1.2 "IBM Plex Sans",system-ui,sans-serif}
+.paging{gap:6px}
+.paging button{display:grid;place-items:center;padding:6px;color:#cedaf1}
+.paging svg{width:18px;height:18px}
+#pick{margin-top:0}
+#pick.new{grid-template-columns:repeat(3,minmax(0,1fr))}
+#pick button span{min-width:0}
+#pick small{font-size:10px;letter-spacing:.065em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pick button{gap:8px}
+#pick strong{font-size:14px}
+@media(min-width:881px) and (max-height:850px){
+  #overviewBar,#navigation{margin:11px 0 9px;padding-top:9px}
+  .tile{padding:3px 2px 6px;gap:2px}.isle{gap:7px}
+  .isle h2{font-size:17px;margin:1px 0 2px}
+  #navigation{margin:6px 0;padding-top:6px}
+  #pick{margin-bottom:10px}
+}
+@media(max-width:950px){
+  #pick strong{font-size:13px}
+  #pick small{letter-spacing:0;font-size:9px}
+  .tile strong{font-size:14px}
+  #overviewBar p{display:none}
+}
+@media(max-width:790px){
+  #islands{grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 9px}
+  #overviewBar,#navigation{margin:13px 0 9px;padding-top:10px;gap:5px}
+  #pick button{padding:7px 5px}
+  .tile{gap:4px;padding-block:6px 8px}
+  .isle h2{font-size:17px;gap:6px}
+}
+@media(max-width:580px){
+  #filters button,#overviewPlay,#return,#navigation select{font-size:13px;padding:7px 8px}
+  #return{padding-left:0;gap:6px}
+  .tile strong{font-size:clamp(11px,3.3vw,14px)}
+  .isle{gap:6px}
+  .isle h2{font-size:16px}
+  .paging{gap:2px}
+  .paging button{padding:3px}
+  #pick strong{font-size:12px}
+  #pick button{gap:5px}
+  #pick small{font-size:8px}
+  #pick{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:13px}
+  #pick.new button{flex-direction:column;text-align:center;padding:5px 1px}
+  #pick.new small{display:none}
+  #pick.new strong{font-size:11px;margin:0}
+  footer div{flex-wrap:wrap;gap:7px 15px}
+}
+#islands.revised .tile{padding-inline:0}
+#islands.revised .tile canvas{width:256px}
+@media(max-width:410px){
+  #filters button,#overviewPlay{font-size:12px;padding:7px 6px}
+  #overviewPlay{gap:4px}
+}
+@media(max-width:350px){
+  #filters button,#overviewPlay{font-size:11px;padding-inline:5px}
+}
+</style>
+<main>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 19 17" aria-hidden="true" shape-rendering="crispEdges">
+      <path d="M7 0h5v1h2v2h1v5h-1v2h1v1h2V8h2v4h-1v1h-4v-1h-1v2h1v1h2v1h-4v-1h-1v-3h-1v4H9v-4H8v3H7v1H3v-1h2v-1h1v-2H5v1H1v-1H0V8h2v3h2v-1h1V8H4V3h1V1h2Z"/>
+      <path fill="#131c2f" d="M6 5h2v3H6zm5 0h2v3h-2z"/>
+    </svg>
+    <span class="wordmark">OCTOPI</span><i></i><h1>Boss studies</h1>
+  </div>
+  <span class="mono">128 × 128 px &nbsp; / &nbsp; 10 fps &nbsp; / &nbsp; 3.6 s</span>
+</header>
+<section id="overview" aria-label="Animated boss gallery">
+  <div id="overviewBar">
+    <div class="segments" id="filters" role="group" aria-label="Show bosses">
+      <button value="all" aria-pressed="true">All 16</button>
+      <button value="new" aria-pressed="false">New 12</button>
+      <button value="revised" aria-pressed="false">Revised 4</button>
+    </div>
+    <p>Choose a boss to compare its animation with the dialogue portrait.</p>
+    <button id="overviewPlay"></button>
+  </div>
+  <div id="islands"></div>
+</section>
+<section id="detail" hidden aria-label="Inspect a boss">
+<div id="navigation">
+  <button id="return"><svg viewBox="0 0 15 15" aria-hidden="true"><path d="M0 0h6v6H0zm9 0h6v6H9zM0 9h6v6H0zm9 0h6v6H9z"/></svg>Gallery</button>
+  <div class="paging">
+    <button id="prevBoss" aria-label="Previous boss" title="Previous boss"><svg viewBox="0 0 20 20"><path d="M13 3L6 10l7 7 1.5-1.5L9 10l5.5-5.5z"/></svg></button>
+    <select id="island" aria-label="Island"></select>
+    <button id="nextBoss" aria-label="Next boss" title="Next boss"><svg viewBox="0 0 20 20"><path d="M7 3l7 7-7 7-1.5-1.5L11 10 5.5 4.5z"/></svg></button>
+  </div>
+</div>
+<nav id="pick" aria-label="Choose a boss"></nav>
+<section class="head">
+  <div><h2 id="name"></h2><p id="note"></p></div>
+  <div class="links">
+    <a id="sheet" target="_blank" rel="noopener"><svg viewBox="0 0 18 18"><path d="M8 3H3v12h12v-5M9 2h7v7m0-7-9 9"/></svg>PNG sheet</a>
+    <a id="loop" target="_blank" rel="noopener"><svg viewBox="0 0 18 18"><path d="M8 3H3v12h12v-5M9 2h7v7m0-7-9 9"/></svg>GIF loop</a>
+  </div>
+</section>
+<div class="board">
+  <div class="tools">
+    <div class="segments" id="match" role="group" aria-label="View">
+      <button value="compare" aria-pressed="true">Compare</button><button value="solo" aria-pressed="false">Sprite</button><button value="chamber" aria-pressed="false">Chamber</button>
+    </div>
+    <div class="segments" id="zoom" role="group" aria-label="Maximum pixel scale">
+      <button value="1">1×</button><button value="2">2×</button><button value="3" aria-pressed="true">3×</button><button value="4">4×</button><button value="fit" hidden>Fit</button>
+    </div>
+    <span class="tag" id="roomName" hidden></span>
+  </div>
+  <div id="stage" class="compare">
+    <figure class="original"><canvas width="128" height="128" id="still" role="img"></canvas><figcaption class="tag">Dialogue portrait</figcaption></figure>
+    <figure class="pilot"><canvas width="128" height="128" id="cel" role="img"></canvas><figcaption class="tag">Animated sprite</figcaption></figure>
+    <div id="room"><canvas width="128" height="128" id="live" role="img"></canvas></div>
+  </div>
+  <div class="playback">
+    <div class="transport">
+      <button id="back" title="Previous frame (←)" aria-label="Previous frame"><svg viewBox="0 0 18 18"><path d="M2 3h2v12H2zm14 0L6 9l10 6z"/></svg></button>
+      <button id="play" title="Play or pause (space)" aria-label="Pause"></button>
+      <button id="next" title="Next frame (→)" aria-label="Next frame"><svg viewBox="0 0 18 18"><path d="M14 3h2v12h-2zM2 3l10 6-10 6z"/></svg></button>
+    </div>
+    <div class="frames">
+      <input id="scrub" aria-label="Animation frame" type="range" min="1" max="36" value="1">
+      <output for="scrub" id="count"></output>
+    </div>
+    <select aria-label="Playback speed" id="rate"><option value=".25">¼×</option><option value=".5">½×</option><option selected value="1">1×</option><option value="1.5">1.5×</option></select>
+  </div>
+</div>
+<div class="legend" id="beats" role="group" aria-label="Go to a key pose"></div>
+</section>
+<footer><span id="hint"></span><div><a href="revised-bosses.gif" target="_blank" rel="noopener">Revised 4 · GIF</a><a href="new-bosses.gif" target="_blank" rel="noopener">New 12 · GIF</a><a href="bosses.gif" target="_blank" rel="noopener">Original 4 · GIF</a><button id="info">Art notes &amp; sources</button></div></footer>
+<dialog id="notes" aria-labelledby="notesHeading">
+  <h2 id="notesHeading">Drawing the bosses</h2>
+  <p>The left side of Compare shows the actual Octopi dialogue atlas. All 16 sprites use hard-edged pixels on the same 128 × 128 grid. Each palette has its own highlights, from the Wyvern’s blue ice to the Chimera’s sunlit mane.</p>
+  <p>Watch the Outlier’s eye follow a single pearl, or pause the Singular Shade on frame 21 to see its entire body collapse into one line. Chamber places each sprite in the corresponding room for a scale check. The game itself is unchanged.</p>
+  <p><a href="https://old.yachtclubgames.com/2020/03/creating-a-shovel-knight-character-sprite/" target="_blank" rel="noopener">Shovel Knight · Yacht Club Games</a><br>The studio explores how a resting pose can tell a story. Pause the Imp on frame 1. Its open palms and grin set up the trick before either cube moves.</p>
+  <p><a href="https://sawyer-friend.itch.io/axial-disc-2/devlog/380905/creating-fun-boss-designs" target="_blank" rel="noopener">Axial Disc 2 · Sawyer Friend</a><br>Friend uses the whole frame to stage a boss attack. Compare the Basilisk’s tall crest on frame 19 with its low, wide strike on frame 22.</p>
+  <p><a href="https://lastspell.com/animation-creation/" target="_blank" rel="noopener">The Last Spell · Ishtar Games</a><br>The effects artist separates a fast impact from slower debris. Step through frames 19–29 of the Kraken to follow the two hits and the spray.</p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+</main>
+<script src="roster.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const night='../game/img/night/';
+const source=new Image(), atlases=[];
+const autoplay=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tiles=[];
+let idx=0, tick=0, playing=autoplay, stamp=0, last=-1;
+let filter='all', overviewPlaying=autoplay, galleryTick=0, galleryLast=-1;
+function overviewIcon(){
+  $('overviewPlay').innerHTML=icon(overviewPlaying)+(overviewPlaying?'Pause all':'Play all');
+}
+function drawTile(i){
+  if(!tiles[i].hidden)copy(tiles[i].firstElementChild,atlases[i],(Math.floor(galleryTick)+roster[i][8])%36,6);
+}
+function inGroup(i){
+  if(filter==='revised')return revised.includes(roster[i][0]);
+  return filter==='all' || !roster[i][9];
+}
+function overview(which,write=true){
+  filter=which;
+  if(write)history.replaceState(null,'','#'+filter);
+  $('overview').hidden=false;
+  $('detail').hidden=true;
+  $('hint').textContent='Space to play or pause the gallery';
+  mark('filters',filter);
+  $('islands').classList.toggle('revised',filter==='revised');
+  tiles.forEach((card,i)=>{
+    card.hidden=!inGroup(i);
+    drawTile(i);
+  });
+  overviewIcon();
+  stamp=0;
+}
+function icon(active){
+  return '<svg aria-hidden="true" viewBox="0 0 18 18"><path d="'+(active?'M4 3h4v12H4zm6 0h4v12h-4z':'M4 2l12 7-12 7z')+'"/></svg>';
+}
+function toggle(){
+  if($('overview').hidden) setPlaying(!playing);
+  else {overviewPlaying=!overviewPlaying;overviewIcon();stamp=0;}
+}
+function copy(canvas,img,at,cols){
+  if (!img?.naturalWidth) return;
+  const g=canvas.getContext('2d');
+  g.clearRect(0,0,128,128);
+  g.imageSmoothingEnabled=false;
+  g.drawImage(img,at%cols*128,Math.floor(at/cols)*128,128,128,0,0,128,128);
+  // Match the dialogue renderer's one-row crop at the top of the Ogre.
+  if(img===source && at===9)g.clearRect(0,0,128,1);
+}
+function paint(){
+  const f=Math.floor(tick)%36;
+  if(f===last) return;
+  last=f;
+  for(const id of ['cel','live']) copy($(id),atlases[idx],f,6);
+  $('scrub').value=String(f+1);
+  $('scrub').style.setProperty('--progress',f/35*100+'%');
+  $('count').innerHTML=String(f+1).padStart(2,'0')+' <span>/ 36</span>';
+}
+function setPlaying(on){
+  playing=on;
+  stamp=0;
+  $('play').setAttribute('aria-label',playing?'Pause':'Play');
+  $('play').innerHTML=icon(playing);
+}
+function go(f){
+  setPlaying(false);tick=(f+36)%36;paint();
+}
+function animate(now){
+  if(stamp && !document.hidden){
+    const step=Math.min(now-stamp,250)/100;
+    if(!$('overview').hidden && overviewPlaying){
+      galleryTick=(galleryTick+step)%36;
+      if(galleryLast!==Math.floor(galleryTick)){
+        galleryLast=Math.floor(galleryTick);
+        for(let i=0;i<tiles.length;i++)drawTile(i);
+      }
+    } else if($('overview').hidden && playing){
+      tick=(tick+step*Number($('rate').value))%36;
+      paint();
+    }
+  }
+  stamp=now;
+  requestAnimationFrame(animate);
+}
+function mark(group,value){
+  for(const b of $(group).querySelectorAll('button')) b.setAttribute('aria-pressed',String(b.value===String(value)));
+}
+function choose(i,write=true){
+  const entering=!$('overview').hidden;
+  if(!inGroup(i))filter='all';
+  idx=i;
+  $('overview').hidden=true;
+  $('detail').hidden=false;
+  $('hint').textContent='Space to play or pause   ·   ← → to step one frame';
+  $('island').value=Math.floor(i/4);
+  $('pick').classList.toggle('new',filter==='new');
+  for(const button of $('pick').children){
+    const n=Number(button.value);
+    button.hidden=!inGroup(n) || (filter!=='revised' && Math.floor(n/4)!==Math.floor(i/4));
+  }
+  const [slug,name,,room,at,accent,note,beats]=roster[i];
+  if(write){
+    if(entering)history.pushState(null,'','#'+slug);
+    else history.replaceState(null,'','#'+slug);
+  }
+  if(entering){
+    setPlaying(overviewPlaying);
+    window.scrollTo(0,0);
+  }
+  $('name').textContent=name;
+  $('note').textContent=note;
+  $('sheet').href='sprites/'+slug+'.png';
+  $('loop').href='loops/'+slug+'.gif';
+  $('still').setAttribute('aria-label',name+' dialogue portrait');
+  $('cel').setAttribute('aria-label',name+' animated sprite');
+  $('live').setAttribute('aria-label',name+' in '+room);
+  document.documentElement.style.setProperty('--accent',accent);
+  mark('pick',i);
+  const island=Math.floor(at/4),hall=at%4;
+  $('roomName').textContent=room;
+  $('room').style.backgroundImage='url('+night+(hall===3?'chambers.png':'chambers-'+hall+'.webp')+')';
+  $('room').style.backgroundPosition=(island%2)*100+'% '+Math.floor(island/2)*100+'%';
+  $('beats').innerHTML='<small>Key poses</small>';
+  for(const [f,label] of beats){
+    const b=document.createElement('button');
+    b.innerHTML='<span class="no">'+String(f+1).padStart(2,'0')+'</span>'+label;
+    b.onclick=()=>{go(f);$('play').focus({preventScroll:true});};
+    $('beats').append(b);
+  }
+  copy($('still'),source,at,4);
+  last=-1;tick=0;stamp=0;paint();fitZoom();
+}
+source.onload=()=>copy($('still'),source,roster[idx][4],4);
+source.src=night+'bosses.png';
+roster.forEach(([slug,name,area,room,at,accent],i)=>{
+  if(at%4===0){
+    const isle=document.createElement('section');
+    isle.className='isle';
+    isle.innerHTML='<h2>'+area+'</h2>';
+    $('islands').append(isle);
+    $('island').add(new Option(area,at/4));
+  }
+  const card=document.createElement('button');
+  card.className='tile';
+  card.value=i;
+  card.style.setProperty('--c',accent);
+  card.innerHTML='<canvas aria-hidden="true" width="128" height="128"></canvas><strong>'+name+'</strong>';
+  card.onclick=()=>{
+    choose(i);
+    $('play').focus({preventScroll:true});
+  };
+  $('islands').lastElementChild.append(card);
+  tiles.push(card);
+  const b=document.createElement('button');
+  b.value=i;
+  b.style.setProperty('--c',accent);
+  b.innerHTML='<canvas aria-hidden="true" width="128" height="128"></canvas><span><small>'+room+'</small><strong>'+name+'</strong></span>';
+  b.onclick=()=>choose(i);
+  $('pick').append(b);
+  const img=new Image();
+  atlases.push(img);
+  img.onload=()=>{
+    copy(b.querySelector('canvas'),img,0,6);
+    drawTile(i);
+    if(i===idx && $('overview').hidden){last=-1;paint();}
+  };
+  img.src='sprites/'+slug+'.png';
+});
+for(const button of $('match').children) button.onclick=()=>{
+  mark('match',button.value);
+  $('stage').className=button.value;
+  $('zoom').hidden=button.value==='chamber';
+  $('roomName').hidden=button.value!=='chamber';
+  fitZoom();
+};
+let preferred='3';
+function fitZoom(){
+  if($('detail').hidden || $('stage').className==='chamber')return;
+  const panel=$('cel').parentElement;
+  const style=getComputedStyle(panel);
+  const max=panel.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+  for(const button of $('zoom').children){
+    button.hidden=button.value==='fit'?max>=512:max<128*Number(button.value);
+  }
+  const active=preferred==='fit'?(max>=512?'4':'fit'):(max<128*Number(preferred)?'fit':preferred);
+  mark('zoom',active);
+  document.documentElement.style.setProperty('--size',active==='fit'?'100%':128*Number(active)+'px');
+}
+addEventListener('resize',fitZoom);
+fitZoom();
+$('info').onclick=()=>$('notes').showModal();
+for(const button of $('zoom').children) button.onclick=()=>{
+  preferred=button.value;
+  fitZoom();
+};
+$('scrub').oninput=e=>go(Number(e.target.value)-1);
+$('scrub').onpointerdown=()=>setPlaying(false);
+$('play').onclick=()=>setPlaying(!playing);
+$('back').onclick=()=>go(Math.floor(tick)-1);
+$('next').onclick=()=>go(Math.floor(tick)+1);
+addEventListener('keydown',e=>{
+  if($('notes').open||e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==='SELECT')return;
+  if(e.key==='Escape' && $('overview').hidden){
+    $('return').click();
+  } else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    if(!$('overview').hidden)return;
+    e.preventDefault();go(Math.floor(tick)+(e.key==='ArrowRight'?1:-1));
+  } else if(e.key===' ' && !e.target.matches('button,a')){
+    e.preventDefault();toggle();
+  }
+});
+for(const button of $('filters').children)button.onclick=()=>overview(button.value);
+$('overviewPlay').onclick=toggle;
+$('return').onclick=()=>{
+  overview(filter);
+  const focus=tiles[idx].hidden?$('filters').querySelector('[aria-pressed=true]'):tiles[idx];
+  focus.focus({preventScroll:true});
+  focus.scrollIntoView({block:'nearest'});
+};
+function browse(i,step){
+  i=(i+roster.length)%roster.length;
+  while(!inGroup(i))i=(i+step+roster.length)%roster.length;
+  choose(i);
+}
+$('island').onchange=()=>browse(Number($('island').value)*4,1);
+$('prevBoss').onclick=()=>browse(idx-1,-1);
+$('nextBoss').onclick=()=>browse(idx+1,1);
+function route(){
+  const target=location.hash.slice(1);
+  const i=roster.findIndex(r=>r[0]===target);
+  if(i<0)overview(['new','revised'].includes(target)?target:'all',false);
+  else choose(i,false);
+}
+addEventListener('hashchange',route);
+route();
+requestAnimationFrame(animate);
+</script>
+</html>

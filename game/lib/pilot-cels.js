@@ -110,7 +110,7 @@ for(const [id,rate] of Object.entries(bossTempo)){
     {controls:detents[id]});
 }
 // Keep both pilot and production boss cels for the comparison gallery.
-// All live encounters use the original sheet and interactive rigs.
+// Live encounters load the 36-frame chamber sheets separately.
 for(const [key,spec] of Object.entries(campaignCels)){
   if(key.startsWith('boss/'))campaignCels[key]={...spec,originalRig:true};
 }

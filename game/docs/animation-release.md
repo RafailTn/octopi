@@ -2,11 +2,15 @@
 
 [Open the offline gallery](animation-gallery/index.html) · [Browse all 85 identities](animation-gallery/README.md) · [Browse game captures](animation-gallery/scenes/) · [Rebuild the artwork and previews](../art/production/README.md) · [Inspect the original briefs](animation-production-list.md)
 
-## Restored boss animations
+## Current chamber animations
 
-All 16 bosses use their original sprites and animation rigs. The [first six restorations](animation-gallery/scenes/restored-bosses.jpg) were followed by Noise Gremlin, The Outlier, Base Rate Basilisk, Forking Paths Hydra, Commutator Imp, Saddle Wyvern, Divergence Djinn, Overfit Kraken, Mediator Mimic and Collider Golem.
+The game plays [16 individual boss sheets](../img/bosses/) at 10 frames per second. Each loop lasts 3.6 seconds. Dialogue and badges retain the [original portraits](../img/night/bosses.png). The Broken Beacon uses eight drawings from the new Gremlin sheet for its shutter reactions.
 
-The gallery shows the retired cels on the left and the original idle on the right. All 576 sampled chamber frames matched the archived recordings pixel for pixel. The Beacon uses eight poses from the original Noise Gremlin cycle, with the existing shutter, warning and release timing. All eight matched their source frames.
+## Earlier restoration
+
+The previous release used the original sprites and animation rigs. The [first six restorations](animation-gallery/scenes/restored-bosses.jpg) were followed by Noise Gremlin, The Outlier, Base Rate Basilisk, Forking Paths Hydra, Commutator Imp, Saddle Wyvern, Divergence Djinn, Overfit Kraken, Mediator Mimic and Collider Golem.
+
+The gallery shows the retired cels on the left and the original idle on the right. All 576 sampled chamber frames matched the archived recordings pixel for pixel. The Beacon used eight poses from the original Noise Gremlin cycle, with the existing shutter, warning and release timing. All eight matched their source frames.
 
 All 16 chamber and puzzle checks passed in both animated and reduced-motion modes. The offline gallery check covered 363 action selections and 19,185 frame positions.
 

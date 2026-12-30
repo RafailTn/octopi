@@ -188,6 +188,7 @@ way, by the keeper or the gate guardian, in a small speech box.
 The research behind this is in `docs/exploration-research.md`.
 
 ## Production references
+- [Animated chamber bosses](img/bosses/) · Each of the 16 rooms loads its own 36-frame sheet. The original [dialogue portraits](img/night/bosses.png) also appear on encounter badges.
 - [Offline animation gallery](docs/animation-gallery/index.html), [editable drawing sources](art/production/README.md) and [campaign checks](docs/animation-release.md)
 - [Campaign playtest findings and coverage](docs/campaign-playtest.md)
 - [Four-island visual review](docs/visual-review.md), [harbour conversations](docs/sea/harbour-views.jpg) and [walking views](docs/sea/landscapes.jpg)

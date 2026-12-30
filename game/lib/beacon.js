@@ -1,13 +1,14 @@
-import { bossSprite } from './boss-portrait.js';
-import { idleFrame, rigFor } from './idle.js';
+import { bossSheet, bossSprite, validBossSheet } from './boss-portrait.js';
+import { paintCel } from './pilot-cels.js';
 
 // The same draw list drives the live instrument and the optional renderer
 // comparison. Coordinates refer to the unscaled illustration, including the
 // small perspective drop across each row of shutters.
 export const BEACON = { width:1672, height:941, src:'/octopi/game/img/night/beacon.webp' };
-// Reuse the chamber rig for watch, blink, left/right, warning and release.
-// Each pair of reaction poses shares the shutter controller's existing timing.
-export const beaconTicks=[0,4,8,20,12,17,23,30];
+// Listen, blink, tap left/right, wind up, shriek, land and close the eyes.
+export const beaconTicks=[0,32,6,11,16,18,23,24];
+// Eye centres move with the head. Blinks and the final crouch have no glow.
+const eyes=[[64,59],null,[62,62],[66,62],[64,56],[64,53],null,null];
 export function beaconPose(ms,reaction,still,control,age){
   if(reaction==='released')return !still && age<260 ? 6 : 7;
   if(reaction==='warning')return !still && age<180 ? 4 : 5;
@@ -54,22 +55,18 @@ export async function beaconTextures() {
       g.beginPath();g.moveTo(14,14);g.lineTo(54,55);g.moveTo(54,14);g.lineTo(14,55);g.stroke();
     });
   }
-  const id='noise-gremlin';
-  const {src,cell,columns}=bossSprite(id);
   const sheet=new Image();
-  sheet.src=src;
+  sheet.src=bossSprite('noise-gremlin').src;
   try {
     await sheet.decode();
   } catch {
     // The illustration and shutters still work if the boss sheet is unavailable.
     return textures;
   }
-  const n=sheet.naturalWidth/columns;
-  const rig=rigFor('boss','foundations',cell,id);
-  const frame=idleFrame(sheet,cell%columns*n,Math.floor(cell/columns)*n,n,rig);
+  if(!validBossSheet(sheet))return textures;
+  const n=bossSheet.size;
   for(const [i,tick] of beaconTicks.entries()){
-    const pose=frame((36+tick)*rig.step-rig.phase);
-    textures['gremlin'+i]=texture(n,n,g=>g.drawImage(pose,0,0));
+    textures['gremlin'+i]=texture(n,n,g=>paintCel(g,sheet,bossSheet,tick));
   }
   return textures;
 }
@@ -101,8 +98,8 @@ export function beaconFrame(draw, board, ms, reaction='watch', still=false, {lig
     const x=840,y=456,k=1.375;
     draw('shadow',x+8,y+143,160,40,.82);
     draw('gremlin'+head,x,y,128*k,128*k,1);
-    if(head!==7 && head!==1)for(const eye of [57,76])
-      glow(missed?'danger':'gold',x+eye*k,y+65*k,
+    if(eyes[head])for(const offset of [-9,9])
+      glow(missed?'danger':'gold',x+(eyes[head][0]+offset)*k,y+eyes[head][1]*k,
         (missed?72:38)+share*30,missed?.85:.30+flash*.18);
   }
   glow('gold',702,666,118,.34+flash*.1);
@@ -127,6 +124,7 @@ export function canvasBeacon(canvas,textures) {
   const g=canvas.getContext('2d',{alpha:false});
   const sprite=(key,x,y,w,h,alpha)=>{
     g.globalAlpha=alpha;
+    g.imageSmoothingEnabled=!key.startsWith('gremlin');
     g.drawImage(textures[key],x,y,w,h);
   };
   let previous,mode,started=0;

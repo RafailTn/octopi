@@ -13,7 +13,8 @@ cast=json.loads(subprocess.check_output(['node','--input-type=module','-e',"""
 import {identities} from './lib/identities.js';
 import {campaignCels} from './lib/pilot-cels.js';
 import {puzzles} from './lib/puzzles.js';
-import {beaconTicks} from './lib/beacon.js';
+// These indices refer to the archived rig shown in this comparison.
+const beaconTicks=[0,4,8,20,12,17,23,30];
 console.log(JSON.stringify(identities.filter(a=>campaignCels[a.key]).map(({key,name,kind,island,portrait})=>
  ({key,name,kind,island,portrait,...campaignCels[key],
    ...(key==='boss/noise-gremlin'?{beaconTicks,labels:puzzles['noise-gremlin'].controls.map(c=>c.label)}:{})}))))
@@ -56,11 +57,10 @@ def preview(a):
     restored=a.get('originalRig',False)
     if restored:
         # Compare the retired idle with the original 36-tick recording.
-        # The chamber itself drives the rig continuously from puzzle input.
         old,new=new,old
         a['retiredIdle']=a['clips']['idle']
         a.update(src='/octopi/game/art/originals/'+stem+'.png',cols=6,rows=6,
-                 action='Original animation restored. Puzzle controls move the rig in the chamber.',
+                 action='Archived comparison of the earlier chamber rig and retired cels.',
                  clips={'idle':{'frames':[{'id':i,'ms':timing[key]} for i in range(36)]}})
     before=Image.open(old).convert('RGBA')
     after=Image.open(new).convert('RGBA')

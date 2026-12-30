@@ -27,6 +27,15 @@ def solve_machine(page, island, index):
     floor = page.locator(".chamber-floor")
     box = floor.bounding_box()
     floor.click(position={"x": box["width"]*.5, "y": box["height"]*.24})
+    portrait = page.locator(".puzzle-intro .duel-portrait")
+    portrait.wait_for()
+    assert portrait.evaluate("""(el,[col,row])=>{
+        const style=getComputedStyle(el);
+        return style.backgroundImage.includes('/img/night/bosses.png') &&
+            style.backgroundSize==='400% 400%' &&
+            Math.abs(parseFloat(style.backgroundPositionX)-col*100/3)<.001 &&
+            Math.abs(parseFloat(style.backgroundPositionY)-row*100/3)<.001;
+    }""",[index,islands.index(island)]), (island,index)
     page.get_by_text("Start puzzle", exact=True).click()
     board = page.locator(".puzzle-board")
     board.wait_for()
@@ -65,7 +74,7 @@ def solve_machine(page, island, index):
         sentry = board.locator(".instrument-sentry canvas")
         board.locator(f".instrument-sentry canvas[data-actor='boss/{boss}']").wait_for()
         assert sentry.get_attribute('data-actor')=='boss/'+boss, boss
-        assert sentry.get_attribute('data-motion')==('rig' if animated else 'rest'),boss
+        assert sentry.get_attribute('data-motion')==('sheet' if animated else 'rest'),boss
         if animated:
             sentry.wait_for()
             assert sentry.evaluate("""async el=>{
@@ -81,7 +90,7 @@ def solve_machine(page, island, index):
     assert not page.evaluate("""()=>performance.getEntriesByType('resource').some(({name})=>
         name.includes('/img/production/boss-') ||
         ['noise-gremlin','outlier','beacon-head'].some(id=>name.endsWith('/img/pilot/'+id+'.png')))"""),boss
-    # Probe every fitting in both directions and allow the rig to respond.
+    # Probe every fitting in both directions and allow the sprite to respond.
     board.locator(".puzzle-controls").evaluate("""async el=>{
         const rows=el.querySelectorAll('.puzzle-row,.puzzle-tile');
         const tick=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
@@ -375,7 +384,9 @@ with sync_playwright() as pw:
                     assert src.endswith("chambers.png" if index == 3 else f"chambers-{index}.webp")
                     actor = page.locator(".chamber-boss canvas[data-actor]")
                     actor.wait_for()
-                    assert actor.get_attribute('data-motion')==('rig' if animated else 'rest'),door
+                    assert actor.get_attribute('data-motion')==('sheet' if animated else 'rest'),door
+                    if not animated:
+                        assert actor.get_attribute('data-cel')=='0' and await_still(actor),door
                     assert not page.locator(".victory").count()
                     room.screenshot(path=shots/f"{island}-{index}.jpg")
                     solve_machine(page, island, index)

@@ -18,17 +18,18 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
               const {idleFrame,rigFor}=await import('/octopi/game/lib/idle.js');
               window.cast=identities.filter(a=>['keeper','guardian','creature','boss'].includes(a.kind));
               window.capture=async a=>{
-                const img=new Image();img.src=a.sprite.src;await img.decode();
+                const ref=a.kind==='boss'?a.portrait:a.sprite;
+                const img=new Image();img.src=ref.src;await img.decode();
                 const n=a.kind==='boss'?128:64;
                 const surface=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h}).getContext('2d');
                 const g=surface(n,n),s=img.height;
-                if(a.sprite.mask){
+                if(ref.mask){
                   const full=surface(s,s);
                   for(const [i,tone] of ['#19152e','#9985ad','#ffdf9a'].entries()){
                     const t=surface(s,s);t.drawImage(img,-i*s,0);t.globalCompositeOperation='source-in';t.fillStyle=tone;t.fillRect(0,0,s,s);full.drawImage(t.canvas,0,0);
                   }
                   g.drawImage(full.canvas,0,0,n,n);
-                }else g.drawImage(img,-a.sprite.cell%4*n,-Math.floor(a.sprite.cell/4)*n);
+                }else g.drawImage(img,-ref.cell%ref.columns*n,-Math.floor(ref.cell/ref.columns)*n);
                 const rig=rigFor(a.kind,a.island,a.cell,a.home||a.key.split('/')[1]);
                 const draw=idleFrame(g.canvas,0,0,n,rig),strip=surface(6*n,6*n);
                 for(let i=0;i<36;i++)strip.drawImage(draw((36+i)*rig.step-rig.phase),i%6*n,Math.floor(i/6)*n);

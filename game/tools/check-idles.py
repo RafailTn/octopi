@@ -168,34 +168,33 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
           const {bossFields}=await import(lib+'boss-motion.js');
           const {layersFor}=await import(lib+'idle-parts.js');
           const {detents}=await import(lib+'chamber-motion.js');
-          const {campaignCels}=await import(lib+'pilot-cels.js');
           const {enterChamber}=await import(lib+'chamber.js');
-          // Compare the actual chamber canvas at the same ticks used by
-          // capture-originals.py, including the rig's initial phase.
+          // Compare every exposure of the live chamber to its approved art.
           for(const [i,o] of ROSTER.entries()) {
-            if(!campaignCels['boss/'+o.id].originalRig)throw Error('Retired sheet enabled for '+o.id);
-            const archive=new Image();
-            archive.src='/octopi/game/art/originals/boss-'+o.id+'.png';
-            await archive.decode();
+            const sheet=await image('bosses/'+o.id);
             const ref=document.createElement('canvas');
             ref.width=ref.height=768;
             const g=ref.getContext('2d',{willReadFrequently:true});
-            g.drawImage(archive,0,0);
+            g.drawImage(sheet,0,0);
             const stage=document.createElement('div');
             document.body.append(stage);
-            const index=i%4,rig=rigFor('boss',o.island,index,o.id);
+            const index=i%4;
             const room=enterChamber(stage,{island:o.island,index,monsterId:o.id,monster:o.name,hall:o.name},
               null,()=>{},()=>{},()=>{});
-            const selector='.chamber-boss canvas[data-motion="rig"]';
+            const selector='.chamber-boss canvas[data-motion="sheet"]';
             for(let j=0;j<90 && !stage.querySelector(selector);j++)await new Promise(requestAnimationFrame);
             const actor=stage.querySelector(selector);
-            if(!actor)throw Error('Missing original rig for '+o.id);
-            for(let f=0;f<36;f++){
-              room.tick(f?rig.step:72*rig.step-rig.phase);
+            if(!actor)throw Error('Missing sprite for '+o.id);
+            const distinct=new Set();
+            for(let tick=0;tick<=36;tick++){
+              const f=tick%36;
+              room.tick(tick?100:0);
               const actual=actor.getContext('2d').getImageData(0,0,128,128).data;
               const saved=g.getImageData(f%6*128,Math.floor(f/6)*128,128,128).data;
-              if(actual.some((v,j)=>v!==saved[j]))throw Error(o.id+' differs from original at tick '+f);
+              if(actual.some((v,j)=>v!==saved[j]))throw Error(o.id+' differs from sheet at tick '+tick);
+              distinct.add(actor.toDataURL());
             }
+            if(distinct.size!==36)throw Error('Duplicate frames for '+o.id);
             if(o.id==='noise-gremlin'){
               const {beaconTextures,beaconTicks}=await import(lib+'beacon.js');
               const board=await beaconTextures();
@@ -203,12 +202,13 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
               for(const [i,f] of beaconTicks.entries()){
                 const actual=board['gremlin'+i].getContext('2d').getImageData(0,0,128,128).data;
                 const saved=g.getImageData(f%6*128,Math.floor(f/6)*128,128,128).data;
-                if(actual.some((v,j)=>v!==saved[j]))throw Error('Beacon pose '+i+' differs from original');
+                if(actual.some((v,j)=>v!==saved[j]))throw Error('Beacon pose '+i+' differs from sheet');
               }
             }
             room.destroy();
             stage.remove();
           }
+          // The archived articulated rigs are still used by capture-originals.py.
           ROSTER.forEach((o,i)=>{
             const rig=rigFor('boss',o.island,i%4,o.id);
             check(bosses,128,i%4,i>>2,rig);
