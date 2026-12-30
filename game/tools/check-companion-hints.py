@@ -16,6 +16,12 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
     Path(state, 'progress.json').write_text(json.dumps(save))
     save['review'] = {'f01-randomness#after-streak': {'box': 1, 'due': '2000-01-01'}}
     Path(state, 'progress-2.json').write_text(json.dumps(save))
+    # A separate voyage exercises every remaining assessed control with working in progress.
+    save['review'] = {key: {'box': 1, 'due': '2000-01-01'} for key in [
+        'f01-randomness#five-heads', 'f02-conditional#count-table',
+        'f03-discrete#tail-five', 'f08-pvalue#test-recipe']}
+    save['game']['gacha'] = {'owned': {'laplace': {'n': 3}, 'bayes': {'n': 1}}, 'party': ['laplace', 'bayes']}
+    Path(state, 'progress-3.json').write_text(json.dumps(save))
     server = subprocess.Popen(['node', str(root / 'game/server.mjs'), '--ready-file', '-', '--port', '0',
                                '--no-runtime-file', '--no-idle-exit'], env={**os.environ, 'OCTOPI_GAME_STATE_DIR': state},
                               stdout=subprocess.PIPE, text=True)
@@ -171,17 +177,32 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.keyboard.press('a')
         page.get_by_role('button', name='Show options', exact=True).tap()
         signal('Scored', True)
+        options = page.locator('.option')
+        options.first.tap()
+        chosen = page.evaluate('() => __octopi.view().response')
+        controls = options.all_inner_texts()
         ask.tap()
         scientist('Laplace').tap()
         assert left() == [1, 2, 0]
-        struck = page.locator('.option.struck:disabled')
-        crossed = struck.all_inner_texts()
-        assert crossed
+        slate = page.locator('.living-slate')
+        show = slate.locator('summary')
+        assert show.inner_text() == 'Show me on the slate'
+        assert not slate.locator('.slate-example').is_visible()
+        show.press('Enter')
+        assert slate.locator('.slate-example').is_visible()
+        example = slate.inner_text()
+        show.tap()
+        show.tap()
+        assert left() == [1, 2, 0] and slate.inner_text() == example
+        assert chosen is not None and chosen == page.evaluate('() => __octopi.view().response')
+        assert options.all_inner_texts() == controls and not page.locator('.option:disabled').count()
         jump('count-vs-proportion')
         jump('roulette-red')
         assert not page.locator('.companion-hint').count()
         page.get_by_role('button', name='Show options', exact=True).tap()
-        assert struck.all_inner_texts() == crossed
+        assert options.all_inner_texts() == controls and not page.locator('.option:disabled').count()
+        show.tap()
+        assert slate.inner_text() == example
         assert page.locator('.companion-hint.tier-legendary').count() == 1
         assert left() == [1, 2, 0]
         jump('count-vs-proportion')
@@ -224,6 +245,11 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         scientist('Bernoulli').tap()
         assert left() == [1, 3, 1]
         assert reply.evaluate('el => el.getBoundingClientRect().bottom <= document.querySelector(".lesson-foot").getBoundingClientRect().top')
+        ask.tap()
+        scientist('Laplace').tap()
+        show.tap()
+        assert slate.locator('tbody tr').count() == 2 and 'H H H H H' in slate.inner_text()
+        assert left() == [1, 3, 0]
         # Paid replies survive a reload even if the scientist has returned to Camp.
         original = reply.inner_text()
         assert page.evaluate("""async () => {
@@ -234,6 +260,8 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.reload()
         reply.wait_for()
         assert reply.inner_text() == original and left() == [3]
+        show.press('Space')
+        assert 'T H T T H' in slate.inner_text() and left() == [3]
         signal('Scored', True)
         ask.tap()
         assert not scientist('Bernoulli').count()
@@ -241,9 +269,71 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         assert scientist('Nightingale').locator('.companion-pick-action').inner_text() == 'Ask'
         scientist('Nightingale').tap()
         signal('Scored', False)
+        # The demonstration is read-only, even for an already edited answer.
+        page.goto(base + '?slot=3#/review')
+        page.wait_for_selector('.lesson-foot .ask')
+        for question in ['five-heads', 'count-table', 'tail-five', 'test-recipe']:
+            page.evaluate('''async key => {
+                const p = __octopi.player;
+                p.go(p.items.findIndex(i => i.key.endsWith('#' + key)));
+                await p.ready;
+            }''', question)
+            if question == 'five-heads':
+                number.fill('0.37')
+            elif question == 'count-table':
+                page.locator('input.cell').first.fill('17')
+            elif question == 'tail-five':
+                page.locator('input[type=range]').first.press('ArrowRight')
+            else:
+                page.locator('.order .down').first.click()
+            def working():
+                return page.evaluate('''() => {
+                    const v = __octopi.view();
+                    return [v.response, v.order, v.firstTry, v.passed,
+                        [...document.querySelectorAll('input.numeric, input[type=range]')].map(e =>
+                            [e.value, e.placeholder, e.readOnly, e.disabled])];
+                }''')
+            before = working()
+            ask.tap()
+            scientist('Bayes' if question == 'test-recipe' else 'Laplace').tap()
+            paid = left()
+            show.tap()
+            assert working() == before and left() == paid
+            assert not slate.locator('button, input, select, textarea').count()
+            if question == 'five-heads':
+                assert slate.locator('tbody tr').count() == 4
+                # The browser changes details.open before dispatching toggle.
+                # Observe the event after the game's scroll handler has run.
+                toggled = slate.evaluate_handle('''el => {
+                    const state = {};
+                    el.addEventListener('toggle', () => { state.open = el.open; });
+                    return state;
+                }''')
+                for width, height in [(320, 568), (390, 844), (1280, 900)]:
+                    page.set_viewport_size({'width': width, 'height': height})
+                    assert slate.evaluate('el => el.scrollWidth <= el.clientWidth + 1')
+                    show.tap()
+                    page.wait_for_function('state => state.open === false', arg=toggled)
+                    show.tap()
+                    page.wait_for_function('''state => {
+                        const bar = document.querySelector('.lesson-head').getBoundingClientRect();
+                        const title = document.querySelector('.living-slate summary').getBoundingClientRect();
+                        return state.open && title.top >= bar.bottom && title.bottom < innerHeight;
+                    }''', arg=toggled)
+                    if shots:
+                        page.screenshot(path=Path(shots) / f'slate-{width}.png')
+                    page.evaluate('window.scrollTo(0, document.body.scrollHeight)')
+                    assert slate.evaluate('''el => el.getBoundingClientRect().bottom <=
+                        document.querySelector('.lesson-foot').getBoundingClientRect().top''')
+                toggled.dispose()
+                page.set_viewport_size({'width': 390, 'height': 844})
+            show.tap()
+            show.press('Enter')
+            assert working() == before and left() == paid
+        assert left() == [0, 0]
         assert not errors, errors
         browser.close()
-        print('Companion picker, charge limits, planning, and restored replies after Back, misses and party changes passed.')
+        print('All five control types, free slates, charge limits, planning and restored replies after Back, misses and party changes passed.')
     finally:
         server.terminate()
         server.wait()

@@ -29,6 +29,17 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         def click(text):
             page.get_by_role('button', name=text, exact=True).click()
 
+        def check_mobile_portrait():
+            # Read both rectangles in one frame after the entrance animation.
+            portrait, box = page.locator('.world-dialog').evaluate("""async dialog => {
+                const parts = [...dialog.querySelectorAll('.vn-portrait, .vn-box')];
+                await Promise.all(parts.flatMap(el => el.getAnimations().map(a => a.finished)));
+                return ['.vn-figure', '.vn-box'].map(s => dialog.querySelector(s).getBoundingClientRect().toJSON());
+            }""")
+            assert portrait['height'] > 0 and abs(portrait['height'] - portrait['width']) < 1
+            assert abs(portrait['bottom'] - box['top']) < 1, (portrait, box)
+            assert abs(portrait['x'] + portrait['width']/2 - box['x'] - box['width']/2) < 1
+
         def check_outside():
             dialog = page.locator('.world-dialog')
             line = dialog.locator('.vn-text').inner_text()
@@ -116,10 +127,12 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                 assert passenger.evaluate('el => el.isConnected'), 'The Passenger was replaced between questions'
                 click('Step ashore')
             elif slot == 3:
+                check_mobile_portrait()
                 check_outside()
                 for _ in range(10):
                     if page.locator('.vn-choices').is_visible(): break
                     page.locator('.vn-text').tap()
+                check_mobile_portrait()
                 page.get_by_role('button',name='Have we met?').tap()
                 page.locator('.vn-text').tap()
                 assert page.get_by_role('button',name='Have we met?').count() == 0
@@ -216,6 +229,10 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         assert page.locator('.world-dialog').is_hidden()
         visit('keeper','f01-randomness')
         check_outside()
+        for width, height in [(390, 844), (320, 568)]:
+            page.set_viewport_size({'width':width, 'height':height})
+            check_mobile_portrait()
+        page.set_viewport_size({'width':1280, 'height':900})
         click('Leave')
         assert page.locator('.world-dialog').is_hidden()
         for action in ('Not now','Escape'):

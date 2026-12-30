@@ -123,7 +123,7 @@ and [campaign checklist](docs/sea/coverage.md).
 - **Summoning.** Press **Esc** and choose **Summoning · Tide Pool**. Each summon costs 8 ink. Your first completed commission tops up a smaller balance to 8. Your first summon brings Jacob Bernoulli, a Rare scientist who can help with Chance. After that, the usual odds are 70% Common, 25% Rare and 5% Legendary. The 30th summon is guaranteed to be Legendary if the previous 29 were not. The first two duplicates of a scientist each add one daily hint. Further duplicates refund 3 ink each.
 - **Summon animations.** Choose **Mute** to silence the film or **Skip** (Esc) to go straight to the result. Reduced motion skips automatic playback. In **Camp**, choose **Replay animation** on any scientist you own to watch again for free.
 - **The watch book.** Check the label beside the page number. On **Scored** questions, a correct first try without help earns a mark. Predictions, worked examples, planning and recall are **Unscored**. You can try again after a miss.
-- **Companion hints.** Open **Camp** to bring up to three scientists with you. On a scored question, finish any planning step. **Ask a companion** glows and shows a star when someone can reply. Choose it or press **A** to open the list for free. Asking spends one of that scientist’s daily hints, even if they only tell a joke. A useful hint marks the answer as assisted. If you return to an unfinished question, earlier replies reappear after any planning step without using another hint.
+- **Companion hints.** Open **Camp** to bring up to three scientists with you. On a scored question, finish any planning step. **Ask a companion** glows and shows a star when someone can reply. Choose it or press **A** to open the list for free. Asking spends one of that scientist’s daily hints, even if they only tell a joke. A useful hint marks the answer as assisted. Common scientists highlight the key idea. Rare scientists explain a likely misconception. Legendary scientists also offer **Show me on the slate**, a separate Living Ink example you can reopen for free. Your choices and working stay yours. If you return to an unfinished question, earlier replies reappear after any planning step without using another hint.
 - **Trials.** Finished lessons with a problem bank offer extra problems, with
   fresh numbers each time, outside spaced review. A lesson's trial is passed
   when each problem has been right first time on two different days.
@@ -276,6 +276,7 @@ To reproduce the strict comparison with the historical build, run
 ```
 node game/tools/audit-learning.mjs > /tmp/octopi-learning-candidate.json
 node game/tools/audit-campaign.mjs
+node game/tools/audit-hints.mjs   # all scientists, including live variants. Add --sample for player-facing exchanges.
 node game/tools/audit-stories.mjs
 node game/tools/audit-puzzles.mjs
 node --test --test-isolation=none game/test/*.test.mjs test/engine/*.test.mjs test/content/*.test.mjs

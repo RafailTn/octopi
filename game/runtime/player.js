@@ -21,12 +21,34 @@ const MAX_TRIES_BEFORE_REVEAL = 3;
 const CONFIDENCE = [{ value: 'guess', label: 'Guessing' }, { value: 'think', label: 'Fairly sure' }, { value: 'certain', label: 'Certain' }];
 // Hints, example lines, live readouts and feedback share the same display vocabulary.
 const renderMd = text => markdown(fieldText(text));
+// A disclosure inside the paid reply. It owns no inputs or assessment state.
+function livingSlate({ text, caption, columns, rows }) {
+  const table = columns && h('table', {},
+    h('caption', {}, caption),
+    h('thead', {}, h('tr', {}, columns.map(label => h('th', { scope: 'col' }, label)))),
+    h('tbody', {}, rows.map(row => h('tr', {}, row.map(value =>
+      h('td', {}, /^(Red|White)$/.test(value) && h('i', { class: 'lamp ' + value.toLowerCase(), 'aria-hidden': 'true' }), value))))));
+  const slate = h('details', { class: 'living-slate' },
+    h('summary', {}, 'Show me on the slate'),
+    h('div', { class: 'slate-example' }, h('strong', { class: 'slate-label' }, 'Living Ink · Free example'),
+      table, h('div', { class: 'prose', html: renderMd(text) })));
+  slate.addEventListener('toggle', () => {
+    if (!slate.open) return;
+    // A tall example can exceed the space between the sticky page bars.
+    const style = getComputedStyle(slate);
+    const space = slate.closest('.scene-card')?.clientHeight ?? innerHeight;
+    const height = slate.offsetHeight + parseFloat(style.scrollMarginTop) + parseFloat(style.scrollMarginBottom);
+    slate.scrollIntoView({ block: height > space ? 'start' : 'nearest' });
+  });
+  return slate;
+}
+
 const ICON = { right: '✓', wrong: '✕', neutral: '→' };
 
 export class StepView {
   constructor(container, { lesson, ctx, index, onPassed, onChange, onFeedback = null, showPhase = true, frame = '', attempt = null, onAttempt = null, restoreHint = null, instrument = null }) {
     this.lesson = lesson; this.ctx = ctx; this.index = index; this.showPhase = showPhase; this.frame = frame; this.onFeedback = onFeedback;
-    this.asked = new Set(); this.assist = null; this.placed = null;
+    this.asked = new Set(); this.assist = null;
     this.step = lesson.steps[index];
     this.onAttempt = onAttempt;
     this.instrument = instrument;
@@ -252,7 +274,7 @@ export class StepView {
           (same.disabled ? row.querySelector('button:enabled') : same).focus();
           this.onChange();
         };
-        this.orderEl.append(h('li', { class: `order-item${itemIdx === this.placed ? ' placed' : ''}` },
+        this.orderEl.append(h('li', { class: 'order-item' },
           h('span', { class: 'order-text', html: renderInline(items[itemIdx]) }),
           h('span', { class: 'order-btns' },
             h('button', { class: 'btn small ghost up', type: 'button', 'aria-label': 'move up', disabled: pos === 0, onClick: () => move(-1) }, '↑'),
@@ -441,7 +463,7 @@ export class StepView {
     return this.canAsk && c.left > 0 && !this.asked.has(c.id);
   }
 
-  // Restore effects only when the answer controls exist. Leave the saved
+  // Restore replies only after any planning step. Leave the saved
   // scoring decision alone, including after an incorrect answer cleared it.
   restoreReplies() {
     if (!this.canAsk || !this.restoreHint) return;
@@ -457,28 +479,9 @@ export class StepView {
     const reply = h('div', { class: `hint companion-hint tier-${hint.tier}`, tabindex: -1, role: 'group', 'aria-label': tag },
       h('span', { class: 'hint-tag companion-tag' }, c.portrait || null, h('span', { text: tag })),
       h('div', { class: 'prose', html: renderMd(hint.text) }),
+      hint.slate && livingSlate(hint.slate),
       h('small', { class: 'muted' }, `${remaining} ${remaining === 1 ? 'hint' : 'hints'} left today`));
     this.hintEl.append(reply);
-    const e = hint.effect || {};
-    if (e.eliminate && this.optEls) for (const i of e.eliminate) {
-      const b = this.optEls[i];
-      if (!b) continue;
-      b.disabled = true;
-      b.classList.remove('selected');
-      b.classList.add('struck');
-      b.querySelector('.option-mark').textContent = 'crossed out';
-      if (this.response === i) this.response = null;
-    }
-    if (e.bracket && this.numEl) this.numEl.placeholder = `${e.bracket[0]} to ${e.bracket[1]}`;
-    if (e.first !== undefined && this.order) {
-      this.placed = e.first;
-      this.order = [e.first, ...this.order.filter(x => x !== e.first)];
-      this.drawOrder();
-    }
-    if (e.fill && this.cellEls) {
-      const [i, j, v] = e.fill, inp = this.cellEls[i]?.[j];
-      if (inp && inp.tagName === 'INPUT') { inp.value = num(v, 4); inp.readOnly = true; inp.classList.add('filled'); this.response = this.readTable(); }
-    }
     return reply;
   }
 

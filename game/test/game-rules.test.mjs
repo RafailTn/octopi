@@ -2,13 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as B from '../lib/battle.js';
 import * as G from '../lib/gacha.js';
-import { hintFor, strongEffect } from '../lib/hints.js';
+import { hintFor } from '../lib/hints.js';
 import { COMPANIONS, byId } from '../lib/companions.js';
 import { frame } from '../lib/story.js';
 import { UNIT_TYPES, TYPES } from '../lib/types.js';
 import { tracks, unitKey } from '../../content/course.js';
-import { RNG } from '../../engine/rng.js';
-import { numericTarget } from '../../app/runtime/steps.js';
 
 const D0 = '2026-12-01';
 const day = n => B.addDays(D0, n);
@@ -345,58 +343,43 @@ test('a companion of another type only jokes', () => {
   assert.ok(byId('euler').jokes.includes(h.text));
 });
 
-test('a common companion gives strategy, a rare one the authored hints', () => {
-  assert.equal(hintFor(byId('pascal'), choice, { n: 1 }, 'chance').tier, 'common');
-  const rare = hintFor(byId('bernoulli'), choice, { n: 1 }, 'chance');
-  assert.equal(rare.tier, 'rare');
-  assert.equal(rare.text, 'First hint.\n\nSecond hint 1.');
-});
-
-test('a legendary crosses out wrong options but keeps two, one a misconception', () => {
-  const h = hintFor(byId('laplace'), choice, { n: 1 }, 'chance', 'k');
-  assert.equal(h.tier, 'legendary');
-  assert.deepEqual(h.effect.eliminate.sort(), [0, 3]);
-});
-
-test('with only two options a legendary gives the authored hints instead', () => {
-  const two = { ...choice, options: [{ text: 'a', correct: true }, { text: 'b' }] };
-  const h = hintFor(byId('laplace'), two, { n: 1 }, 'chance');
-  assert.equal(h.effect, null);
-  assert.match(h.text, /First hint/);
-});
-
-test('a numeric bracket always holds the answer, and its middle is not the answer', () => {
-  const steps = [
-    { kind: 'numeric', answer: { value: 0.3, tol: 0.01 } },
-    { kind: 'numeric', answer: { value: 1234, rel: 0.01 } },
-    { kind: 'numeric', answer: { value: -2.5, tol: 0.05 } },
-    { kind: 'numeric', answer: 0 },
-    { kind: 'numeric', answer: { min: 10, max: 12 } },
-  ];
-  for (const step of steps) {
-    const t = numericTarget(step, {});
-    const lo0 = t.min ?? t.value - t.tol, hi0 = t.max ?? t.value + t.tol;
-    for (let s = 0; s < 200; s++) {
-      const { effect } = strongEffect(step, {}, new RNG(`n${s}`));
-      const [lo, hi] = effect.bracket;
-      const mid = (lo + hi) / 2;
-      assert.ok(lo <= lo0 && hi >= hi0, `${JSON.stringify(step.answer)} -> [${lo}, ${hi}]`);
-      assert.ok(hi - lo >= 6 * (hi0 - lo0));
-      assert.ok(mid < lo0 || mid > hi0, `middle of [${lo}, ${hi}] would be accepted for ${JSON.stringify(step.answer)}`);
+test('every rarity leaves the controls and solution private, even for an assessed table or ordering', () => {
+  for (const kind of ['numeric', 'choice', 'order', 'table', 'interact']) {
+    const step = new Proxy(Object.freeze({ kind, id: 'five-heads' }), {
+      get(target, field) {
+        assert.ok(Object.hasOwn(target, field), 'Read private step field ' + String(field));
+        return target[field];
+      },
+    });
+    for (const c of COMPANIONS.filter(c => c.type === 'chance')) {
+      const hint = hintFor(c, step, {}, 'chance', 'f01-randomness#five-heads');
+      assert.equal(hint.effect, null);
+      assert.equal(hint.tier, c.rarity);
+      assert.equal(!!hint.slate, c.rarity === 'legendary');
+      assert.match(hint.text, /\?/);
+      assert.doesNotMatch(hint.text, /0\.03125|1\s*\/\s*32|multiply|0\.5|cross out|comes first/i);
     }
   }
 });
 
-test('a legendary places the first item of an ordering, and fills one table cell', () => {
-  const order = { kind: 'order', items: ['one', 'two', 'three'] };
-  assert.deepEqual(strongEffect(order, {}, new RNG(1)).effect, { first: 0 });
-  assert.equal(strongEffect({ kind: 'order', items: ['a', 'b'] }, {}, new RNG(1)), null);
-  const table = { kind: 'table', rows: ['r1', 'r2'], cols: ['c'], cells: [[{ value: 4 }], [{ value: 7 }]] };
-  const { effect, text } = strongEffect(table, {}, new RNG(2));
-  const [i, j, v] = effect.fill;
-  assert.equal(table.cells[i][j].value, v);
-  assert.match(text, /is (4|7)/);
-  assert.equal(strongEffect({ kind: 'table', cells: [[{ value: 1, given: true }, { value: 2 }]] }, {}, new RNG(1)), null);
+test('the wager and the next flip have different explanations and different slates', () => {
+  const hints = id => Object.fromEntries(['pascal', 'bernoulli', 'laplace'].map(name =>
+    [name, hintFor(byId(name), { id }, {}, 'chance', 'f01-randomness#' + id, 'review')]));
+  const before = hints('five-heads'), after = hints('after-streak');
+  assert.match(before.pascal.text, /small print/);
+  assert.match(before.bernoulli.text, /independent.*sequence/);
+  assert.match(before.laplace.text, /equally likely sequences/);
+  assert.equal(before.laplace.slate.rows.length, 4);
+  assert.equal(before.laplace.slate.rows.filter(row => row[2] === 'Yes').length, 1);
+  assert.match(after.pascal.text, /owes him/);
+  assert.match(after.bernoulli.text, /compensate/);
+  assert.deepEqual(after.laplace.slate.rows, [['A', 'H H H H H'], ['B', 'T H T T H']]);
+  assert.match(after.laplace.slate.text, /physical process/);
+  assert.deepEqual(hints('five-heads'), before);
+});
+
+test('missing sources cannot spend a charge on made-up advice', () => {
+  assert.equal(hintFor(byId('pascal'), choice, {}, 'chance', 'unknown#q'), null);
 });
 
 test('asking the same companion about the same step gives the same hint', () => {

@@ -295,13 +295,15 @@ function gameFor(mode, { district = '', framed = true, island, unit, setter = nu
   const portrait = c => UI.portrait(c, 'portrait-small');
   // A paid reply still belongs to this attempt if the scientist has since
   // returned to Camp. Rebuild it from the original question and scientist.
-  const reply = (id, it) => {
+  const reply = (id, it, spend = false) => {
     const c = companionById(id);
     if (!c || !P.maxCharges(id)) return null;
     const st = it.lesson.steps[it.index];
+    const hint = hintFor(c, st, it.ctx, subject(it), `${it.lesson.id}#${stepKey(st, it.index)}`, mode);
+    if (!hint || (spend && !P.spendHint(id))) return null;
     return {
       companion: { ...c, left: P.chargesLeft(id), portrait: portrait(c) },
-      hint: hintFor(c, st, it.ctx, subject(it), `${it.lesson.id}#${stepKey(st, it.index)}`),
+      hint,
     };
   };
   let said = 0;
@@ -333,7 +335,7 @@ function gameFor(mode, { district = '', framed = true, island, unit, setter = nu
     party: () => UI.partyList(),
     portrait,
     restoreHint: reply,
-    ask: (id, it) => P.gameView().party.includes(id) && P.spendHint(id) ? reply(id, it) : null,
+    ask: (id, it) => P.gameView().party.includes(id) ? reply(id, it, true) : null,
   };
 }
 

@@ -14,7 +14,7 @@ export const foundations = {
       ['What fraction of all the nets tore?', (a+c)/(a*b+c*10)],
       ['What fraction of all the nets stayed intact?', 1-(a+c)/(a*b+c*10)]);
     if (id === 'real-or-invented') return calc(
-      `A clerk thinks ${c} identical seals in a row prove a forgery. An honest stamp chooses independently between ${a} equally likely seals on each page.`,
+      `A clerk checks a run of ${c} pages and thinks identical seals throughout would prove a forgery. An honest stamp chooses independently between ${a} equally likely seals on each page.`,
       'Fix the first seal. Find the chance of the requested outcome on one more page, then multiply across the remaining pages.',
       [`What is the probability that the first ${c} seals all match?`, 1/a**(c-1)],
       ['What is the probability that the seal on page one never appears again in this run?', ((a-1)/a)**(c-1)]);

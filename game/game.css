@@ -80,18 +80,24 @@
 .companion-pick-meta { display:block; font-size:.85rem; font-weight:400; color:var(--text-soft); }
 .companion-pick-action { margin-left:auto; font-size:.9rem; }
 .companion-pick:enabled .companion-pick-action { color:var(--accent-text); }
-.lesson .step-hints .companion-hint { scroll-margin-block:6rem 9rem; }
+.lesson .step-hints :is(.companion-hint, .living-slate) { scroll-margin-block:6rem 9rem; }
 .scene-card .step-hints .companion-hint { scroll-margin-block:.45rem; }
 .companion-hint { border-left-color: var(--s2); }
 .companion-hint.tier-legendary { border-left-color: var(--note); }
 .companion-hint.tier-joke { border-left-style: dashed; border-left-color: var(--line-strong); }
 .companion-hint.tier-joke .prose { color: var(--text-soft); font-style: italic; }
 .companion-tag { display: inline-flex; align-items: center; gap: .45rem; }
-.option.struck { opacity: .55; }
-.option.struck .option-text { text-decoration: line-through; text-decoration-thickness: 1.5px; }
-.option.struck .option-mark { font-size: .78rem; color: var(--text-soft); }
-.order-item.placed { box-shadow: inset 3px 0 0 var(--ok); }
-.numeric.cell.filled { border-style: dashed; color: var(--text-soft); }
+.living-slate { margin: .55rem 0; border: 1px solid var(--line-strong); border-radius: .55rem; overflow-wrap: anywhere; scroll-margin-block: .5rem; }
+.living-slate summary { padding: .65rem .8rem; min-height: 44px; cursor: pointer; color: var(--text-strong); font-weight: 700; }
+.living-slate summary::marker { color: var(--note); }
+.living-slate summary:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; border-radius: .5rem; }
+.slate-example { padding: .75rem; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--s2) 6%, transparent); }
+.slate-label { display: block; font-size: .82em; color: var(--note); letter-spacing: .035em; margin-bottom: .35rem; }
+.living-slate table { border-collapse: collapse; width: 100%; margin-bottom: .75rem; font-variant-numeric: tabular-nums; }
+.living-slate caption { text-align: left; padding-bottom: .5rem; }
+.living-slate :is(th, td) { padding: .25rem; text-align: center; border: 1px solid var(--line-strong); font-size: .92em; }
+.living-slate .lamp { display: inline-block; vertical-align: baseline; width: .75em; height: .75em; margin-right: .25em; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px var(--line-strong); }
+.living-slate .lamp.red { background: #e5504c; }
 
 /* A companion's attack: the hero lunges, the monster shakes, then the stage
    folds away and the line of text stays. */
@@ -273,9 +279,8 @@ body:has(.summon-film[open]) { overflow:hidden; }
 @keyframes vn-rise { from { opacity: 0; translate: 0 14px; } }
 @keyframes vn-fade { from { opacity: 0; } }
 @keyframes vn-nudge { 50% { translate: 0 3px; } }
-@media (max-width: 40rem) {
-  .vn-portrait { width: 52%; bottom: auto; top: .5rem; }
-  .has-speaker .vn-box { right: .8rem; left: .8rem; width: auto; }
+@media (max-width:40rem) and (prefers-reduced-motion:no-preference) {
+  html:not(.game-reduced) .vn-in .vn-portrait { animation:vn-rise .22s ease-out; }
 }
 
 /* the riddle line above a step: the setter, small, with a speech box */
@@ -668,13 +673,23 @@ body:has(.traveller-picker) { background:#0f1020; }
   .vn-portrait:has(.remnant-portrait) { width:min(39%,23rem); }
 }
 @media (max-width:40rem) {
-  .vn-portrait:has(.remnant-portrait) { width:76%; }
-  .world-dialog:not([hidden]):has(.remnant-portrait) { display:flex; flex-direction:column; justify-content:space-between; align-items:center; }
-  .world-dialog:has(.remnant-portrait) .vn-portrait { position:static; flex:none; height:48%; }
-  .world-dialog:has(.remnant-portrait) .vn-box { position:static; width:calc(100% - 1.6rem); margin-bottom:.9rem; max-height:45%; overflow:auto; }
+  /* Keep the speaker on the box as lines wrap and choices appear. The
+     portrait yields space first, with square artwork even on short screens. */
+  .world-dialog.has-speaker:not([hidden]) {
+    display:flex; flex-direction:column; justify-content:flex-end; align-items:center;
+  }
+  .world-dialog.has-speaker .vn-portrait {
+    position:static; flex:0 1 48%; min-height:0; width:52%;
+    container-type:size; display:grid; place-items:end center;
+  }
+  .world-dialog.has-speaker .vn-figure {
+    width:min(100%, 100cqh); height:auto; aspect-ratio:1; object-fit:contain; object-position:center bottom;
+  }
+  .world-dialog.has-speaker .vn-portrait:has(.remnant-portrait) { width:76%; }
+  .world-dialog.vn.has-speaker .vn-box {
+    position:relative; inset:auto; flex:none; width:calc(100% - 1.6rem); margin-bottom:.9rem; max-height:70%;
+  }
   .world-dialog .vn-choices .btn { min-height:44px; }
-  .world-dialog:has(.remnant-portrait):has(.vn-choices:not([hidden])) .vn-portrait { height:25%; }
-  .world-dialog:has(.remnant-portrait):has(.vn-choices:not([hidden])) .vn-box { max-height:70%; }
   .world-dialog:has(.remnant-portrait) .vn-name { position:static; display:inline-block; transform:none; margin-bottom:.45rem; }
 }
 .sea-lead { padding:.65rem 1rem; color:var(--muted); font-size:.94rem }

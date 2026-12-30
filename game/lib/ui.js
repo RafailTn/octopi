@@ -241,7 +241,7 @@ function hintGuide() {
       ' or press ', h('kbd', {}, 'A'), '. The button glows when someone can reply. Choose a scientist who knows the subject for a hint.'),
     h('details', {}, h('summary', {}, 'How hints work'),
       h('ul', {},
-        h('li', {}, 'Common scientists suggest a strategy. Rare scientists give specific hints. Legendary scientists can narrow down the answer.'),
+        h('li', {}, 'Common scientists point out a key idea. Rare scientists explain a tricky distinction. Legendary scientists also offer a Living Ink example. Open the slate as often as you like for free.'),
         h('li', {}, 'Each request uses one daily hint. Ask outside a scientist’s subject and you’ll get a joke.'),
         h('li', {}, 'A useful hint marks the answer as assisted. Only unaided first tries count towards mastery and checkpoints.'))));
 }

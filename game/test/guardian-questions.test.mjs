@@ -76,7 +76,7 @@ test('ordinary flags keep their step numbers and trial flags keep the problem ID
   }
 });
 
-test('Lantern Point and Saltstone use the facts printed on the new card and scientists use its method', async () => {
+test('Lantern Point and Saltstone use the facts printed on the new card and scientists address the new problem', async () => {
   localData();
   for (const [name, id, slot] of [['f01-randomness', 'after-streak', 0], ['f02-conditional', 'ppv-from-rates', 0]]) {
     const source = await loadLesson(findLesson(name).track, name), key = name+'#'+id;
@@ -99,9 +99,35 @@ test('Lantern Point and Saltstone use the facts printed on the new card and scie
         const expected = (step.body.includes('are wet?') ? wetFlags : dryFlags) / (wetFlags + dryFlags);
         assert.ok(grade(step, {}, expected).ok);
       }
-      const hint = hintFor(byId('bernoulli'), step, {}, 'chance', key);
+      const hint = hintFor(byId('bernoulli'), step, {}, 'chance', key, 'checkpoint');
       assert.ok(hint.useful);
-      assert.equal(hint.text, step.hints[0]);
+      assert.notEqual(hint.text, step.hints[0]);
+      assert.match(hint.text, id === 'after-streak' ? /colour.*watch/ : /flag|crates/);
+      assert.doesNotMatch(hint.text, /coin|heads|tosses|defective parts/i);
     }
+  }
+});
+
+test('the same checkpoint key can ask for two different comparisons', async () => {
+  localData();
+  for (const [id, stepId, scientist, marker, variants] of [
+    ['m21-entropy', 'late-train-apps', 'gauss', /extra bits/i,
+      [/entire map/, /correct bay already/]],
+    ['c18-x-learner', 'which-tau', 'wright', /with equal weights/i,
+      [/how long each wind blew/, /identical brass weight/]],
+  ]) {
+    const meta = findLesson(id), source = await loadLesson(meta.track, id);
+    const key = id + '#' + stepId, companion = byId(scientist);
+    const cases = new Set();
+    for (let run = 0; run < 6; run++) {
+      const item = guardianItem(meta.unitKey, run, key, source, 0);
+      const step = item.lesson.steps[item.index];
+      const which = Number(marker.test(step.body));
+      cases.add(which);
+      const hint = hintFor(companion, step, {}, companion.type, key, 'checkpoint');
+      assert.match(hint.slate.text, variants[which], step.body);
+      assert.match(hint.text, /\?/);
+    }
+    assert.equal(cases.size, 2, key);
   }
 });

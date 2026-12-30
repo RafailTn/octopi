@@ -32,8 +32,16 @@ The important distinction is between the next toss and the proportion over many 
 - In questions about a fraction, identify the reference group. “Among flagged manuscripts” and “among corrupt manuscripts” lead to different answers.
 - Preserve conditions that change the mathematics, such as independence, sampling without replacement, a fixed comparison group or a **squared** distance.
 - Check the units against the input. Say whether a player should enter a count, fraction, percentage, percentage-point difference or dial setting. If order matters, say so before the player selects a piece.
-- Give a hint about the next operation. Save the answer and explanation for feedback. A shared hint must be accurate for every question where it can appear.
+- Explain the idea behind the next decision. Save the answer and worked solution for feedback. A shared hint must be accurate for every question where it can appear.
 - Read a generated example with the numbers filled in. Try the same question from a review or checkpoint without the conversation that introduced it.
+
+## Scientist replies
+
+Write the whole exchange in the scientist’s voice. Give the player one clear idea and a question that requires them to use it. A rare scientist can also explain a tempting mistake. A legendary scientist asks a different question and offers a separate example through **Show me on the slate**. A player should understand the hint even with the slate closed.
+
+Keep the five parts of each teaching card together in the subject’s `game/lib/hint-*.js` file. They are the idea, the additional explanation, the first question, the parallel example and the legendary question. Use a separate scene in `game/lib/hint-voices.js` when a character has something particular to say about one exercise. Keep the historical field note separate.
+
+Try the question with a wrong idea in mind. Does the exchange explain what to reconsider? Can you still solve it by copying the hint without understanding it? If so, rewrite the hint. Never use the answer key or manipulate an assessed control. A checkpoint can reuse a step key while changing the mathematics, so read the generated prompt in both directions. A review has to work without earlier dialogue.
 
 ## Verification
 
@@ -42,6 +50,7 @@ Run these checks from the repository root.
 ```sh
 node game/tools/validate.mjs
 node game/tools/audit-campaign.mjs
+node game/tools/audit-hints.mjs
 node game/tools/audit-stories.mjs
 node --test --test-isolation=none game/test/*.test.mjs test/engine/*.test.mjs test/content/*.test.mjs
 ```
