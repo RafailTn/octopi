@@ -1,5 +1,5 @@
 import { keysReply } from './keys-watch.js';
-import { reefReply } from './reef-voices.js';
+import { reefReply, settledGreeting } from './reef-voices.js';
 import { ROSTERS } from './battle.js';
 import { positions } from './pilot-evidence.js';
 import { afterBoss, witnessReplies } from './quest-voices.js';
@@ -147,8 +147,11 @@ function exchange(person, story, memory, party, ledger, isDone=()=>false, harbou
   const news=text=>add('What changed here?',text,'news');
   // A restored save may have a filed choice without the old transcript.
   const pastOffer=(id==='post' && done['envelope/take']) || (id==='scribe' && done['hands/relay']);
-  if(!count && !pastOffer) add('Have we met?',first,'first');
-  if (id==='tired' && person.moved===false && story.count>index) news('The path goes on now. I’m waiting for the gate to open.');
+  const settled=person.indoors && settledGreeting(id,story,done);
+  if(settled) add('How do you like it here?',settled,'first');
+  else if(!count && !pastOffer) add('Have we met?',first,'first');
+  if(settled) visit(returns[id]);
+  else if (id==='tired' && person.moved===false && story.count>index) news('The path goes on now. I’m waiting for the gate to open.');
   else if (story.count>index) {
     news(ledger && !(id==='tired' && person.moved) ? afterBoss(id,changed,done) : changed);
     if(count && count%2===0) visit(returns[id]);
@@ -248,6 +251,8 @@ function exchange(person, story, memory, party, ledger, isDone=()=>false, harbou
   if (expedition.includes(id)) add('What do you remember of the Thimble?',again);
   const {repair,lesson}=witnessReplies(id,done,isDone);
   current('How did things turn out?',repair);
+  if(id==='tired' && !person.indoors && done['footprints/trail'])
+    current('Where will you go now?', 'The trail leads somewhere at last. When the Vault of Many Moulds opens, I’m taking these boots off in the Casting Library.');
   field(lesson);
   if(id==='widow' && done['nine/carbon'] && story.count>=4)
     add('What about the court bells?', 'Twenty separate chances for a bell to ring. I have nine copies of one voice, and a dispatch slip. Leave that bell out of my husband’s case.');

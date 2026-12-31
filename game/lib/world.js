@@ -18,7 +18,7 @@ import { morningLine } from './first-morning.js';
 import { residents, residentLines } from './remnants.js';
 import { operatorEmpty, operatorSprite } from './operator.js';
 import { storyScenes } from './quest-scenes.js';
-import { buildingFor, facadeSprite } from './buildings.js';
+import { buildingFor, facadeSprite, residentBuilding } from './buildings.js';
 import { enterInterior } from './interior.js';
 import { doorMarker } from './interior-art.js';
 import { furnitureName } from './indoor-quests.js';
@@ -316,11 +316,26 @@ export function mountWorld(host, opts) {
     announce(door.title+' · '+door.name);
   }
   const victories=P.gameView(island).position;
+  const islanders=residents.filter(p=>p.island===island);
+  const tenants=new Map(), indoors=new Set();
+  function houseResidents() {
+    const state=P.progress();
+    for(const person of islanders) {
+      if(indoors.has(person.id))continue;
+      const home=residentBuilding(person.id,state);
+      if(!home)continue;
+      tenants.set(home.id,person);
+      indoors.add(person.id);
+    }
+  }
+  houseResidents();
   // An old save can stand exactly where a new resident would go. Remember
   // that exception so the workplace stays put when the traveller moves on.
   const exclusions=P.memories().exclusions || {};
   const reserved=exclusions[island] || [];
-  const settle=()=>settleResidents(map,residents,null,victories,i=>!lockedUnit(i),reserved);
+  // Filter after placement so everyone else keeps their plot across reloads.
+  const settle=()=>settleResidents(map,islanders,null,victories,i=>!lockedUnit(i),reserved)
+    .filter(p=>!indoors.has(p.id));
   let locals=settle();
   if(saved?.island===island && locals.some(p=>p.x===saved.x && p.y===saved.y)) {
     reserved.push(saved.y*map.width+saved.x);
@@ -342,7 +357,10 @@ export function mountWorld(host, opts) {
     }
   }
   fillEncounters(saved);
-  const landmarks = map.props.filter(p => p.landmark).map(p => ({ ...p, prop: p.kind, kind: 'landmark', site:districtLandmark(island,map.rooms[p.room].key) }));
+  let casesHere = P.investigations();
+  let currentCase = casesHere.find(c => c.id === island);
+  const landmarks = map.props.filter(p => p.landmark).map(p => ({ ...p, prop: p.kind, kind: 'landmark',
+    site:districtLandmark(island,map.rooms[p.room].key,currentCase.complete) }));
   // A reused facade has one collision tile. Its exterior retains shortcuts,
   // repairs and records, and its entrance routes directly to the room.
   const sharedDoors=landmarks.filter(o=>o.buildingId).map(o=>({
@@ -351,7 +369,6 @@ export function mountWorld(host, opts) {
   const entrances=new Map([...map.objects.filter(o=>o.kind==='building'),...sharedDoors].map(o=>[o.id,o]));
   const soundSources=[...entrances.values(),...landmarks.filter(o=>!o.buildingId)];
   const doorSigns=new Map();
-  const tenants=new Map(residents.filter(o=>entrances.has(o.id)).map(o=>[o.id,o]));
   const stationFor=id=>({kind:'furniture',id});
   const availableInside=id=>tenants.has(id) &&
     (storiesHere.offersHere(tenants.get(id)) || storiesHere.offersHere(stationFor(id)));
@@ -415,6 +432,7 @@ export function mountWorld(host, opts) {
     closeScene:closeOverlay,
     travel(to){ vn.dismiss(); travel(to); },
     changed(){
+      moveResidentsInside();
       places.querySelector('.world-place-groups').replaceWith(placeList());
       dirty=true;
     }});
@@ -439,8 +457,6 @@ export function mountWorld(host, opts) {
   const stage = h('div', { class: 'world-stage' }, canvas, where, prompt, banner, announcement, hint, tools, sceneEl, dialog, overlay);
   const places = h('details', { class: 'world-places' }, h('summary', {}, 'Places on this island'), placeList());
   // The final guardian has no gate beyond it, but still holds a campaign clue.
-  let casesHere = P.investigations();
-  let currentCase = casesHere.find(c => c.id === island);
   const nextUnit = currentCase.passed.indexOf(false);
   const guardian = map.objects.find(o => o.kind === 'guardian' && o.unit === nextUnit);
   function directions() {
@@ -565,9 +581,9 @@ export function mountWorld(host, opts) {
       case 'resident': return 'Talk · ' + residentName(o,storiesHere.q.done)+storiesHere.prompt(o);
       case 'building': {
         const person=tenants.get(o.id), building=buildingFor(o.id);
-        if(building.exhibit)return 'Enter '+building.name+' · '+building.exhibit.name;
-        return 'Enter '+building.name+' · '+residentName(person,storiesHere.q.done)+
-          storiesHere.prompt(person)+storiesHere.prompt(stationFor(o.id));
+        const host=person && residentName(person,storiesHere.q.done)+storiesHere.prompt(person);
+        return ['Enter '+building.name,host,building.exhibit?.name].filter(Boolean).join(' · ')+
+          storiesHere.prompt(stationFor(o.id));
       }
       case 'keeper': {
         const gate = P.lessonGate(o.id);
@@ -1099,16 +1115,34 @@ export function mountWorld(host, opts) {
     refreshEncounters();
   }
 
+  function removeActor(actor) {
+    occ.delete(tileKey(actor.x,actor.y));
+    for(const list of [actors,people,all])list.splice(list.indexOf(actor),1);
+  }
+
+  // A quest can finish while this island is still mounted. Retire the
+  // outdoor sprite, interaction and collision together, without a camera cut.
+  function moveResidentsInside() {
+    const before=indoors.size;
+    houseResidents();
+    if(indoors.size===before)return;
+    locals=locals.filter(person=>{
+      if(!indoors.has(person.id))return true;
+      removeActor(person);
+      return false;
+    });
+  }
+
   // Reviews change the due list, not the terrain. Keep the traveller,
   // follower and camera where they stopped, even halfway across a tile.
   function refreshEncounters() {
     storiesHere.refresh();
+    moveResidentsInside();
     for (const mob of [...actors]) {
       if (mob.kind !== 'creature') continue;
       mob.due = P.lessonStatus(mob.id).due;
       if (mob.due) continue;
-      occ.delete(tileKey(mob.x, mob.y));
-      for (const list of [actors, people, all]) list.splice(list.indexOf(mob), 1);
+      removeActor(mob);
     }
     // If more than five lessons were due, bring in the next waiting mobs.
     const count = actors.length;
@@ -2381,7 +2415,7 @@ export function mountWorld(host, opts) {
     // for the checks: exact position, speed, the camera and the tile size
     state: () => ({ x: me.b.x, y: me.b.y, vx: me.b.vx, vy: me.b.vy, face: me.face, follower: lead?.p, cam: { x: cam.x, y: cam.y }, T: view.T, zoom: prefs.zoom, route: route ? route.length : 0, room: room?.key ?? null, lock }),
     find: (kind, id) => all.find(o => o.kind === kind && (id === undefined || o.id === id || o.unit === id)) || null,
-    entrance: id=>entrances.get(id),
+    entrance: id=>entrances.get(id) ?? entrances.get(residentBuilding(id,P.progress())?.id),
     interior: ()=>interior?.state() ?? null,
     travel: o => travel(o),
     walkTo: (x, y) => walkTo(x, y),

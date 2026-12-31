@@ -1,4 +1,4 @@
-"""Visit every workplace and self-guided exhibit on a disposable voyage."""
+"""Visit every workplace and test Reef exhibits before and after their hosts move in."""
 import json
 import os
 from pathlib import Path
@@ -43,11 +43,100 @@ def still():
         return frame===canvas.toDataURL();
     }""")
 
+def voyage():
+    return {'version':2,'checkpoints':passes,'game':{
+        'traveller':'female','gacha':{'owned':{'laplace':{'n':1}},'party':['laplace']},
+        'battle':{'foes':{t:{'monster':4,'solved':0,'visits':[]} for t in islands}}}}
+
+def inspect_exhibit(desk,restored,tap=False):
+    dialog=page.locator('.world-dialog:visible')
+    dialog.wait_for()
+    assert not dialog.locator('.remnant-portrait').count(),desk['name']
+    assert dialog.locator('.vn-name').text_content()==desk['name']
+    assert dialog.locator('.vn-text').text_content()==desk['look']
+    action=dialog.get_by_role('button',name=desk['action'],exact=True)
+    if tap:
+        action.tap()
+    else:
+        action.click()
+    assert dialog.locator('.vn-text').text_content()==desk['restored' if restored else 'result']
+
+def walk_up_to(target,key):
+    # Both the resident and the desk must stop the player on their near
+    # edge, in range of the corresponding keyboard action.
+    x,y=target['x']+.5,target['y']+1.5
+    press_at(x,y)
+    page.wait_for_function("""([x,y])=>{const p=__octopi.world.interior();
+        return Math.hypot(p.x-x,p.y-y)<.2}""",arg=[x,y])
+    hold('ArrowUp',f"p.y<{target['y']+1.26}")
+    assert inside()['y']>=target['y']+1.21
+    page.keyboard.press(key)
+
+def check_hosted_reef(slot,bed,restored,phone):
+    save=voyage()
+    game=save['game']
+    game['world']={'island':'modelling','x':-1,'y':-1}
+    game['quests']={'stories':{'done':{
+        'footprints/boot':True,'footprints/echo':True,'footprints/broom':True,'footprints/trail':True,
+        'children/seeds':True,'children/forecast':True,'children/bed':bed}}}
+    if not restored:
+        game['battle']['foes']['modelling']['monster']=3
+    (Path(state)/f'progress-{slot}.json').write_text(json.dumps(save))
+    page.set_viewport_size({'width':360,'height':760} if phone else {'width':1280,'height':900})
+    page.goto(base+f'?slot={slot}#/world')
+    page.wait_for_selector('.world-canvas')
+    for door,resident,name in [('bellpress','crier','The Empty Village Crier'),
+                               ('archive','student','The Perfect Student'),
+                               ('casting','tired','The Exhausted Pilgrim')]:
+        print('hosted',door,resident,bed,flush=True)
+        building=next(b for b in rooms if b['id']==door)
+        desk=building['exhibit']
+        labels=page.locator('.world-place-groups button').all_text_contents()
+        entries=[s for s in labels if s.startswith('Enter '+building['name'])]
+        assert len(entries)==1 and name in entries[0] and desk['name'] in entries[0],entries
+        page.evaluate("""([door,resident])=>{
+            const w=__octopi.world, o=w.entrance(resident);
+            if(!o || o!==w.entrance(door) || w.find('resident',resident))
+                throw Error(resident+' must have exactly one address at '+door);
+            w.travel(o);
+        }""",[door,resident])
+        room=page.locator(f'.interior-room[data-resident="{door}"]')
+        room.wait_for()
+        page.wait_for_function('()=>__octopi.world.interior()?.scale>1')
+        start=inside()
+        assert start['person']['id']==resident and start['helper'],start
+        assert room.evaluate('el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1')
+        talk=room.locator('.interior-person')
+        use=room.locator('.interior-furniture')
+        assert talk.is_visible() and talk.is_enabled() and name.removeprefix('The ') in talk.text_content()
+        assert use.is_visible() and use.is_enabled() and use.text_content()==desk['name']
+        shot('.interior-room',f'hosted-{door}-{bed}')
+        if phone:
+            talk.tap()
+        else:
+            walk_up_to(start['person'],'Enter')
+        page.wait_for_selector('.world-dialog:visible .remnant-portrait')
+        assert page.locator('.world-dialog:visible .vn-name').text_content()==name
+        page.keyboard.press('Escape')
+        assert inside()['id']==door
+        if phone:
+            use.tap()
+        else:
+            walk_up_to(start['station'],'Space')
+        inspect_exhibit(desk,restored,phone)
+        helper=inside()['helper']
+        assert any(helper[k]!=start['helper'][k] for k in ('x','y'))
+        page.keyboard.press('Escape')
+        assert inside()['person']['id']==resident
+        if phone:
+            room.locator('.interior-exit').tap()
+        else:
+            page.keyboard.press('Escape')
+        room.wait_for(state='detached')
+
 with tempfile.TemporaryDirectory() as state,sync_playwright() as pw:
     path=Path(state)/'progress.json'
-    path.write_text(json.dumps({'version':2,'checkpoints':passes,'game':{
-        'traveller':'female','gacha':{'owned':{'laplace':{'n':1}},'party':['laplace']},
-        'battle':{'foes':{t:{'monster':4,'solved':0,'visits':[]} for t in islands}}}}))
+    path.write_text(json.dumps(voyage()))
     server=subprocess.Popen(['node',str(root/'game/server.mjs'),'--ready-file','-','--port','0',
         '--no-runtime-file','--no-idle-exit'],stdout=subprocess.PIPE,text=True,
         env={**os.environ,'OCTOPI_GAME_STATE_DIR':state})
@@ -144,14 +233,7 @@ with tempfile.TemporaryDirectory() as state,sync_playwright() as pw:
                 press_at(p['x']+.5,p['y']-.1,i%2==1)
                 page.wait_for_selector('.world-dialog:visible')
                 if exhibit:
-                    desk=building['exhibit']
-                    dialog=page.locator('.world-dialog:visible')
-                    assert not dialog.locator('.remnant-portrait').count(),name
-                    assert dialog.locator('.vn-name').text_content()==desk['name'],name
-                    assert dialog.locator('.vn-text').text_content()==desk['look'],name
-                    dialog.get_by_role('button',name=desk['action'],exact=True).click()
-                    # This voyage has already restored every island.
-                    assert dialog.locator('.vn-text').text_content()==desk['restored'],name
+                    inspect_exhibit(building['exhibit'],restored=True)
                 page.keyboard.press('Escape')
                 assert inside()['id']==name
             page.set_viewport_size({'width':390,'height':820})
@@ -210,8 +292,10 @@ with tempfile.TemporaryDirectory() as state,sync_playwright() as pw:
         assert still(), 'Switching to reduced motion inside should stop the rain'
         page.keyboard.press('Escape')
         page.wait_for_selector('.interior-room',state='detached')
+        check_hosted_reef(2,'next',restored=False,phone=False)
+        check_hosted_reef(3,'split',restored=True,phone=True)
         assert not errors,errors
-        print('29 interiors, 87 exterior views, 26 hosts, 3 exhibits, 8 quest desks, companion, motion settings, keyboard, touch and mouse passed.')
+        print('29 interiors, 87 exterior views, 26 regular hosts, 3 exhibits with and without hosts, 8 quest desks, companion, motion settings, keyboard, touch and mouse passed.')
     finally:
         server.terminate()
         server.wait()

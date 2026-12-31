@@ -16,6 +16,14 @@ export function marginFor(tale,q) {
   return row[5];
 }
 
+// The Widow’s dispatch can surface at any point in the Postman’s round.
+export function dispatchHandoff(done) {
+  if(done['envelope/reply']) return 'He keeps the completed mail receipt in his own book and hands you the court slip.';
+  if(done['envelope/open']) return 'The blue envelope is on the Keeper’s sill. You tuck the court slip away from her signed receipt.';
+  if(done['envelope/take']) return 'You tuck the court slip into a separate pocket, away from the blue envelope.';
+  return 'The Postman folds the slip into the bundle. A blue envelope stays dry in his bag.';
+}
+
 export function crossingLine(person,q) {
   if (person==='village' && emberReply(q)) return 'I used to call the number on the blanket. Now I ask what name will carry over the water.';
   if (person==='nurse' && emberReply(q)) return 'The physician wrote back. Our tube goes farther than I thought.';

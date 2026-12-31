@@ -12,13 +12,14 @@ const maps = tracks.map(t=>generate(...islandInput(t,{tracks,unitEntries,cases})
 const doors = map => [...map.objects.filter(o=>o.kind==='building'), ...map.props.filter(o=>o.buildingId)];
 const buildingId = door => door.buildingId ?? door.id;
 
-test('all interiors have a walkable route to the host or exhibit and the worktable',()=>{
-  for(const {id,name,exhibit,interior} of buildings) for(const done of id==='clerk' ? [{},{'plans/outside':'pavement'}] : [{}]) {
-    const {person,station,tables,blocked}=roomLayout(id,done);
+test('all interiors have a walkable route to the host and worktable before and after each change',()=>{
+  for(const {id,name,exhibit,interior} of buildings) for(const changed of id==='clerk'||exhibit ? [false,true] : [false]) {
+    const done=changed && id==='clerk' ? {'plans/outside':'pavement'} : {};
+    const {person,station,tables,blocked}=roomLayout(id,done,!exhibit||changed);
     const reach=distances(floor,blocked,[{x:7,y:9}]);
     const accessible=(x,y)=>!blocked(x,y) && reach[y*floor.width+x]>=0;
     assert.ok(accessible(7,8) && accessible(7,9),name);
-    assert.equal(!!person,!exhibit,name);
+    assert.equal(!!person,!exhibit||changed,name);
     if(person) {
       assert.ok(blocked(person.x,person.y),name);
       assert.ok(around(person.x,person.y).some(p=>accessible(p.x,p.y)),name);
@@ -55,7 +56,7 @@ test('new facades use the nine annex cells without sampling spare cells on the o
   for(const b of buildings.filter(b=>!b.existing)) assert.equal(facadeSprite(art,b.id),b.id,b.name);
 });
 
-test('seven reused landmarks and 22 new facades cover 26 hosts and three self-guided exhibits',()=>{
+test('seven reused landmarks and 22 new facades start with 26 hosts and three self-guided exhibits',()=>{
   assert.equal(buildings.length,29);
   assert.equal(new Set(buildings.map(b=>b.id)).size,buildings.length);
   assert.equal(buildings.filter(b=>b.existing).length,7);

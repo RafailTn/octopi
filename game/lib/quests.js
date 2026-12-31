@@ -141,7 +141,7 @@ export const tales = [
 
   across('envelope','The Blue Envelope',[
     act('take','post','Accept the blue envelope','A blue envelope, dry inside a drowned satchel. “Take it to the old dome at Frost Lookout, at the far end of the Lattice.”'),
-    act('open','window','Deliver the blue envelope','The Keeper rests the letter against the fixed glass beside the latch. “My sister’s blue envelope. It says ‘Leave the window open. I know the way.’ Tell the postman it arrived.”'),
+    act('open','window','Deliver the blue envelope','The Keeper holds the letter to the light. “My sister’s blue envelope. It says ‘Leave the window open. I know the way.’ Tell the postman it arrived.” She leaves her copy by the fixed glass and hands you the signed receipt.'),
     act('reply','post','Return the signed receipt','Delivered. The Postman crosses the drowned street off his round. The stamp is still dry.')
   ]),
   across('ember','Ember',[

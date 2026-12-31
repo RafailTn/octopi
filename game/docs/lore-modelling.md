@@ -15,6 +15,7 @@ The opening speaker carries weather reports for a drowned village. The player ca
 
 ## Repairs and verification
 
+- Breaking the trail loop brings the Crier to the Bell Press. The Pilgrim stays on the accessible part of the trail until the loop is broken and the Vault of Many Moulds is open, then settles in the Casting Library. Both of Pearl’s planting choices bring the Student to the Weather Archive. Each exhibit keeps its own response before and after the Foundry wakes.
 - The lighthouse previously named two explanations and the final guardian granted a receipt ahead of the Forge. Each chamber now has a lead before its relevant guardian and a comparison afterward. The receipt establishes delivery. The identity of whoever trimmed the circular remains open at this stage.
 - Corrected the default recipients in the Orchard and Vault. Named lesson correspondents still take precedence over territory. An earned lesson observation remains available after the Golem accepts the name Ember.
 - Removed contradictions between the kiln ring, the Tender’s bare prints, the roof letter and the saved bean packet. Each completed choice survives into the Journal or morning dialogue. The nurse can introduce herself without revealing the speaking tube’s answer.

@@ -10,6 +10,91 @@ islands = ['foundations','maths','modelling','causal']
 stations = {'knocking/wreck':'fen', 'voyage/pins':'net', 'nine/bundle':'widow',
             'window/pane':'window', 'cathedral/roof':'shepherd', 'bell/timeline':'rain',
             'plans/outside':'clerk', 'blanket/return':'hospital'}
+relocations = {'footprints/trail':{'crier':'bellpress','tired':'casting'},
+               'children/bed':{'student':'archive'}}
+
+
+def outdoor_witnesses(page, beat):
+    witnesses=page.evaluate("""homes=>{
+        const w=window.__octopi.world;
+        return Object.entries(homes).map(([id,home])=>{
+            const person=w.find('resident',id);
+            if(!person || w.entrance(id) || !w.entrance(home)) throw Error('Expected outdoors: '+id);
+            return {id,home,name:person.name,x:person.x,y:person.y};
+        });
+    }""",relocations[beat])
+    labels=page.locator('.world-places button').all_text_contents()
+    for witness in witnesses:
+        assert sum(s.startswith('Talk · '+witness['name']) for s in labels)==1,witness
+    return {'world':page.evaluate_handle('window.__octopi.world'),'witnesses':witnesses}
+
+
+def check_new_homes(page, before):
+    # Check every move before travelling anywhere or reopening the island.
+    page.evaluate("""({world,witnesses})=>{
+        const w=window.__octopi.world;
+        if(w!==world) throw Error('The island reloaded');
+        for(const {id,home,x,y} of witnesses) {
+            const door=w.entrance(id);
+            if(door?.id!==home || door!==w.entrance(home)) throw Error('Wrong entrance for '+id);
+            if(w.find('resident',id) || w.actors.some(o=>o.kind==='resident' && o.id===id) ||
+                !w.canReach(x,y)) throw Error('Outdoor position still occupied by '+id);
+        }
+    }""",before)
+
+
+def check_addresses(panel, witnesses, buildings):
+    notes=panel.locator('.quest-lead').all_text_contents()
+    for witness in witnesses:
+        address='Moved indoors · '+witness['name']+' · '+buildings[witness['home']]['name']+' · '
+        assert sum(note.startswith(address) for note in notes)==1,(address,notes)
+
+
+def visit_new_homes(page, before, buildings, bed='split'):
+    for witness in before['witnesses']:
+        who,name,home=witness['id'],witness['name'],witness['home']
+        building=buildings[home]
+        places=page.locator('.world-places')
+        labels=places.locator('button').all_text_contents()
+        entries=[s for s in labels if s.startswith('Enter '+building['name']+' · ')]
+        assert len(entries)==1 and name in entries[0],(who,entries)
+        assert not any(s.startswith('Talk · '+name) for s in labels),who
+        if not places.evaluate('el=>el.open'):
+            places.locator('summary').click()
+        places.get_by_role('button',name=entries[0],exact=True).tap()
+        interact_inside(page,who)
+        dialog=page.locator('.world-dialog:visible')
+        assert dialog.locator('.vn-name').text_content()==name,who
+        assert dialog.locator('img.remnant-portrait').get_attribute('src').endswith('/'+who+'.webp'),who
+        if who=='student':
+            phrase='peas on the left' if bed=='split' else 'sealed the beans'
+            assert phrase in dialog.locator('.vn-text').text_content(),bed
+        page.keyboard.press('Escape')
+        # A new host must not displace the exhibit's existing interaction.
+        interact_inside(page,who,furniture=True)
+        desk=building['exhibit']
+        dialog.get_by_role('button',name=desk['action'],exact=True).tap()
+        assert dialog.locator('.vn-text').text_content()==desk['restored'],home
+        page.keyboard.press('Escape')
+        leave_building(page,who)
+        # A long hover caption must not move the door out from under the pointer.
+        page.keyboard.press('m')
+        chart=page.locator('.world-map-canvas')
+        chart.scroll_into_view_if_needed()
+        bounds=chart.bounding_box()
+        point=chart.evaluate("""(c,id)=>{
+            const w=window.__octopi.world,door=w.entrance(id),r=c.getBoundingClientRect();
+            return [r.left+c.clientLeft+(door.x+.5)*c.clientWidth/w.map.width,
+                    r.top+c.clientTop+(door.y+.5)*c.clientHeight/w.map.height];
+        }""",home)
+        page.mouse.move(*point)
+        assert page.locator('.world-map-note > span').text_content()==entries[0],home
+        assert chart.bounding_box()==bounds,(home,bounds,chart.bounding_box())
+        page.mouse.click(*point)
+        leave_building(page,who)
+        print(name,'moved to',building['name'],flush=True)
+
+
 with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
     path = Path(state) / 'progress.json'
     passes = {f'{t}/{i}':{'best':.8} for t,n in zip(islands,[2,10,8,5]) for i in range(n)}
@@ -78,6 +163,8 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             return inside
         stories=page.evaluate("import('/octopi/game/lib/quests.js').then(m=>m.tales)")
         people=page.evaluate("import('/octopi/game/lib/remnants.js').then(m=>Object.fromEntries(m.residents.map(p=>[p.id,p.island])))")
+        buildings=page.evaluate("import('/octopi/game/lib/buildings.js').then(m=>Object.fromEntries(m.buildings.map(b=>[b.id,b])))")
+        moved=[]
         # A player who closes Fen's first line should not receive any of the later dialogue.
         assert visit_resident(page,'fen')
         page.keyboard.press('Escape')
@@ -128,6 +215,12 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                     page.goto(base+'#/world')
                     page.wait_for_selector('.world-canvas')
                 key=story['id']+'/'+step['id']
+                if key in relocations:
+                    old_places=outdoor_witnesses(page,key)
+                if key=='children/bed':
+                    # Preserve a second voyage just before planting, while the
+                    # student is outdoors and both planting choices are open.
+                    before_planting=save()
                 if key in stations:
                     # The original outdoor target still has its other actions.
                     # Only the matching furnishing can run this step.
@@ -310,6 +403,9 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                     page.locator('.quest-answer').first.click()
                     if key=='knocking/answer': page.locator('.tell-fen').click()
                 page.locator('.quest-result .primary').wait_for()
+                if key in relocations:
+                    check_new_homes(page,old_places)
+                    check_addresses(page.locator('.quest-scene'),old_places['witnesses'],buildings)
                 assert page.locator('.quest-desk').evaluate('el=>el.scrollWidth<=el.clientWidth+1'),key
                 if key=='knocking/answer':
                     screen('fen-letter')
@@ -318,6 +414,9 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                 if key=='ember/offer':
                     assert page.locator('.interior-person').text_content()=='Talk to Ember'
                 if inside: leave_building(page,inside)
+                if key in relocations:
+                    visit_new_homes(page,old_places,buildings)
+                    moved.extend(old_places['witnesses'])
                 if key=='nine/carbon':
                     post=page.locator('.world-places button').filter(has_text='Drowned Postman')
                     assert '2 actions' not in post.text_content()
@@ -344,6 +443,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                     page.locator('.quest-result .primary').click()
                     if inside: leave_building(page,inside)
                     assert save()['game']['quests']['stories']==before,key
+                    if key in relocations: check_new_homes(page,old_places)
             if story['id'] in ['knocking','voyage','boots']:
                 before=save()['game']['quests']['stories']
                 replay={'knocking':'knocking/wreck','voyage':'voyage/pins','boots':'boots/clean'}[story['id']]
@@ -391,6 +491,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         q=record['game']['quests']['stories']
         assert len(q['done'])==sum(len(t['steps']) for t in stories)
         assert not q['drafts'] and not record['review'] and not record['lessons']
+        assert q['done']['children/bed']=='split'
         assert record['checkpoints']==passes
         assert all(not f['solved'] and not f['visits'] and f['monster']==4 for f in record['game']['battle']['foes'].values())
         page.goto(base+'#/journal&quests')
@@ -398,6 +499,11 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         assert page.locator('#side-stories details').count()==20
         assert page.locator('[data-story="ember"] summary').text_content().startswith('Ember ·')
         headings=page.locator('.sea-book summary').all_text_contents()
+        assert len(moved)==3
+        check_addresses(page.locator('#side-stories'),moved,buildings)
+        for witness in moved:
+            title=witness['name']+' · '+buildings[witness['home']]['name']+' · Golem Reef'
+            assert headings.count(title)==1,title
         assert 'Ember · Naming House · Golem Reef' in headings
         assert 'The morning bell · The Golem Seeking a Name' in headings
         assert '41' in page.locator('[data-story="ember"]').text_content()
@@ -458,9 +564,29 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         assert not errors,errors
         print('All 20 stories, four shortcuts, transcript interruption, persistence and witness table OK')
 
+        # Plant only the peas on a separate voyage. The student still moves in.
+        page.close()
+        path=Path(state)/'progress-2.json'
+        path.write_text(json.dumps(before_planting))
+        page=browser.new_page(viewport={'width':390,'height':844},has_touch=True,reduced_motion='reduce')
+        page.set_default_timeout(7000)
+        page.on('pageerror',lambda e: errors.append(str(e)))
+        page.goto(base+'?slot=2#/world')
+        page.wait_for_selector('.world-canvas')
+        old_places=outdoor_witnesses(page,'children/bed')
+        visit('pearl')
+        page.locator('button.quest-action[data-beat="children/bed"]').tap()
+        for piece in page.locator('.quest-device button.quest-piece').all(): piece.tap()
+        page.locator('.quest-answer').last.tap()
+        check_new_homes(page,old_places)
+        check_addresses(page.locator('.quest-scene'),old_places['witnesses'],buildings)
+        page.locator('.quest-result .primary').tap()
+        visit_new_homes(page,old_places,buildings,bed='next')
+        assert save()['game']['quests']['stories']['done']['children/bed']=='next'
+        page.close()
+
         # Repeat on the near side of the Strand gate and with a pilot amendment.
         # Neither path earns a solve or needs a lesson to witness the appeal.
-        page.close()
         boots=next(t for t in stories if t['id']=='boots')
         for slot,amended in [(2,False),(3,True)]:
             path=Path(state)/f'progress-{slot}.json'

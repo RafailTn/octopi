@@ -1,8 +1,9 @@
 import { audio } from './audio.js';
 import { destination } from './destination.js';
-import { buildingFor } from './buildings.js';
+import { buildings, residentBuilding } from './buildings.js';
+import { cases } from './concordance.js';
 import { furnitureTarget, questTarget } from './indoor-quests.js';
-import { marginFor,wardOffer,emberReply } from './crossings.js';
+import { dispatchHandoff,marginFor,wardOffer,emberReply } from './crossings.js';
 import { harbourRegister } from './pilot-register.js';
 import { districtCase } from './districts.js';
 import { districtReport } from './district-report.js';
@@ -81,6 +82,19 @@ export function letterFrom(t,q) {
   const extra=enclosures[t.id]?.[choice];
   return {id,name:residents.find(p=>p.id===id).name,text:letters[t.id]+(extra?' '+extra:'')};
 }
+
+// Recompute on opening the Journal. The Pilgrim may have reached the Vault
+// since the player finished the trail and received the Tender's letter.
+function newAddresses(t) {
+  const key=beatKey(t,t.steps.at(-1)), state=P.progress();
+  return buildings.filter(b=>b.exhibit?.after===key).map(b=>{
+    const id=b.exhibit.resident;
+    const note=residentBuilding(id,state) ? 'Moved indoors · '+destination(id,state)
+      : residents.find(p=>p.id===id).name+' will move to the '+b.name+' when the '+
+        cases[b.island].names[b.key].replace(/^The /,'')+' opens.';
+    return h('p',{class:'quest-lead'},note);
+  });
+}
 export function sideStories(q,resolved) {
   // The ink mark is visible after the first resolution, even if the
   // Passenger was last visited before that resolution.
@@ -101,6 +115,7 @@ export function sideStories(q,resolved) {
         leads(q,t,resolved).map(l=>h('p',{class:'quest-lead'},l)),
         h('ol',{},t.steps.filter(s=>q.done[beatKey(t,s)]).map(s=>h('li',{},description(q,t,s)))),
         done&&t.change?h('p',{},t.change):null,
+        done?newAddresses(t):null,
         margin?h('blockquote',{},margin):null,
         t.id==='ember' && wardOffer(q,'village')?h('p',{class:'quest-lead'},'Optional letter · Carry Ember’s thumbprint to '+destination('village',P.progress())+'.'):null,
         done?h('blockquote',{},letter.text,h('footer',{},'— '+letter.name)):null);
@@ -111,7 +126,7 @@ export function sideStories(q,resolved) {
 // Preserve unfinished arrangements even if the player leaves or changes islands.
 function evidenceScene(host,q,t,s,resolved,close,changed,replay=false) {
   const key=beatKey(t,s);
-  const indoors=buildingFor(s.at) || questTarget(t,s)!==s.at;
+  const indoors=residentBuilding(s.at,P.progress()) || questTarget(t,s)!==s.at;
   const leave=button(indoors?'Return to the room':'Return to the island',close,'ghost small');
   leave.dataset.close='1';
   const heading=h('small',{},storyTitle(t,q.done));
@@ -151,10 +166,9 @@ function evidenceScene(host,q,t,s,resolved,close,changed,replay=false) {
     if(key==='boots/glass') scene.append(rainLabel());
     if(key==='boots/appeal' && P.investigations().find(c=>c.id==='foundations').count>=3)
       scene.append(h('p',{class:'quest-lead'},'Sella sets a rubbing beside the second accession stamp. Compare them in the harbour register.'));
-    if(key==='nine/carbon') scene.append(h('p',{class:'quest-lead'},
-      q.done['envelope/reply']?'He keeps the completed mail receipt in his own book and hands you the court slip.':q.done['envelope/take']?'He ties the dispatch apart from the blue letter. Each delivery keeps its own receipt.':'The Postman folds the slip into the bundle. A blue envelope stays dry in his bag.'));
+    if(key==='nine/carbon') scene.append(h('p',{class:'quest-lead'},dispatchHandoff(q.done)));
     if(key==='envelope/open') scene.append(h('p',{class:'quest-lead'},
-      q.done['window/pane']?'The Keeper leaves the restored latch open. The letter tells you only what her sister asked.':'The signed receipt stays by the old glass. The dome can be repaired another day.'));
+      q.done['window/pane']?'The Keeper leaves the restored latch open. The letter tells you only what her sister asked.':'The envelope rests on the sill beside the empty frame. The dome can be repaired another day.'));
     if(key==='nine/page' && P.investigations().find(c=>c.id==='foundations').count>=4)
       scene.append(h('p',{class:'quest-lead'},'The Hydra had twenty separate chances to raise an alarm. These nine pages repeat one account. The Widow leaves their single dispatch beside your rubbing.'));
     if(!replay && (key==='knocking/wreck' || key==='voyage/pins')) {
@@ -169,6 +183,7 @@ function evidenceScene(host,q,t,s,resolved,close,changed,replay=false) {
       const letter=letterFrom(t,q);
       if(t.id==='ember')scene.append(h('p',{class:'quest-lead'},'The nurse makes a second impression for the sick across the strait. You can take it to '+destination('village',P.progress())+'.'));
       scene.append(h('p',{class:'quest-lead'},t.change||'A letter arrives in your field journal.'),
+        ...newAddresses(t),
         h('blockquote',{},letter.text,h('footer',{},'— '+letter.name)));
     } else scene.append(...leads(q,t,resolved).map(l=>h('p',{class:'quest-lead'},l)));
     const back=button('Continue',close,'primary');

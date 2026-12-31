@@ -141,6 +141,7 @@ export function openMap(host, o) {
   }
 
   const marked = o.next && shown.includes(o.next) && allowed(o.next);
+  const showTarget = marked && o.next !== door;
   const hint = marked ? (o.unpin ? 'Pinned · ' : 'Ring · ') + placeRoom(map, o.next).title
     : 'Click a place in a visited room to go there.';
   const caption = h('span', { 'aria-live': 'polite' }, hint);
@@ -150,8 +151,8 @@ export function openMap(host, o) {
       button('★ Go to '+door.title+' · '+door.name, () => o.travel(door), 'link door-link')) : null,
     lookout ? h('div',{},button('■ Go to '+o.label(o.lookout), () => o.travel(o.lookout), 'link')) : null,
     caption,
-    marked && o.next !== door ? [' · ', button('Go to ' + o.label(o.next), () => o.travel(o.next), 'link')] : null,
-    o.unpin ? [' · ',button('Unpin',o.unpin,'link')] : null);
+    showTarget ? button('Go to ' + o.label(o.next), () => o.travel(o.next), 'link') : null,
+    o.unpin ? [showTarget ? ' · ' : null,button('Unpin',o.unpin,'link')] : null);
   const nearest = e => {
     const r = canvas.getBoundingClientRect();
     const x = (e.clientX - r.left - canvas.clientLeft) * map.width / canvas.clientWidth;

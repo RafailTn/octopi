@@ -73,7 +73,7 @@ for(const row of territories) console.log('| '+row.join(' | ')+' |');
 console.log(`
 ## Initial placements by region
 
-Includes linked commissions and dedicated field keepers. Off-road keepers have no road tile directly beside them. Each civilian building houses one resident unless marked self-guided. Roaming reviews are excluded. The last column reveals the boss locations.
+Includes linked commissions and dedicated field keepers. Off-road keepers have no road tile directly beside them. Each civilian building starts with one resident except the three self-guided exhibits. On Golem Reef, the Crier, Student and Pilgrim can move into those buildings as their stories unfold. Roaming reviews are excluded. The last column reveals the boss locations.
 
 | Island | Region | Keepers | Off road | Outdoor residents | Enterable buildings | Guardians | Room and boss |
 |---|---|---:|---:|---:|---|---:|---|`);

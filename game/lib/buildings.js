@@ -1,7 +1,8 @@
 import { FACADE_SIZE } from './props.js';
+import { savedBarrier } from './gates.js';
 
-// A hosted room shares its resident's permanent ID. Self-guided rooms have
-// their own IDs, independent of the quest and conversation ledgers.
+// Permanent workplaces share their resident's ID. Exhibits keep their own
+// IDs and furniture even after someone moves in.
 // The first 13 facades are on exteriors.webp, the rest on annexes.webp.
 function workplace(island,key,id,name,cell,interior,exhibit) {
   return {island,key,id,name,cell,existing:cell===null,exhibit,
@@ -87,6 +88,7 @@ export const buildings = [
   workplace('modelling','2','bellpress','Bell Press',19,{
     cell:2,left:true,row:6,
   },{
+    resident:'crier',after:'footprints/trail',
     name:'Stamping desk', action:'Slip a leaf under the stamp',
     look:'A jar of red ink stands open. Someone has swept a pile of stamped orchard leaves under the desk.',
     result:'The bell trembles. A village signs your leaf in red, right down to the little break in the last loop.',
@@ -95,6 +97,7 @@ export const buildings = [
   workplace('modelling','3','archive','Weather Archive',20,{
     cell:5,left:false,row:7,motion:'rain',
   },{
+    resident:'student',after:'children/bed',
     name:'Forecast book', action:'Unfold the last village',
     look:'The book awards a gold star for every correct forecast. One page is folded into a narrow boat.',
     result:'Inside the folds, the tallest row of gold stars ends in a blur of rain. The forecast for this village was sunshine.',
@@ -103,6 +106,7 @@ export const buildings = [
   workplace('modelling','5','casting','Casting Library',21,{
     cell:11,left:true,row:6,motion:'spores',
   },{
+    resident:'tired',after:'footprints/trail',
     name:'Clay listening post', action:'Pluck the golden thread',
     look:'A fine thread passes through the foot of a clay figure. It runs along the wall and disappears into a row of pots.',
     result:'Three pots answer in different keys. You put a hand on the smallest one and feel the others humming through the clay.',
@@ -131,8 +135,19 @@ export const buildings = [
   }),
 ];
 
-const homes = new Map(buildings.map(b => [b.id,b]));
-export const buildingFor = id => homes.get(id);
+const byId = new Map(buildings.map(b => [b.id,b]));
+export const buildingFor = id => byId.get(id);
+
+// Derive occupancy from the original quest records on every voyage. Clearing
+// the trail can precede access to the Vault, so the two moves are independent.
+const homes = new Map(buildings.map(b => [b.exhibit?.resident ?? b.id,b]));
+export function residentBuilding(id,state) {
+  const b=homes.get(id);
+  if(!b?.exhibit)return b;
+  if(state?.game?.quests?.stories?.done?.[b.exhibit.after] &&
+     savedBarrier(state,b.island,Number(b.key))<0)return b;
+}
+
 export function facadeSprite(art,id) {
   const {cell}=buildingFor(id);
   return cell<13 ? art.exteriors?.[cell] : art.annexes?.[cell-13];

@@ -50,20 +50,29 @@ const entries={
   },
   'flat-prior-phantom':{
     turn:'Compare the two scales',title:'Hollow Kiln · flash density',
-    source:'unfinished/fire',
+    source:'unfinished/fire',earlySource:'unfinished/clay',
     find:'Turn the nacre spool',
     record:'A small stamp reads “Lamp calibration”. The 40% describes the range of θ after a flash. The forecast weights are on a separate slip.',
     note:'Blank chose how to leave an impression at the kiln. That choice was theirs. The spool measures uncertainty in a model.',
     bare:'Blank waits by the forecast kiln. Offer a lump of clay before the Mould Maker takes up the knife.',
+    progress:done=>done['unfinished/permission']
+      ? 'The Mould Maker has laid the knife down. Meet Blank at the forecast kiln to fire a mark for the door.'
+      : 'Blank’s thumb left a smooth hollow in the clay. Ask the Mould Maker in the Mould Workshop to wait before carving the whorls.',
     guard:[0,'The log at the old light holds three explanations. Try the same night under each before changing its weight.','The Wood of First Firing keeps the first watch log. Look for its guardian.']
   },
   'overdispersion-ogre':{
     turn:'Split the variance chambers',title:'Cathedral · spore counts',
-    source:'cathedral/roof',
+    source:'cathedral/roof',earlySource:'cathedral/sacks',
     find:'Hang the tide weights',
     record:'The weights from the cold glass hook onto separate turns of the spool. Between jars, even the expected counts can differ.',
     note:'Under the repaired roof, the Shepherd ties each bed label to its own row of jars. “I’ll keep the dry loads in the building book. These go in the harvest book.”',
     bare:'The Spore Counter labels each sack. Ask for the dry loads at the Gauge House.',
+    progress:done=>{
+      if(done['cathedral/rafters'])return 'The wide rib takes the greatest load. Start there when you fasten the roof braces in the Rain Nave.';
+      if(done['cathedral/marsh'])return 'The green prints mark the flood line. Ask the Mushroom Shepherd in the Rain Nave which ribs can bear the weight.';
+      if(done['cathedral/cut'])return 'Three rotten ribs are gone. Follow the green stain to the Frog Pond Attendant to find the high-water mark.';
+      return 'You have the three dry loads. The Fern Custodian keeps the pruning claw for cutting away rotten ribs.';
+    },
     guard:[1,'The Gauge House holds twelve fresh readings. A better fit to yesterday’s water alone cannot decide which forecast to trust.','The guardian at Rain Ledger Hollow has the gauge clerk’s second order.']
   },
   'divergence-djinn':{
@@ -77,11 +86,14 @@ const entries={
   },
   'overfit-kraken':{
     turn:'Open the unseen tide ledger',title:'Sunken Forge · test tides',
-    source:'children/bed',
+    source:'children/bed',earlySource:'children/seeds',
     find:'Turn over the midnight receipt',
     record:'Midnight. The clerk signed for the whole bundle. The receipt proves delivery. It names no one who chose a forecast to print. Three tides cannot tell us the long-run miss rate.',
     note:'Pearl has a fresh planting record. Her next season can test an old prediction only if that prediction was made before the outcome.',
     bare:'Ask the Gardener of Yesterday for the two seed packets at Pearlwood Cradle.',
+    progress:done=>done['children/forecast']
+      ? 'That recital was last summer’s rain. Little Pearl has a fresh planting log at Pearlwood Cradle.'
+      : 'The peas and beans come from one perfect summer. Ask the Perfect Student at the Rootbound Kilns for tomorrow’s rainfall.',
     guard:[7,'The midnight slip fits the nursery clasp. The alarm shelf omits the quiet forecasts, so it cannot tell us how often the Foundry missed storms.','Find the guardian of Pearlwood Cradle. What records did the Foundry keep beside its loom?']
   },
   confounder:{
@@ -129,6 +141,7 @@ export function readFragment(id,done={},passed=[]) {
   const {find,record,source,note,bare,guard}=entry;
   const testimony=!!done[source] || !!(entry.earlySource && done[entry.earlySource]);
   let reply=testimony?note:bare;
+  if(testimony && !done[source] && entry.progress)reply=entry.progress(done);
   if(testimony && id==='divergence-djinn') {
     reply+=' '+(done['footprints/trail']?'Those crescents stayed off the new path. Keep the draws in the chain and account for their dependence.':
       done['footprints/broom']?'Look beyond the turn in the Aisle of Wandering Feet. Which prints are bare?':

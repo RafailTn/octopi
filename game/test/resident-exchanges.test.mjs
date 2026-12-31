@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { conversation, residentLines, residents } from '../lib/remnants.js';
 import { morningLine } from '../lib/first-morning.js';
-import { beatKey, taleById, tales } from '../lib/quests.js';
+import { beatKey, solveAction, storyState, taleById, tales } from '../lib/quests.js';
+import { dispatchHandoff } from '../lib/crossings.js';
 import { devices } from '../lib/quest-devices.js';
 import { drawAftermath } from '../lib/quest-traces.js';
 import { directorateLeaves } from '../lib/keys-watch.js';
@@ -40,6 +41,20 @@ test('Orra’s referral has a reply, and the blue envelope never needs deliverin
   done['envelope/reply']=true;
   for(const count of [0,1,2]) assert.doesNotMatch(talk('post',done,0,count),/Could you take|Mind the stamp/);
   assert.match(dawn('passenger',{'sounder/key':'admit'}),/you signed/);
+});
+
+test('the court slip stays separate from the letter and the signed receipt throughout the round',()=>{
+  const q=storyState({}), t=taleById.envelope;
+  const [take,open,reply]=t.steps;
+  assert.match(dispatchHandoff(q.done),/blue envelope.*in his bag/);
+  assert.ok(solveAction(q,t,take));
+  assert.match(dispatchHandoff(q.done),/separate pocket.*blue envelope/);
+  assert.ok(solveAction(q,t,open));
+  assert.match(open.result,/her copy.*hands you the signed receipt/);
+  assert.match(dispatchHandoff(q.done),/Keeper’s sill.*signed receipt/);
+  assert.match(talk('window',q.done),/blue envelope on the sill/);
+  assert.ok(solveAction(q,t,reply));
+  assert.match(dispatchHandoff(q.done),/receipt in his own book/);
 });
 
 test('the Academy keeps memory separate from a new choice and each repair has its own props',()=>{

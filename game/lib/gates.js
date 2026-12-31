@@ -14,6 +14,11 @@ export function barrier(track, i, best, unitKey) {
   return -1;
 }
 
+// Journal directions and resident moves also run outside the live island.
+export function savedBarrier(state,island,unit) {
+  return barrier(island,unit,key=>state?.checkpoints?.[key]?.best,(id,i)=>id+'/'+i);
+}
+
 // Where a lesson is taught: its own track and unit (not a unit that links to it).
 export function home(tracks, lessonId) {
   for (const t of tracks) for (const [i, u] of t.units.entries()) if (u.lessons.some(l => l.id === lessonId)) return { track: t, unit: i };

@@ -20,9 +20,9 @@ function near(b,point) {
 
 // Feet use the same one-tile grid as an island. Work surfaces occupy three
 // tiles, with the tall artwork sorted by the bottom edge of that footprint.
-export function roomLayout(id,done) {
-  const {exhibit,interior:{left,row}}=buildingFor(id);
-  const person=exhibit ? null : {x:left?5:9,y:row};
+export function roomLayout(id,done,occupied=!buildingFor(id).exhibit) {
+  const {left,row}=buildingFor(id).interior;
+  const person=occupied ? {x:left?5:9,y:row} : null;
   const station={x:left?10:4,y:row===6?7:6};
   const tables=[station];
   if(id==='fen') tables.push({x:3,y:7,tea:true});
@@ -36,7 +36,7 @@ export function roomLayout(id,done) {
 export function enterInterior(stage,building,resident,options) {
   const {id,name,interior:art}=building;
   const {done,party,paint,stop,leave,talk,inspect,offers}=options;
-  const layout=roomLayout(id,done);
+  const layout=roomLayout(id,done,!!resident);
   const {station,blocked}=layout;
   const person=layout.person && {...resident,...layout.person,indoors:true};
   const furniture={kind:'furniture',id,...station};
@@ -180,7 +180,7 @@ export function enterInterior(stage,building,resident,options) {
         focus();
       }
     },
-    state:()=>({id,x:b.x,y:b.y,helper:helper?.p,person:layout.person,station,scale,ox,oy}),
+    state:()=>({id,x:b.x,y:b.y,helper:helper?.p,person:person && {id:person.id,...layout.person},station,scale,ox,oy}),
     destroy(){root.remove();}
   };
 }

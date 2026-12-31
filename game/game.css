@@ -469,10 +469,14 @@ body:has(.summon-film[open]) { overflow:hidden; }
 .world-map-head .btn { margin-left: auto; }
 .world-map-canvas { display: block; border: 1px solid var(--line); border-radius: var(--radius-s); max-width: 100%; }
 .world-map-note { margin: 0; font-size: .9rem; color: var(--text-soft); min-height: 1.3em; }
+/* A hover label must not recenter the map under the pointer. Reserve its
+   own lines, independent of the width of the pinned destination below. */
+.world-map-note > span { display:block; contain:inline-size; min-height:2lh; }
 @media (prefers-reduced-motion: reduce) { .world-banner.show { animation: none; } }
 @media (max-width: 640px) { .world-hint { bottom: 3rem; font-size: .88rem; width: calc(100% - 1.4rem); } }
 @media (max-width: 48rem) {
   .world-map { padding:.5rem; }
+  .world-map-note > span { min-height:4lh; }
   .world-map-head span { order:1; flex-basis:100%; }
   .world-tools { max-width:none; left:.5rem; right:.5rem; top:.5rem; justify-content:flex-start; }
   .world-tools .btn { padding:.2rem 1.5vw; min-height:44px; }

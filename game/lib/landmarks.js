@@ -10,7 +10,9 @@ const sites={
     ['The shuttered meridian','A sliver of light breaks in two at the scratched dials. A strand of wool hangs from a tooth.',['relics',1],3.55],
     ['The cracked mirror rail','The reflection of your lantern goes out a fraction before you turn away.',['relics',5],2.45],
     ['The stair column','Three knife cuts run together. One has been made from inside the stone.',undefined,2.65],
-    ['The stalling orrery','Each time the bent tooth catches, a new hairline fracture appears in the ice.'],
+    ['The Great Orrery',resolved=>resolved
+      ? 'The brass stars keep pace with the sky. The cracks beneath the wheel are rimmed with fresh frost.'
+      : 'Each time the bent tooth catches, a new hairline fracture appears in the ice.'],
     ['The double summit','Two brass pins mark the same peak. One is warm.',['places',12],3.18],
     ['The traverse cairn','A length of rotten rope hangs from three empty iron eyes. The salt ends at the height of the last knot.',undefined,2.25],
     ['The plumb shaft','Salt crystals have grown around the weight. The cord hangs still while the brass sight turns towards the sea.',undefined,2.8],
@@ -36,11 +38,11 @@ const sites={
     ['The transfer ward','Two sets of bed numbers are stitched into the linen. Only one set has been crossed out.',['relics',7],3.9]
   ]
 };
-export function districtLandmark(island,key){
+export function districtLandmark(island,key,resolved=false){
   const entry=sites[island]?.[key];
   if(!entry)return null;
   const [name,look,sprite,size]=entry;
-  return {name,look,sprite,size,design:island+'/'+key};
+  return {name,look:typeof look==='function'?look(resolved):look,sprite,size,design:island+'/'+key};
 }
 
 // Reserve a side bay for freestanding repairs, even before the story ends.

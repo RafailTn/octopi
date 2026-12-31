@@ -186,10 +186,11 @@ way, by the keeper or the gate guardian, in a small speech box.
 - **Camera** leads a little in the direction of travel and eases
   (`lib/camera.js`); − and + change the zoom. With reduced motion the view cuts
   instead of scrolling, and ambient motion is off.
-- **Lit doorways** lead to 29 buildings across the islands. You’ll find 26
-  residents indoors and 22 outside. The Bell Press, Weather Archive and Casting
-  Library on Golem Reef have self-guided exhibits. Try them again after solving
-  the Foundry case. A house marks an entrance and a diamond
+- **Lit doorways** lead to 29 buildings across the islands. You start with 26
+  residents indoors and 22 outside. Two optional stories on Golem Reef can
+  bring three more residents indoors. You can still use the exhibits at the
+  Bell Press, Weather Archive and Casting Library after their hosts move in.
+  Try them again after solving the Foundry case. A house marks an entrance and a diamond
   marks an available story action. Tap the house, select the building on the
   map or in **Places on this island**, or walk up and press Enter or Space.
   At the seven shared landmarks, choose **Enter** to go inside or inspect

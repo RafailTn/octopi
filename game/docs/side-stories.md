@@ -38,8 +38,8 @@ Use **Tab** to move between controls, **Enter** or **Space** to operate them and
 | The Last Window | Find the key at the Lost Property Office and the rubbing at the Snow Sculptor’s Studio. Fit the uncut chart and the rubbing at Frost Lookout. | The pane turns above the restored village. |
 | The Unfinished | Let Blank offer both marks before firing one. | The hard thumbprint and the soft centre within a fired ring leave different lintels. |
 | The Growing Cathedral | Collect the harvest labels in the Gauge House. Inside the Rain Nave, hang the dry loads on the roof braces. | The hanging sacks and three ribs stay over the nave. |
-| A Road Without Footprints | Trace the bare prints beyond the pair of crescents. | Clay tracks lead out of the loop. |
-| Tomorrow’s Children | Unroll the perfect summer alongside a page for new observations. | Pearl keeps two beds or reserves a sealed packet. |
+| A Road Without Footprints | Trace the bare prints beyond the pair of crescents. | Clay tracks lead out of the loop. The Crier moves into the Bell Press. The Pilgrim moves into the Casting Library once the Vault of Many Moulds is open. |
+| Tomorrow’s Children | Unroll the perfect summer alongside a page for new observations. | Pearl keeps two beds or reserves a sealed packet. Either choice brings the Perfect Student to the Weather Archive. |
 | The Bellman’s Trial | At the watch desk in the Reservoir Watch House, put the rain, wet mark and bell in order. | The bell hangs beside the new knotted line. |
 | The Minister’s Hands | Carry the mirrored impression through the delivery chain. | A signed receipt stays in the wax box. |
 | The Rejected Plans | Take the Engineer’s wet pavement cast to the hearing desk inside the Court of Petitions. | Both desks display the outlet or the outside roll. |

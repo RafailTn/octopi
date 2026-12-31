@@ -1,3 +1,22 @@
+// The same people keep their old field notes and memories after moving.
+// Only their greeting changes with the room and the state of the Foundry.
+export function settledGreeting(id,story,done) {
+  switch(id) {
+    case 'crier':
+      return story.complete
+        ? 'Hear ye, hear ye! The morning bell has nothing to announce. I’ve waited years to say that.'
+        : 'I brought my stool over from the square. Now when the bell rings, I read out the name on the slip. It’s always the same village.';
+    case 'student':
+      return done['children/bed']==='split'
+        ? 'Pearl sent me a page with peas on the left and beans on the right. I’ve added a column to the forecast book. “What I thought would happen.”'
+        : 'Pearl sealed the beans. I sealed my forecast. It’s raining here, but what about her garden? I’m waiting for a letter with a wet corner.';
+    case 'tired':
+      return story.complete
+        ? 'I took a walk this morning. When I came back, my tea was still warm. I’d forgotten a walk could be that short.'
+        : 'I took my boots off by the door. For a while I could still hear footsteps. Put your ear to the clay and tell me what you hear.';
+  }
+}
+
 // The order stamp, the nursery and the name are separate discoveries.
 // A defeated monster alone never completes a repair or wakes the Foundry.
 export function reefReply(id,story,done) {

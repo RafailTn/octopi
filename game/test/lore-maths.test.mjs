@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {findTrack,unitEntries} from '../../content/course.js';
 import {territories} from '../lib/territories.js';
-import {cases} from '../lib/concordance.js';
+import {cases,investigate} from '../lib/concordance.js';
 import {ROSTERS} from '../lib/battle.js';
 import {recipients,localNote} from '../lib/dispatches.js';
 import {comments} from '../lib/quest-voices.js';
@@ -64,6 +64,20 @@ test('the Apprentice corrects the failed order and the Prism Vault cannot repair
   assert.doesNotMatch(talk('prism',{'colour/thread':true},1),/still need a piece of thread|sleeve is finished/);
   assert.match(talk('prism',{'colour/light':true}),/sleeve is finished/);
   assert.doesNotMatch(districtLandmark('maths','5').look,/taut/);
+});
+
+test('the Great Orrery keeps its name and only runs smoothly after the Academy case closes',()=>{
+  const t=findTrack('maths');
+  for(const [bosses,passed] of [[4,9],[3,10],[4,10]]) {
+    const story=investigate(t,key=>Number(key.split('/')[1])<passed?1:0,bosses,true);
+    const {name,look}=districtLandmark(t.id,'3',story.complete);
+    assert.equal(name,'The Great Orrery');
+    assert.ok(destination('maths/3').startsWith(name));
+    if(bosses===4 && passed===10) {
+      assert.match(look,/keep pace with the sky/);
+      assert.doesNotMatch(look,/catches|new hairline fracture/);
+    } else assert.match(look,/bent tooth catches/);
+  }
 });
 
 test('the stair letter recalls the chosen inscription and the chart keeps two omissions distinct',()=>{

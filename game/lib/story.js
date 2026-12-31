@@ -16,7 +16,7 @@ export const ISLANDS = {
   foundations: { name: 'Driftwood Isle', blurb: 'Where the first shelves washed up. Chance and sampling.' },
   maths: { name: 'The Lattice', blurb: 'An island of grids and slopes, built on the old geometry.' },
   modelling: { name: 'Golem Reef', blurb: 'Where the model-makers kept their workshops.' },
-  causal: { name: 'Arrowhead Keys', blurb: 'Islands joined by one-way bridges.' },
+  causal: { name: 'Arrowhead Keys', blurb: 'Sandy islands linked by wooden bridges over tidal channels.' },
 };
 
 const CREATURES = ['A Noise wisp', 'A fog eel', 'A static jelly', 'A drift sprite', 'A murk crab', 'A rumour minnow'];

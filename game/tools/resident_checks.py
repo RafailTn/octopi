@@ -1,9 +1,20 @@
 """Travel to a resident's island location, then use the room's real controls."""
 
 
-def interact_inside(page, person, furniture=False):
-    room = page.locator(f'.interior-room[data-resident="{person}"]')
+def resident_room(page, person):
+    # A witness who moves into an exhibit keeps their own conversation ID.
+    # Only the building ID is used to identify the room on screen.
+    building = page.evaluate('id => window.__octopi.world.entrance(id)?.id', person)
+    assert building, person
+    room = page.locator(f'.interior-room[data-resident="{building}"]')
     room.wait_for()
+    if person != building:
+        assert page.evaluate('window.__octopi.world.interior().person?.id') == person, person
+    return room
+
+
+def interact_inside(page, person, furniture=False):
+    room = resident_room(page, person)
     assert not page.locator('.world-dialog').is_visible(), person
     room.locator('.interior-furniture' if furniture else '.interior-person').tap()
     page.wait_for_selector('.world-dialog:visible')
@@ -27,7 +38,7 @@ def visit_resident(page, person, furniture=False):
 
 def leave_building(page, person):
     # Closing a conversation, desk or puzzle returns focus to the same room.
-    room = page.locator(f'.interior-room[data-resident="{person}"]')
+    room = resident_room(page, person)
     room.locator('.interior-exit').click()
     room.wait_for(state='detached')
     assert not page.evaluate('window.__octopi.world.dialogOpen()')
