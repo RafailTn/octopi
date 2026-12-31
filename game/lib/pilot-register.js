@@ -58,7 +58,7 @@ export function harbourRegister(story,{journal=false,evidence=campaignEvidence(P
       ['calls','Distress log','· — ·','A craft called Lantern Point. Its absence from both leaves is the discrepancy the Heron circled.']]:[]),
     ...(e.index?[['index','Keel index',e.match?'17  /  23':'Nº  ◇',e.match?
       'Line up the pins. Both keel stamps match the index, but only Orra’s log reached the board.':
-      'An index of missing keels. Compare the stamps with the wreckage in the Net Mender’s Shed.']]:[])
+      'An index of missing keels. Compare the stamps with the wreckage in the Net Mender’s Shed on the Strand.']]:[])
   ];
   let pin=documents.some(([id])=>id===state().pin)?state().pin:'page';
   const inspect=h('div',{class:'harbour-reading',role:'status'});
@@ -141,7 +141,7 @@ export function inspectFragment(beacon) {
     'The hooked brass staple fits the two holes in the harbour rubbing. '+
     (done['knocking/wreck']?'The hatch taps with the waves. The bell carries across the water. Who answered?':'Who rang the bell? Ask Old Fen inside the lighthouse at Lantern Point.'):
     'The tag hooks into the salt-black spine. The two fragments belong to one volume. '+
-    (done['voyage/pins']?'Entries 17 and 23 match both keels on Orra’s chart.':'Two entries need names. Check the chart table in the Net Mender’s Shed.');
+    (done['voyage/pins']?'Entries 17 and 23 match both keels on Orra’s chart.':'Two entries need names. Check the chart table in the Net Mender’s Shed on the Strand.');
   const echo=beacon && P.isDone('f02-conditional')?'The Cartographer’s lamp selected a group of pages. Here the clue selected a group of patterns.':
     !beacon && P.isDone('f05-summaries')?'The fastener has the bend the Lantern Eel sketched in the margin.':null;
   return h('details',{class:'recovered-piece'},

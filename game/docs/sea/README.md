@@ -6,6 +6,12 @@ See the [current visual review](../visual-review.md) for updated harbours, roads
 
 [Download the development screenshots and maps (ZIP)](https://github.com/RafailTn/octopi/releases/download/art-review-ca4d5fa/Octopi-Development-Screenshots.zip). The individual links below open images from the same archived revision.
 
+## Streets and entrances
+
+Every region has a civilian entrance, a boss door or both. Driftwood Isle and Arrowhead Keys each have five civilian buildings, The Lattice has ten and Golem Reef has nine. Follow the paving from a district square to the illuminated doors. Workshops face the main streets, cottages sit along short lanes, and the waterfront buildings overlook the shore. The [regional directory](coverage.md#initial-placements-by-region) lists the buildings and outdoor resident counts for each district. It also reveals the boss locations.
+
+The generator places boss halls, gates and field posts before choosing civilian sites. Public buildings can shift to an edge of the square to keep junctions visible. A new lane uses the island’s paving and stays inside its district. The placement tests check the original boss sites, visibility of the south approaches and a paved route to each square even with review slots filled.
+
 ## Island comparisons
 
 These historical comparisons show the story update before the keeper and boss relocation. The traveller is at the same coordinate, at normal zoom, in a 1280 × 900 browser with reduced motion and a disposable unlocked save. The map pairs show the island as a whole. [Walking distances and the full commission checklist](coverage.md) include the first landing, intermediate gate states and open islands.
@@ -17,7 +23,7 @@ These historical comparisons show the story update before the keeper and boss re
 | Golem Reef | [Rain Ledger Hollow](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/modelling.jpg) · [Map](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/modelling-map.jpg) | A mushroom canopy marks the Shepherd’s clearing. The Pilgrim changes clearings when the route is safe. The woodland margins between workplaces are deliberately sparse. |
 | Arrowhead | [Warning Quays](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/causal.jpg) · [Map](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/causal-map.jpg) | Maro has the bell by the water. The physicians work on opposite sides of a crossing. Long stretches of sand and palms away from the quays remain empty. |
 
-With all gates open and no reviews, the share of reachable tiles within six walking steps of a destination changed from 66.3% to 81.4% on Driftwood, 73.1% to 83.1% on the Lattice, 68.8% to 75.8% on the Reef and 71.8% to 85.5% on the Keys. Destinations include scenery and the new doors. The number of destinations with three neighbours within five tiles fell from 51 to three across all four islands.
+With all gates open, residents in their starting locations and no roaming reviews, the share of reachable tiles within six walking steps of a destination is 81.2% on Driftwood, 79.2% on the Lattice, 74.8% on the Reef and 81.6% on the Keys. Four destinations have at least three neighbours within five tiles. The [walking survey](coverage.md) includes the counts at earlier gates.
 
 Each district keeps a roadside introduction. The other keepers compete for clearings on the same side of each checkpoint, including outlying areas. The landing and the first district are open together. Each territory gets a consecutive run of local lessons. Driftwood splits its two districts after F02 and F08. Saltstone Customs stands at the Weather Station and the Blind Registry in the House of Two Infirmaries. The coverage table counts first-try solves with later gates closed and optional practice skipped.
 

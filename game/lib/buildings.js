@@ -1,14 +1,14 @@
 import { FACADE_SIZE } from './props.js';
 
-// The resident's permanent ID links a facade, its room and saved stories.
-// A null exterior cell reuses the district landmark. Keep these coordinates
-// in the resident's original district so an errand never changes gates.
-function workplace(island,key,id,name,cell,interior) {
-  return {island,key,id,name,cell,existing:cell===null,
+// A hosted room shares its resident's permanent ID. Self-guided rooms have
+// their own IDs, independent of the quest and conversation ledgers.
+// The first 13 facades are on exteriors.webp, the rest on annexes.webp.
+function workplace(island,key,id,name,cell,interior,exhibit) {
+  return {island,key,id,name,cell,existing:cell===null,exhibit,
     size:cell===null ? undefined : FACADE_SIZE,interior:{id,...interior}};
 }
 
-// Each backdrop is named after its occupant. The furniture atlas is shared.
+// Each backdrop is named after its room ID. The furniture atlas is shared.
 // The host's side and row determine the opposing table and collision tiles.
 export const buildings = [
   workplace('foundations','x0','fen','Lighthouse',null,{
@@ -16,7 +16,7 @@ export const buildings = [
     station:{beat:'knocking/wreck',name:'Lighthouse well',
       look:'A brass pipe runs down the shaft. A sounding line hangs from the crank.'},
   }),
-  workplace('foundations','x1','net','Net Mender’s Shed',0,{
+  workplace('foundations','0','net','Net Mender’s Shed',0,{
     cell:1,left:false,row:7,
     station:{beat:'voyage/pins',name:'Chart table',
       look:'Two pinholes pierce the chart. The lamplight catches a smear of sealing wax.'},
@@ -24,7 +24,7 @@ export const buildings = [
   workplace('foundations','x2','post','Drowned Post Office',1,{
     cell:13,left:true,row:7,motion:'rain',
   }),
-  workplace('foundations','x0','bottle','Bottle Merchant’s Glasshouse',2,{
+  workplace('foundations','h','bottle','Bottle Merchant’s Glasshouse',2,{
     cell:9,left:false,row:6,motion:'rain',
   }),
   workplace('foundations','1','widow','Widow’s Cottage',3,{
@@ -49,6 +49,21 @@ export const buildings = [
   workplace('maths','1','prism','Prism Polishing Studio',7,{
     cell:15,left:true,row:6,
   }),
+  workplace('maths','h','astronomer','Harbour Star House',13,{
+    cell:5,left:true,row:7,
+  }),
+  workplace('maths','2','miner','Miner’s Lodge',14,{
+    cell:14,left:false,row:6,
+  }),
+  workplace('maths','4','pilgrim','Wayfarer’s Rest',15,{
+    cell:1,left:true,row:6,
+  }),
+  workplace('maths','7','pockets','Lost Property Office',16,{
+    cell:13,left:false,row:7,
+  }),
+  workplace('maths','9','snow','Snow Sculptor’s Studio',17,{
+    cell:15,left:true,row:7,
+  }),
   workplace('modelling','7','garden','Seed Nursery',null,{
     cell:10,left:true,row:7,motion:'spores',
   }),
@@ -65,6 +80,33 @@ export const buildings = [
   }),
   workplace('modelling','6','nurse','Kiln Nurse’s Cottage',9,{
     cell:11,left:true,row:7,motion:'fire',
+  }),
+  workplace('modelling','h','name','Naming House',18,{
+    cell:11,left:false,row:6,motion:'spores',
+  }),
+  workplace('modelling','2','bellpress','Bell Press',19,{
+    cell:2,left:true,row:6,
+  },{
+    name:'Stamping desk', action:'Slip a leaf under the stamp',
+    look:'A jar of red ink stands open. Someone has swept a pile of stamped orchard leaves under the desk.',
+    result:'The bell trembles. A village signs your leaf in red, right down to the little break in the last loop.',
+    restored:'You wait a whole watch. A caterpillar crosses the leaf, leaving the only mark.',
+  }),
+  workplace('modelling','3','archive','Weather Archive',20,{
+    cell:5,left:false,row:7,motion:'rain',
+  },{
+    name:'Forecast book', action:'Unfold the last village',
+    look:'The book awards a gold star for every correct forecast. One page is folded into a narrow boat.',
+    result:'Inside the folds, the tallest row of gold stars ends in a blur of rain. The forecast for this village was sunshine.',
+    restored:'The boat carries a note in fresh ink. “We leave one village folded until we’ve written our forecasts. This time we packed coats.”',
+  }),
+  workplace('modelling','5','casting','Casting Library',21,{
+    cell:11,left:true,row:6,motion:'spores',
+  },{
+    name:'Clay listening post', action:'Pluck the golden thread',
+    look:'A fine thread passes through the foot of a clay figure. It runs along the wall and disappears into a row of pots.',
+    result:'Three pots answer in different keys. You put a hand on the smallest one and feel the others humming through the clay.',
+    restored:'A sleepy voice travels up the thread. “If that’s the Foundry, I’m still on holiday.” The little pot chuckles against your palm.',
   }),
   workplace('causal','4','hospital','Transfer Ward',null,{
     cell:7,left:false,row:6,
@@ -91,3 +133,7 @@ export const buildings = [
 
 const homes = new Map(buildings.map(b => [b.id,b]));
 export const buildingFor = id => homes.get(id);
+export function facadeSprite(art,id) {
+  const {cell}=buildingFor(id);
+  return cell<13 ? art.exteriors?.[cell] : art.annexes?.[cell-13];
+}

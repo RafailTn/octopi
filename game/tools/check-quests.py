@@ -144,7 +144,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                     post=page.locator('.world-places button').filter(has_text='Drowned Postman')
                     assert '2 actions' in post.text_content()
                 if key=='ember/offer':
-                    assert 'Talk · The Golem Seeking a Name' in page.locator('.world-places').text_content()
+                    assert 'Enter Naming House · The Golem Seeking a Name' in page.locator('.world-places').text_content()
                 action.click()
                 page.wait_for_selector('.quest-desk')
                 if inside:
@@ -315,16 +315,19 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                     screen('fen-letter')
                     page.set_viewport_size({'width':1280,'height':900})
                 page.locator('.quest-result .primary').click()
+                if key=='ember/offer':
+                    assert page.locator('.interior-person').text_content()=='Talk to Ember'
                 if inside: leave_building(page,inside)
                 if key=='nine/carbon':
                     post=page.locator('.world-places button').filter(has_text='Drowned Postman')
                     assert '2 actions' not in post.text_content()
                     assert 'Accept the blue envelope' in post.text_content()
                 if key=='ember/offer':
-                    assert 'Talk · Ember' in page.locator('.world-places').text_content()
-                    visit('name')
+                    assert 'Enter Naming House · Ember' in page.locator('.world-places').text_content()
+                    assert visit('name')=='name'
                     assert page.locator('.world-dialog:visible .vn-name').text_content()=='Ember'
                     page.keyboard.press('Escape')
+                    leave_building(page,'name')
                 if has_device:
                     before=save()['game']['quests']['stories']
                     visit(at,key)
@@ -395,7 +398,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         assert page.locator('#side-stories details').count()==20
         assert page.locator('[data-story="ember"] summary').text_content().startswith('Ember ·')
         headings=page.locator('.sea-book summary').all_text_contents()
-        assert 'Ember · Golem Reef' in headings
+        assert 'Ember · Naming House · Golem Reef' in headings
         assert 'The morning bell · The Golem Seeking a Name' in headings
         assert '41' in page.locator('[data-story="ember"]').text_content()
         assert 'four ships' in page.locator('[data-story="thimble"]').text_content()

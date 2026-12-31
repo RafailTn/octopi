@@ -75,7 +75,7 @@ export function afterBoss(id,changed,done) {
   if(id==='scribe' && done['hands/relay']) return null;
   if(id==='student' && done['children/bed']) return null;
   if(id==='window' && !done['window/pane'] && done['window/rubbing']) return 'You have the old chart and a rubbing now. Try them here in the empty frame beside the fixed glass.';
-  if(id==='window' && !done['window/pane'] && done['window/plate']) return 'The dome turns again. The frame by the fixed glass is still empty. The Snow Sculptor made a rubbing before the thaw.';
+  if(id==='window' && !done['window/pane'] && done['window/plate']) return 'The dome turns again. The frame by the fixed glass is still empty. Try the Snow Sculptor’s Studio on Last Lens Ridge. There was time for a rubbing before the thaw.';
   const cue=before[id];
   return cue && !done[cue[0]]?cue[1]:changed;
 }

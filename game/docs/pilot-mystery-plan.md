@@ -61,9 +61,9 @@ For a player who finds a related object first, the lesson adds a retrospective n
 
 Use the written cue even with audio off. The scene leaves room for hope without declaring a rescue.
 
-### The Flats · The Impossible Voyage and the Net Loft
+### The Strand and the Flats · The Impossible Voyage and the Net Loft
 
-1. Preserve Orra → Net Mender → drying stage. The handbook prints one account twice. Hold the page to the lamp, link the matching seal, pin Orra’s original and keels 17 and 23, then steer the model. The successful crossing opens the existing two-way skiff route.
+1. Meet Orra on the Flats and follow her chart to the Net Mender’s Shed on the Strand. The handbook prints one account twice. Hold the page to the lamp, link the matching seal, pin Orra’s original and keels 17 and 23, then steer the model. The successful crossing opens the two-way skiff route between the drying stage and the lighthouse.
 2. Put the pins on the Journal page as three documented vessels. Avoid claiming these are every vessel that sailed. The Net Mender knows which timbers came up in the net. Orra knows what she saw on her own deck.
 3. Keep the Loft’s original five readings and replacement rule. Make the harbour master’s test-load order visible beside the rig. After victory, turn over the recovered catalogue tag to reveal the index of missing keels. Align the fastener with the Beacon spine. The two fragments belong to the same volume.
 4. If the chart is complete, let the player line up the numbered keels with entries in the index. If the Loft came first, leave the entries unidentified until the mender supplies the stamps. Either order produces one Journal comparison. The index establishes omissions. It cannot give survival odds.

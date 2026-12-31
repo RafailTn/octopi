@@ -4,28 +4,28 @@ Rebuild with `node game/tools/coverage.mjs > game/docs/sea/coverage.md`. The con
 
 | Island | Open districts | Residents | Tiles | Within six | P90 | Max | Crowded points |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|
-| foundations | 1 | absent | 1551 | 72.2% | 8 | 13 | 0 |
-| foundations | 1 | present | 1544 | 81.0% | 8 | 13 | 0 |
-| foundations | 2 | absent | 2575 | 73.3% | 9 | 16 | 0 |
-| foundations | 2 | present | 2566 | 81.4% | 8 | 16 | 0 |
-| maths | 1 | absent | 1186 | 74.5% | 8 | 16 | 1 |
-| maths | 1 | present | 1183 | 83.3% | 7 | 11 | 1 |
-| maths | 6 | absent | 3776 | 76.3% | 9 | 18 | 1 |
-| maths | 6 | present | 3766 | 84.5% | 7 | 14 | 1 |
-| maths | 10 | absent | 6081 | 74.6% | 9 | 17 | 1 |
-| maths | 10 | present | 6066 | 82.8% | 8 | 14 | 1 |
-| modelling | 1 | absent | 1292 | 65.2% | 10 | 17 | 2 |
-| modelling | 1 | present | 1289 | 75.0% | 8 | 15 | 2 |
-| modelling | 5 | absent | 4564 | 68.0% | 10 | 21 | 2 |
-| modelling | 5 | present | 4554 | 74.9% | 9 | 21 | 2 |
-| modelling | 8 | absent | 6787 | 69.8% | 10 | 21 | 2 |
-| modelling | 8 | present | 6773 | 76.2% | 9 | 21 | 2 |
-| causal | 1 | absent | 1594 | 62.1% | 10 | 17 | 0 |
-| causal | 1 | present | 1589 | 78.7% | 8 | 13 | 0 |
-| causal | 3 | absent | 2850 | 67.8% | 9 | 17 | 0 |
-| causal | 3 | present | 2842 | 80.5% | 8 | 13 | 0 |
-| causal | 5 | absent | 4097 | 75.1% | 9 | 17 | 0 |
-| causal | 5 | present | 4087 | 85.2% | 7 | 13 | 0 |
+| foundations | 1 | absent | 1562 | 76.1% | 8 | 12 | 0 |
+| foundations | 1 | present | 1558 | 83.0% | 7 | 12 | 0 |
+| foundations | 2 | absent | 2589 | 77.1% | 8 | 16 | 0 |
+| foundations | 2 | present | 2585 | 81.2% | 8 | 16 | 0 |
+| maths | 1 | absent | 1191 | 76.5% | 8 | 16 | 1 |
+| maths | 1 | present | 1190 | 81.2% | 7 | 11 | 1 |
+| maths | 6 | absent | 3791 | 77.8% | 8 | 17 | 1 |
+| maths | 6 | present | 3787 | 81.2% | 8 | 17 | 1 |
+| maths | 10 | absent | 6108 | 77.0% | 8 | 16 | 1 |
+| maths | 10 | present | 6103 | 79.2% | 8 | 16 | 1 |
+| modelling | 1 | absent | 1308 | 67.4% | 10 | 17 | 3 |
+| modelling | 1 | present | 1307 | 69.5% | 10 | 17 | 3 |
+| modelling | 5 | absent | 4607 | 69.6% | 10 | 21 | 3 |
+| modelling | 5 | present | 4601 | 72.9% | 9 | 21 | 3 |
+| modelling | 8 | absent | 6861 | 71.7% | 9 | 21 | 3 |
+| modelling | 8 | present | 6853 | 74.8% | 9 | 21 | 3 |
+| causal | 1 | absent | 1595 | 67.6% | 9 | 15 | 0 |
+| causal | 1 | present | 1592 | 75.5% | 8 | 13 | 0 |
+| causal | 3 | absent | 2854 | 71.0% | 9 | 15 | 0 |
+| causal | 3 | present | 2849 | 77.1% | 8 | 13 | 0 |
+| causal | 5 | absent | 4109 | 77.3% | 8 | 15 | 0 |
+| causal | 5 | present | 4104 | 81.6% | 8 | 13 | 0 |
 
 ## Boss territories
 
@@ -52,45 +52,45 @@ Home keepers stand in the region containing the door. Territory keepers include 
 
 ## Initial placements by region
 
-Includes linked commissions and dedicated field keepers. Off-road keepers have no road tile directly beside them. Roaming reviews are excluded. The last column reveals the boss locations.
+Includes linked commissions and dedicated field keepers. Off-road keepers have no road tile directly beside them. Each civilian building houses one resident unless marked self-guided. Roaming reviews are excluded. The last column reveals the boss locations.
 
-| Island | Region | Keepers | Off road | Residents | Guardians | Room and boss |
-|---|---|---:|---:|---:|---:|---|
-| Driftwood Isle | Harbour | 1 | 1 | 1 | 0 | — |
-| Driftwood Isle | Strand of Lost Ledgers | 3 | 2 | 1 | 1 | — |
-| Driftwood Isle | Court of a Hundred Witnesses | 4 | 3 | 1 | 1 | Wrecklight Keep · Forking Paths Hydra |
-| Driftwood Isle | Lantern Point | 2 | 2 | 3 | 0 | Broken Beacon · Noise Gremlin |
-| Driftwood Isle | The Flats | 2 | 2 | 2 | 0 | The Net Loft · The Outlier |
-| Driftwood Isle | The Weather Station | 3 | 3 | 1 | 0 | Saltstone Customs · Base Rate Basilisk |
-| The Lattice | Harbour | 4 | 4 | 1 | 0 | — |
-| The Lattice | Hall of Crossing Beams | 3 | 2 | 2 | 1 | Prism Vault · Commutator Imp |
-| The Lattice | Mirror Stair | 5 | 4 | 1 | 1 | — |
-| The Lattice | Gallery of Frozen Axles | 5 | 4 | 2 | 1 | — |
-| The Lattice | Windward Calculators | 6 | 5 | 2 | 1 | The Still Engine · Singular Shade |
-| The Lattice | Pass of Falling Stones | 4 | 3 | 1 | 1 | — |
-| The Lattice | Snowblind Traverse | 4 | 3 | 1 | 1 | — |
-| The Lattice | The Brass Meridian | 9 | 5 | 1 | 1 | Meridian Spire · Saddle Wyvern |
-| The Lattice | The Folded Sky | 3 | 2 | 1 | 1 | — |
-| The Lattice | Winter Sorting House | 2 | 1 | 1 | 1 | — |
-| The Lattice | Last Lens Ridge | 2 | 1 | 1 | 1 | — |
-| The Lattice | Frost Observatory | 2 | 2 | 1 | 0 | Frost Observatory · Dimension Leviathan |
-| Golem Reef | Harbour | 5 | 5 | 1 | 0 | — |
-| Golem Reef | Wood of First Firing | 3 | 2 | 2 | 1 | The Hollow Kiln · Flat Prior Phantom |
-| Golem Reef | Rain Ledger Hollow | 3 | 2 | 1 | 1 | — |
-| Golem Reef | Orchard of Clay | 9 | 5 | 0 | 1 | — |
-| Golem Reef | The Testing Beds | 7 | 6 | 1 | 1 | — |
-| Golem Reef | Aisle of Wandering Feet | 3 | 2 | 2 | 1 | The Spiral Cistern · Divergence Djinn |
-| Golem Reef | Vault of Many Moulds | 10 | 7 | 0 | 1 | — |
-| Golem Reef | The Rootbound Kilns | 8 | 7 | 2 | 1 | — |
-| Golem Reef | Pearlwood Cradle | 7 | 6 | 2 | 1 | The Sunken Forge · Overfit Kraken |
-| Golem Reef | The Gauge House | 2 | 2 | 3 | 0 | Spore Cathedral · Overdispersion Ogre |
-| Arrowhead Keys | Harbour | 1 | 1 | 2 | 0 | — |
-| Arrowhead Keys | The Warning Quays | 3 | 2 | 2 | 1 | — |
-| Arrowhead Keys | Arcade of Messengers | 7 | 6 | 1 | 1 | Courier Tower · Mediator Mimic |
-| Arrowhead Keys | The Unentered Court | 3 | 2 | 2 | 1 | — |
-| Arrowhead Keys | House of Two Infirmaries | 11 | 10 | 1 | 1 | The Blind Registry · Collider Golem |
-| Arrowhead Keys | The Emergency Outlets | 9 | 8 | 1 | 1 | The Sunspire · Simpson's Chimera |
-| Arrowhead Keys | The Sluice Works | 3 | 3 | 1 | 0 | The Bell Sluice · The Confounder |
+| Island | Region | Keepers | Off road | Outdoor residents | Enterable buildings | Guardians | Room and boss |
+|---|---|---:|---:|---:|---|---:|---|
+| Driftwood Isle | Harbour | 1 | 1 | 1 | Bottle Merchant’s Glasshouse | 0 | — |
+| Driftwood Isle | Strand of Lost Ledgers | 3 | 2 | 1 | Net Mender’s Shed | 1 | — |
+| Driftwood Isle | Court of a Hundred Witnesses | 4 | 3 | 0 | Widow’s Cottage | 1 | Wrecklight Keep · Forking Paths Hydra |
+| Driftwood Isle | Lantern Point | 2 | 2 | 1 | Lighthouse | 0 | Broken Beacon · Noise Gremlin |
+| Driftwood Isle | The Flats | 2 | 2 | 1 | — | 0 | The Net Loft · The Outlier |
+| Driftwood Isle | The Weather Station | 3 | 3 | 0 | Drowned Post Office | 0 | Saltstone Customs · Base Rate Basilisk |
+| The Lattice | Harbour | 4 | 4 | 0 | Harbour Star House | 0 | — |
+| The Lattice | Hall of Crossing Beams | 3 | 2 | 1 | Clockmaker’s Workshop | 1 | Prism Vault · Commutator Imp |
+| The Lattice | Mirror Stair | 5 | 4 | 0 | Prism Polishing Studio | 1 | — |
+| The Lattice | Gallery of Frozen Axles | 5 | 4 | 1 | Miner’s Lodge | 1 | — |
+| The Lattice | Windward Calculators | 6 | 5 | 2 | — | 1 | The Still Engine · Singular Shade |
+| The Lattice | Pass of Falling Stones | 4 | 3 | 0 | Wayfarer’s Rest | 1 | — |
+| The Lattice | Snowblind Traverse | 4 | 3 | 0 | Neris’s Cabin | 1 | — |
+| The Lattice | The Brass Meridian | 9 | 5 | 1 | — | 1 | Meridian Spire · Saddle Wyvern |
+| The Lattice | The Folded Sky | 3 | 2 | 0 | Lost Property Office | 1 | — |
+| The Lattice | Winter Sorting House | 2 | 1 | 0 | Cartographer’s Map Room | 1 | — |
+| The Lattice | Last Lens Ridge | 2 | 1 | 0 | Snow Sculptor’s Studio | 1 | — |
+| The Lattice | Frost Observatory | 2 | 2 | 0 | Frost Lookout | 0 | Frost Observatory · Dimension Leviathan |
+| Golem Reef | Harbour | 5 | 5 | 0 | Naming House | 0 | — |
+| Golem Reef | Wood of First Firing | 3 | 2 | 1 | Mould Workshop | 1 | The Hollow Kiln · Flat Prior Phantom |
+| Golem Reef | Rain Ledger Hollow | 3 | 2 | 0 | Rain Nave | 1 | — |
+| Golem Reef | Orchard of Clay | 9 | 5 | 0 | Bell Press (self-guided) | 1 | — |
+| Golem Reef | The Testing Beds | 7 | 6 | 1 | Weather Archive (self-guided) | 1 | — |
+| Golem Reef | Aisle of Wandering Feet | 3 | 2 | 2 | — | 1 | The Spiral Cistern · Divergence Djinn |
+| Golem Reef | Vault of Many Moulds | 10 | 7 | 0 | Casting Library (self-guided) | 1 | — |
+| Golem Reef | The Rootbound Kilns | 8 | 7 | 1 | Kiln Nurse’s Cottage | 1 | — |
+| Golem Reef | Pearlwood Cradle | 7 | 6 | 1 | Seed Nursery | 1 | The Sunken Forge · Overfit Kraken |
+| Golem Reef | The Gauge House | 2 | 2 | 2 | Gauge House | 0 | Spore Cathedral · Overdispersion Ogre |
+| Arrowhead Keys | Harbour | 1 | 1 | 1 | Scribe’s Office | 0 | — |
+| Arrowhead Keys | The Warning Quays | 3 | 2 | 1 | Reservoir Watch House | 1 | — |
+| Arrowhead Keys | Arcade of Messengers | 7 | 6 | 1 | — | 1 | Courier Tower · Mediator Mimic |
+| Arrowhead Keys | The Unentered Court | 3 | 2 | 1 | Court of Petitions | 1 | — |
+| Arrowhead Keys | House of Two Infirmaries | 11 | 10 | 0 | Village Infirmary | 1 | The Blind Registry · Collider Golem |
+| Arrowhead Keys | The Emergency Outlets | 9 | 8 | 0 | Transfer Ward | 1 | The Sunspire · Simpson's Chimera |
+| Arrowhead Keys | The Sluice Works | 3 | 3 | 1 | — | 0 | The Bell Sluice · The Confounder |
 
 ## All local appearances
 

@@ -24,14 +24,14 @@ export const tales = [
       ['hatch','Show him how the hatch moves','Fen touches the shell to the table and makes the sea’s reply himself. “A hinge can remember a man, too.”']])
   ]),
   local('voyage','foundations',1,'The Impossible Voyage','x1','The Net Mender runs a skiff between the Flats and Lantern Point.',[
-    act('chart','orra','Borrow Orra’s lucky chart','Orra pricks a red pin through the route in the handbook. “Ask the Mender what came up in her nets that morning. I should have done it myself.”'),
+    act('chart','orra','Borrow Orra’s lucky chart','Orra pricks a red pin through the route in the handbook. “Ask the Mender on the Strand what came up in her nets that morning. I should have done it myself.”'),
     act('wreckage','net','Open the discarded catch','“Here’s what came up.” The Net Mender lifts a tarpaulin. Two splintered keels, both stamped with the date of Orra’s crossing. “The board only takes a chart if somebody brings it home.”'),
     keep('pins','foundations/x1','Mark the wreckage on the chart','Check the records under the lamp. Pin one record for each vessel, even if the same voyage appears twice.',
       ['Orra’s log','Sailing handbook page','Keel 17','Keel 23'],[0,2,3],'Keep the original log and both numbered keels.',
       'You can account for three vessels so far. One log reached the board. The mender marks a sheltered channel through the wreckage. A skiff now runs from the drying stage to the lighthouse and back.')
   ],['x1','x0','Take the mender’s skiff']),
   local('boots','foundations',2,'Salt on His Boots','0','A pair of oiled boots rests under a new awning at the stones.',[
-    act('cloth','sella','Take the salt-stained cloth','“They barred my husband from the docks over a mark on his boots. He tied the laces left over right. The inspector only looked at the seal.” Sella gives you her cloth. “Ask the Bottle Merchant at Lantern Point for clean rain.”'),
+    act('cloth','sella','Take the salt-stained cloth','“They barred my husband from the docks over a mark on his boots. He tied the laces left over right. The inspector only looked at the seal.” Sella gives you her cloth. “Ask the Bottle Merchant at the harbour for clean rain.”'),
     act('glass','bottle','Ask for a bottle of rain','The merchant uncorks a bottle of unsalted rain. A paper label floats free. The same inspector’s seal is on both sides. “One inspection, however often you turn it.”'),
     sort('clean','foundations/0','Clean the seal at the stones','The label says “Fresh water first. Rub the salt loose. Oil the leather last.”',
       ['Rub with the cloth','Oil the leather','Rinse with rain'],[2,0,1],'Dry salt will scratch the leather. Soften it first.',

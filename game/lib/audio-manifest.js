@@ -6,7 +6,7 @@ export const islands = {
   causal:      { bed:'keys', theme:'gates', greeting:'boat', detail:'reservoir' },
 };
 
-// Permanent resident IDs match buildings.js. Rooms sharing a recording can
+// Permanent room IDs match buildings.js. Rooms sharing a recording can
 // differ in pitch, perspective and flooring.
 export const rooms = {
   fen:          ['hearth',    'stone', .94],
@@ -19,11 +19,20 @@ export const rooms = {
   neris:        ['hearth',    'wood',  .85],
   cartographer: ['letters',   'wood',  .91],
   prism:        ['optics',    'stone', 1],
+  astronomer:   ['optics',    'wood',  .83],
+  miner:        ['horology',  'stone', .78],
+  pilgrim:      ['hearth',    'wood',  1.12],
+  pockets:      ['letters',   'wood',  .84],
+  snow:         ['optics',    'stone', 1.14],
   garden:       ['nursery',   'wood',  1],
   mould:        ['furnace',   'stone', 1],
   shepherd:     ['nursery',   'stone', .83],
   counter:      ['reservoir', 'wood',  1.08],
   nurse:        ['furnace',   'wood',  .89],
+  name:         ['nursery',   'stone', 1.13],
+  bellpress:    ['horology',  'stone', .87],
+  archive:      ['reservoir', 'wood',  .92],
+  casting:      ['furnace',   'stone', .8],
   hospital:     ['ward',      'stone', .95],
   scribe:       ['scribe',    'wood',  1],
   clerk:        ['scribe',    'stone', .89],

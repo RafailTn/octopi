@@ -1,4 +1,4 @@
-"""Visit every workplace using physical controls, on a disposable voyage."""
+"""Visit every workplace and self-guided exhibit on a disposable voyage."""
 import json
 import os
 from pathlib import Path
@@ -62,24 +62,30 @@ with tempfile.TemporaryDirectory() as state,sync_playwright() as pw:
         page.goto(base+'#/world')
         page.wait_for_selector('.world-canvas')
         rooms=page.evaluate("import('/octopi/game/lib/buildings.js').then(m=>m.buildings)")
-        assert len(rooms)==20
-        page.evaluate("""rooms=>Promise.all([...rooms.map(b=>b.id),'exteriors','furniture'].map(async id=>{
+        assert len(rooms)==29 and sum(bool(b.get('exhibit')) for b in rooms)==3
+        rooms.sort(key=lambda b:islands.index(b['island']))
+        page.evaluate("""rooms=>Promise.all([...rooms.map(b=>b.id),'exteriors','annexes','furniture'].map(async id=>{
             const image=new Image();
             image.src='/octopi/game/img/interiors/'+id+'.webp';
             await image.decode();
-            if(['exteriors','furniture'].includes(id) &&
-                (image.width!==image.height || image.width%4))throw Error(id+' needs a 4×4 atlas');
+            const grid={exteriors:4,annexes:3,furniture:4}[id];
+            if(grid && (image.width!==image.height || image.width%grid))
+                throw Error(id+' needs a '+grid+'×'+grid+' atlas');
         }))""",rooms)
         for i,building in enumerate(rooms):
             name=building['id']
             island=building['island']
-            if i%5==0 and i:
+            exhibit=bool(building.get('exhibit'))
+            first_here=i==0 or island!=rooms[i-1]['island']
+            if first_here and i:
                 page.evaluate("id=>import('/octopi/game/runtime/progress.js').then(P=>P.setWorldPos({island:id,x:-1,y:-1}))",island)
                 page.goto(base+'#/journal')
                 page.wait_for_selector('.sea-book')
                 page.goto(base+'#/world')
                 page.wait_for_selector('.world-canvas')
             print(island,name,flush=True)
+            labels=page.locator('.world-place-groups button').all_text_contents()
+            assert sum(s.startswith('Enter '+building['name']) for s in labels)==1,name
             page.evaluate("id=>{const w=__octopi.world,o=w.entrance(id); w.place(o.x,o.y+1)}",name)
             if shots:
                 page.locator('.world-banner').wait_for(state='hidden',timeout=8500)
@@ -122,23 +128,37 @@ with tempfile.TemporaryDirectory() as state,sync_playwright() as pw:
                 page.wait_for_selector('.world-dialog:visible')
                 page.keyboard.press('Escape')
                 assert inside()['id']==name
-            # The resident sprite must work without the text controls.
-            p=inside()['person']
-            press_at(p['x']+.5,p['y']+.3,i%2==0)
-            page.wait_for_selector('.world-dialog:visible .remnant-portrait')
-            page.keyboard.press('Escape')
-            assert inside()['id']==name
-            if page.locator('.interior-furniture').count():
+            # Self-guided rooms have no invisible host or empty Talk button.
+            assert bool(inside().get('person'))!=exhibit,name
+            assert page.locator('.interior-person').count()==int(not exhibit),name
+            if not exhibit:
+                p=inside()['person']
+                press_at(p['x']+.5,p['y']+.3,i%2==0)
+                page.wait_for_selector('.world-dialog:visible .remnant-portrait')
+                page.keyboard.press('Escape')
+                assert inside()['id']==name
+            has_desk=exhibit or bool(building['interior'].get('station'))
+            assert page.locator('.interior-furniture').count()==int(has_desk),name
+            if has_desk:
                 p=inside()['station']
                 press_at(p['x']+.5,p['y']-.1,i%2==1)
                 page.wait_for_selector('.world-dialog:visible')
+                if exhibit:
+                    desk=building['exhibit']
+                    dialog=page.locator('.world-dialog:visible')
+                    assert not dialog.locator('.remnant-portrait').count(),name
+                    assert dialog.locator('.vn-name').text_content()==desk['name'],name
+                    assert dialog.locator('.vn-text').text_content()==desk['look'],name
+                    dialog.get_by_role('button',name=desk['action'],exact=True).click()
+                    # This voyage has already restored every island.
+                    assert dialog.locator('.vn-text').text_content()==desk['restored'],name
                 page.keyboard.press('Escape')
                 assert inside()['id']==name
             page.set_viewport_size({'width':390,'height':820})
             page.wait_for_timeout(100)
             assert page.locator('.interior-room').evaluate('el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1')
             shot('.interior-room','phone-'+name)
-            page.locator('.interior-person').tap()
+            page.locator('.interior-furniture' if exhibit else '.interior-person').tap()
             page.wait_for_selector('.world-dialog:visible')
             page.keyboard.press('Escape')
             page.set_viewport_size({'width':1280,'height':900})
@@ -151,7 +171,7 @@ with tempfile.TemporaryDirectory() as state,sync_playwright() as pw:
                 press_at(7.5,9.7)
             page.wait_for_selector('.interior-room',state='detached')
             assert pose()==old,(name,pose(),old)
-            if i==0:
+            if name=='fen':
                 # The Lighthouse roof runs off the top at close zoom. Its
                 # house sign stays visible and takes you directly inside.
                 sign=page.evaluate("""()=>{
@@ -163,7 +183,7 @@ with tempfile.TemporaryDirectory() as state,sync_playwright() as pw:
                 page.wait_for_selector('.interior-room[data-resident="fen"]')
                 hold('s','!p')
                 assert not inside()
-            if i%5==0:
+            if first_here or exhibit:
                 page.keyboard.press('m')
                 chart=page.locator('.world-map-canvas')
                 chart.wait_for()
@@ -173,7 +193,7 @@ with tempfile.TemporaryDirectory() as state,sync_playwright() as pw:
                             r.top+c.clientTop+(o.y+.5)*c.clientHeight/w.map.height];
                 }""",name)
                 page.mouse.click(*point)
-                page.wait_for_selector(f'.interior-room[data-resident="{name}"]')
+                page.wait_for_function('id=>__octopi.world.interior()?.id===id',arg=name)
                 page.keyboard.press('Escape')
                 page.wait_for_selector('.interior-room',state='detached')
         page.emulate_media(reduced_motion='no-preference')
@@ -191,7 +211,7 @@ with tempfile.TemporaryDirectory() as state,sync_playwright() as pw:
         page.keyboard.press('Escape')
         page.wait_for_selector('.interior-room',state='detached')
         assert not errors,errors
-        print('20 interiors, 60 exterior views, 8 furnishings, companion, motion settings, keyboard, touch and mouse passed.')
+        print('29 interiors, 87 exterior views, 26 hosts, 3 exhibits, 8 quest desks, companion, motion settings, keyboard, touch and mouse passed.')
     finally:
         server.terminate()
         server.wait()

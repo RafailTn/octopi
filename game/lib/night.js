@@ -166,6 +166,7 @@ export function nightArt(redraw, bossIndex, climate, makeImage = () => new Image
     for(const name of Object.keys(art))if(name!=='dispose')delete art[name];
   }};
   const sheets = ['places','relics','traces','keepers','horizon','ground','travellers','stride','gateposts','structures','strongholds','chambers','exteriors'];
+  if(climate==='alpine' || climate==='tropic')sheets.push('annexes');
   for(const name of sheets){
     const img=makeImage(name);
     pending.add(img);
@@ -174,7 +175,7 @@ export function nightArt(redraw, bossIndex, climate, makeImage = () => new Image
       if(name==='horizon') art.sky=img;
       else if(name==='ground' || name==='gateposts' || name==='chambers') art[name]=img;
       else {
-        const columns = name === 'strongholds' ? 2 : name === 'structures' ? 3 : 4;
+        const columns = name === 'strongholds' ? 2 : (name === 'structures' || name === 'annexes') ? 3 : 4;
         const n = img.width / columns;
         art[name] = Array.from({ length: columns * img.height / n }, (_, i) => {
           if(name==='places' && i>=8 && i<12)return treeCell(img,i-8);
@@ -191,7 +192,7 @@ export function nightArt(redraw, bossIndex, climate, makeImage = () => new Image
       }
       redraw();
     };
-    img.src=name==='exteriors' ? '/octopi/game/img/interiors/exteriors.webp' :
+    img.src=name==='exteriors' || name==='annexes' ? '/octopi/game/img/interiors/'+name+'.webp' :
       name==='horizon' ? harbourView(climate) : name==='chambers' ? chamberSheet(bossIndex) : '/octopi/game/img/night/'+name+'.png';
   }
   return art;

@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.on("pageerror",lambda e: errors.append(str(e)))
         page.goto(base+"#/world")
         page.wait_for_selector(".world-canvas")
-        for island,expected in zip(islands,[9,15,14,10]):
+        for island,expected,hosted in zip(islands,[9,15,14,10],[5,10,6,5]):
             # A pre-building voyage can be standing where a new door now sits.
             legacy=page.evaluate("""async island=>{
                 const {islandMap}=await import('/octopi/game/lib/world.js');
@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             }""",island)
             assert len(people)==expected
             outside=page.evaluate(f"{w}.actors.filter(a=>a.kind==='resident').map(a=>a.id)")
-            assert len(outside)==len(set(outside))==expected-5
+            assert len(outside)==len(set(outside))==expected-hosted
             assert set(outside).issubset(people)
             for i,person in enumerate(people):
                 inside=visit_resident(page,person)
@@ -92,8 +92,9 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         names=page.evaluate("""async()=>{
             const {buildings}=await import('/octopi/game/lib/buildings.js');
             const {residents}=await import('/octopi/game/lib/remnants.js');
-            return buildings.map(b=>residents.find(p=>p.id===b.id).name+' · '+b.name+' · ');
+            return buildings.filter(b=>!b.exhibit).map(b=>residents.find(p=>p.id===b.id).name+' · '+b.name+' · ');
         }""")
+        assert len(names)==26
         for prefix in names:
             assert sum(h.startswith(prefix) for h in headings)==1,prefix
         page.get_by_text("Lantern drawings",exact=False).click()
@@ -180,6 +181,6 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             assert json.loads(path.read_text())["lessons"][record]["done"]
         assert not page.evaluate('window.__octopi.errors'),page.evaluate('window.__octopi.errors')
         assert not errors,errors
-        print("48 conversations (20 indoors, 28 outdoors), reload, council and dawn OK")
+        print("48 conversations (26 indoors, 22 outdoors), reload, council and dawn OK")
     finally:
         server.terminate()

@@ -186,8 +186,10 @@ way, by the keeper or the gate guardian, in a small speech box.
 - **Camera** leads a little in the direction of travel and eases
   (`lib/camera.js`); − and + change the zoom. With reduced motion the view cuts
   instead of scrolling, and ambient motion is off.
-- **Lit doorways** lead to five buildings on each island. Twenty residents
-  work indoors and 28 remain outside. A house marks an entrance and a diamond
+- **Lit doorways** lead to 29 buildings across the islands. You’ll find 26
+  residents indoors and 22 outside. The Bell Press, Weather Archive and Casting
+  Library on Golem Reef have self-guided exhibits. Try them again after solving
+  the Foundry case. A house marks an entrance and a diamond
   marks an available story action. Tap the house, select the building on the
   map or in **Places on this island**, or walk up and press Enter or Space.
   At the seven shared landmarks, choose **Enter** to go inside or inspect
@@ -246,7 +248,7 @@ The research behind this is in `docs/exploration-research.md`.
 | `index.html`, `main.js`, `game.css` | the page and its shell (the game's copy of `app/main.js`) |
 | `runtime/progress.js`, `runtime/player.js` | the game's copies of the app's progress store and lesson player, with the game hooks |
 | `lib/` | the game rules (pure modules: battle, gacha, companions, hints, gates, problems, story, types) and the world (`worldgen.js`, `world.js`, `ui.js`) |
-| `lib/audio-manifest.js`, `media/audio/` | MP3 components, island scores, creature cues and the ten room loops shared across twenty workplaces. The Outlier uses only the common chamber sounds. |
+| `lib/audio-manifest.js`, `media/audio/` | MP3 components, island scores, creature cues and the ten room loops shared across 29 interiors. The Outlier uses only the common chamber sounds. |
 | `lib/audio.js`, `lib/audio-mixer.js` | Game events, scheduled voices, environment changes, playback and cinematic handoff. The audition mixes and original masters stay outside the game. |
 | `lib/night.js`, `img/night/` | Night palettes, 32-pixel terrain tiles, local sprite sheets, moonlit horizon and lantern light. Sheets have four columns, with two rows for side strides and four for other sprites. Keep artwork aligned to the bottom of each cell and leave transparent gutters. |
 | `lib/engrave.js` | Water glints and fallback scenery while pixel art loads |
@@ -317,7 +319,7 @@ node --test --test-isolation=none game/test/*.test.mjs test/engine/*.test.mjs te
 .pixi/envs/default/bin/python game/tools/check-memory.py
 .pixi/envs/default/bin/python game/tools/check-register.py
 .pixi/envs/default/bin/python game/tools/check-quests.py
-.pixi/envs/default/bin/python game/tools/check-interiors.py     # 20 rooms, three zoom levels, phone and desktop controls
+.pixi/envs/default/bin/python game/tools/check-interiors.py     # 29 rooms, three zoom levels, phone and desktop controls
 .pixi/envs/default/bin/python game/tools/check-concordance.py   # six hearings and dawn without side quests
 .pixi/envs/default/bin/python game/tools/check-lesson-evidence.py # visible inputs, first attempts and keyboard use
 OCTOPI_ALL_INSTRUMENTS=1 .pixi/envs/default/bin/python game/tools/check-instruments.py

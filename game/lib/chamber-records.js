@@ -18,7 +18,7 @@ const entries={
     find:'Fit the pin into the frame',
     record:'A brass pin drops through the hatch. One edge is worn flat. It tells you which plate used to turn first.',
     note:'The Apprentice’s nail marks line up under the pin. Wind the frame before setting its angle. The shutter comes last.',
-    bare:'The harbour Astronomer has smoked glass for catching a blink. Ask the Apprentice in the Hall about the scratches.',
+    bare:'The Astronomer in the Harbour Star House has smoked glass for catching a blink. Ask the Apprentice at the Clockmaker’s Workshop about the scratches.',
     guard:[1,'The pin fits the socket beside the frost line. At the Academy table, level the sight against the old mark.','Take the pin to the Mirror Stair. Its guardian keeps the old bearing.']
   },
   'singular-shade':{

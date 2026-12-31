@@ -11,9 +11,9 @@ const rows = [
 ['fen','Old Fen','x0',0,'My brother always came home with his hands full. Two taps with his knuckles, then a thump with his elbow. Listen by the lamp. Hear it?','If you see a flash, mind the kettle. I’ll be up all night.','I could see the steam from the kettle in the light last night. First time in years.'],
 ['pip','Pip','x0',0,'I found a shell with a hole worn through it by a sounding line. Put it to your ear. Someone knocks back.','This one sounds like soup. Want a listen?','Now that the light turns steadily, I can time the knocks. They fall between the flashes.'],
 ['orra','Captain Orra','x1',1,'They hung my chart in the sailing school. Framed it, too. I told them I was lucky. They left that bit out of the handbook.','The Thimble expedition? I brought her back with one red sail.','The Mender hauled up a brass catalogue tag. I turned my chart over to check the list of ships that tried my route. Clean as a new sail.'],
-['net','The Net Mender','x1',1,'Same hole in the same net every night. I know this crab by his first name.','Sidney. Don’t make a fuss over him.','The patch held. Sidney has taken up burglary elsewhere.'],
+['net','The Net Mender','0',1,'Same hole in the same net every night. I know this crab by his first name.','Sidney. Don’t make a fuss over him.','The patch held. Sidney has taken up burglary elsewhere.'],
 ['sella','Sella','0',2,'The inspector held a light to my husband’s boots and wrote one word. He never let me see the page.','I do the left one first. It’s nearer home.','The inspector stepped down from his plinth in beautifully polished boots. Straight into a puddle. I could have kissed that puddle.'],
-['bottle','The Bottle Merchant','x0',2,'I know everyone who passed inspection. An occupied bottle chooses its owner, so keep your hands in your pockets.','That green one’s been following you.','The customs desk is selling lemonade. I supply the empties.'],
+['bottle','The Bottle Merchant','h',2,'I know everyone who passed inspection. An occupied bottle chooses its owner, so keep your hands in your pockets.','That green one’s been following you.','The customs desk is selling lemonade. I supply the empties.'],
 ['widow','The Widow of Nine Conclusions','1',3,'Nine impeccable reports on one death. I’d give them all for the sound of him clearing his throat.','Every report mentions the curtains. I took them down the week before he died.','The court let me file a tenth page. Just his name.'],
 ['post','The Drowned Postman','x2',3,'The houses went under before I finished my round. Could you take this blue envelope to the old Window Keeper on the Lattice?','Mind the stamp. It’s the last dry bit.','The mail boat has a bell again. I can hear where to land.'],
 ['passenger','The Nameless Passenger','h',0,'We shared a bench on the crossing. You were much quieter on the journey this time.','You left a wet ring where the lantern stood.','I remembered the name of the boat today. Give me another night for mine.'],
@@ -209,7 +209,7 @@ function exchange(person, story, memory, party, ledger, isDone=()=>false, harbou
       else if(!done['boots/cloth']) current('How can I help?', 'Will you stand witness for me? There’s a mark under all that salt. I’m frightened I’ll rub it away.');
       if(done['boots/clean']) current('Do you recognise the mark?', 'Those two little holes. I used to hold the leather while he struck them. Let me put the two rubbings before the court.');
       else if(done['boots/glass']) current('Where are the boots?', 'I’ve left his boots on the customs stones by the harbour page. Use the rain before you touch the cloth to them.');
-      else if(done['boots/cloth']) current('Where can I find fresh water?', 'The Bottle Merchant catches rain at the glasshouse on Lantern Point. There’s salt even in the well here.');
+      else if(done['boots/cloth']) current('Where can I find fresh water?', 'The Bottle Merchant catches rain on the roof of the glasshouse by the harbour. There’s salt even in the well here.');
     } else current('Did they hear the appeal?', 'They took the rubbings. I made the awning wide enough for the next family.');
     if (isDone('f08-pvalue') && !done['boots/appeal'])
       field('The Copyist made them write down what they assumed. I want that in our file, too. Unusual isn’t a verdict.');
@@ -227,9 +227,9 @@ function exchange(person, story, memory, party, ledger, isDone=()=>false, harbou
     field('The Crab drew a bell with each dot standing for an average. Does that mean the voyages themselves were alike? Show me the page where one dot is one voyage.');
   if (id==='net') {
     if (isDone('f06-sampling-variation'))
-      field('See the rope outside, running from the drying stage? I could haul two hundred fish from there and never touch the deep water. Draw lots across the bay and I’ll row you out.');
+      field('Seen the rope at the drying stage on the Flats? I could haul two hundred fish from there and never touch the deep water. Draw lots across the bay and I’ll row you out.');
     if (done['voyage/wreckage'] && isDone('f04-continuous')) field('Your Turtle’s band fits the tide mark, but plenty of keels could have floated here. The stamp on the wood gives us the date.');
-    if(done['voyage/pins']) current('Where does the skiff run?', 'Look for the red pennant at the drying stage. The skiff runs both ways between the Flats and Lantern Point.');
+    if(done['voyage/pins']) current('Where does the skiff run?', 'Look for the red pennant at the drying stage on the Flats. The skiff runs both ways between the Flats and Lantern Point.');
     else if(done['voyage/chart'] && !done['voyage/wreckage']) current('What came up in your nets?', 'Orra’s asking at last? Help me lift this tarpaulin. Mind the splinters.');
     if (story.count>1) {
       add('How long was the tag under water?', 'I can tell you when I hauled it up. How long it lay down there, I couldn’t say.');

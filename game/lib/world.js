@@ -18,7 +18,7 @@ import { morningLine } from './first-morning.js';
 import { residents, residentLines } from './remnants.js';
 import { operatorEmpty, operatorSprite } from './operator.js';
 import { storyScenes } from './quest-scenes.js';
-import { buildingFor } from './buildings.js';
+import { buildingFor, facadeSprite } from './buildings.js';
 import { enterInterior } from './interior.js';
 import { doorMarker } from './interior-art.js';
 import { furnitureName } from './indoor-quests.js';
@@ -353,7 +353,8 @@ export function mountWorld(host, opts) {
   const doorSigns=new Map();
   const tenants=new Map(residents.filter(o=>entrances.has(o.id)).map(o=>[o.id,o]));
   const stationFor=id=>({kind:'furniture',id});
-  const availableInside=id=>storiesHere.offersHere(tenants.get(id)) || storiesHere.offersHere(stationFor(id));
+  const availableInside=id=>tenants.has(id) &&
+    (storiesHere.offersHere(tenants.get(id)) || storiesHere.offersHere(stationFor(id)));
   const lamps = map.props.filter(p => !p.landmark);
   const all = [...map.objects, ...actors, ...landmarks];
   const people = all.filter(o => ['keeper','scout','guardian','creature','monster','resident'].includes(o.kind));
@@ -563,8 +564,9 @@ export function mountWorld(host, opts) {
       }
       case 'resident': return 'Talk · ' + residentName(o,storiesHere.q.done)+storiesHere.prompt(o);
       case 'building': {
-        const person=tenants.get(o.id);
-        return 'Enter '+buildingFor(o.id).name+' · '+residentName(person,storiesHere.q.done)+
+        const person=tenants.get(o.id), building=buildingFor(o.id);
+        if(building.exhibit)return 'Enter '+building.name+' · '+building.exhibit.name;
+        return 'Enter '+building.name+' · '+residentName(person,storiesHere.q.done)+
           storiesHere.prompt(person)+storiesHere.prompt(stationFor(o.id));
       }
       case 'keeper': {
@@ -635,7 +637,13 @@ export function mountWorld(host, opts) {
       },
       talk:interact,
       inspect(station){
-        show(furnitureName(station.id),[buildingFor(station.id).interior.station.look],storiesHere.actions(station));
+        const {exhibit,interior}=buildingFor(station.id);
+        if(exhibit){
+          const response=currentCase.complete ? exhibit.restored : exhibit.result;
+          return show(exhibit.name,[exhibit.look],[button(exhibit.action,()=>
+            vn.reply({title:exhibit.name,lines:[narr(response)]}),'primary')]);
+        }
+        show(furnitureName(station.id),[interior.station.look],storiesHere.actions(station));
       },
       leave(){
         halt();
@@ -1660,7 +1668,7 @@ export function mountWorld(host, opts) {
     }
     if (o.kind === 'gate') return drawGate(g, o, T, biome, art.gateposts);
     if(o.kind==='building') {
-      const sprite=art.exteriors?.[buildingFor(o.id).cell] || spareDoor();
+      const sprite=facadeSprite(art,o.id) || spareDoor();
       g.save();
       if(fy>(me.b.y+MOVE.hh)*T && fy-me.b.y*T<o.size*T && Math.abs(me.b.x*T-fx)<o.size*T*.5)g.globalAlpha=.4;
       const {top}=drawStructure(g,sprite,fx,fy,T,[o.size,o.size]);

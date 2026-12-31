@@ -50,7 +50,7 @@ test('the name belongs to the present encounter, including an older save and a l
   for(const q of [{done:{...done,'ember/offer':true}},legacy]) {
     assert.equal(storyTitle(taleById.ember,q.done),'Ember');
     assert.equal(residentName(person,q.done),'Ember');
-    assert.match(destination('name',{game:{quests:{stories:q}}}),/^Ember · Harbour/);
+    assert.match(destination('name',{game:{quests:{stories:q}}}),/^Ember · Naming House · Harbour · Golem Reef/);
     assert.match(residentLines(person,story,mem,[],q).story[0],/^Ember/);
     assert.match(morningLine('name',{...mem,sunrise:true},q.done),/^Ember/);
   }

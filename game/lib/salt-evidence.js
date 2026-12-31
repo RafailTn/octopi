@@ -16,7 +16,7 @@ export function saltEvidence(state,story) {
   const stage=appeal?'appeal':done['boots/clean']?'clean':done['boots/glass']?'glass':cloth?'cloth':null;
   if(!stage && !lessons.length && !stamp && !(story.passed[0] && story.count>=2)) return null;
   const notes={
-    cloth:'The salt-stained cloth lies beside the page. Sella needs fresh rain from the Bottle Merchant at Lantern Point.',
+    cloth:'The salt-stained cloth lies beside the page. Sella needs fresh rain from the Bottle Merchant’s Glasshouse at the harbour.',
     glass:'The bottle label bears a seal on both faces. Take the rain and cloth to the customs stones on the Strand.',
     clean:'A split impression and two stitch holes emerged under the salt. Bring both rubbings back to Sella on the Strand.',
     appeal:'Sella’s appeal · Her husband made the inspector’s boots too. A shared maker’s mark cannot identify the wearer.'

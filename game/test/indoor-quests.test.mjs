@@ -17,7 +17,9 @@ test('resident directions name the right workplace without revealing an unmet wi
       assert.ok(!destination(person.id,{},{placeOnly:true}).includes(person.name),person.name);
     }
   }
-  assert.match(destination('foundations/x1'),/drying stage/);
+  assert.match(destination('bottle'),/Bottle Merchant’s Glasshouse · Harbour · Driftwood Isle/);
+  assert.match(destination(furnitureTarget('net'),{}),/Chart table · Net Mender’s Shed · Strand of Lost Ledgers/);
+  assert.match(destination('foundations/x1'),/drying stage · The Flats/);
   assert.match(destination('causal/0'),/warning wheel/);
   assert.match(destination(furnitureTarget('window'),{}),/Observatory window · Frost Lookout · Frost Observatory.*First pass/);
   assert.match(destination('counter'),/Spore Counter · The Gauge House · Golem Reef/);

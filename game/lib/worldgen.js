@@ -2,6 +2,7 @@ import { LAMPS, CAMP_SIZE, FACADE_SIZE, landmarkSize } from './props.js';
 import { districtLandmark, repairDisplay } from './landmarks.js';
 import { outpostLessons, postId } from './territories.js';
 import { buildings, buildingFor } from './buildings.js';
+import { connectBuildingApproaches, makeApproachPlanner } from './building-approaches.js';
 // The walkable world, generated from the course and a hand-made layout
 // (islands.js). Pure: no DOM, no dates; the same course always gives the same map.
 //
@@ -264,7 +265,7 @@ export function generate(track, { caseIds = [], extraCases = [], halls = [], pos
     const kind = r.spec.landmark || 'stones';
     const facade = {x:pc.x+1.5, y:pc.y-.14, size:landmarkSize(kind,districtLandmark(track.id,r.key))};
     const display=repairDisplay(track.id,r.key,facade);
-    prop(kind, pc.x + 1, pc.y - 1, { landmark: true, room: r.index, display });
+    prop(kind, pc.x + 1, pc.y - 1, { landmark: true, room: r.index, facade, display });
     // Keep pond edges off the full base, including any reward stand.
     // These reservations do not block the plaza or its approaches.
     for(const part of display ? [facade,display] : [facade]){
@@ -464,6 +465,7 @@ export function generate(track, { caseIds = [], extraCases = [], halls = [], pos
   for (const o of objects) if (o.kind==='keeper' || o.kind==='scout')
     occupiedArt.push({x:o.x+.5,y:o.y+.86,size:1.2});
   clearScenery(map,occupiedArt);
+  if (halls.length) connectBuildingApproaches(map);
   return map;
 }
 
@@ -676,13 +678,17 @@ export function dueOrder(keepers, actors) {
   return out;
 }
 
+// Trees and reeds are cleared after siting, without filling ponds or
+// breaking the ridges between districts.
+const dryGround = new Set([GRASS,FLOWER,SAND,REED,PATH,FLOOR,TREE]);
+
 // The outer half-tile of each wing needs a dry foundation. Reject
 // offshore ledges and foreground crags. Trees are cleared after siting.
 function dryFoundation(map,p) {
   const radius=Math.ceil((FACADE_SIZE-1)/2);
   for(let x=p.x-radius;x<=p.x+radius;x++){
     for(let y=p.y-1;y<=p.y;y++){
-      if(![GRASS,FLOWER,SAND,REED,PATH,FLOOR,TREE].includes(tileAt(map,x,y)))return false;
+      if(!dryGround.has(tileAt(map,x,y)))return false;
     }
     if(tileAt(map,x,p.y+1)===ROCK)return false;
   }
@@ -700,7 +706,7 @@ function distribute(map,halls,posts,occupiedArt) {
     ...map.districts.flatMap(d=>d.gate)];
   const blocked = blockedFn(map, [...keepers.map(k=>k.slot),map.harbourSlot]);
   const reach = distances(map,blocked,[spawn]);
-  const candidates = rooms.map(r=>{
+  const collectPlots = (r,blocked,reach)=>{
     const out=[];
     const {x0,y0,x1,y1}=r.land;
     for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++) {
@@ -713,7 +719,8 @@ function distribute(map,halls,posts,occupiedArt) {
       out.push({x,y,side,wild});
     }
     return out;
-  });
+  };
+  const candidates = rooms.map(r=>collectPlots(r,blocked,reach));
   const distance=(p,points)=>{
     let best=Infinity;
     for(const q of points) best=Math.min(best,(q.x-p.x)**2+(q.y-p.y)**2);
@@ -794,33 +801,50 @@ function distribute(map,halls,posts,occupiedArt) {
     occupied.push(post);
   }
 
-  // Keep the original districts, desks and boss approaches in place. A new
-  // workplace uses a leftover clearing, never an existing actor's review slot.
-  const desks=occupied.filter(o=>o.kind==='keeper' || o.kind==='scout')
+  // The squares, gates, halls and field posts are fixed before siting homes.
+  // A review can occupy the tile beside a keeper, including under the eaves.
+  const desks=objects.filter(o=>o.kind==='keeper' || o.kind==='scout')
     .map(o=>({x:o.x+.5,y:o.y+.86,size:1.6}));
+  for(const p of [map.harbourSlot,...keepers.map(k=>k.slot)])
+    desks.push({x:p.x+.5,y:p.y+.86,size:1});
+  // The boss title and house sign project above their respective roofs.
   const strongholds=objects.filter(o=>o.kind==='monster');
-  for(const b of buildings.filter(b=>b.island===map.track)) {
+  const nearHall=p=>strongholds.some(o=>Math.abs(p.x-o.x)<FACADE_SIZE+1 && Math.abs(p.y-o.y)<FACADE_SIZE+2);
+  const frontage=makeApproachPlanner(map);
+  const workplaces=buildings.filter(b=>b.island===map.track);
+  for(const p of map.props.filter(p=>p.landmark)) {
+    const r=rooms[p.room];
+    const home=workplaces.find(b=>b.existing && b.key===r.key);
+    if(home) p.buildingId=home.id;
+    // Keep freestanding instruments at their work sites. The public
+    // buildings and workshops can take a quieter edge of the same square.
+    if(home || (p.kind==='hut' && !districtLandmark(map.track,r.key)?.sprite))
+      faceSquare(map,p,r,occupied.filter(o=>o!==p),[...occupiedArt,...desks],nearHall,frontage);
+  }
+  const approach=makeApproachPlanner(map);
+  for(const b of workplaces.filter(b=>!b.existing)) {
     const r=rooms.find(r=>r.key===b.key);
-    if(b.existing) {
-      map.props.find(p=>p.landmark && p.room===r.index).buildingId=b.id;
-      continue;
-    }
     let best,score=-Infinity;
-    for(const p of candidates[r.index]) {
+    const consider=p=>{
       const d=distance(p,occupied);
-      if(d<3 || !dryFoundation(map,p)) continue;
-      const step=tileAt(map,p.x,p.y+1);
-      if(step===SHALLOW || step===REED) continue;
+      if(d<3 || !dryFoundation(map,p) || nearHall(p)) return;
       const facade={x:p.x+.5,y:p.y+.86,size:b.size};
-      if(occupiedArt.some(s=>footprintsOverlap(s,facade)) || desks.some(s=>footprintsOverlap(s,facade))) continue;
-      // The boss title and house sign project above their respective roofs.
-      // Leave space for both labels and the traveller on the doorstep.
-      if(strongholds.some(o=>Math.abs(p.x-o.x)<FACADE_SIZE+1 && Math.abs(p.y-o.y)<FACADE_SIZE+2)) continue;
-      // Prefer a road at the doorstep and clear land under the roof.
-      let value=d+(ROAD.has(step)?2:0);
-      for(let x=p.x-1;x<=p.x+1;x++) for(let y=p.y-3;y<=p.y;y++)
-        if(ROAD.has(tileAt(map,x,y))) value--;
+      // The entrance icon belongs above the roof, clear of the landmark
+      // behind it even when the walls themselves would fit.
+      const sign={x:facade.x,y:facade.y-facade.size,size:1};
+      if(occupiedArt.some(s=>footprintsOverlap(s,facade) || footprintsOverlap(s,sign)) ||
+         desks.some(s=>footprintsOverlap(s,facade))) return;
+      const path=approach(p);
+      if(!path) return;
+      const value=siteScore(map,b,p,r.centre,d,path.length);
       if(value>score) { best={x:p.x,y:p.y,facade}; score=value; }
+    };
+    candidates[r.index].forEach(consider);
+    if(!best) {
+      // In a dense district the only safe frontage can be a plot vacated
+      // when the keepers and their review slots moved into clearings.
+      const current=blockedFn(map,[...keepers.map(k=>k.slot),map.harbourSlot]);
+      collectPlots(r,current,distances(map,current,[spawn])).forEach(consider);
     }
     if(!best) throw new Error('No clearing for '+b.name);
     const door={kind:'building',id:b.id,x:best.x,y:best.y,room:r.index,unit:r.unit,size:b.size};
@@ -830,4 +854,71 @@ function distribute(map,halls,posts,occupiedArt) {
     occupiedArt.push(best.facade);
   }
   for(const o of objects) o.territory=roomAt(map,o.x,o.y)?.territory;
+}
+
+// A roof projects north of its anchor. Count the through-street tiles
+// that would disappear under the central three columns of the artwork.
+function hiddenRoad(map,p) {
+  let count=0;
+  for(let x=p.x-1;x<=p.x+1;x++) for(let y=p.y-3;y<=p.y;y++)
+    if(ROAD.has(tileAt(map,x,y))) count++;
+  return count;
+}
+
+function faceSquare(map,prop,room,neighbours,art,nearHall,frontage) {
+  const {facade,display}=prop;
+  const fixed=art.filter(s=>s!==facade && s!==display);
+  let best,score=hiddenRoad(map,prop);
+  // Keep the existing corner unless moving along the square exposes a
+  // street. Keep the entrance on the square or a short spur beside it.
+  for(let y=prop.y-4;y<=prop.y;y++) for(let x=prop.x-4;x<=prop.x+4;x++) {
+    const p={x,y};
+    const offset=Math.hypot(x-prop.x,y-prop.y);
+    if(offset<2 || ROAD.has(tileAt(map,x,y))) continue;
+    const cost=hiddenRoad(map,p)+.5*offset;
+    if(cost>=score) continue;
+    if(roomAt(map,x,y)!==room || !dryFoundation(map,p) || nearHall(p) || !spaced(x,y,neighbours)) continue;
+    const front={x:x+.5,y:y+.86,size:facade.size};
+    const stand=repairDisplay(map.track,room.key,front);
+    if(fixed.some(s=>footprintsOverlap(s,front) || (stand && footprintsOverlap(s,stand)))) continue;
+    if(stand && ![-1,0,1].every(dx=>dryGround.has(tileAt(map,Math.floor(stand.x)+dx,y)))) continue;
+    // The existing plaza paving can run under the roof we are moving.
+    // Only resident buildings get new approach lanes.
+    const lane=ROAD.has(tileAt(map,x,y+1)) ? [] : prop.buildingId && frontage(p);
+    if(!lane || lane.length>2 || cost+lane.length>=score) continue;
+    best={x,y,front,stand};
+    score=cost+lane.length;
+  }
+  if(!best) return;
+  map.tiles[prop.y][prop.x]=TILE[THEMES[map.theme].road];
+  prop.x=best.x;
+  prop.y=best.y;
+  Object.assign(facade,best.front);
+  if(display) Object.assign(display,best.stand);
+}
+
+// Public exhibits cluster around the square. Cottages sit a few steps up
+// a side lane, while waterfront trades favour the dry bank near the shore.
+const cottages=new Set(['widow','neris','nurse']);
+const waterfront=new Set(['net','post','bottle','rain']);
+function siteScore(map,b,p,square,clearance,lane) {
+  const setback=cottages.has(b.id) ? 3 : 0;
+  const radius=b.exhibit ? 5 : cottages.has(b.id) ? 10 : 7;
+  const fromSquare=Math.hypot(p.x-square.x,p.y-square.y);
+  const cost=waterfront.has(b.id) ? .65 : 1.5;
+  let score=Math.min(clearance,6)-cost*Math.abs(lane-setback)-.35*Math.abs(fromSquare-radius);
+  const hidden=hiddenRoad(map,p);
+  score-=3*hidden;
+  if(waterfront.has(b.id)) {
+    let shore=6,landing=false;
+    for(let x=p.x-5;x<=p.x+5;x++) for(let y=p.y-5;y<=p.y+5;y++) {
+      const t=tileAt(map,x,y);
+      if(t===WATER) shore=Math.min(shore,Math.hypot(p.x-x,p.y-y));
+      if(t===PLANK && y>p.y && y<=p.y+2) landing=true;
+    }
+    // A landing is a good place for a waterside business only when
+    // passing traffic can see the way across the bridge.
+    score+=(landing && !hidden ? 3 : 0)-2*Math.abs(shore-3);
+  }
+  return score;
 }

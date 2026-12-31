@@ -33,7 +33,7 @@ export function pilotEvidence({story,isDone,done={},voices={},portClues={}}) {
   if(done['voyage/chart'] || voices.orra?.count)
     add(heard,'route','Captain Orra','The handbook recommends her route. She credits luck.');
   if(done['voyage/wreckage']) add(heard,'timber','Net Mender','Both numbered keels bear the date of the voyage. Only a returning crew could submit a chart.');
-  if(pins) add(seen,'pins','Drying stage','Orra’s seal and its copy represent one voyage. Keels 17 and 23 account for two more vessels. The total fleet is unknown.');
+  if(pins) add(seen,'pins','Net Mender’s Shed','Orra’s seal and its copy represent one voyage. Keels 17 and 23 account for two more vessels. The total fleet is unknown.');
   if(beam) add(seen,'spine','Broken Beacon','The salt-black spine has a hook that fits the holes. One flash every four beats. A distress bell answers offshore.');
   if(index) add(seen,'index','Net Loft','The catalogue tag caught in the net belongs to the index of missing keels. Its hook fits the spine.');
   if(guardian) add(seen,'leaves','Strand guardian','Two leaves share a hand and watermark. The old distress log lists a vessel absent from both.');
@@ -74,7 +74,7 @@ export function pilotEvidence({story,isDone,done={},voices={},portClues={}}) {
       : 'Defeat the Hydra at Wrecklight Keep, then ask the guardian of the Court of a Hundred Witnesses to read the catalogue mark.') :
     story.count===3 ? story.lead :
     !beam ? 'Follow the first watch to the Broken Beacon at Lantern Point. Check Boss clue for the door requirements.' :
-    !index ? 'Look for the Net Loft on the Flats. The mender keeps the chart in the Net Mender’s Shed.' :
+    !index ? 'Look for the Net Loft on the Flats. The mender keeps the chart in the Net Mender’s Shed on the Strand.' :
     !guardian ? 'Finish every local Strand commission, then visit the Strand guardian for the checkpoint and final riddle.' :
     'Follow the next catalogue mark to Saltstone Customs.';
   return {seen,heard,links,beam,index,guardian,lamp,ready,lead,match:index&&pins,

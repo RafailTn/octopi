@@ -7,6 +7,7 @@ import { findPath } from './worldgen.js';
 import { makeFollower } from './follower.js';
 import { STEP_LENGTH } from './profile.js';
 import { buildingFor } from './buildings.js';
+import { residentName } from './resident-view.js';
 import { paintRoom, paintWorktable, paintThreshold } from './interior-art.js';
 
 export const floor = {width:15,height:10};
@@ -20,14 +21,14 @@ function near(b,point) {
 // Feet use the same one-tile grid as an island. Work surfaces occupy three
 // tiles, with the tall artwork sorted by the bottom edge of that footprint.
 export function roomLayout(id,done) {
-  const {left,row}=buildingFor(id).interior;
-  const person={x:left?5:9,y:row};
+  const {exhibit,interior:{left,row}}=buildingFor(id);
+  const person=exhibit ? null : {x:left?5:9,y:row};
   const station={x:left?10:4,y:row===6?7:6};
   const tables=[station];
   if(id==='fen') tables.push({x:3,y:7,tea:true});
   if(id==='clerk' && done['plans/outside']) tables.push({x:10,y:8,second:true});
   const blocked=(x,y)=>x<2 || x>12 || y<6 || y>9 ||
-    (x===person.x && y===person.y) ||
+    (person && x===person.x && y===person.y) ||
     tables.some(t=>t.y===y && Math.abs(t.x-x)<(t.tea?1:2));
   return {person,station,tables,blocked};
 }
@@ -37,7 +38,7 @@ export function enterInterior(stage,building,resident,options) {
   const {done,party,paint,stop,leave,talk,inspect,offers}=options;
   const layout=roomLayout(id,done);
   const {station,blocked}=layout;
-  const person={...resident,...layout.person,indoors:true};
+  const person=layout.person && {...resident,...layout.person,indoors:true};
   const furniture={kind:'furniture',id,...station};
   const b=body(7.5,8.65);
   const hero={b,face:[0,-1],phase:0,moving:false,idle:0};
@@ -47,9 +48,10 @@ export function enterInterior(stage,building,resident,options) {
     'aria-label':name+'. Walk with your movement keys. Enter or Space interacts. Walk down the centre to leave.'});
   const title=h('strong',{},name);
   const exit=button('Leave building',leave,'ghost small interior-exit');
-  const who=resident.name.replace(/^(The|A) /,word=>word.toLowerCase());
-  const greet=button('Talk to '+who,()=>approach(person),'ghost small interior-person');
-  const use=art.station?button(art.station.name,()=>approach(furniture),'ghost small interior-furniture'):null;
+  const greeting=()=> 'Talk to '+residentName(person,done).replace(/^(The|An|A) /,word=>word.toLowerCase());
+  const greet=person && button(greeting(),()=>approach(person),'ghost small interior-person');
+  const desk=art.station || building.exhibit;
+  const use=desk && button(desk.name,()=>approach(furniture),'ghost small interior-furniture');
   const controls=h('div',{class:'interior-actions'},greet,use);
   const root=h('section',{class:'interior-room','aria-label':name,'data-resident':id},
     h('header',{},title,exit),canvas,controls);
@@ -82,7 +84,7 @@ export function enterInterior(stage,building,resident,options) {
     if(path){route=path;pending=target;}
   }
   function nearest(){
-    if(near(b,person))return person;
+    if(person && near(b,person))return person;
     if(use && near(b,furniture))return furniture;
     if(b.y>9 && Math.abs(b.x-7.5)<1.15)return entry;
   }
@@ -103,7 +105,7 @@ export function enterInterior(stage,building,resident,options) {
     if(root.inert || !e.isPrimary || e.button!==0)return;
     const rect=canvas.getBoundingClientRect();
     const x=(e.clientX-rect.left-ox)/scale,y=(e.clientY-rect.top-oy)/scale;
-    if(Math.abs(x-person.x-.5)<.84 && y>person.y-1 && y<person.y+1)return approach(person);
+    if(person && Math.abs(x-person.x-.5)<.84 && y>person.y-1 && y<person.y+1)return approach(person);
     if(use && Math.abs(x-station.x-.5)<1.5 && y>station.y-1.6 && y<station.y+1)return approach(furniture);
     if(y>9.2 && Math.abs(x-7.5)<1.1)return approach(entry);
     halt();focus();
@@ -159,8 +161,8 @@ export function enterInterior(stage,building,resident,options) {
       paintWorktable(g,scale,art,table,done,time,!!use && offers(furniture));
       g.restore();
     }}));
-    layers.push({y:person.y+.86,draw:()=>paint.resident(g,scale,person)},
-      {y:b.y+MOVE.hh,draw:()=>paint.hero(g,scale,hero)});
+    if(person)layers.push({y:person.y+.86,draw:()=>paint.resident(g,scale,person)});
+    layers.push({y:b.y+MOVE.hh,draw:()=>paint.hero(g,scale,hero)});
     if(helper)layers.push({y:helper.p.y+MOVE.hh,draw:()=>paint.follower(g,scale,hero,helper)});
     for(const layer of layers.sort((a,b)=>a.y-b.y))layer.draw();
   }
@@ -169,6 +171,7 @@ export function enterInterior(stage,building,resident,options) {
       root.inert=value;
       if(value)halt();
       else {
+        if(greet)greet.textContent=greeting();
         // The new desk is on the other side of the aisle from the hearing.
         if(id==='clerk' && done['plans/outside'] && layout.tables.length===1){
           const next=roomLayout(id,done);

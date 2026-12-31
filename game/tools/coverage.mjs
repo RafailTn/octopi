@@ -11,6 +11,7 @@ import { canSkipPractice, fieldBudget, fieldKeeper } from '../lib/territories.js
 import { ROSTERS } from '../lib/battle.js';
 import { ISLANDS } from '../lib/story.js';
 import { localTrack } from '../lib/concordance.js';
+import { buildingFor } from '../lib/buildings.js';
 
 function survey(map,people,last) {
   const gates=map.districts.filter(d=>d.unit>last).flatMap(d=>d.gate);
@@ -50,8 +51,11 @@ for(const track of tracks) {
     const keepers=here.filter(o=>o.kind==='keeper' || o.kind==='scout');
     const off=keepers.filter(o=>around(o.x,o.y).every(p=>![TILE.PATH,TILE.FLOOR].includes(map.tiles[p.y][p.x])));
     const door=here.find(o=>o.kind==='monster');
+    const homes=[...here.filter(o=>o.kind==='building'),...map.props.filter(o=>o.buildingId && o.room===room.index)]
+      .map(o=>buildingFor(o.buildingId ?? o.id));
     distribution.push([ISLANDS[track.id].name,room.title,keepers.length,off.length,
-      here.filter(o=>o.kind==='resident').length,here.filter(o=>o.kind==='guardian').length,
+      here.filter(o=>o.kind==='resident').length,homes.map(b=>b.name+(b.exhibit?' (self-guided)':'')).join(' · ') || '—',
+      here.filter(o=>o.kind==='guardian').length,
       door ? door.title+' · '+door.name : '—']);
   }
   for(const last of new Set([0,Math.floor(track.units.length/2),track.units.length-1])) {
@@ -69,10 +73,10 @@ for(const row of territories) console.log('| '+row.join(' | ')+' |');
 console.log(`
 ## Initial placements by region
 
-Includes linked commissions and dedicated field keepers. Off-road keepers have no road tile directly beside them. Roaming reviews are excluded. The last column reveals the boss locations.
+Includes linked commissions and dedicated field keepers. Off-road keepers have no road tile directly beside them. Each civilian building houses one resident unless marked self-guided. Roaming reviews are excluded. The last column reveals the boss locations.
 
-| Island | Region | Keepers | Off road | Residents | Guardians | Room and boss |
-|---|---|---:|---:|---:|---:|---|`);
+| Island | Region | Keepers | Off road | Outdoor residents | Enterable buildings | Guardians | Room and boss |
+|---|---|---:|---:|---:|---|---:|---|`);
 for(const row of distribution) console.log('| '+row.join(' | ')+' |');
 console.log('\n## All local appearances\n\nEach row identifies the game assignment and its source. Linked rows use the same progress key. Step totals include worked examples, recall and summaries. This inventory measures coverage of the presentation layer, not a count of individually rewritten steps.');
 for(const t of tracks) {
