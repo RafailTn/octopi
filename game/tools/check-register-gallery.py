@@ -1,8 +1,11 @@
 """Run the self-contained animation register offline, including every clip."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import os
+import os, subprocess, sys
 root=Path(__file__).resolve().parents[2]
+gallery=root/'game/docs/animation-gallery/index.html'
+if not gallery.exists():
+    subprocess.run([sys.executable, str(root/'game/tools/export-register.py')], check=True)
 shots=Path(os.environ.get('OCTOPI_TEST_SHOTS',root/'shots'))
 shots.mkdir(exist_ok=True,parents=True)
 with sync_playwright() as pw:
@@ -10,7 +13,7 @@ with sync_playwright() as pw:
     page=browser.new_page(viewport={'width':1200,'height':930},offline=True)
     errors=[]
     page.on('pageerror',lambda e: errors.append(str(e)))
-    page.goto((root/'game/docs/animation-gallery/index.html').as_uri())
+    page.goto(gallery.as_uri())
     page.wait_for_selector('body[data-ready]')
     page.locator('#play').click()
     assert page.locator('#who option').count()==85

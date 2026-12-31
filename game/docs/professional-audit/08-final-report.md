@@ -2,7 +2,7 @@
 
 **22 confirmed findings corrected. All 436 Node tests and all 40 final browser runs passed.** The most consequential changes keep a learner's first attempt attached to the same checkpoint, recover reviews after an interrupted upgrade and protect the last readable voyage. One mathematical wording question remains with the author. No confirmed defect in the register remains open.
 
-[Visual fieldbook](visual-review/index.html) · [Verification and commands](07-verification.md) · [Issue register](03-findings.md) · [Change log](06-implementation-log.md) · [Human playtest plan](09-future-opportunities.md)
+[Visual fieldbook](visual-review/README.md) · [Verification and commands](07-verification.md) · [Issue register](03-findings.md) · [Change log](06-implementation-log.md) · [Human playtest plan](09-future-opportunities.md)
 
 ## Direction and evidence
 
@@ -51,7 +51,7 @@ Eighteen findings were consolidated before implementation. Comparison and exchan
 | Some answers displayed to four places were refused. | All 128,000 generated displays and a separate 384,000 passed with the original inclusive tolerance. |
 | A blocked atlas could leave an invisible door. A failed trial could leave an empty loading page. | Fitted fallback drawings disappear when the original arrives. Trial retry works from the page and the keeper without erasing the first attempt. |
 
-The [26-entry fieldbook](visual-review/index.html) contains twelve annotated comparisons, all four room surveys, four playable source animations and six restored boss examples. Flat Prior Phantom, Dimension Leviathan, Overdispersion Ogre, The Confounder, Singular Shade and Simpson’s Chimera retained their original sprites and rigs. No authored art or editable source was replaced. The new missing-sheet drawings use the established palette and existing contact rendering. The game remains silent.
+The [26-entry fieldbook](visual-review/README.md) contains twelve annotated comparisons, all four room surveys, four playable source animations and six restored boss examples. Flat Prior Phantom, Dimension Leviathan, Overdispersion Ogre, The Confounder, Singular Shade and Simpson’s Chimera retained their original sprites and rigs. No authored art or editable source was replaced. The new missing-sheet drawings use the established palette and existing contact rendering. The game remains silent.
 
 ## Educational and technical assurance
 

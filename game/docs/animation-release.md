@@ -1,6 +1,8 @@
 # The moving register · verification record
 
-[Open the offline gallery](animation-gallery/index.html) · [Browse all 85 identities](animation-gallery/README.md) · [Browse game captures](animation-gallery/scenes/) · [Rebuild the artwork and previews](../art/production/README.md) · [Inspect the original briefs](animation-production-list.md)
+[Download the offline gallery (ZIP)](https://github.com/RafailTn/octopi/releases/download/art-review-ca4d5fa/Octopi-Animation-Gallery.zip) · [Browse all 85 identities](https://github.com/RafailTn/octopi/blob/art-review-ca4d5fa/game/docs/animation-gallery/README.md) · [Browse game captures](https://github.com/RafailTn/octopi/tree/art-review-ca4d5fa/game/docs/animation-gallery/scenes) · [Rebuild the artwork and previews](../art/production/README.md) · [Inspect the original briefs](animation-production-list.md)
+
+Extract the archive and open `game/docs/animation-gallery/index.html` in a browser. To rebuild the viewer and character previews from this checkout, run `.pixi/envs/default/bin/python game/tools/export-register.py`. The archive also includes historical captures from the game.
 
 ## Current chamber animations
 
@@ -8,7 +10,7 @@ The game plays [16 individual boss sheets](../img/bosses/) at 10 frames per seco
 
 ## Earlier restoration
 
-The previous release used the original sprites and animation rigs. The [first six restorations](animation-gallery/scenes/restored-bosses.jpg) were followed by Noise Gremlin, The Outlier, Base Rate Basilisk, Forking Paths Hydra, Commutator Imp, Saddle Wyvern, Divergence Djinn, Overfit Kraken, Mediator Mimic and Collider Golem.
+The previous release used the original sprites and animation rigs. The [first six restorations](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/animation-gallery/scenes/restored-bosses.jpg) were followed by Noise Gremlin, The Outlier, Base Rate Basilisk, Forking Paths Hydra, Commutator Imp, Saddle Wyvern, Divergence Djinn, Overfit Kraken, Mediator Mimic and Collider Golem.
 
 The gallery shows the retired cels on the left and the original idle on the right. All 576 sampled chamber frames matched the archived recordings pixel for pixel. The Beacon used eight poses from the original Noise Gremlin cycle, with the existing shutter, warning and release timing. All eight matched their source frames.
 
@@ -20,11 +22,11 @@ The production archive covers 32 keepers, 25 guardians, 12 review species and 16
 
 | Wave | Identities | Drawings | Example from the game |
 |---|---:|---:|---|
-| Harbour pilot | 9 | 172 | [Beacon](animation-gallery/scenes/noise-gremlin-start.jpg) |
-| Driftwood | 8 | 156 | [Hydra](animation-gallery/scenes/foundations-chamber-3.jpg) |
-| Lattice | 25 | 464 | [Astronomer](animation-gallery/scenes/maths-keeper-0.webp) |
-| Golem Reef | 23 | 428 | [Kraken](animation-gallery/scenes/modelling-chamber-3.jpg) |
-| Arrowhead Keys | 20 | 374 | [Last gate](animation-gallery/scenes/guardian-causal-4-passed.png) |
+| Harbour pilot | 9 | 172 | [Beacon](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/animation-gallery/scenes/noise-gremlin-start.jpg) |
+| Driftwood | 8 | 156 | [Hydra](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/animation-gallery/scenes/foundations-chamber-3.jpg) |
+| Lattice | 25 | 464 | [Astronomer](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/animation-gallery/scenes/maths-keeper-0.webp) |
+| Golem Reef | 23 | 428 | [Kraken](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/animation-gallery/scenes/modelling-chamber-3.jpg) |
+| Arrowhead Keys | 20 | 374 | [Last gate](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/animation-gallery/scenes/guardian-causal-4-passed.png) |
 
 ## What changed during inspection
 

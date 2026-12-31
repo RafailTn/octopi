@@ -6,5 +6,16 @@ shots/
 /summon-preview/
 /dist/
 /.site-octopi/
+/.local-archives/
+
+# Optional art review exports
+/game/docs/animation-gallery/
+/game/docs/sea/*.jpg
+/game/docs/sea/*.png
+!/game/docs/sea/conversation.jpg
+/game/docs/professional-audit/visual-review/index.html
+/boss-studies/loops/
+/boss-studies/*.gif
+/boss-studies/sprites/
 
 __pycache__/

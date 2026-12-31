@@ -1,6 +1,6 @@
 # 03 · Decisions from the audit
 
-All findings apply across islands unless a narrower location is given. The table records the pre-change observations. High confidence means reproduced with a fixture or browser, medium means a failure path confirmed in source. S, M and L indicate local, shared component and multi-system changes. The bracketed research headings point to the linked bibliography in [01](01-research.md). [Evidence](visual-review/index.html) and the [verification record](07-verification.md) follow these IDs.
+All findings apply across islands unless a narrower location is given. The table records the pre-change observations. High confidence means reproduced with a fixture or browser, medium means a failure path confirmed in source. S, M and L indicate local, shared component and multi-system changes. The bracketed research headings point to the linked bibliography in [01](01-research.md). [Evidence](visual-review/README.md) and the [verification record](07-verification.md) follow these IDs.
 
 | ID, priority, category and confidence | Reproduction, cause and consequence | Correction, dependencies and risk | Required observation and check |
 |---|---|---|---|

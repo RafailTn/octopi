@@ -22,11 +22,14 @@ for (const {id, track} of allLessons()) {
 
 // Only replace the generated game tree. Review exports can also live in dist.
 if (fs.lstatSync(out, {throwIfNoEntry:false})?.isSymbolicLink()) throw new Error('dist must be a real directory');
-if (fs.existsSync(out) && fs.readdirSync(out).length) {
-  if (!fs.readFileSync(path.join(out, 'index.html'), 'utf8').includes(marker)) {
+const index = path.join(out, 'index.html');
+const site = path.join(out, 'octopi');
+const previous = fs.lstatSync(index, {throwIfNoEntry:false});
+if (previous || fs.lstatSync(site, {throwIfNoEntry:false})) {
+  if (!previous?.isFile() || !fs.readFileSync(index, 'utf8').includes(marker)) {
     throw new Error('Refusing to overwrite an unrelated dist directory');
   }
-  fs.rmSync(path.join(out, 'octopi'), {recursive:true, force:true});
+  fs.rmSync(site, {recursive:true, force:true});
 }
 
 function copy(relative) {
@@ -53,5 +56,5 @@ for (const relative of [
   ...fs.readdirSync(path.join(root,'game')).filter(name => name.endsWith('.css')).map(name => 'game/' + name),
 ]) copy(relative);
 
-fs.writeFileSync(path.join(out, 'index.html'), entry);
+fs.writeFileSync(index, entry);
 console.log('Built ' + allLessons().length + ' lessons and the game in ' + out);

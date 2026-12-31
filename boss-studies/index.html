@@ -276,7 +276,7 @@ footer div{display:flex;gap:16px}
 </div>
 <div class="legend" id="beats" role="group" aria-label="Go to a key pose"></div>
 </section>
-<footer><span id="hint"></span><div><a href="revised-bosses.gif" target="_blank" rel="noopener">Revised 4 · GIF</a><a href="new-bosses.gif" target="_blank" rel="noopener">New 12 · GIF</a><a href="bosses.gif" target="_blank" rel="noopener">Original 4 · GIF</a><button id="info">Art notes &amp; sources</button></div></footer>
+<footer><span id="hint"></span><div><a data-reel="revised-bosses.gif" target="_blank" rel="noopener">Revised 4 · GIF</a><a data-reel="new-bosses.gif" target="_blank" rel="noopener">New 12 · GIF</a><a data-reel="bosses.gif" target="_blank" rel="noopener">Original 4 · GIF</a><button id="info">Art notes &amp; sources</button></div></footer>
 <dialog id="notes" aria-labelledby="notesHeading">
   <h2 id="notesHeading">Drawing the bosses</h2>
   <p>The left side of Compare shows the actual Octopi dialogue atlas. All 16 sprites use hard-edged pixels on the same 128 × 128 grid. Each palette has its own highlights, from the Wyvern’s blue ice to the Chimera’s sunlit mane.</p>
@@ -292,6 +292,9 @@ footer div{display:flex;gap:16px}
 'use strict';
 const $=id=>document.getElementById(id);
 const night='../game/img/night/';
+const sheets='../game/img/bosses/';
+const studies='https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/boss-studies/';
+for(const a of document.querySelectorAll('footer a[data-reel]'))a.href=studies+a.dataset.reel;
 const source=new Image(), atlases=[];
 const autoplay=!matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tiles=[];
@@ -400,8 +403,8 @@ function choose(i,write=true){
   }
   $('name').textContent=name;
   $('note').textContent=note;
-  $('sheet').href='sprites/'+slug+'.png';
-  $('loop').href='loops/'+slug+'.gif';
+  $('sheet').href=sheets+slug+'.png';
+  $('loop').href=studies+'loops/'+slug+'.gif';
   $('still').setAttribute('aria-label',name+' dialogue portrait');
   $('cel').setAttribute('aria-label',name+' animated sprite');
   $('live').setAttribute('aria-label',name+' in '+room);
@@ -455,7 +458,7 @@ roster.forEach(([slug,name,area,room,at,accent],i)=>{
     drawTile(i);
     if(i===idx && $('overview').hidden){last=-1;paint();}
   };
-  img.src='sprites/'+slug+'.png';
+  img.src=sheets+slug+'.png';
 });
 for(const button of $('match').children) button.onclick=()=>{
   mark('match',button.value);

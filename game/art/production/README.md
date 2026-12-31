@@ -1,6 +1,6 @@
 # The moving register
 
-[Open the offline gallery](../../docs/animation-gallery/index.html) as a local file. It embeds the actual PNGs, the canonical portrait references and the archived rigs. The game never requests the gallery. Use the role and island menus to narrow the list, choose an action or a Beacon shutter, then step or scrub the exposures. Selecting a drawing on the contact sheet switches to atlas order. The gallery repeats terminal poses for inspection. Live encounters hold or return according to the scene state.
+[Download the offline gallery](https://github.com/RafailTn/octopi/releases/download/art-review-ca4d5fa/Octopi-Animation-Gallery.zip), extract it and open `game/docs/animation-gallery/index.html` in a browser. It embeds the actual PNGs, the canonical portrait references and the archived rigs. The game never requests the gallery. Use the role and island menus to narrow the list, choose an action or a Beacon shutter, then step or scrub the exposures. Selecting a drawing on the contact sheet switches to atlas order. The gallery repeats terminal poses for inspection. Live encounters hold or return according to the scene state.
 
 ## Rebuild
 

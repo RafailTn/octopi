@@ -1,8 +1,10 @@
 # The Sea of Unwritten Things
 
-Launch with `game/bin/octopi-game`. Press **J** for the letter, discoveries and current leads. Select the institution below the world to hear its current witness. Look for three dots to meet a resident. Each boss has a permanent door beyond the harbour. **Boss clue** names the region to explore. [All 16 chambers in roster order](boss-rooms.jpg).
+Launch with `game/bin/octopi-game`. Press **J** for the letter, discoveries and current leads. Select the institution below the world to hear its current witness. Look for three dots to meet a resident. Each boss has a permanent door beyond the harbour. **Boss clue** names the region to explore. [All 16 chambers in roster order](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/boss-rooms.jpg).
 
 See the [current visual review](../visual-review.md) for updated harbours, roads, planting, landmarks, character sheets and movement checks.
+
+[Download the development screenshots and maps (ZIP)](https://github.com/RafailTn/octopi/releases/download/art-review-ca4d5fa/Octopi-Development-Screenshots.zip). The individual links below open images from the same archived revision.
 
 ## Island comparisons
 
@@ -10,16 +12,16 @@ These historical comparisons show the story update before the keeper and boss re
 
 | Island | Comparable views | What changed and where to find quiet |
 |---|---|---|
-| Driftwood | [Lantern Point](foundations.jpg) · [Map](foundations-map.jpg) | Fen watches the flashes beyond the trees. The inland inspection desk and the fishing grounds give different reasons to leave the road. The long shore beyond the court stays open. |
-| Lattice | [Mirror Stair](maths.jpg) · [Map](maths-map.jpg) | The polisher works at a snowy edge. The brothers occupy separate districts. Snowfields between the ridge instruments still give an uninterrupted view across the gaps. |
-| Golem Reef | [Rain Ledger Hollow](modelling.jpg) · [Map](modelling-map.jpg) | A mushroom canopy marks the Shepherd’s clearing. The Pilgrim changes clearings when the route is safe. The woodland margins between workplaces are deliberately sparse. |
-| Arrowhead | [Warning Quays](causal.jpg) · [Map](causal-map.jpg) | Maro has the bell by the water. The physicians work on opposite sides of a crossing. Long stretches of sand and palms away from the quays remain empty. |
+| Driftwood | [Lantern Point](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/foundations.jpg) · [Map](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/foundations-map.jpg) | Fen watches the flashes beyond the trees. The inland inspection desk and the fishing grounds give different reasons to leave the road. The long shore beyond the court stays open. |
+| Lattice | [Mirror Stair](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/maths.jpg) · [Map](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/maths-map.jpg) | The polisher works at a snowy edge. The brothers occupy separate districts. Snowfields between the ridge instruments still give an uninterrupted view across the gaps. |
+| Golem Reef | [Rain Ledger Hollow](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/modelling.jpg) · [Map](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/modelling-map.jpg) | A mushroom canopy marks the Shepherd’s clearing. The Pilgrim changes clearings when the route is safe. The woodland margins between workplaces are deliberately sparse. |
+| Arrowhead | [Warning Quays](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/causal.jpg) · [Map](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/causal-map.jpg) | Maro has the bell by the water. The physicians work on opposite sides of a crossing. Long stretches of sand and palms away from the quays remain empty. |
 
 With all gates open and no reviews, the share of reachable tiles within six walking steps of a destination changed from 66.3% to 81.4% on Driftwood, 73.1% to 83.1% on the Lattice, 68.8% to 75.8% on the Reef and 71.8% to 85.5% on the Keys. Destinations include scenery and the new doors. The number of destinations with three neighbours within five tiles fell from 51 to three across all four islands.
 
 Each district keeps a roadside introduction. The other keepers compete for clearings on the same side of each checkpoint, including outlying areas. The landing and the first district are open together. Each territory gets a consecutive run of local lessons. Driftwood splits its two districts after F02 and F08. Saltstone Customs stands at the Weather Station and the Blind Registry in the House of Two Infirmaries. The coverage table counts first-try solves with later gates closed and optional practice skipped.
 
-[All 48 portrait and sprite pairs](resident-pairs.jpg) · [All 48 portraits](residents.jpg) · [Resident conversation](conversation.jpg) · [Narrow conversation](conversation-narrow.jpg) · [Manuscript register at 390 pixels](register.jpg) · [Lantern drawings](drawings.jpg) · [Council](council.jpg) · [Ending spoiler](morning.jpg)
+[All 48 portrait and sprite pairs](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/resident-pairs.jpg) · [All 48 portraits](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/residents.jpg) · [Resident conversation](conversation.jpg) · [Narrow conversation](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/conversation-narrow.jpg) · [Manuscript register at 390 pixels](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/register.jpg) · [Lantern drawings](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/drawings.jpg) · [Council](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/council.jpg) · [Ending spoiler](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/morning.jpg)
 
 ## Extending the campaign
 

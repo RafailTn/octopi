@@ -1,6 +1,6 @@
 # Animation production list
 
-All 85 identities now have exported cels. The [review record](animation-release.md) covers the verification and remaining limits. Open the [standalone gallery](animation-gallery/index.html) locally to compare each performance with its original rig. The action column records the original brief. See the editable sources for final staging.
+All 85 identities now have exported cels. The [review record](animation-release.md) covers the verification and remaining limits. Download and extract the [standalone gallery](https://github.com/RafailTn/octopi/releases/download/art-review-ca4d5fa/Octopi-Animation-Gallery.zip), then open `game/docs/animation-gallery/index.html` to compare each performance with its original rig. The action column records the original brief. See the editable sources for final staging.
 
 ## 1 · Pilot
 

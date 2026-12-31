@@ -1,6 +1,6 @@
 # Driftwood pilot · The blank line in the harbour register
 
-Implemented for F01–F05, the Strand guardian, the Broken Beacon and the Net Loft. The [original pilot map](sea/pilot-map.png) shows the starting point for this design. Unfamiliar-player observation and delayed transfer testing are still outstanding.
+Implemented for F01–F05, the Strand guardian, the Broken Beacon and the Net Loft. The [original pilot map](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/pilot-map.png) shows the starting point for this design. Unfamiliar-player observation and delayed transfer testing are still outstanding.
 
 ## Where to play
 

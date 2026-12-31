@@ -184,7 +184,12 @@ def build():
         dest=dist/'Octopi-Boss-Studies.zip'
         with ZipFile(dest,'w',compression=ZIP_DEFLATED) as z:
             for path in sorted(HERE.rglob('*')):
-                if path.suffix in {'.py','.gif','.html','.js','.md','.png','.json'}:
+                if path.name in {'index.html','README.md'}:
+                    # The portable kit uses the drawings and loops from this build.
+                    archive='https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/boss-studies/'
+                    text=path.read_text().replace('../game/img/bosses/','sprites/').replace(archive,'')
+                    z.writestr(path.relative_to(HERE.parent).as_posix(),text)
+                elif path.suffix in {'.py','.gif','.html','.js','.md','.png','.json'}:
                     z.write(path,path.relative_to(HERE.parent))
             for path in [NIGHT/'bosses.png',NIGHT/'chambers.png',*sorted(NIGHT.glob('chambers-*.webp'))]:
                 z.write(path,path.relative_to(HERE.parent))

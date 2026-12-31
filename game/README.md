@@ -227,13 +227,13 @@ The research behind this is in `docs/exploration-research.md`.
 
 ## Production references
 - [Animated chamber bosses](img/bosses/) · Each of the 16 rooms loads its own 36-frame sheet. The original [dialogue portraits](img/night/bosses.png) also appear on encounter badges.
-- [Offline animation gallery](docs/animation-gallery/index.html), [editable drawing sources](art/production/README.md) and [campaign checks](docs/animation-release.md)
+- [Offline animation gallery (ZIP)](https://github.com/RafailTn/octopi/releases/download/art-review-ca4d5fa/Octopi-Animation-Gallery.zip), [editable drawing sources](art/production/README.md) and [campaign checks](docs/animation-release.md)
 - [Campaign playtest findings and coverage](docs/campaign-playtest.md)
-- [Four-island visual review](docs/visual-review.md), [harbour conversations](docs/sea/harbour-views.jpg) and [walking views](docs/sea/landscapes.jpg)
+- [Four-island visual review](docs/visual-review.md), [harbour conversations](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/harbour-views.jpg) and [walking views](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/landscapes.jpg)
 - [World puzzle implementation plan](docs/world-puzzle-plan.md)
-- [Title screen](docs/sea/title.png), [first arrival](docs/sea/arrival.png), [harbour](docs/sea/harbour.png), [Lantern Point wreck](docs/sea/lantern-point.png) and [Broken Beacon](docs/sea/beacon.jpg)
+- [Title screen](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/title.png), [first arrival](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/arrival.png), [harbour](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/harbour.png), [Lantern Point wreck](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/lantern-point.png) and [Broken Beacon](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/beacon.jpg)
 
-- [Character bible](docs/character-bible.md), [comparison sheet](docs/sea/cast-review.jpg) and [head details](docs/sea/heads-review.jpg)
+- [Character bible](docs/character-bible.md), [comparison sheet](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/cast-review.jpg) and [head details](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/heads-review.jpg)
 - [Canvas and PixiJS comparison](docs/beacon-rendering.md). Open the game with `?slot=1&perf#/world` for the walking frame meter.
 - [Teaching review of all 151 lesson appearances and puzzle checks](docs/teaching-review.md)
 - [District exhibits and source checks](docs/district-review.md)
@@ -294,7 +294,7 @@ With Playwright and Chromium installed, run the following after building. These 
 ## Checks
 
 The [professional audit](docs/professional-audit/08-final-report.md) includes a
-[self-contained visual fieldbook](docs/professional-audit/visual-review/index.html)
+[self-contained visual fieldbook](docs/professional-audit/visual-review/README.md)
 and a [reproducible verification procedure](docs/professional-audit/07-verification.md).
 Use the isolated procedure for a full run. The register check regenerates
 review pictures and the validator writes the bank index. The professional audit's

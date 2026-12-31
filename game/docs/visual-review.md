@@ -4,7 +4,7 @@
 
 The approved image sets the scale of a person beside masonry, the direction of moonlight, and the contrast between a warm lamp and a dark sea. The world still uses the walking camera and 32-pixel terrain grid. The larger compositions belong to conversations and chambers.
 
-[Four harbour conversations](sea/harbour-views.jpg) · [Four walking views](sea/landscapes.jpg) · [Six redesigned keepers](sea/keeper-plates.jpg) · [Cast and silhouettes](sea/cast-review.jpg) · [Head studies](sea/heads-review.jpg)
+[Four harbour conversations](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/harbour-views.jpg) · [Four walking views](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/landscapes.jpg) · [Six redesigned keepers](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/keeper-plates.jpg) · [Cast and silhouettes](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/cast-review.jpg) · [Head studies](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/heads-review.jpg)
 
 ## Environment
 
@@ -19,7 +19,7 @@ The three new distant landscapes were generated with the existing Observatory as
 
 ## Structure placement
 
-[All 35 island landmarks](sea/island-landmarks.jpg) · [12 restored sites with separate displays](sea/restored-landmarks.jpg) · [16 boss entrances](sea/boss-entrances.jpg)
+[All 35 island landmarks](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/island-landmarks.jpg) · [12 restored sites with separate displays](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/restored-landmarks.jpg) · [16 boss entrances](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/boss-entrances.jpg)
 
 The [GDC level design roundtable](https://www.gamedeveloper.com/design/gdc-2018-level-design-workshop-an-expert-roundtable-q-a) discusses how players use distinctive landmarks to recognise places and navigate between districts. [The Level Design Book](https://book.leveldesignbook.com/process/blockout/massing/composition) describes how contrast and spacing establish a focal point. [Epic’s procedural generation reference](https://dev.epicgames.com/documentation/en-us/unreal-engine/procedural-content-generation-framework-node-reference-in-unreal-engine) describes checking bounds and removing intersecting placements in priority order.
 
@@ -27,17 +27,17 @@ On these islands, each plaza has one principal silhouette. The Forecast Kiln sho
 
 At every zoom, check that the painted base touches its shadow. The [structure renderer](../lib/grounding.js) measures the solid pixels of each finished sprite once and anchors its lowest support to the ground. Tripod legs can leave separate marks. Mounted lights, open doorways and plaques follow the artwork. Shelves and other freestanding displays keep their own feet on the paving. The [rendering tests](../test/grounding.test.mjs) check these offsets, and the [terrain tests](../test/terrain-support.test.mjs) check dry ground and the ends of each gate.
 
-Compare the [camp and observatory close-ups](sea/camp-observatory.jpg). The shadow follows the tent hem and the snow under both wings, including where the ground recedes behind the front step. Check that the pegs sit in the soil and that the bottom tread meets the snow. The harbour lodges use the same narrow shading along their painted edges.
+Compare the [camp and observatory close-ups](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/camp-observatory.jpg). The shadow follows the tent hem and the snow under both wings, including where the ground recedes behind the front step. Check that the pegs sit in the soil and that the bottom tread meets the snow. The harbour lodges use the same narrow shading along their painted edges.
 
-The [before and after comparison](sea/structure-shadows.jpg) shows the kiln, scales, loom and a boss entrance. Look for a narrow line beneath the masonry and clear paving between the loom’s feet. Gateposts, mooring posts and restored displays also cast separate marks at each support. Character shadows remain oval.
+The [before and after comparison](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/structure-shadows.jpg) shows the kiln, scales, loom and a boss entrance. Look for a narrow line beneath the masonry and clear paving between the loom’s feet. Gateposts, mooring posts and restored displays also cast separate marks at each support. Character shadows remain oval.
 
 The [placement checks](../test/structure-placement.test.mjs) cover both the artwork drawn inside a single canvas and the space each object occupies on screen. Check the full height of roofs, lamps and foreground vegetation at their largest size. Keep ponds off foundations and leave enough room for both wings of a boss entrance. At ridge crossings, lower the rocks beside a gate while keeping their tiles impassable. The [world tests](../test/world.test.mjs) check that open approaches still work and closed gates still separate districts.
 
 ## Trees, rocks and shorelines
 
-The [before and after views](sea/scenery-review.jpg) show the same locations on Driftwood, Lattice, Golem Reef and Arrowhead. Look for sand between the coastal boulders, snow beneath the spruce, space between the mushroom tree and the ridge, and clean silhouettes around the palms.
+The [before and after views](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/scenery-review.jpg) show the same locations on Driftwood, Lattice, Golem Reef and Arrowhead. Look for sand between the coastal boulders, snow beneath the spruce, space between the mushroom tree and the ridge, and clean silhouettes around the palms.
 
-The [shadow close-ups](sea/scenery-shadows.png) show the spruce and one clump of encounter grass from each island. Check that the snow stays clear under the low branches and that the dark line stops at the stem ends. In a slow load, the engraved trees and crags should stand at the same ground positions as the finished sprites. The [scenery tests](../test/scenery-ground.test.mjs) cover the stem shapes and the terrain layer.
+The [shadow close-ups](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/scenery-shadows.png) show the spruce and one clump of encounter grass from each island. Check that the snow stays clear under the low branches and that the dark line stops at the stem ends. In a slow load, the engraved trees and crags should stand at the same ground positions as the finished sprites. The [scenery tests](../test/scenery-ground.test.mjs) cover the stem shapes and the terrain layer.
 
 The [scenery layout](../lib/scenery-layout.js) fits neighbouring sprites once per island visit. The painted base, shadow and drawing order share the same position. The [layout checks](../test/scenery-layout.test.mjs) compare every pair of scenery footprints, check walking lanes and resident workstations, and sample the painted shoreline under the roots. The [mooring checks](../test/shore-scenery.test.mjs) cover the four ferries and the restored skiff.
 

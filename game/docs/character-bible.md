@@ -27,7 +27,7 @@ Compare the naked facial anatomy and black silhouettes separately. Hide the hat,
 
 A different filename or a different image hash alone cannot establish recognition. Require a blind matching session with unfamiliar players before art sign-off.
 
-Open the [portrait and silhouette sheet](sea/cast-review.jpg) alongside the [head studies](sea/heads-review.jpg) or visit `/octopi/game/tools/register.html` on the game server. The head crops retain parts of some hats. Mask those cues during a recognition test.
+Open the [portrait and silhouette sheet](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/cast-review.jpg) alongside the [head studies](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/heads-review.jpg) or visit `/octopi/game/tools/register.html` on the game server. The head crops retain parts of some hats. Mask those cues during a recognition test.
 
 ## Keeper recognition after the island review
 
@@ -40,6 +40,6 @@ Open the [portrait and silhouette sheet](sea/cast-review.jpg) alongside the [hea
 | Masked Naturalist | A trilobite plate, three bright apertures and curled mandibles distinguish the Naturalist from the long-beaked Specimen Keeper. | The fungus stalk tilts above the ledger. |
 | Fen Lantern | A fan of spines behind a deep-sea eye, a long lower jaw and a lantern suspended from the lure. | The lantern swings beside the jaw. |
 
-The [six replacement plates](sea/keeper-plates.jpg) use the same three engraved layers in the dialogue and the field. The encounter badges and challenge panels use the same frame as the corresponding chamber. The Noise Gremlin uses the original gold, pointed-ear portrait in cell zero. It cups one ear and taps the stone with its free claw.
+The [six replacement plates](https://raw.githubusercontent.com/RafailTn/octopi/art-review-ca4d5fa/game/docs/sea/keeper-plates.jpg) use the same three engraved layers in the dialogue and the field. The encounter badges and challenge panels use the same frame as the corresponding chamber. The Noise Gremlin uses the original gold, pointed-ear portrait in cell zero. It cups one ear and taps the stone with its free claw.
 
 Run `game/tools/check-register.py` with the project's Python environment to regenerate the two sheets. The check compares the rendered portrait, head crop, sprite and silhouette for every entry, including cells packed into the same file. Each portrait has an optical centre and crop diameter in the 128-pixel coordinate system. Inspect the grayscale eye and jaw details first, then compare the bodies and silhouettes. The pixel check only detects blank or identical images. A player recognition test remains necessary.

@@ -1,6 +1,6 @@
 # Hand-authored animation production plan
 
-**Status — campaign implemented, player review outstanding.** The nine [pilot characters](../art/pilot/README.md) and 76 [subsequent characters](../art/production/README.md) have 1,594 drawings. See the [verification record](animation-release.md), [gallery](animation-gallery/index.html) and [roster](animation-production-list.md). The following is the original production brief and allocation.
+**Status — campaign implemented, player review outstanding.** The nine [pilot characters](../art/pilot/README.md) and 76 [subsequent characters](../art/production/README.md) have 1,594 drawings. See the [verification record](animation-release.md), [gallery ZIP](https://github.com/RafailTn/octopi/releases/download/art-review-ca4d5fa/Octopi-Animation-Gallery.zip) and [roster](animation-production-list.md). The following is the original production brief and allocation.
 
 ## What counts as a finished drawing
 
