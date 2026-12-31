@@ -1,4 +1,5 @@
 import { audio } from './audio.js';
+import { INK_REWARDS } from './gacha.js';
 import { deskInvitation } from './pilot-evidence.js';
 import { h, s, button } from '../../app/runtime/dom.js';
 import { currentSignal } from './lesson-instruments.js';
@@ -438,7 +439,7 @@ export function bossDuel(room, host, done) {
       const hydra=id==='forking-paths-hydra';
       const sealed=id==='simpsons-chimera'||id==='overfit-kraken';
       desk.replaceChildren(...[
-        h('small',{},monster+' · Defeated'),jump,h('h2',{},puzzle.title),
+        h('small',{},monster+' · Defeated'+(room.lap ? '' : ' · +'+INK_REWARDS.boss+' ink')),jump,h('h2',{},puzzle.title),
         h('p',{role:'status'},puzzle.result),h('p',{class:'instrument-outcome'},guide.release),
         hydra?h('p',{class:'reel-caption'},'Click. A breath. Then the same broken call, a little farther away.'):null,
         recovered,

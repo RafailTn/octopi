@@ -82,7 +82,13 @@ try:
         # even for a lesson finished before (strict lock), and opens once it is
         page.goto(f"{base}#/lesson/{LESSON}"); ready(); page.wait_for_timeout(200)
         if "barred" not in page.locator("h1").inner_text(): problems.append("a lesson behind an unpassed guardian was not locked")
-        page.evaluate("import('/octopi/game/runtime/progress.js').then(P => P.recordCheckpoint('foundations/0', 9, 10))")
+        page.evaluate("""async () => {
+          const P=await import('/octopi/game/runtime/progress.js');
+          const {findTrack}=await import('/octopi/content/course.js');
+          for(const {id} of findTrack('foundations').units[0].lessons)P.progress().lessons[id]={done:true};
+          P.progress().game.battle.foes.foundations.monster=2;
+          P.recordCheckpoint('foundations/0',9,10);
+        }""")
         page.wait_for_timeout(300)
         page.goto(f"{base}#/journal"); ready()
         page.goto(f"{base}#/lesson/{LESSON}"); ready(); page.wait_for_timeout(200)
@@ -110,7 +116,7 @@ try:
         due_all()
         available = json.loads((ROOT / "content" / "available.json").read_text())
         page.goto(f"{base}#/checkpoint/foundations/1"); ready(); page.wait_for_timeout(300)
-        assert not player() and "1 of 2 complete" in page.locator("body").inner_text()
+        assert not player() and "1/7 filed" in page.locator("body").inner_text()
         other = "f06-sampling-variation"
         assert other in available
         page.goto(f"{base}#/lesson/{other}"); page.reload(); ready()
@@ -130,10 +136,17 @@ try:
             s = read()
             if not s["lessons"].get(other, {}).get("done"): problems.append("lesson completion was not saved")
             if not any(k.startswith(other + "#") for k in s["review"]): problems.append("finished lesson queued nothing for review")
-            if (s.get("game") or {}).get("gacha", {}).get("ink", 0) < 8: problems.append("the first finished lesson did not leave ink for a pull")
+            if (s.get("game") or {}).get("gacha", {}).get("ink", 0) < 10: problems.append("the first finished lesson did not leave ink for a pull")
             print(f"warm-up questions: {n}; {other} done; review items now {len(s['review'])}")
 
-        # 4. a unit checkpoint
+        # 4. A unit checkpoint requires both Driftwood bosses and the full district.
+        page.evaluate("""async () => {
+          const P=await import('/octopi/game/runtime/progress.js');
+          const {findTrack}=await import('/octopi/content/course.js');
+          for(const {id} of findTrack('foundations').units[1].lessons)P.progress().lessons[id] ||= {done:true};
+          P.progress().game.battle.foes.foundations.monster=4;
+          P.setWorldPos({island:'foundations',x:-1,y:-1});
+        }""")
         page.goto(f"{base}#/checkpoint/foundations/1"); ready(); page.wait_for_timeout(300)
         if not player(): problems.append("checkpoint did not open")
         else:

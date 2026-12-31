@@ -24,6 +24,7 @@ import { byId as companion } from '../lib/companions.js';
 import * as Pb from '../lib/problems.js';
 import { findLesson, tracks as courseTracks, unitKey } from '../../content/course.js';
 import * as Gate from '../lib/gates.js';
+import { campaign, guardianStatus, guardianDirections } from '../lib/concordance.js';
 
 // The island (track) a lesson belongs to, from a lesson id or a 'lesson#step' key.
 export const islandOf = idOrKey => findLesson(String(idOrKey).split('#')[0])?.track || B.ISLAND_IDS[0];
@@ -99,8 +100,8 @@ export async function initProgress({ slot: selectedSlot = '1', ephemeral = false
     }
   }
   state.game = normaliseGame(state.game);
-  // A legacy save already contains the evidence. Rebuild the alternate
-  // first-voyage route without replaying or paying for those commissions.
+  // Recover every local record, including ones omitted by older two-record
+  // counters. Rebuilding the list pays no points or ink.
   for (const [id, l] of Object.entries(state.lessons)) {
     if (l?.done) B.creditCommission(game().battle, islandOf(id), id);
   }
@@ -233,8 +234,13 @@ function fight(source, island, base, ink, key = null, assist = null, solved = tr
 // The fight as seen from one island (default: the island of the next lesson,
 // as the caller knows it; without one, the first island).
 export const gameView = (island = B.ISLAND_IDS[0]) => {
-  const g = game();
-  return { ...B.view(g.battle, today(), island), islands: B.ISLAND_IDS.map(i => B.view(g.battle, today(), i)), ink: g.gacha.ink, earned: g.gacha.earned, pulls: g.gacha.pulls, sinceLegendary: g.gacha.sinceLegendary, cost: Gc.GACHA.cost, owned: { ...g.gacha.owned }, party: [...g.gacha.party] };
+  const { battle, gacha } = game();
+  return {
+    ...B.view(battle, today(), island), islands: B.ISLAND_IDS.map(i => B.view(battle, today(), i)),
+    ink: gacha.ink, earned: gacha.earned, starter: gacha.starter, pulls: gacha.pulls,
+    sinceLegendary: gacha.sinceLegendary, protection: { ...gacha.protection }, fullyUpgraded: Gc.fullyUpgraded(gacha),
+    cost: Gc.GACHA.cost, owned: { ...gacha.owned }, party: [...gacha.party],
+  };
 };
 
 export function pullCompanion(rng = { uniform: Math.random, int: n => Math.floor(Math.random() * n) }) {
@@ -375,7 +381,12 @@ export function lessonAnswer(id, r) {
 
 // ---- the world: where Octopi stands ({ island, x, y }) --------------------------------
 export function fieldAnswer(v, keeper, right) {
-  if (!B.attemptField(game().battle,v.island,v.position,v.field.attempt,keeper,right)) return false;
+  const { battle, gacha } = game();
+  const foe = battle.foes[v.island];
+  const cleared = foe?.field?.cleared.length;
+  if (!B.attemptField(battle,v.island,v.position,v.field.attempt,keeper,right)) return false;
+  // Only a first correct answer at a first-lap speaking tube adds a clearance.
+  if (foe.field.cleared.length > cleared) Gc.earn(gacha, Gc.INK_REWARDS.post);
   settleGame();
   touch();
   save();
@@ -591,7 +602,19 @@ export function weekDays() {
 export const calibration = () => state.calibration;
 export const misconceptions = () => Object.entries(state.misconceptions).sort((a, b) => b[1].n - a[1].n).map(([tag, v]) => ({ tag, ...v }));
 
+// Use the same requirements for the island, the journal and direct links.
+// Already passed guardians stay passed. Banked scores resume when eligible.
+export const guardianProgress = (island, unit) => guardianStatus(game(), cpBest, isDone, island, Number(unit));
+export const guardianInstructions = (island, unit) => guardianDirections(guardianProgress(island,unit));
+
+function canChallenge(key) {
+  const [island, unit] = key.split('/');
+  const track = courseTracks.find(t=>t.id===island);
+  return !!track?.units[unit] && unitBarrier(track, Number(unit)) < 0 && guardianProgress(island, unit).ready;
+}
+
 export function recordCheckpoint(key, right, total) {
+  if (!canChallenge(key)) return;
   const prev = state.checkpoints[key] || {};
   state.checkpoints[key] = { best: Math.max(prev.best || 0, total ? right / total : 0), last: today(), runs: (prev.runs || 0) + 1 };
   touch();
@@ -600,6 +623,7 @@ export function recordCheckpoint(key, right, total) {
 // Passing attempts can be resumed at the final riddle without replaying
 // review items. Existing passed checkpoints retain their original best.
 export function bankCheckpoint(key, right, total) {
+  if (!canChallenge(key)) return;
   const g = game();
   (g.finals ||= {})[key] = {right, total};
   save();
@@ -607,7 +631,7 @@ export function bankCheckpoint(key, right, total) {
 export const pendingCheckpoint = key => game().finals?.[key];
 export function finishCheckpoint(key) {
   const result = pendingCheckpoint(key);
-  if (!result) return;
+  if (!result || !canChallenge(key)) return;
   delete game().finals[key];
   recordCheckpoint(key, result.right, result.total);
 }
@@ -617,7 +641,9 @@ export function savePuzzle(island, position, values) {
   return true;
 }
 export function finishBoss(island, position) {
-  if (!B.completePuzzle(game().battle, island, position)) return false;
+  const { battle, gacha } = game();
+  if (!B.completePuzzle(battle, island, position)) return false;
+  if (position < B.ROSTERS[island].length) Gc.earn(gacha, Gc.INK_REWARDS.boss);
   save();
   flushProgress();
   return true;
@@ -674,8 +700,7 @@ export function chooseTraveller(value) {
 }
 
 // Fiction has its own save namespace. A conversation never calls the reward hooks.
-import { campaign } from '../lib/concordance.js';
-export const investigations = () => campaign(game(), key => checkpointState(key)?.best);
+export const investigations = () => campaign(game(), cpBest, isDone);
 export function memories() {
   // New Voyage writes arrival and voices before the first world mount.
   // Fill missing fields individually, preserving signed hearings on reload.

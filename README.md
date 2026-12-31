@@ -64,7 +64,7 @@ Choose **New Voyage**, pick one of three slots, then choose a traveller. Read th
 | Golem Reef | Statistical models and competing forecasts |
 | Arrowhead Keys | Cause and effect, and what might have happened if the gates had stayed shut |
 
-The four islands contain **140 interactive lessons** and **16 boss rooms**. Keepers offer lessons called commissions. Finish two local commissions for a first victory or meet the riddle target. Field riddles let you make up missed answers. Explore at least two different places in the boss's territory and look for the entrance. Defeat the island's four bosses to recover its document, then use what you learn from the district guardians to interpret it.
+The four islands contain **140 interactive lessons** and **16 boss rooms**. Keepers offer lessons called commissions. Before challenging a boss, finish every local commission in its territory, solve one riddle at each speaking tube there and visit two distinct places. Each guardian requires the local commissions and speaking tubes in its district. The last guardian in a boss’s territory also requires that boss’s defeat. Defeat the island's four bosses to recover its document, then use what you learn from the district guardians to interpret it.
 
 | Action | Controls |
 | --- | --- |

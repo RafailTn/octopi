@@ -70,9 +70,29 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         assert 'reviewMigration' not in recovered and len(recovered['review']) == 12
         assert all(recovered['review'][k] == v for k, v in partial['review'].items())
 
-        page.evaluate("import('/octopi/game/runtime/progress.js').then(P=>{P.progress().game.gacha.ink=8})")
+        # Resume a legacy seven-question paper drawn when two records sufficed.
+        page.evaluate("""async () => {
+          const P=await import('/octopi/game/runtime/progress.js');
+          const {stepKey,REVIEWABLE}=await import('/octopi/app/runtime/steps.js');
+          const {findTrack}=await import('/octopi/content/course.js');
+          const keys=[];
+          for (const {id} of findTrack('foundations').units[0].lessons) {
+            if (P.isDone(id)) {
+              const {default:lesson}=await import('/octopi/content/lessons/foundations/'+id+'.js');
+              lesson.steps.forEach((s,j)=>{
+                if((s.phase==='transfer'||(s.phase==='practice'&&!s.support)) && REVIEWABLE.has(s.kind) && s.kind!=='recall')
+                  keys.push(P.keyOf(id,stepKey(s,j)));
+              });
+            }
+            P.progress().lessons[id] ||= {done:true};
+          }
+          P.checkpointKeys('foundations/0',keys,keys);
+          P.progress().game.battle.foes.foundations.monster=2;
+          P.progress().game.gacha.ink=10;
+          P.setWorldPos({island:'foundations',x:-1,y:-1});
+        }""")
         page.goto(url + '#/pool')
-        page.get_by_role('button', name='Summon · 8 ink', exact=True).click()
+        page.get_by_role('button', name='Summon · 10 ink', exact=True).click()
         original = checkpoint()
         assert len(original) == 7
         paper = questions()
@@ -106,7 +126,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
           }
         }"""
         page.evaluate(complete)
-        assert disk()['lessons']['f03-discrete']['done']
+        assert disk()['lessons']['f03-discrete']['runs']==1
         page.route(lesson, lambda route: route.abort())
         page.goto(url + '#/checkpoint/foundations/0')
         page.reload()

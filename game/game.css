@@ -135,6 +135,26 @@
 .pool-draw .btn { max-width:100%; overflow-wrap:anywhere; }
 .pool-draw p { margin-block:0; }
 .pool-next, .camp-party { font-weight:600; color:var(--text-strong); }
+.pool-countdown { font-weight:600; color:var(--accent-text); }
+.pool-next:not(:empty) + .pool-countdown { margin-top:.4rem; }
+.pool-collection { color:var(--text-soft); font-variant-numeric:tabular-nums; }
+.pool-guide { margin-top:1rem; padding-top:.85rem; border-top:1px solid var(--line); }
+.pool-tiers { display:grid; grid-template-columns:repeat(3, 1fr); gap:.7rem; margin:.75rem 0; }
+.pool-tier { display:grid; align-content:start; padding-left:.75rem; border-left:3px solid var(--s1); }
+.pool-tier.rarity-rare { border-color:var(--s2); }
+.pool-tier.rarity-legendary { border-color:var(--note); }
+.pool-tier b { color:var(--text-strong); }
+.pool-protected { font-weight:700; color:var(--accent-text); }
+.pool-odds + .pool-odds { margin-top:.65rem; }
+.pool-roster { padding:0; list-style:none; }
+.pool-roster li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.3rem; padding:.4rem 0; border-bottom:1px solid var(--line); }
+.scientist-upgrades { white-space:nowrap; color:var(--text-strong); }
+.scientist-upgrades span { color:var(--accent-text); margin-right:.4rem; }
+@media (max-width: 620px) {
+  .pool-tiers { grid-template-columns:1fr; }
+  .pool-tier { grid-template-columns:1fr auto; column-gap:.5rem; }
+  .pool-tier b { grid-column:1/-1; }
+}
 .pool-result:empty { display:none; }
 .pool-result { margin:1.2rem 0; scroll-margin:.8rem; }
 .summon-film {

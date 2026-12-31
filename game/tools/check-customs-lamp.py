@@ -1,4 +1,4 @@
-"""Resume Saltstone after the appeal on a touch device. See check-doors for field-only access."""
+"""Resume Saltstone after the appeal on a touch device. All three Weather Station records are filed."""
 import json
 import os
 from pathlib import Path
@@ -8,7 +8,7 @@ import tempfile
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[2]
-entries = ["f02-conditional", "f06-sampling-variation", "f07-clt"]
+entries = ["f02-conditional", "f06-sampling-variation", "f07-clt", "f08-pvalue"]
 actions = {"boots/" + step: True for step in ("cloth", "glass", "clean", "appeal")}
 foe = {"monster": 2, "solved": 0, "visits": ["keeper:" + k for k in entries[1:]],
        "puzzle": {"position": 2, "values": [20, 17, 49]}}
@@ -63,7 +63,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         assert saved["game"]["quests"]["stories"]["done"] == actions
         assert saved["lessons"] == fixture["lessons"]
         assert not errors, errors
-        print("Touch lamp, saved dials, two-commission access and appeal-first victory OK")
+        print("Touch lamp, saved dials, full territory access and appeal-first victory OK")
         browser.close()
     finally:
         server.terminate()

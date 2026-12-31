@@ -2,7 +2,7 @@
 
 See the [campaign playtest](campaign-playtest.md) for the routes checked and the limits of automated play.
 
-This guide reveals how to find evidence through the ending. A returning voyage can use previously completed commissions and passed finals immediately. Open **Journal → Investigations** to find the current lead. A locked boss door always needs two distinct local visits for the first victory. Complete two local commissions or meet the door’s solve quota. See [the counts for each door](door-audit.md). A guardian still requires an 80% checkpoint and the final riddle.
+This guide reveals how to find evidence through the ending. A returning voyage can use previously completed commissions and passed finals immediately. Open **Journal → Investigations** to find the current lead. A locked boss door always needs two distinct local visits for the first victory. Finish all local commissions and solve one field riddle at every speaking tube in the territory. See [the counts for each door](door-audit.md). Each guardian checks the local commissions and speaking tubes in that district. Defeat the boss before challenging the last guardian in its territory. On Driftwood, defeat both district bosses. Then score at least 80% on the checkpoint and solve the final riddle.
 
 After passing a checkpoint, return directly to the guardian for the outstanding riddle. Follow the lead under a completed comparison to find a witness. Turn both margins of a pair of island records to carry a note to the corresponding council hearing. Letters found after signing appear as later correspondence. See the [continuity review](lore-review.md) for examples.
 

@@ -1,4 +1,4 @@
-// Count only the home lessons a traveller can reach by the boss's own
+// Count only the home lessons a traveller can reach by the territory’s last
 // district. Never borrow spare solves, linked appearances or review credit.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,6 +10,7 @@ import { generate, blockedFn, distances, around, settleResidents } from '../lib/
 import { residents } from '../lib/remnants.js';
 import { lessonGate } from '../lib/gates.js';
 import { canSkipPractice, fieldKeeper, fieldLimit, fieldProblem } from '../lib/territories.js';
+import { bossArea } from '../lib/clearance.js';
 import * as B from '../lib/battle.js';
 
 const available=new Set(JSON.parse(readFileSync(new URL('../../content/available.json',import.meta.url))));
@@ -18,7 +19,7 @@ const rows=[];
 for(const track of tracks) {
   const id=track.id, map=generate(...islandInput(track,{tracks,unitEntries,cases}));
   for(const door of map.objects.filter(o=>o.kind==='monster').sort((a,b)=>a.index-b.index)) {
-    const i=door.index, last=Math.max(0,door.unit);
+    const i=door.index, last=bossArea(id,i).last;
     const gates=map.districts.filter(d=>d.unit>last).flatMap(d=>d.gate);
     const locals=settleResidents(map,residents,null,i,j=>j<=last);
     const d=distances(map,blockedFn(map,[...gates,...locals]),[map.spawn]);
@@ -58,11 +59,15 @@ for(const track of tracks) {
       assert.ok(B.attemptField(field,id,i,n,post.id,true));
     }
     assert.equal(questions.size,target);
-    for(const b of [riddles,commissions,field]) assert.ok(B.view(b,today,id).pending,door.title);
-    rows.push([door.title,lessons.length,full,riddles.foes[id].solved,target,posts.length]);
+    for(const b of [riddles,field]) assert.equal(B.view(b,today,id).pending,false,door.title);
+    const tubes=posts.filter(p=>p.kind==='scout');
+    assert.equal(B.view(commissions,today,id).pending,!tubes.length,door.title);
+    for(const [n,p] of tubes.entries()) assert.ok(B.attemptField(commissions,id,i,n,p.id,true));
+    assert.ok(B.view(commissions,today,id).pending,door.title);
+    rows.push([door.title,lessons.length,full,riddles.foes[id].solved,target,tubes.length]);
   }
 }
 assert.equal(rows.length,16);
-console.log('| Door | Commissions | Graded | Without skippable practice | Required | Field posts |');
+console.log('| Door | Commissions | Graded | Without skippable practice | Base quota | Speaking tubes |');
 console.log('| --- | ---: | ---: | ---: | ---: | ---: |');
 for(const row of rows)console.log('| '+row.join(' | ')+' |');

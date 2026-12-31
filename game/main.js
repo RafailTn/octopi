@@ -161,7 +161,7 @@ function worldSurface(w) {
         title: spec.heading, speaker: spec.speaker || null, lines, report, debrief: spec.debrief,
         actions: (spec.actions || []).map(a => ({
           label: sceneLabel(a), primary: a.kind === 'primary',
-          returnToMap: a.to.startsWith('/lesson/'), run: () => sceneGo(a.to),
+          returnToMap: a.to.startsWith('/lesson/') || a.to.startsWith('/post/'), run: () => sceneGo(a.to),
         })),
         closeLabel: 'Back to the island', onClose: w.refreshProgress,
       });
@@ -173,8 +173,8 @@ const sceneLabel = a => (a.to.startsWith('/lesson/') ? `Mark on map · ${a.label
 // Where a finish choice leads, from inside the world: more scenes, or a mark on the map.
 function sceneGo(to) {
   current.api.refreshProgress();
-  const m = to.match(/^\/(lesson|trial|case)\/([a-z0-9-]+)$/);
-  if (m?.[1] === 'lesson') return current.api.markKeeper(m[2]);
+  const m = to.match(/^\/(lesson|post|trial|case)\/([a-z0-9-]+)$/);
+  if (m?.[1] === 'lesson' || m?.[1] === 'post') return current.api.markKeeper(m[2]);
   if (to === '/entrance') return current.api.visitHall();
   if (to.startsWith('/checkpoint/')) return current.api.visitGuardian();
   if (m?.[1] === 'trial') return trial(m[2]);
@@ -274,12 +274,12 @@ const canOpen = id => available.has(id) && !P.lessonGate(id);
 function lockedScreen(gate, what) {
   setCurrent(null);
   const t = localTrack(findTrack(gate.track));
-  const ready = P.pendingCheckpoint(unitKey(t,gate.unit)) || completedRecords(t,t.units[gate.unit]).length >= 2;
+  const {ready} = P.guardianProgress(t.id,gate.unit);
   screen('intro',
     button('← Back', () => go('/'), 'ghost'),
     h('h1', {}, 'The way is barred'),
     h('p', {}, `${what} lies beyond the gate guardian of ${stories[gate.track].names[gate.unit]}. Score ${Math.round(P.PASS * 100)}% or more on that district's checkpoint, then solve the final riddle.`),
-    !ready && h('p', {}, 'Finish two commissions in that district before facing its guardian.'),
+    !ready && h('p', {}, P.guardianInstructions(t.id,gate.unit)),
     h('div', { class: 'intro-actions' }, ready ? button(`Face the guardian of ${stories[gate.track].names[gate.unit]}`, () => go(`/checkpoint/${t.id}/${gate.unit}`), 'primary') : button('Return to the island', () => go('/world'), 'primary')));
   app.querySelector('.btn.primary')?.focus();
 }
@@ -507,15 +507,17 @@ function finished(meta, lesson, results, ctx) {
   const file = assignment(meta.id, current?.api?.island || meta.track, P.isDone);
   const [island,unit] = file.id.split('/');
   const plan = current?.api?.directions();
-  const next = plan ? plan.forGuardian[0] || plan.forDoor[0] || plan.study : nextLesson(island);
+  const next = plan ? plan.forDoor[0] || plan.forGuardian[0] || plan.study : nextLesson(island);
   const entrance = plan?.entrance;
+  const post = plan?.tubes.includes(plan.next) ? plan.next : null;
   const back = guardianReturn();
   const nextUnit = plan?.readyGuardian?.unit ?? Number(unit);
   const district = stories[island].names[nextUnit];
   const checkpoint = island+'/'+nextUnit;
   const ready = plan ? plan.readyGuardian : !(P.checkpointState(checkpoint)?.best >= P.PASS)
-    && (P.pendingCheckpoint(checkpoint) || file.found >= 2);
-  const lead = !ready ? null : P.pendingCheckpoint(checkpoint)
+    && P.guardianProgress(island,nextUnit).ready && P.unitBarrier(findTrack(island), nextUnit)<0;
+  const lead = post ? 'Solve one field riddle at '+post.title+'.'
+    : !ready ? null : P.pendingCheckpoint(checkpoint)
     ? 'Return to the guardian at '+district+' for the final riddle. Your checkpoint score is saved.'
     : 'The guardian at '+district+' is ready. Score '+Math.round(P.PASS*100)+'% on the checkpoint, then solve the final riddle.';
   const optional = ready || entrance || back || (plan && next === plan.study);
@@ -549,7 +551,8 @@ function finished(meta, lesson, results, ctx) {
       back ? { label:'Return to the riddle', to:back, kind:'primary' } : null,
       entrance ? { label:'Boss door · '+entrance.title, to:'/entrance', kind:'primary' } : null,
       ready && !back ? { label:'Next guardian · '+district, to:'/checkpoint/'+checkpoint, kind:entrance ? 'ghost' : 'primary' } : null,
-      next ? { label: (optional ? 'Optional study' : 'Next commission')+' · '+lessonTitle(next.id), to: `/lesson/${next.id}`, kind: optional ? 'ghost' : 'primary' } : null,
+      post ? { label:'Mark on map · '+post.title, to:'/post/'+post.id, kind:'primary' } : null,
+      next && !post ? { label: (optional ? 'Optional study' : 'Next commission')+' · '+lessonTitle(next.id), to: `/lesson/${next.id}`, kind: optional ? 'ghost' : 'primary' } : null,
       offer ? { label: offer, to: '/pool', kind: 'ghost' } : null,
       cases[meta.id] ? { label: 'Investigate · ' + caseTitle(meta.id), to: '/case/' + meta.id, kind: 'ghost' } : null,
       Bank.hasBank(meta.id) ? { label: `Trial · ${plural(Bank.bankSize(meta.id), 'problem')}`, to: '/trial/' + meta.id, kind: 'ghost' } : null,
@@ -704,14 +707,14 @@ async function checkpoint(trackId, i) {
         if (!P.memories().sunrise) audio.discovery(before,count(),1.1);
       }, gsp, invite?deskInvitation:null, guardianNote(t.id,i,P.quests()));
   }
-  if (P.pendingCheckpoint(key)) return finalRiddle();
-  const done = completedRecords(t,u);
-  if (done.length < 2) {
-    const text = `Finish two commissions in ${u.title} before facing the guardian (${done.length} of 2 complete).`;
+  if (!P.guardianProgress(t.id,i).ready) {
+    const text = P.guardianInstructions(t.id,i);
     if (surface) return surface.talk({title:'The guardian waits',lines:[{text,narr:true}]});
     setCurrent(null);
     return screen('intro', h('h1', {}, 'The guardian waits'), h('p', {}, text), button('Return to the island', () => go('/world'), 'primary'));
   }
+  if (P.pendingCheckpoint(key)) return finalRiddle();
+  const done = completedRecords(t,u);
   const stillHere = loading('Loading checkpoint…');
   const unavailable = () => {
     if (!stillHere()) return;
@@ -719,6 +722,7 @@ async function checkpoint(trackId, i) {
     if (surface) return surface.talk({ title: 'Checkpoint interrupted', lines: [{text,narr:true}] });
     screen('home', h('p', {}, text), button('Retry checkpoint', () => checkpoint(trackId,i)), button('Back to the island', () => go('/')));
   };
+  if (!done.length) return unavailable();
   const pools = [];
   const sources = new Map();
   for (const l of done) {

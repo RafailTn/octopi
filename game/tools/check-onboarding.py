@@ -118,7 +118,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                 click('Why is my lantern moving?')
                 page.keyboard.press('Enter')
                 lantern = page.locator('.vn-text').inner_text()
-                assert 'spend 8 ink to summon a scientist' in lantern.lower(), lantern
+                assert 'spend 10 ink to summon a scientist' in lantern.lower(), lantern
                 assert 'Ask a companion' in lantern, lantern
                 click('Have we met?')
                 page.keyboard.press('Enter')

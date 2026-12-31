@@ -71,11 +71,11 @@ export function pilotEvidence({story,isDone,done={},voices={},portClues={}}) {
   const lead=story.pending||story.complete||story.count>=4 ? story.lead :
     story.count===3 && guardian ? (story.passed[1]
       ? 'The Court guardian has the catalogue number. Recover the last strip from the Hydra in Wrecklight Keep, in the Court of a Hundred Witnesses.'
-      : 'Return to the Court of a Hundred Witnesses. The guardian can read the catalogue mark. The Hydra guards Wrecklight Keep there. You can investigate either first.') :
+      : 'Defeat the Hydra at Wrecklight Keep, then ask the guardian of the Court of a Hundred Witnesses to read the catalogue mark.') :
     story.count===3 ? story.lead :
     !beam ? 'Follow the first watch to the Broken Beacon at Lantern Point. Check Boss clue for the door requirements.' :
     !index ? 'Look for the Net Loft on the Flats. The mender keeps the chart in the Net Mender’s Shed.' :
-    !guardian ? 'Visit the Strand guardian. Bring two completed district commissions, pass the checkpoint and solve the final riddle.' :
+    !guardian ? 'Finish every local Strand commission, then visit the Strand guardian for the checkpoint and final riddle.' :
     'Follow the next catalogue mark to Saltstone Customs.';
   return {seen,heard,links,beam,index,guardian,lamp,ready,lead,match:index&&pins,
     lessons:pilotLessons.filter(id=>isDone(id))};

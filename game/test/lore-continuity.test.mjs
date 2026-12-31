@@ -12,10 +12,14 @@ import {morningLine} from '../lib/first-morning.js';
 test('each of 25 pending finals gives the actual next step and withholds its discovery',()=>{
   let count=0;
   for(const t of tracks) {
-    const state={game:{finals:{}},checkpoints:{}};
+    const state={game:{finals:{},battle:{foes:{[t.id]:{monster:4}}}},lessons:{},checkpoints:{}};
     for (const [i] of t.units.entries()) {
       const key=unitKey(t,i);
       state.game.finals[key]={right:8,total:10};
+      const waiting=campaignEvidence(state).islands.find(c=>c.id===t.id);
+      assert.match(waiting.lead,/Finish every local commission/);
+      assert.equal(waiting.districts[i].clue,null);
+      for (const {id} of t.units[i].lessons) if (id) state.lessons[id]={done:true};
       const e=campaignEvidence(state);
       const c=e.islands.find(c=>c.id===t.id);
       assert.match(c.lead,/checkpoint is on file/);

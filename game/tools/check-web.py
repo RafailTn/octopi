@@ -94,8 +94,9 @@ def checkpoint_note(browser, base, state=None):
     page.evaluate("""async () => {
       const {progress} = await import('/octopi/game/runtime/progress.js');
       const p = progress();
-      p.lessons['f01-randomness'] = {done:true};
-      p.lessons['f02-conditional'] = {done:true};
+      const {findTrack} = await import('/octopi/content/course.js');
+      for (const {id} of findTrack('foundations').units[0].lessons) p.lessons[id] = {done:true};
+      p.game.battle.foes.foundations.monster = 2;
       p.checkpoints['foundations/0'] = {best:0, runs:2};
       location.hash = '/checkpoint/foundations/0';
     }""")

@@ -47,7 +47,10 @@ setup = """async ([island, unit, gate]) => {
     for(const entry of entries)delete save.lessons[entry.id];
     save.checkpoints[key]={best:.79};
   }
-  if(gate==='ready')for(const entry of entries.slice(0,2))save.lessons[entry.id]={done:true};
+  if(gate==='ready') {
+    for(const entry of entries)save.lessons[entry.id]={done:true};
+    save.game.battle.foes[island].monster=4;
+  }
   if(gate==='pending')P.bankCheckpoint(key,4,5);
   if(gate==='passed')P.finishCheckpoint(key);
   if((P.checkpointState(key).best>=P.PASS)!==(gate==='passed'))throw Error(key+' checkpoint');

@@ -3,6 +3,7 @@ import { campaignKey, loadCels } from './pilot-cels.js';
 import { residentName, residentTurn } from './resident-view.js';
 import { idleFrame, rigFor } from './idle.js';
 import { fieldDialog } from './duel.js';
+import { INK_REWARDS } from './gacha.js';
 import { fieldKeeper, fieldLimit, fieldProblem, needsChange } from './territories.js';
 import {caseTitle} from './records.js';
 import {commission} from './commissions.js';
@@ -262,16 +263,10 @@ export function mountWorld(host, opts) {
   };
   // A guardian's state in words: passed, ready to face, or waiting.
   const guardState = i => {
-    const cp = P.checkpointState(unitKey(track, i));
-    if (cp && cp.best >= P.PASS) return 'passed';
-    return P.pendingCheckpoint(unitKey(track, i)) || unitInfo(i).done >= 2 ? 'ready' : 'waiting';
+    const g = P.guardianProgress(island,i);
+    return g.passed ? 'passed' : g.ready ? 'ready' : 'waiting';
   };
-  function guardInstructions(i) {
-    if (P.pendingCheckpoint(unitKey(track, i))) return 'Your checkpoint score is saved. Resume the final riddle with this guardian.';
-    const { done } = unitInfo(i);
-    const start = done < 2 ? `Finish two commissions in ${track.units[i].title} (${done}/2). ` : '';
-    return start + `Score at least ${Math.round(P.PASS * 100)}% on the checkpoint. Only answers you get right on your first try without help count. Then solve the final riddle.`;
-  }
+  const guardInstructions = i => P.guardianInstructions(island,i);
   const GUARD_FILL = { passed: '--s5', ready: '--s1', waiting: '--s2' };
   const mobName = id => mobFor(id)?.name || creatureFor(id);
   // how much of each room has been learned (0 to 1): thins its mist and lights its lamps
@@ -466,10 +461,14 @@ export function mountWorld(host, opts) {
   function hudContents() {
     const v = P.gameView(island), memory = P.memories();
     const unfinished = casesHere.find(c => !c.complete);
-    const ready = guardian && guardState(nextUnit) === 'ready';
+    const g = guardian && P.guardianProgress(island,nextUnit);
+    const ready = g?.ready;
+    const goal = ready ? g.pending ? 'Final riddle' : 'Ready'
+      : g?.missing.length ? (g.total-g.missing.length)+'/'+g.total+' keepers'
+      : g?.posts[0]?.title || g?.opponents[0];
     const replies = memory.sunrise && residents.some(r => morningLine(r.id,memory,storiesHere.q.done));
     const visit = o => () => travel(o);
-    const followUp = ready ? {text: currentCase.pending ? 'Resume final riddle' : 'Visit guardian', run:visit(guardian)}
+    const followUp = ready ? {text: g.pending ? 'Resume final riddle' : 'Visit guardian', run:visit(guardian)}
       : !v.lap ? null
       : guardian ? {text:'Find a keeper', run:visit(plan.forGuardian[0] || guardian)}
       : unfinished ? {text:'Dock · '+ISLANDS[unfinished.id].name, run:visit(dock)}
@@ -481,21 +480,28 @@ export function mountWorld(host, opts) {
       !v.lap ? h('div',{},h('b',{},'Boss door · '+v.hall),
         practice ? h('p',{},practice) : null,
         v.commissionIds.length ? h('p',{},'Filed here · '+v.commissionIds.map(id=>commission(id).title).join(' · ')) : null,
-        !v.readyForVisits ? h('p',{},'Finish any two local commissions in this territory or solve '+plural(v.required-v.solved,'more riddle')+' on this island.',
-          deskLinks(plan.forDoor.slice(0,v.commissionsRequired-v.commissions))) : null,
+        !v.readyForVisits ? h('p',{},bossInstructions(v),
+          deskLinks([...plan.forDoor.slice(0,2), ...plan.tubes])) : null,
         !v.pending && v.visits.length < v.visitsRequired ? h('p',{},visitInstructions(v)) : null,
         !plan.doorReachable ? h('p',{},gateHint(currentHall())) : null) : null,
       guardian ? h('div',{},h('b',{},'Next guardian · '+track.units[nextUnit].title),
-        h('p',{},ready ? guardInstructions(nextUnit) : 'Any two commissions in this district count, including borrowed records.',
-          deskLinks(plan.forGuardian.slice(0,Math.max(0,2-unitInfo(nextUnit).done))))) : null,
+        h('p',{},guardInstructions(nextUnit),
+          deskLinks(plan.forGuardian.filter(k=>!plan.forDoor.includes(k)).slice(0,2)))) : null,
       study ? h('div',{},h('b',{},'Optional study'),deskLinks([study])) : null);
     return UI.worldHud({island, visitHall, followUp, options,
-      guardian: guardian && track.units[nextUnit].title+' · '+(ready ? currentCase.pending ? 'Final riddle' : 'Ready' : unitInfo(nextUnit).done+'/2'),
+      guardian: guardian && track.units[nextUnit].title+' · '+goal,
       discovered:discovered(currentHall()), reachable:plan.doorReachable, bossClue:()=>{ if (!open && !lock && !paused) hallClue(currentHall()); },
       visitParty:()=>{ if (!open && !lock && !paused) go('/camp'); } });
   }
   function deskLinks(desks) {
-    return desks.map(k=>button('Mark · '+commission(k.id).title,()=>showMap(k),'link'));
+    return desks.map(k=>button('Mark · '+(k.title || commission(k.id).title),()=>showMap(k),'link'));
+  }
+  function bossInstructions(v) {
+    if (v.lap) return 'Solve '+plural(v.required-v.solved,'more riddle')+' on the first try.';
+    const steps = [];
+    if (v.commissions < v.commissionsRequired) steps.push('Finish every local commission in this territory.');
+    if (v.missingPosts.length) steps.push('Solve one field riddle at each remaining speaking tube — '+v.missingPosts.map(p=>p.title).join(', ')+'.');
+    return steps.join(' ');
   }
   function gateHint(o) {
     return 'First pass the guardian of '+track.units[barrier(o.unit)].title+'.';
@@ -550,7 +556,11 @@ export function mountWorld(host, opts) {
   }
   function label(o) {
     switch (o.kind) {
-      case 'scout': return o.title+' · Field riddles · '+halls[o.territory].name;
+      case 'scout': {
+        const v = P.gameView(island);
+        const cleared = o.territory < v.position || v.field.cleared.includes(o.id);
+        return o.title+' · Field riddles · '+(cleared ? 'Cleared' : 'One correct answer needed · +'+INK_REWARDS.post+' ink')+' · '+halls[o.territory].name;
+      }
       case 'resident': return 'Talk · ' + residentName(o,storiesHere.q.done)+storiesHere.prompt(o);
       case 'building': {
         const person=tenants.get(o.id);
@@ -563,11 +573,12 @@ export function mountWorld(host, opts) {
           : !available.has(o.id) ? ' · Unavailable' : P.isDone(o.id) ? ' · Filed' : ' · Open';
         return `${remote.has(o)?'Correspondence · ':''}${cap(keeperOf(o.id, island))} · ${commission(o.id).title}${status}`;
       }
-      case 'guardian': return `Gate guardian of ${track.units[o.unit].title} · ${P.pendingCheckpoint(unitKey(track, o.unit)) ? 'Resume final riddle' : guardState(o.unit)}`;
+      case 'guardian': return `Gate guardian of ${track.units[o.unit].title} · ${P.guardianProgress(island,o.unit).pending ? 'Resume final riddle' : guardState(o.unit)}`;
       case 'sign': return `Signpost · ${track.units[o.unit].title}`;
       case 'case': return `Investigation · ${caseTitle(o.id)}`;
       case 'dock': return 'The dock · sail to another island';
-      case 'pool': return 'The Tide Pool · summon a scientist';
+      case 'pool': return P.gameView(island).fullyUpgraded
+        ? 'The Tide Pool · view your collection' : 'The Tide Pool · summon a scientist';
       case 'camp': return 'Camp · choose your party';
       case 'monster': {
         const v = P.gameView(island);
@@ -672,23 +683,22 @@ export function mountWorld(host, opts) {
     const {field, forDoor, doorReachable} = directions();
     const regions=door.regions.map(key=>map.rooms.find(r=>r.key===key).title);
     const target = v.pending ? door : field;
-    const named = forDoor.slice(0,v.commissionsRequired-v.commissions).map(o=>'“'+commission(o.id).title+'”');
+    const named = forDoor.slice(0,2).map(o=>'“'+commission(o.id).title+'”');
     const choices = named.length ? ' Try '+named.join(' and ')+'.' : '';
     return show(v.lap ? v.hall+' · Cleared' : v.hall, [
       narr([`${v.lap ? 'Optional rematch' : 'Boss door'} · ${v.monster} in ${district.title}. ${v.epithet}`,
         practiceSignpost(v.monsterId)].filter(Boolean).join(' ')),
       !doorReachable ? narr(gateHint(door)) : null,
-      narr('Territory · '+regions.join(' · ')+'. '+UI.progressLabel(v)+'. '+(v.carried ? plural(v.carried,'answer')+' carried forward. ' : '')+
+      narr('Territory · '+regions.join(' · ')+'. '+UI.progressLabel(v)+'. '+(v.lap && v.carried ? plural(v.carried,'answer')+' carried forward. ' : '')+
         (!v.pending && v.visits.length < v.visitsRequired ? visitInstructions(v)+' Keepers, speaking tubes, guardians, finds, investigations and fieldwork count.'
           : 'You’ve explored enough for this boss.')),
-      !v.readyForVisits ? narr((v.commissionsRequired ? 'Finish two local commissions or meet the riddle target.'+choices :
-        'Solve '+plural(v.required-v.solved,'more riddle')+' on the first try.')+
-        ' Ask for field riddles at a local desk or speaking tube. After three tries, switch to another one here.') : null,
+      !v.readyForVisits ? narr(bossInstructions(v)+choices+
+        (v.fieldAvailable ? ' After three field attempts, switch to another local desk or speaking tube.' : '')) : null,
     ], [
       target && (!v.pending || doorReachable) ? button(v.pending ? 'Mark entrance' :
         `Mark ${target.kind==='scout'?'speaking tube':'desk'} · ${target.title || commission(target.id).title}`,
         () => { vn.dismiss(); showMap(target); }, 'primary') : null,
-      !doorReachable && guardian ? button('Mark guardian · '+track.units[nextUnit].title,
+      (!doorReachable || !target) && guardian ? button('Mark guardian · '+track.units[nextUnit].title,
         () => { vn.dismiss(); showMap(guardian); }, 'ghost') : null,
     ], null, 'Back to the island');
   }
@@ -713,7 +723,7 @@ export function mountWorld(host, opts) {
   function startField(o) {
     const speaker=postVoice(o);
     const v=P.gameView(island);
-    if(v.readyForVisits) return hallClue(currentHall());
+    if(!v.fieldAvailable) return hallClue(currentHall());
     if(needsChange(v,o.id)) {
       const {title,lines,actions}=fieldReferral(o,v);
       return show(title,lines,actions,speaker);
@@ -732,10 +742,12 @@ export function mountWorld(host, opts) {
           if(!P.fieldAnswer(before,o.id,right)) return null;
           refreshObjectives();
           const after=P.gameView(island);
-          const more=!after.readyForVisits && !needsChange(after,o.id);
-          const message=after.pending ? after.hall+' is open!' :
+          const cleared=right && before.missingPosts.some(p=>p.id===o.id);
+          const more=after.fieldAvailable && !cleared && !needsChange(after,o.id);
+          const progress=after.pending ? after.hall+' is open!' :
             after.readyForVisits ? 'Visit a different place in this territory.' :
-            UI.progressLabel(after)+(more?'':'. '+change);
+            UI.progressLabel(after)+(after.fieldAvailable && !cleared && !more ? '. '+change : '');
+          const message=cleared ? o.title+' cleared · +'+INK_REWARDS.post+' ink. '+progress : progress;
           return {more,message};
         },
       };
@@ -837,7 +849,7 @@ export function mountWorld(host, opts) {
       }
       case 'gate': {
         const g = track.units[o.guard], cp = P.checkpointState(unitKey(track, o.guard));
-        const pendingFinal = P.pendingCheckpoint(unitKey(track, o.guard));
+        const pendingFinal = P.guardianProgress(island,o.guard).pending;
         return show(`The way to ${track.units[o.unit].title} is barred`, [
           `The gate guardian of ${g.title} holds it shut. ${guardInstructions(o.guard)}`,
           cp ? `Best so far: ${Math.round(100 * cp.best)}%.` : null,
@@ -851,23 +863,23 @@ export function mountWorld(host, opts) {
         if (available.has(o.id) && !gate) return opts.play('lesson', o.id);
         return show(commission(o.id).title, [
           line(sp.voice, 'greetFirst', o.id, { title: commission(o.id).title }),
-          gate ? `This commission is beyond the gate guardian of ${stories[gate.track].names[gate.unit]} on ${ISLANDS[gate.track].name}. Score ${pass}% or more on that checkpoint and solve the final riddle.`
+          gate ? `This commission is beyond the gate guardian of ${stories[gate.track].names[gate.unit]} on ${ISLANDS[gate.track].name}. ${P.guardianInstructions(gate.track,gate.unit)}`
             : 'This one is not written yet. Come back another time.',
         ], [], sp);
       }
       case 'guardian': {
         const u = track.units[o.unit], { done } = unitInfo(o.unit), cp = P.checkpointState(unitKey(track, o.unit));
         const nextU = track.units[o.unit + 1], passed = cp && cp.best >= P.PASS;
-        const pendingFinal = P.pendingCheckpoint(unitKey(track, o.unit));
+        const {pending:pendingFinal,ready} = P.guardianProgress(island,o.unit);
         const sp = guardianSpeaker(track.id, o.unit, u.title, GUARD_FILL[guardState(o.unit)]), gv = sp.voice, vars = { district: u.title, n: done, pass };
         return show(`Gate guardian of ${u.title}`, [
           narr(sp.look),
           passed ? stories[island].clues[o.unit] : oath,
           passed ? line(gv, 'passed', u.title) : line(gv, 'greet', u.title, vars),
-          passed || pendingFinal ? null : line(gv, done < 2 ? 'waiting' : 'ready', u.title, vars),
+          passed || pendingFinal ? null : line(gv, ready ? 'ready' : 'waiting', u.title, vars),
           !passed ? narr(guardInstructions(o.unit) + (nextU ? ` Then the way to ${nextU.title} opens.` : ' You’ll earn the last district clue.')) : null,
           cp ? narr(`Your best so far is ${Math.round(100 * cp.best)}%.`) : null,
-        ], [pendingFinal || done >= 2 ? button(pendingFinal ? 'Resume final riddle' : passed ? 'Face the guardian again' : 'Face the guardian', () => { vn.dismiss(); opts.play('checkpoint', { track: track.id, unit: o.unit }); }, 'primary') : null], sp);
+        ], [ready ? button(pendingFinal ? 'Resume final riddle' : passed ? 'Face the guardian again' : 'Face the guardian', () => { vn.dismiss(); opts.play('checkpoint', { track: track.id, unit: o.unit }); }, 'primary') : null], sp);
       }
       case 'sign': {
         const u = track.units[o.unit], info = unitInfo(o.unit);
@@ -1126,7 +1138,7 @@ export function mountWorld(host, opts) {
         h('ul', {}, items.map(o => h('li', {}, button(label(o), () => travel(o), o===door && v.pending ? 'link door-link' : 'link'),
           o.kind==='keeper' && canOpen(o.id) && !P.isDone(o.id) ? h('small',{},
             (o.linked ? 'Borrowed · '+ISLANDS[findLesson(o.id).track].name : 'Local · '+halls[o.territory].title)+
-            (o.unit>=0 && guardState(o.unit)==='waiting' ? ' · Guardian of '+track.units[o.unit].title : '')) : null))));
+            (!o.linked && o.unit>=0 && guardState(o.unit)==='waiting' ? ' · Guardian of '+track.units[o.unit].title : '')) : null))));
     }));
   }
 
@@ -1524,7 +1536,7 @@ export function mountWorld(host, opts) {
         state.near=entry.near=d<(entry.near?2.45:1.9);
       }else if(o.kind==='guardian'){
         state.gate=guardState(o.unit);
-        if(state.gate!=='passed' && P.pendingCheckpoint(unitKey(track,o.unit)))state.gate='pending';
+        if(state.gate==='ready' && P.pendingCheckpoint(unitKey(track,o.unit)))state.gate='pending';
       }else{
         state.mode=o.from?'walk':o.route?'alert':clock<o.settleUntil?'settle':'idle';
         state.distance=(o.steps||0)+(o.from?o.t:0);
@@ -1739,7 +1751,7 @@ export function mountWorld(host, opts) {
     }
     // Keep feet on the path. Light the silhouette while a riddle is due.
     const fight = o.kind==='scout' ? P.gameView(island) : null;
-    const ready = (fight && o.territory===fight.index && !needsChange(fight,o.id) && !fight.readyForVisits) ||
+    const ready = (fight && o.territory===fight.index && !needsChange(fight,o.id) && (fight.lap ? fight.fieldAvailable : fight.missingPosts.some(p=>p.id===o.id))) ||
       (o.kind === 'creature' && o.due > 0) ||
       (o.kind === 'guardian' && guardState(o.unit) === 'ready');
     const sp = spriteOf(o);
@@ -2203,7 +2215,7 @@ export function mountWorld(host, opts) {
     if (w !== lastWhere) { where.textContent = w; lastWhere = w; }
     const o = open || lock ? null : target();
     const p = o ? o.buildingId ? label(entrances.get(o.buildingId))+' · Enter or tap for options' :
-      label(o)+(o.kind==='building'?' · Enter or tap':' · Enter or tap to talk') : '';
+      label(o)+(o.kind==='building' || o.kind==='pool' ? ' · Enter or tap' : ' · Enter or tap to talk') : '';
     if (p !== lastPrompt) { prompt.textContent = p; prompt.hidden = !p; lastPrompt = p; }
   }
   function move(dt) {
@@ -2305,7 +2317,8 @@ export function mountWorld(host, opts) {
     }
   }
   function markKeeper(id) {
-    const keeper = keepers.find(o => o.id === id && !lockedUnit(o.unit) && canOpen(id));
+    const keeper = keepers.find(o => o.id === id && !lockedUnit(o.unit) && canOpen(id))
+      || map.objects.find(o => o.kind === 'scout' && o.id === id && !lockedUnit(o.unit));
     if (keeper) return showMap(keeper);
     const m = findLesson(id), other = m && ISLANDS[m.track];
     if (other) show('The next shelf', [narr(`“${commission(m.id).title}” is kept on ${other.name}. The dock in the harbour sails there.`)], []);
@@ -2352,7 +2365,7 @@ export function mountWorld(host, opts) {
       const v=P.gameView(island);
       const o=keepers.find(k=>k.id===id && fieldKeeper(k) && k.territory===v.index &&
         Math.hypot(me.tile.x-k.x,me.tile.y-k.y)<2);
-      if (!o || v.readyForVisits) return null;
+      if (!o || !v.fieldAvailable) return null;
       if(needsChange(v,id)) return {label:'Find another desk or speaking tube',reply:fieldReferral(o,v)};
       return {label:(v.lap ? 'Optional rematch · ' : '')+'Field riddles · '+v.monster,run:()=>startField(o)};
     },

@@ -277,8 +277,8 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         assert file["game"]["battle"]["foes"]["foundations"]["solved"] == 4
         assert "From memory." not in json.dumps(file)
         page.goto(f"{base}#/pool")
-        assert file["game"]["gacha"]["ink"] == 8
-        summon = page.get_by_role("button", name="Summon · 8 ink", exact=True)
+        assert file["game"]["gacha"]["ink"] == 10
+        summon = page.get_by_role("button", name="Summon · 10 ink", exact=True)
         assert "Jacob Bernoulli" in page.locator(".pool-next").inner_text()
         summon.click()
         assert "Bernoulli joins your party" in page.locator(".pool-result").inner_text()

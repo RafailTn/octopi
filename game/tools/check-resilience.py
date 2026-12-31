@@ -172,9 +172,9 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         assert page.evaluate('__octopi.player.pos') == pos+1
         page.set_viewport_size({'width': 320, 'height': 568})
         page.evaluate("localStorage.setItem('octopi-game-world', JSON.stringify({text:150}))")
-        Path(state,'progress-2.json').write_text(json.dumps({'version':2, 'game':{'traveller':'female','gacha':{'ink':8}}}))
+        Path(state,'progress-2.json').write_text(json.dumps({'version':2, 'game':{'traveller':'female','gacha':{'ink':10}}}))
         page.goto(base+'?slot=2#/pool')
-        page.get_by_role('button',name='Summon · 8 ink').click()
+        page.get_by_role('button',name='Summon · 10 ink').click()
         card = page.locator('.pool-result .companion-card')
         assert card.locator('.companion-subject').text_content().strip() == 'Chance'
         assert card.locator('.chance-die[aria-hidden=true]').count() == 2

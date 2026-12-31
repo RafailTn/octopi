@@ -82,6 +82,18 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.click(".traveller-picker .male")
         check_walk()
         page.get_by_text("Boss clue",exact=True).wait_for()
+        # A legacy pending door must wait for all the local commissions.
+        page.evaluate("""async () => {
+            const P=await import('/octopi/game/runtime/progress.js');
+            const B=await import('/octopi/game/lib/battle.js');
+            const {findTrack}=await import('/octopi/content/course.js');
+            if(P.gameView('modelling').pending)throw Error('Legacy quota bypass');
+            for(const {id} of findTrack('modelling').units[0].lessons)if(id) {
+              P.progress().lessons[id]={done:true};
+              B.creditCommission(P.progress().game.battle,'modelling',id);
+            }
+            window.__octopi.world.refreshProgress();
+        }""")
         page.evaluate("""() => {
             const w=window.__octopi.world, door=w.find('monster');
             w.place(door.x-1,door.y+1);
@@ -147,9 +159,15 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.click(".traveller-picker .female")
         check_walk()
         page.wait_for_selector(".world-canvas")
+        # A banked checkpoint cannot skip an unfinished territory, even via URL.
+        page.goto(base+"#/checkpoint/foundations/0")
+        page.get_by_text("The guardian waits",exact=True).wait_for()
+        assert not page.locator(".last-riddle").count()
         # Both pilot fragments are present, but a banked checkpoint is not a pass.
         page.evaluate("""async ()=>{
             const P=await import('/octopi/game/runtime/progress.js');
+            const {findTrack}=await import('/octopi/content/course.js');
+            for(const {id} of findTrack('foundations').units[0].lessons)P.progress().lessons[id]={done:true};
             P.progress().game.battle.foes.foundations.monster=2;
         }""")
         page.goto(base+"#/journal")
@@ -188,6 +206,8 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         # restores the document and shows the lantern memory in the same scene.
         page.evaluate("""async ()=>{
             const P=await import('/octopi/game/runtime/progress.js');
+            const {findTrack}=await import('/octopi/content/course.js');
+            for(const {id} of findTrack('foundations').units[1].lessons)P.progress().lessons[id]={done:true};
             P.progress().game.battle.foes.foundations.monster=4;
             P.bankCheckpoint('foundations/1',7,8);
         }""")
@@ -206,6 +226,10 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.set_viewport_size({"width":360,"height":700})
         page.evaluate("""async ()=>{
             const P=await import('/octopi/game/runtime/progress.js');
+            const {findTrack}=await import('/octopi/content/course.js');
+            for(const unit of findTrack('causal').units.slice(0,4))
+              for(const {id} of unit.lessons)if(id)P.progress().lessons[id]={done:true};
+            P.progress().game.battle.foes.causal.monster=3;
             P.recordCheckpoint('causal/0',8,8);
             P.recordCheckpoint('causal/1',7,8);
             P.bankCheckpoint('causal/2',8,8);

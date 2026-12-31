@@ -371,7 +371,11 @@ with sync_playwright() as pw:
             page = open_page(base + "#/world", reduced_motion="reduce")
             page.set_default_timeout(5000)
             page.get_by_text("Boss clue", exact=True).click()
-            page.locator(".vn-box").click(position={"x": 30, "y": 30})
+            # The clue may span several lines when a territory has speaking tubes.
+            for _ in range(10):
+                if page.locator(".vn-choices").is_visible():
+                    break
+                page.locator(".vn-box").press("Enter")
             actions = page.locator(".vn-choices .btn")
             assert actions.count() == 2 and actions.first.inner_text().startswith(("Mark desk · ", "Mark speaking tube · "))
             actions.first.click()
@@ -394,7 +398,19 @@ with sync_playwright() as pw:
                 page.keyboard.press("Escape")  # keeper farewell
             assert page.get_by_text("Boss clue",exact=True).is_visible()
             assert not page.locator(".chamber-floor").count()
-            # The second qualifying visit charts the current entrance only.
+            # Even two visits and the old riddle quota leave the entrance sealed.
+            assert not page.locator(".world-places .door-link").count()
+            page.evaluate("""async () => {
+                const w=__octopi.world, {island}=w;
+                const P=await import('/octopi/game/runtime/progress.js');
+                const B=await import('/octopi/game/lib/battle.js');
+                for (const k of w.map.objects.filter(o=>o.kind==='keeper'&&!o.linked&&o.territory===0)) {
+                  P.progress().lessons[k.id]={done:true};
+                  B.creditCommission(P.progress().game.battle,island,k.id);
+                }
+                for (const p of P.gameView(island).missingPosts)P.fieldAnswer(P.gameView(island),p.id,true);
+                w.refreshProgress();
+            }""")
             assert page.locator(".world-places .door-link").count() == 1
             page.keyboard.press("m")
             page.locator(".world-map-note .door-link").click()

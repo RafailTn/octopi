@@ -38,10 +38,17 @@ test('reject broken scientist counts and hint records before importing a voyage'
     {charges:{...charges, used:'bad'}}, {charges:{...charges, used:[]}},
     ...[-1, 0.5, '2', null].map(n => ({charges:{...charges, used:{bernoulli:n}}})),
     {ink:'8'}, {earned:-1}, {pulls:1.5}, {sinceLegendary:null}, {starter:'false'},
+    {protection:null}, {protection:[]}, {protection:{rare:1}}, {protection:{unknown:true}},
   ]) {
     const data = {...voyage, game:{...voyage.game, gacha:{...roster, ...invalid}}};
     assert.throws(() => parseVoyage(JSON.stringify(data)), /Invalid voyage/, JSON.stringify(invalid));
   }
+});
+
+test('saved duplicate protection survives a voyage transfer', () => {
+  const gacha = {owned:{bernoulli:{n:2}}, pulls:2, protection:{rare:true}};
+  const data = parseVoyage(JSON.stringify({...voyage, game:{...voyage.game, gacha}}));
+  assert.deepEqual(normalise(data.game.gacha).protection, {rare:true});
 });
 
 test('direct recruitment saves keep the party and remaining daily hints without a summon counter', () => {

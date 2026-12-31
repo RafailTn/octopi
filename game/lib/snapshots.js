@@ -1,5 +1,5 @@
 import { PASS } from './gates.js';
-import { byId } from './companions.js';
+import { byId, RARITIES } from './companions.js';
 import { GACHA } from './gacha.js';
 
 const record=value=>!!value && typeof value==='object' && !Array.isArray(value);
@@ -34,6 +34,8 @@ function validGacha(g) {
   const count = n => Number.isSafeInteger(n) && n >= 0;
   if (!['ink','earned','pulls','sinceLegendary'].every(k => !(k in g) || count(g[k]))) return false;
   if ('starter' in g && typeof g.starter !== 'boolean') return false;
+  if ('protection' in g && (!record(g.protection) || !Object.entries(g.protection).every(
+    ([rarity, active]) => Object.hasOwn(RARITIES, rarity) && typeof active === 'boolean'))) return false;
   const { owned = {}, party = [], charges } = g;
   if (!record(owned) || !Object.entries(owned).every(([id, copies]) =>
     byId(id) && record(copies) && count(copies.n) && copies.n > 0)) return false;

@@ -1,3 +1,4 @@
+import { clearTerritory } from './clear-territory.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as B from '../lib/battle.js';
@@ -102,7 +103,9 @@ test('overflow carries into the next monster of the same island and a defeat res
   const ev = B.strike(b, 25, D0, null, 'maths');
   assert.deepEqual(ev.defeated, []);
   assert.equal(b.hearts, 1);
-  assert.ok(ev.opened);
+  assert.equal(ev.opened,false);
+  assert.equal(B.defeat(b, 'maths', 0), false);
+  clearTerritory(b, 'maths');
   assert.equal(b.foes.maths.solved, 10);
   B.strike(b, 1000, D0, null, 'maths');
   assert.equal(B.view(B.normalise(b,D0),D0,'maths').pending,true);
@@ -132,6 +135,8 @@ test('each island has its own roster; extra solves bank several duels and the ro
     assert.equal(B.defeat(b,'causal',i), false, 'banked answers alone cannot skip exploration');
     B.visit(b, 'causal', 'keeper:a');
     B.visit(b, 'causal', 'site:b');
+    assert.equal(B.defeat(b,'causal',i), false);
+    clearTerritory(b,'causal');
     assert.equal(B.defeat(b,'causal',i+1), false);
     assert.equal(B.defeat(b,'causal',i), true);
   }
@@ -140,7 +145,7 @@ test('each island has its own roster; extra solves bank several duels and the ro
   assert.equal(lap.lap, 1);
   assert.equal(lap.id, list[0].id);
   assert.ok(lap.required > list[0].riddles);
-  assert.equal(b.foes.causal.solved, 1);
+  assert.equal(b.foes.causal.solved, 3); // Includes two speaking tubes.
   assert.equal(b.hearts, 3);
   assert.equal(B.view(b, D0, 'causal').round, 1);
 });
@@ -211,12 +216,12 @@ const draw = (u, index = 0) => ({ uniform: () => u, int: () => index });
 
 test('a short balance is untouched and the first commission tops it up to one summon', () => {
   const g = G.fresh();
-  G.earn(g, 7);
+  G.earn(g, 9);
   const before = structuredClone(g);
   assert.equal(G.pull(g, draw(.5)), null);
   assert.deepEqual(g, before);
   assert.equal(G.starter(g), 1);
-  assert.equal(g.ink, 8);
+  assert.equal(g.ink, 10);
   const r = G.pull(g, draw(0));
   assert.equal(r.companion.id, 'bernoulli');
   assert.equal(r.rarity, 'rare');
@@ -226,10 +231,10 @@ test('a short balance is untouched and the first commission tops it up to one su
   assert.equal(G.starter(g), 0);
 });
 
-test('a summon costs 8 ink for every rarity, and a fourth scientist waits at camp', () => {
+test('a summon costs 10 ink for every rarity, and a fourth scientist waits at camp', () => {
   const g = G.fresh();
   for (const [u,index,id] of [[.9,0,'bernoulli'],[.049,0,'laplace'],[.05,1,'gosset'],[.30,1,'wald']]) {
-    G.earn(g, 8);
+    G.earn(g, 10);
     const r = G.pull(g, draw(u,index));
     assert.equal(r.companion.id, id);
     assert.equal(r.joined, id !== 'wald');
@@ -245,7 +250,7 @@ test('all scientists can appear at the advertised rates on an ordinary summon', 
   const found = new Set();
   for (let i=0; i<100; i++) {
     for (let index=0; index<6; index++) {
-      const g = G.normalise({ ink:8, pulls:1 });
+      const g = G.normalise({ ink:G.GACHA.cost, pulls:1 });
       const r = G.pull(g, draw(i/100,index));
       counts[r.rarity]++;
       found.add(r.companion.id);
@@ -257,7 +262,7 @@ test('all scientists can appear at the advertised rates on an ordinary summon', 
 
 test('the 30th draw guarantees a legendary, even after reloading, and resets the counter', () => {
   const g = G.fresh();
-  G.earn(g, 8 * 31);
+  G.earn(g, G.GACHA.cost * 31);
   for (let i=0; i<29; i++) assert.notEqual(G.pull(g, draw(.99)).rarity, 'legendary');
   const saved = G.normalise(structuredClone(g));
   assert.equal(saved.sinceLegendary, 29);
@@ -267,18 +272,67 @@ test('the 30th draw guarantees a legendary, even after reloading, and resets the
   assert.equal(saved.sinceLegendary, 1);
 });
 
-test('two duplicates add daily hints, then further copies refund 3 ink', () => {
+test('two duplicates add hints, then a completed Rare roster still refunds extra copies', () => {
   const g = G.fresh();
-  G.earn(g, 32);
+  G.earn(g, G.GACHA.cost * 4);
   G.pull(g, draw(.1));
+  for (const c of COMPANIONS.filter(c => c.rarity === 'rare')) g.owned[c.id] = {n:1};
   assert.equal(G.spendCharge(g, 'bernoulli', D0), true);
   const results = Array.from({length:3}, () => G.pull(g, draw(.1)));
   assert.deepEqual(results.map(r => [r.duplicate, r.extraCharge, r.refund]),
-    [[true,true,0], [true,true,0], [true,false,3]]);
-  assert.equal(g.ink, 3);
+    [[true,true,0], [true,true,0], [true,false,5]]);
+  assert.equal(g.ink, 5);
+  assert.deepEqual(g.protection, {});
   assert.deepEqual(g.party, ['bernoulli']);
   assert.equal(G.chargesLeft(g, 'bernoulli', D0), 3);
   assert.equal(G.chargesLeft(g, 'bernoulli', day(1)), 4);
+});
+
+test('refunds and upgrades protect the next draw of the same rarity, including guaranteed Legendaries', () => {
+  const g = G.normalise({ink:100, earned:100, pulls:9,
+    owned:{pascal:{n:3}, bernoulli:{n:3}, laplace:{n:3}}});
+  assert.deepEqual(g.protection, {}, 'older copies cannot establish the last draw');
+  for (const [u, rarity, refund] of [[.9,'common',3],[.2,'rare',5],[.01,'legendary',7]]) {
+    const r = G.pull(g, draw(u));
+    assert.equal(r.refund, refund);
+    assert.equal(r.extraCharge, false);
+    assert.equal(g.protection[rarity], true);
+    assert.equal(G.upgrades(g, r.companion.id), 2);
+  }
+  assert.equal(g.ink, 85);
+  assert.equal(g.earned, 115);
+  const restored = G.normalise({...g, sinceLegendary:29});
+  const forced = G.pull(restored, {uniform: () => assert.fail('guaranteed rarity'), int: n => {
+    assert.equal(n, 5);
+    return 0;
+  }});
+  assert.equal(forced.companion.id, 'bayes');
+  assert.equal(restored.sinceLegendary, 0);
+  assert.deepEqual(restored.protection, {common:true, rare:true});
+  assert.equal(G.pull(restored, draw(.1)).companion.id, 'gosset');
+  assert.deepEqual(restored.protection, {common:true});
+  assert.equal(G.pull(restored, draw(.1,1)).extraCharge, true);
+  assert.deepEqual(restored.protection, {common:true, rare:true});
+  assert.equal(G.pull(restored, draw(.9)).companion.id, 'wald');
+  assert.deepEqual(restored.protection, {rare:true});
+  assert.deepEqual(g.protection, {common:true, rare:true, legendary:true});
+});
+
+test('the last missing recruit consumes protection, then only the last upgrade stops spending', () => {
+  const owned = Object.fromEntries(COMPANIONS.filter(c => c.id !== 'laplace').map(c => [c.id, {n:3}]));
+  const g = G.normalise({ink:100, pulls:51, owned, protection:{rare:true, legendary:true}});
+  assert.deepEqual(g.protection, {legendary:true});
+  assert.equal(G.pull(g, {uniform:()=>0, int:n=>{ assert.equal(n,1); return 0; }}).companion.id, 'laplace');
+  assert.deepEqual(g.protection, {});
+  assert.equal(G.pull(g, draw(.9)).refund, 3);
+  assert.equal(G.pull(g, draw(0)).extraCharge, true);
+  assert.equal(G.fullyUpgraded(g), false);
+  assert.equal(G.pull(g, draw(0)).extraCharge, true);
+  assert.equal(G.fullyUpgraded(g), true);
+  const before = structuredClone(g);
+  assert.equal(G.pull(g, {uniform:()=>assert.fail('spent a roll')}), null);
+  assert.deepEqual(g, before);
+  assert.deepEqual(G.setParty(g, ['laplace','gosset']), ['laplace','gosset']);
 });
 
 test('existing scientists, party, ink and used hints survive the return to summons', () => {
@@ -288,17 +342,17 @@ test('existing scientists, party, ink and used hints survive the return to summo
   assert.equal(G.maxCharges(g, 'bernoulli'), 4);
   assert.equal(G.chargesLeft(g, 'bernoulli', D0), 3);
   G.pull(g, draw(0,1));
-  assert.equal(g.ink, 12);
+  assert.equal(g.ink, 10);
   assert.equal(g.owned.pascal.n, 1);
   assert.deepEqual(g.party, ['bernoulli','bayes']);
-  const partial = G.normalise({ink:8, owned:{pascal:{n:1}}, party:['pascal']});
+  const partial = G.normalise({ink:G.GACHA.cost, owned:{pascal:{n:1}}, party:['pascal']});
   assert.equal(G.pull(partial, draw(.8)).duplicate, true);
   assert.deepEqual(partial.party, ['pascal']);
 });
 
 test('charges run out within a day and come back the next', () => {
   const g = G.fresh();
-  G.earn(g, 8);
+  G.earn(g, 10);
   G.pull(g, draw(.5));
   assert.equal(G.spendCharge(g, 'bernoulli', D0), true);
   assert.equal(G.spendCharge(g, 'bernoulli', D0), true);
@@ -405,10 +459,13 @@ test('every painted companion has its portrait file', async () => {
   for (const id of PAINTED) assert.ok(fs.existsSync(new URL(`../img/portraits/${id}.png`, import.meta.url)), id);
 });
 
-test('legacy saves keep partial progress and already unlocked doors', () => {
+test('legacy saves keep partial progress and visit credit but still require local keepers', () => {
   const b = B.normalise({ foes: { foundations: { hp: 200 }, maths: { hp: 0, pending: true, overflow: 975 } } }, D0);
   assert.equal(b.foes.foundations.solved, 5);
+  assert.equal(B.defeat(b, 'maths', 0), false);
+  clearTerritory(b, 'maths');
   assert.equal(B.defeat(b, 'maths', 0), true);
+  clearTerritory(b, 'maths');
   assert.equal(B.defeat(b, 'maths', 1), true);
   assert.equal(B.view(b,D0,'maths').solved, 7);
   assert.deepEqual(B.normalise(b,D0).foes,b.foes);
@@ -420,6 +477,7 @@ test('boss visits are distinct, persistent, island-specific and reset after vict
   assert.equal(B.visit(b, 'maths', 'keeper:a'), false);
   B.visit(b, 'causal', 'site:b');
   for (let i=0; i<25; i++) assert.equal(B.strike(b, 10, D0, null, 'maths').opened, false);
+  clearTerritory(b,'maths');
   const saved = B.normalise(JSON.parse(JSON.stringify(b)), D0);
   assert.equal(B.view(saved, D0, 'maths').pending, false);
   assert.equal(B.defeat(saved, 'maths', 0), false);
@@ -434,9 +492,11 @@ test('boss visits are distinct, persistent, island-specific and reset after vict
 
 test('only full doors earned before the visit rule are exempt', () => {
   const b = B.normalise({foes:{foundations:{solved:24}}}, D0);
+  clearTerritory(b,'foundations');
   assert.ok(B.defeat(b, 'foundations', 0));
   assert.equal(B.strike(b, 10, D0).opened, false);
-  assert.equal(B.normalise(b, D0).foes.foundations.solved, 15);
+  assert.equal(B.normalise(b, D0).foes.foundations.solved, 16);
+  clearTerritory(b,'foundations');
   assert.equal(B.defeat(b, 'foundations', 1), false);
 });
 
@@ -446,7 +506,8 @@ test('carried answers survive reload separately from new work and local visits',
   const first=current().required;
   B.visit(battle,island,'keeper:one');
   B.visit(battle,island,'keeper:two');
-  for(let n=0;n<first+4;n++) B.strike(battle,10,D0,null,island);
+  clearTerritory(battle,island);
+  for(let n=0;n<first+3;n++) B.strike(battle,10,D0,null,island);
   assert.equal(current().carried,0);
   assert.ok(B.defeat(battle,island,0));
   assert.equal(current().carried,4);

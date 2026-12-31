@@ -3,17 +3,21 @@
 import { RARITIES, COMPANIONS, byId } from './companions.js';
 
 export const GACHA = {
-  cost: 8,
+  cost: 10,
   first: 'bernoulli', // A rare companion who can help with the first commission.
   rates: { legendary: 0.05, rare: 0.25 }, // The remaining 70% are common.
   pity: 30,
   dupeMax: 2,
-  dupeRefund: 3,
+  dupeRefund: { common: 3, rare: 5, legendary: 7 },
   party: 3,
 };
 
+export const INK_REWARDS = { post: 1, boss: 5 };
+const pools = Object.fromEntries(Object.keys(RARITIES).map(rarity =>
+  [rarity, COMPANIONS.filter(c => c.rarity === rarity)]));
+
 export function fresh() {
-  return { ink: 0, earned: 0, starter: false, pulls: 0, sinceLegendary: 0, owned: {}, party: [], charges: { date: '', used: {} } };
+  return { ink: 0, earned: 0, starter: false, pulls: 0, sinceLegendary: 0, protection: {}, owned: {}, party: [], charges: { date: '', used: {} } };
 }
 
 export function normalise(g) {
@@ -22,8 +26,17 @@ export function normalise(g) {
   const owned = { ...g.owned };
   // A returning party from a save without a summon counter already has a starter.
   const pulls = g.pulls ?? Object.keys(owned).length;
-  return { ...f, ...g, owned, pulls, party: (g.party || []).filter(id => byId(id) && owned[id]), charges: g.charges?.used ? g.charges : f.charges };
+  // Old saves have copy counts but no record of the order of the draws.
+  const protection = {};
+  for (const [rarity, pool] of Object.entries(pools)) {
+    if (g.protection?.[rarity] === true && pool.some(c => owned[c.id]?.n > 1) && pool.some(c => !owned[c.id]))
+      protection[rarity] = true;
+  }
+  return { ...f, ...g, owned, pulls, protection, party: (g.party || []).filter(id => byId(id) && owned[id]), charges: g.charges?.used ? g.charges : f.charges };
 }
+
+export const upgrades = (g, id) => Math.min(GACHA.dupeMax, (g.owned[id]?.n ?? 1) - 1);
+export const fullyUpgraded = g => COMPANIONS.every(c => upgrades(g, c.id) === GACHA.dupeMax);
 
 export function earn(g, n) {
   if (!(n > 0)) return 0;
@@ -48,12 +61,13 @@ function roll(g, rng) {
 }
 
 export function pull(g, rng) {
-  if (g.ink < GACHA.cost) return null;
+  if (g.ink < GACHA.cost || fullyUpgraded(g)) return null;
   let companion;
   if (g.pulls === 0) companion = byId(GACHA.first);
   else {
     const rarity = roll(g, rng);
-    const pool = COMPANIONS.filter(c => c.rarity === rarity);
+    // Protection changes only the scientist selected within the rolled tier.
+    const pool = g.protection[rarity] ? pools[rarity].filter(c => !g.owned[c.id]) : pools[rarity];
     companion = pool[rng.int(pool.length)];
   }
   const { id, rarity } = companion;
@@ -63,10 +77,12 @@ export function pull(g, rng) {
   const copies = g.owned[id]?.n ?? 0;
   g.owned[id] = { n: copies + 1 };
   const duplicate = copies > 0;
+  if (duplicate && pools[rarity].some(c => !g.owned[c.id])) g.protection[rarity] = true;
+  else delete g.protection[rarity];
   const joined = !duplicate && g.party.length < GACHA.party;
   if (joined) g.party.push(id);
   const extraCharge = duplicate && copies <= GACHA.dupeMax;
-  const refund = duplicate && !extraCharge ? earn(g, GACHA.dupeRefund) : 0;
+  const refund = duplicate && !extraCharge ? earn(g, GACHA.dupeRefund[rarity]) : 0;
   return { companion, rarity, duplicate, extraCharge, refund, joined };
 }
 
@@ -80,7 +96,7 @@ export function setParty(g, ids) {
 export function maxCharges(g, id) {
   const c = byId(id), o = g.owned[id];
   if (!c || !o) return 0;
-  return RARITIES[c.rarity].charges + Math.min(GACHA.dupeMax, o.n - 1);
+  return RARITIES[c.rarity].charges + upgrades(g, id);
 }
 
 function rollCharges(g, today) {

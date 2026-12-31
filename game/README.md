@@ -38,7 +38,7 @@ After the Passenger’s welcome, follow the Index Ray to the first commission or
 
 **Saltstone Customs** continues the mystery after the Net Loft. Meet Sella on the Strand anytime. To reach the next three keepers, pass the Strand guardian and follow the road into the Court of a Hundred Witnesses. At the customs stones, open the inspection register to see how each new record changes your reading of the harbour page. You can also use **Journal → Investigations → Harbour register → Saltstone Customs**. [Learning review](docs/saltstone-learning.md) · [Playtest routes](docs/saltstone-playtest.md)
 
-**Wrecklight Keep** follows Saltstone. Compare the Postman’s slips with the Weather Station strip, then return to the Court’s register. You can earn the guardian’s catalogue entry and the Hydra’s fragment in either order. The other three islands each have their own record desk. Open a district in **Journal → Investigations** after collecting two records to try its exhibit. [Campaign playthrough](docs/campaign-playthrough.md) · [Lesson comparisons](docs/campaign-learning.md) · [Chamber controls](docs/chamber-optics.md)
+**Wrecklight Keep** follows Saltstone. Compare the Postman’s slips with the Weather Station strip, then return to the Court’s register. Recover the Hydra’s fragment before challenging the Court guardian for the catalogue entry. The other three islands each have their own record desk. Open a district in **Journal → Investigations** after collecting two records to try its exhibit. [Campaign playthrough](docs/campaign-playthrough.md) · [Lesson comparisons](docs/campaign-learning.md) · [Chamber controls](docs/chamber-optics.md)
 
 After resolving any two islands, open **Journal → Investigations → Across the water**. Unfold a pair of documents to read the original guardian entries side by side. If you have investigated a related local story, expand its title for your latest note. These comparisons are optional and award no grades or ink. See the [campaign plan](docs/campaign-mystery-plan.md) and [regression checks](docs/wave-zero-baseline.md).
 
@@ -64,14 +64,19 @@ with the study app’s original setups, widgets, sources and grading.
   Escape or the Leave button. Conversations are kept in the Journal.
 - **The Last Forecast.** A first victory over each of the four bosses on
   an island recovers its document. Pass all guardians on that island to
-  interpret it. The two paths can be taken in either order. The Journal
+  interpret it. The Journal
   opens the Forgotten Observatory when all four cases are resolved. After
   the council, continue playing and switch between dawn and moonlight there.
 
 See the [extension guide and island comparisons](docs/sea/README.md)
 and [campaign checklist](docs/sea/coverage.md).
 
-- **Gate guardians.** Each district after the first is barred until you score
+- **Gate guardians.** Finish every local keeper’s commission and solve one
+  field riddle at each speaking tube in the district. When a boss covers
+  several districts, the earlier guardians let you reach the remaining keepers.
+  Defeat the boss before challenging the last guardian in its territory.
+  Each of Driftwood’s two guardians requires both bosses in that district.
+  Each district after the first is barred until you score
   80% or more on the checkpoint of the district before it, within the same
   track, and solve its final riddle. Guardians use new examples and figures
   drawn from the subjects you’ve studied. Leaving and resuming keeps your
@@ -88,11 +93,10 @@ and [campaign checklist](docs/sea/coverage.md).
   appear on the map and in **Places on this island**, even if you have yet
   to visit the building. **Mark entrance** pins the door. A closed district
   gate still requires its guardian. Cleared rooms stay charted. Only the current
-  boss can be challenged. Before its first defeat, two different completed local commissions satisfy the riddle requirement. For the riddle route, Driftwood’s first four fights take 10, 15, 15 and 20
-  solves. The other islands require 10, 15, 20 and 25. Each territory has
-  enough ordinary lessons for a first victory even on the fast path.
-  Driftwood keeps guided practice in its short course. Use field riddles
-  to make up missed answers or revisit a completed island.
+  boss can be challenged. For a first victory, complete
+  every local commission across the territory and answer one riddle correctly
+  at each of its speaking tubes. The objectives panel lists missing work.
+  Practice at another desk cannot replace a missing commission or tube.
   Each boss also requires visits to two different places in its territory.
   **Boss clue** lists those regions. The map outlines the ones you have visited.
   Talk to keepers or guardians, inspect finds, or visit fieldwork or
@@ -100,8 +104,9 @@ and [campaign checklist](docs/sea/coverage.md).
   to the same place counts once per boss. You can revisit two earlier desks
   after a victory. The objective panel lists commissions that count toward
   the boss door and the next guardian. Borrowed commissions give their district
-  a record, while their boss credit goes to their home island.
-  Graded lesson riddles, reviews, checkpoints and trials count when solved
+  a record. They are optional for the local guardian and count toward their
+  home island’s boss and guardian.
+  For optional rematches, graded lesson riddles, reviews, checkpoints and trials count when solved
   unaided on the first attempt. Self-rated recall schedules review without adding a solve. An unaided investigation also counts. Extra solves
   carry forward. Approach the glowing doorway or use **Enter boss room**
   to return to a charted entrance. Walk up the aisle with the arrow keys or WASD, then press Enter
@@ -114,17 +119,26 @@ and [campaign checklist](docs/sea/coverage.md).
   on a different island while a puzzle is unfinished.
   Walk down the centre aisle to leave,
   or use **Leave room**. You return to your original spot on the island.
-  Puzzle attempts leave review unchanged.
+  Your first victory over each of the 16 bosses earns 5 ink. Rematches pay
+  no ink. Puzzle attempts leave review unchanged.
 - **Field riddles.** Ask a local commission keeper for **Field riddles** or
   visit a speaking tube marked **!**. Each keeper has a single home and answers remote requests at correspondence desks. Linked commissions belong to another island.
-  Each fresh correct answer adds one solve for the current boss. Mistakes
+  A correct answer clears that speaking tube and adds one solve to the riddle counter. Mistakes
   show the solution and leave your total intact. More questions are available
   even after completing all the lessons. After three attempts at one desk or speaking tube,
   answer a field riddle at another in the same territory before returning. Your place in the sequence
-  survives a reload. Field riddles give no ink and leave lesson grades and
-  review dates alone.
+  survives a reload. Your first correct answer at each of the seven speaking
+  tubes earns 1 ink. Further answers and ordinary desk riddles pay no ink.
+  Field riddles leave lesson grades and review dates alone.
 - **Study days.** A day away costs nothing. Corrections can earn ink while the learning record keeps independent first attempts separate from help and retries.
-- **Summoning.** Press **Esc** and choose **Summoning · Tide Pool**. Each summon costs 8 ink. Your first completed commission tops up a smaller balance to 8. Your first summon brings Jacob Bernoulli, a Rare scientist who can help with Chance. After that, the usual odds are 70% Common, 25% Rare and 5% Legendary. The 30th summon is guaranteed to be Legendary if the previous 29 were not. The first two duplicates of a scientist each add one daily hint. Further duplicates refund 3 ink each.
+- **Summoning.** Press **Esc** and choose **Summoning · Tide Pool**. Each summon costs 10 ink. Your first completed commission tops up a smaller balance to 10. Your first summon brings Jacob Bernoulli, a Rare scientist who can help with Chance. After that, the usual odds are 70% Common, 25% Rare and 5% Legendary. The Tide Pool counts down to a guaranteed Legendary within 30 summons. Each Legendary resets the count.
+- **Duplicates.** After a duplicate, the next scientist of that rarity is
+  guaranteed to be new if any are missing. Other rarities keep their own
+  guarantees. A scientist’s first two duplicates each add one daily hint.
+  The fourth copy and later copies refund 3 ink for Common, 5 for Rare or
+  7 for Legendary. Check **Scientist upgrades** at the Tide Pool or view
+  individual cards at Camp. Summoning stops when all 18 scientists have
+  both upgrades. Changing your party and replaying animations stay available.
 - **Summon animations.** Choose **Mute** to silence the film or **Skip** (Esc) to go straight to the result. Reduced motion skips automatic playback. In **Camp**, choose **Replay animation** on any scientist you own to watch again for free.
 - **The watch book.** Check the label beside the page number. On **Scored** questions, a correct first try without help earns a mark. Predictions, worked examples, planning and recall are **Unscored**. You can try again after a miss.
 - **Companion hints.** Open **Camp** to bring up to three scientists with you. On a scored question, finish any planning step. **Ask a companion** glows and shows a star when someone can reply. Choose it or press **A** to open the list for free. Asking spends one of that scientist’s daily hints, even if they only tell a joke. A useful hint marks the answer as assisted. Common scientists highlight the key idea. Rare scientists explain a likely misconception. Legendary scientists also offer **Show me on the slate**, a separate Living Ink example you can reopen for free. Your choices and working stay yours. If you return to an unfinished question, earlier replies reappear after any planning step without using another hint.

@@ -217,7 +217,7 @@ def solve_machine(page, island, index):
         assert "Remaining total 36 across 4 readings" in board.locator(".puzzle-reading").inner_text()
         board.get_by_text("Reset", exact=True).click()
     if boss == "base-rate-basilisk":
-        # Entered through field riddles without F02 or any resident testimony.
+        # This territory requires the Weather Station lessons. F02 and resident testimony are optional here.
         assert "worked example" in board.locator(".lamp-order").inner_text()
         board.locator(".instrument-note summary").press("Enter")
         assert "8 / (8 + 9)" in board.locator(".instrument-note").inner_text()
@@ -373,12 +373,27 @@ def solve_locally(page, island, index, stop_after_three=False):
                 return;
             }
         }
-        if(!view().pending || view().solved!==required)throw Error('Door still sealed '+door.title);
+        // Pending speaking tubes keep practice available past the old quota.
+        if (field()) {
+            field().close();
+            await wait(()=>!w.dialogOpen());
+        }
+        if(view().pending || view().solved!==required)throw Error('Field quota bypassed keepers '+door.title);
+        const B=await import('/octopi/game/lib/battle.js');
+        for(const k of w.map.objects.filter(o=>o.kind==='keeper' && !o.linked && o.territory===index)){
+            P.progress().lessons[k.id]={done:true};
+            B.creditCommission(P.progress().game.battle,island,k.id);
+        }
+        for(const post of view().missingPosts) {
+            if(!P.fieldAnswer(view(),post.id,true))throw Error('Missing answer at '+post.title);
+        }
+        w.refreshProgress();
+        if(!view().pending)throw Error('Door still sealed '+door.title);
         await P.saveNow();
     }""", [island,index,stop_after_three])
 
 
-# Keep the original riddle route isolated from the two-commission shortcut.
+# Each fresh territory must stay sealed through a full run of field practice.
 with sync_playwright() as pw:
     browser = pw.chromium.launch()
     for index in range(int(os.environ.get("OCTOPI_FIRST_BOSS", "0")), 4):
@@ -418,6 +433,7 @@ with sync_playwright() as pw:
                         assert page.evaluate("""async()=> (await import('/octopi/game/runtime/progress.js'))
                             .gameView('foundations').field.attempt""")==3
                         page.set_viewport_size({"width":1152,"height":800})
+                    print("Checking", island, index, flush=True)
                     solve_locally(page, island, index)
                     for door in [doors[(index+1)%4], doors[index]]:
                         page.evaluate("""o=>{

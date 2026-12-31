@@ -1,8 +1,9 @@
 import { validBoard, puzzles } from './puzzles.js';
 import { needsChange } from './territories.js';
-import { findLesson } from '../../content/course.js';
-// A first chamber accepts either two completed local commissions or its
-// riddle quota, with two distinct visits. Later laps use the riddle quota.
+import { bossArea, commissionTerritory } from './clearance.js';
+export { commissionTerritory };
+// First victories require every local keeper and every field-only post.
+// Later laps use the riddle quota. Both require two distinct visits.
 // Calendar gaps are neutral. Old save fields remain readable.
 export const TUNING = {
   hearts: 3,
@@ -80,38 +81,25 @@ export function monsterAt(island, index) {
   const m = list[index % list.length];
   return { ...m, island: islandOf(island), lap, required: Math.round(m.riddles * (1 + TUNING.lapGrowth * lap)) };
 }
-const VISITS = 2, COMMISSIONS = 2;
-// Districts are contiguous within a territory, except for Driftwood's
-// two outposts. The generated map's actual keeper positions are tested
-// against these boundaries for every home commission.
-const territoriesByUnit = {
-  maths: [0,0,1,1,2,2,2,3,3,3],
-  modelling: [0,1,1,2,2,2,3,3],
-  causal: [0,1,2,2,3],
-};
-export function commissionTerritory(island, id) {
-  const meta = findLesson(id);
-  if (!meta || meta.track !== island) return -1;
-  if (island === 'foundations') {
-    const n = Number(id.slice(1,3));
-    return n <= 2 ? 0 : n <= 5 ? 1 : n <= 8 ? 2 : 3;
-  }
-  return territoriesByUnit[island][Number(meta.unitKey.split('/')[1])] ?? -1;
-}
+const VISITS = 2;
 export function creditCommission(b, island, id) {
   const index = commissionTerritory(island, id);
   if (index < 0 || !b.foes[island] || index < b.foes[island].monster) return false;
   const list = (b.commissions[island + '/' + index] ||= []);
-  if (list.includes(id) || list.length >= COMMISSIONS) return false;
+  if (list.includes(id)) return false;
   list.push(id);
   return true;
 }
-const count = (b,island) => b.commissions[island + '/' + b.foes[island].monster]?.length || 0;
-const qualifies = (b, island, required) => b.foes[island].solved >= required ||
-  (b.foes[island].monster < ROSTERS[island].length && count(b,island) >= COMMISSIONS);
+function qualifies(b, island, required) {
+  const f = b.foes[island], area = bossArea(island, f.monster);
+  if (!area) return f.solved >= required;
+  const filed = b.commissions[island + '/' + f.monster] || [];
+  return area.lessons.every(id => filed.includes(id)) &&
+    area.posts.every(p => f.field.cleared.includes(p.id));
+}
 
 const explored = (f, required) => f.visits.length >= VISITS || f.legacyCredit >= required;
-const newField = () => ({attempt:0, last:null, run:0});
+const newField = () => ({attempt:0, last:null, run:0, cleared:[]});
 const freshFoes = () => Object.fromEntries(ISLAND_IDS.map(i => [i, { monster: 0, solved: 0, carried: 0, defeated: 0, visits: [], legacyCredit: 0, field:newField() }]));
 
 export function fresh(today) {
@@ -154,13 +142,16 @@ export function normalise(b, today) {
     const field=old.field;
     if (Number.isSafeInteger(field?.attempt) && field.attempt>0 &&
         typeof field.last==='string' && Number.isSafeInteger(field.run) && field.run>0) {
-      f.field={attempt:field.attempt,last:field.last,run:field.run};
+      const area = bossArea(i, f.monster);
+      const cleared = area && Array.isArray(field.cleared)
+        ? area.posts.filter(p => field.cleared.includes(p.id)).map(p => p.id) : [];
+      f.field={attempt:field.attempt,last:field.last,run:field.run,cleared};
     }
     if (Number.isSafeInteger(old.solved)) {
       f.solved = Math.max(0, old.solved);
       // Older voyages kept only a total. Don't guess when those answers were earned.
       if (Number.isSafeInteger(old.carried)) f.carried = Math.max(0, Math.min(old.carried, f.solved));
-      // Previously banked full doors stay open. New solves cannot add to this credit.
+      // Older full counters keep their visit credit. New solves cannot add to it.
       if (Array.isArray(old.visits)) {
         f.visits = [...new Set(old.visits.filter(v => typeof v === 'string' && v))].slice(0, VISITS);
         if (Number.isSafeInteger(old.legacyCredit)) f.legacyCredit = Math.max(0, Math.min(old.legacyCredit, f.solved));
@@ -227,9 +218,20 @@ export function visit(b, island, place) {
 export function attemptField(b, island, position, attempt, keeper, right) {
   const f=b.foes[island];
   if (!f || !keeper || f.monster!==position || attempt!==f.field.attempt ||
-      needsChange(f,keeper) || f.solved>=monsterAt(island,position).required) return false;
-  f.field={attempt:attempt+1,last:keeper,run:f.field.last===keeper?f.field.run+1:1};
-  if (right) f.solved++;
+      needsChange(f,keeper)) return false;
+  const area = bossArea(island, position % ROSTERS[island].length);
+  const post = area.posts.some(p => p.id === keeper);
+  if (!post && !area.lessons.includes(keeper)) return false;
+  const required = monsterAt(island,position).required;
+  // A full counter must never strand a post or prevent a change of desk.
+  if (f.solved >= required && (position >= ROSTERS[island].length ||
+      area.posts.every(p => f.field.cleared.includes(p.id)))) return false;
+  f.field={...f.field,attempt:attempt+1,last:keeper,run:f.field.last===keeper?f.field.run+1:1};
+  if (right) {
+    if (post && position < ROSTERS[island].length && !f.field.cleared.includes(keeper))
+      f.field.cleared.push(keeper);
+    f.solved++;
+  }
   return true;
 }
 
@@ -248,7 +250,7 @@ export function strike(b, base, today, key = null, island = ISLAND_IDS[0], solve
   b.day.dealt += dealt;
   b.total += dealt;
   return { dealt, island, target: m.name, targetId: m.id, defeated: [], monster: m.name, monsterId: m.id,
-    solved, opened: solved && f.solved === m.required && explored(f, m.required) };
+    solved, opened: m.lap > 0 && solved && f.solved === m.required && explored(f, m.required) };
 }
 
 // Only the current open hall can own this island's board, including on later laps.
@@ -322,16 +324,21 @@ export function weakest(lessons, review, today, n = 3, eligible = () => true) {
 export function view(b, today, island = ISLAND_IDS[0]) {
   island = islandOf(island);
   const f = b.foes[island], m = monsterAt(island, f.monster);
+  const area = bossArea(island, f.monster);
+  const ids = b.commissions[island + '/' + f.monster] || [];
+  const posts = area?.posts || [];
+  const missingPosts = posts.filter(p => !f.field.cleared.includes(p.id));
+  const readyForVisits = qualifies(b, island, m.required);
   return {
     island, monster: m.name, monsterId: m.id, epithet: m.epithet, lap: m.lap, index: f.monster % ROSTERS[island].length, round: m.lap,
     rosterSize: ROSTERS[island].length,
     hall: HALLS[island][f.monster % ROSTERS[island].length][1], solved: Math.min(f.solved, m.required), required: m.required, position: f.monster,
     carried:Math.min(f.carried, m.required), puzzle:f.puzzle ? [...f.puzzle.values] : null,
-    field: {...f.field}, visits: [...f.visits], visitsRequired: VISITS,
-    commissions: count(b, island), commissionsRequired: m.lap ? 0 : COMMISSIONS,
-    commissionIds: [...(b.commissions[island + '/' + f.monster] || [])],
-    readyForVisits: qualifies(b, island, m.required),
-    pending: qualifies(b, island, m.required) && explored(f, m.required),
+    field: {...f.field,cleared:[...f.field.cleared]}, visits: [...f.visits], visitsRequired: VISITS,
+    commissions: ids.length, commissionsRequired: area?.lessons.length || 0,
+    commissionIds: [...ids], postsRequired:posts.length, missingPosts,
+    fieldAvailable: !readyForVisits && (f.solved < m.required || missingPosts.length > 0),
+    readyForVisits, pending: readyForVisits && explored(f, m.required),
     hearts: b.hearts, maxHearts: TUNING.hearts,
     shields: b.shields, maxShields: TUNING.shieldMax, shieldDays: b.shieldDays, shieldEvery: TUNING.shieldEvery,
     combo: b.combo, multiplier: multiplier(b),

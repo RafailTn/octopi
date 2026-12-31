@@ -46,14 +46,17 @@ test('all 25 investigations include the 140 home and 11 visiting records exactly
   assert.equal(visiting,11);
 });
 
-for (const track of tracks) test(track.id+' first voyage takes two distinct local records and visits per chamber', () => {
+for (const track of tracks) test(track.id+' requires every local record, speaking tube and two visits per chamber', () => {
   const map = generate(...islandInput(track,{tracks,unitEntries,cases}));
   const keepers = map.objects.filter(k=>k.kind==='keeper' && !k.linked);
   for (const k of keepers) assert.equal(B.commissionTerritory(track.id,k.id),k.territory,k.id);
   let b = B.fresh(day);
   const view = () => B.view(b,day,track.id);
   for (let i=0;i<4;i++) {
-    const [a,c] = keepers.filter(k=>k.territory===i);
+    const [a,c,...rest] = keepers.filter(k=>k.territory===i);
+    const posts = map.objects.filter(o=>o.kind==='scout' && o.territory===i);
+    assert.equal(view().commissionsRequired,2+rest.length);
+    assert.equal(view().postsRequired,posts.length);
     assert.ok(a && c);
     assert.ok(B.creditCommission(b,track.id,a.id));
     assert.equal(B.creditCommission(b,track.id,a.id),false);
@@ -64,8 +67,21 @@ for (const track of tracks) test(track.id+' first voyage takes two distinct loca
     assert.equal(view().pending,false);
     assert.equal(B.setPuzzle(b,track.id,i,answers[view().monsterId]),false);
     assert.ok(B.visit(b,track.id,'keeper:'+c.id));
+    for (const k of rest) {
+      assert.equal(view().pending,false);
+      assert.equal(B.defeat(b,track.id,i),false);
+      assert.ok(B.creditCommission(b,track.id,k.id));
+    }
+    for (const post of posts) {
+      assert.ok(B.attemptField(b,track.id,i,view().field.attempt,post.id,false));
+      assert.equal(view().pending,false);
+      assert.equal(B.setPuzzle(b,track.id,i,answers[view().monsterId]),false);
+      assert.ok(B.attemptField(b,track.id,i,view().field.attempt,post.id,true));
+      b = B.normalise(structuredClone(b),day);
+      assert.ok(view().field.cleared.includes(post.id));
+    }
     assert.ok(view().pending);
-    assert.equal(view().solved,0);
+    assert.equal(view().solved,posts.length);
     assert.ok(B.setPuzzle(b,track.id,i,answers[view().monsterId]));
     b = B.normalise(structuredClone(b),day);
     assert.ok(view().pending);

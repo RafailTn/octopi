@@ -1,4 +1,4 @@
-"""Both ways to chart all 16 doors, with and without a different pinned lead."""
+"""Chart all 16 doors after clearing their territories, with and without a different pinned lead."""
 import json
 import os
 from pathlib import Path
@@ -25,6 +25,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
           window.B = await import('/octopi/game/lib/battle.js');
           window.w = () => __octopi.world;
           const {tracks}=await import('/octopi/content/course.js');
+          window.tracks=tracks;
           window.islandUnits=Object.fromEntries(tracks.map(t=>[t.id,t.units.length]));
           window.prepare = (island, index) => {
             const state = P.progress(), b = B.fresh(P.today());
@@ -67,6 +68,14 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                       if(mode==='field') for(let i=0;i<v.required;i++) {
                         if(!P.fieldAnswer(P.gameView(island),desks[i%2].id,true)) throw Error('Field answer refused');
                       }
+                      if(P.gameView(island).pending) throw Error('Partial territory opened '+door.title);
+                      for(const k of desks) {
+                        P.progress().lessons[k.id]={done:true};
+                        B.creditCommission(b,island,k.id);
+                      }
+                      for(const post of P.gameView(island).missingPosts) {
+                        if(!P.fieldAnswer(P.gameView(island),post.id,true)) throw Error(post.title);
+                      }
                       world.refreshProgress();
                       if (!P.gameView(island).pending || P.memories().doors?.[door.id] || P.journalView().seen[island].includes(door.key))
                         throw Error('Unlock changed discovery state '+door.title);
@@ -105,7 +114,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                     door = page.locator(".world-places button",has_text=hall+" · Boss door")
                     assert "Cleared" in door.text_content(), (island,index,mode)
                     assert "Cleared" in page.locator(".world-prompt").inner_text(), (island,index,mode)
-            print(island, "· All four doors charted by both routes and cleared.",flush=True)
+            print(island, "· All four doors charted by both pinned states and cleared.",flush=True)
         # Reproduce the investigation and commission HUD mismatches. Only
         # one meter is visible during play. The island updates before return.
         page.evaluate("location.hash='/journal'")
@@ -113,11 +122,12 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.evaluate("""() => {
           prepare('modelling',1);
           P.progress().checkpoints = {};
-          P.progress().lessons = {'m01-golems':{done:true,best:1}};
+          for(const {id} of tracks.find(t=>t.id==='modelling').units[0].lessons)
+            if(id && id!=='m02-forking-data')P.progress().lessons[id]={done:true,best:1};
           Object.assign(P.progress().game.battle.foes.modelling,{solved:6,carried:6});
         }""")
         page.wait_for_function("() => w() && __octopi.ready")
-        assert "6 answers carried forward" in page.locator(".hud-progress").inner_text()
+        assert "0/10 commissions" in page.locator(".hud-progress").inner_text()
         page.locator(".hud-routes summary").click()
         assert "victory over Flat Prior Phantom" in page.locator(".hud-options").inner_text()
         page.locator(".hud-routes summary").click()
@@ -146,7 +156,8 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             page.locator(".world-dialog:visible").wait_for()
             page.locator(".vn-box").evaluate("box=>{for(let i=0;i<20 && box.querySelector('.vn-choices').hidden;i++) box.click()}")
             if kind=="case":
-                assert "7/15 riddles" in page.locator(".hud-progress").inner_text()
+                assert "0/10 commissions" in page.locator(".hud-progress").inner_text()
+                assert page.evaluate("P.gameView('modelling').solved") == 7
                 page.locator(".vn-choices").get_by_text("Back to the island",exact=True).click()
             else:
                 primary = page.locator(".vn-choices .btn.primary")
@@ -160,7 +171,14 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
           prepare('maths',3);
           // The boss requirement is met but the final district is barred.
           delete P.progress().checkpoints['maths/8'];
-          Object.assign(P.progress().game.battle.foes.maths,{solved:25,visits:['keeper:a','keeper:b']});
+          const b=P.progress().game.battle;
+          Object.assign(b.foes.maths,{solved:25,visits:['keeper:a','keeper:b']});
+          for(const unit of tracks.find(t=>t.id==='maths').units.slice(7))
+            for(const {id} of unit.lessons)if(id) {
+              P.progress().lessons[id]={done:true};
+              B.creditCommission(b,'maths',id);
+            }
+          for(const post of P.gameView('maths').missingPosts)P.fieldAnswer(P.gameView('maths'),post.id,true);
         }""")
         page.wait_for_function("() => w() && __octopi.ready")
         assert "Golem Reef" in page.locator(".world-places button",has_text="Yesterday’s Champion").text_content()

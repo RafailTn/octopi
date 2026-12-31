@@ -1,5 +1,6 @@
 import { tracks, unitKey } from '../../content/course.js';
 import { ROSTERS } from './battle.js';
+import { districtProgress } from './clearance.js';
 import { PASS } from './gates.js';
 
 export const letter = 'When you reach the Observatory, they will ask you whether the sea must rise. Whatever you do, do not answer too quickly. And please, this time, remember the people who stayed behind.';
@@ -92,12 +93,44 @@ export function investigate(track, best, position, seen, finals={}) {
   const lead = pending ? 'Your checkpoint is on file. Return to the guardian at '+story.names[next]+' for the final riddle.' : complete ? story.resolution : next < 0
     ? 'The district records are in order. Track down ' + ROSTERS[id][count].name + ' for the next fragment.'
     : (count === 4 ? 'The document is safe. To interpret it, ' : 'To follow the evidence, ') +
-      'meet the guardian at ' + story.names[next] + '. Finish two commissions there. Score at least '+Math.round(PASS*100)+'% on the checkpoint, then solve the final riddle.';
+      'meet the guardian at ' + story.names[next] + '. Score at least '+Math.round(PASS*100)+'% on the checkpoint, then solve the final riddle.';
   return { ...story,id,passed,count,complete,lead,pending,visited:pending || !!seen || count>0 || passed.some(Boolean),
     fragments:story.pieces.slice(0,count), foes:ROSTERS[id].slice(0,count) };
 }
-export function campaign(game, best) {
-  return tracks.map(t=>investigate(t,best,game.battle.foes[t.id].monster,game.journal?.seen?.[t.id]?.length,game.finals));
+export function guardianStatus(game, best, done, island, unit) {
+  const key = island+'/'+unit, foe = game.battle.foes[island];
+  const progress = districtProgress(island, unit, foe, done);
+  const passed = best(key) >= PASS;
+  const ready = passed || progress.ready;
+  const pending = ready && !!game.finals?.[key];
+  const opponents = ROSTERS[island].slice(foe.monster, foe.monster+progress.bosses).map(m=>m.name);
+  return {...progress, passed, ready, pending, opponents};
+}
+
+export function guardianDirections(g) {
+  if (g.passed) return 'This guardian has already granted passage.';
+  const steps = [];
+  if (g.missing.length) steps.push(`Finish every local commission (${g.total-g.missing.length}/${g.total} filed).`);
+  if (g.posts.length) steps.push('Solve one field riddle at each remaining speaking tube — '+g.posts.map(p=>p.title).join(', ')+'.');
+  if (g.opponents.length) steps.push('Defeat '+g.opponents.join(' and then ')+'.');
+  if (g.pending) steps.push('Your checkpoint score is saved. Resume the final riddle with this guardian.');
+  else if (g.ready) steps.push(`Score at least ${Math.round(PASS*100)}% on the checkpoint. Only answers you get right on your first try without help count. Then solve the final riddle.`);
+  return steps.join(' ');
+}
+
+export function campaign(game, best, done) {
+  return tracks.map(t=>{
+    const c = investigate(t,best,game.battle.foes[t.id].monster,game.journal?.seen?.[t.id]?.length,game.finals);
+    const unit = c.passed.indexOf(false);
+    if (done && unit >= 0) {
+      const g = guardianStatus(game,best,done,t.id,unit);
+      if (!g.ready) {
+        c.pending = false;
+        c.lead = 'Before facing the guardian at '+c.names[unit]+', complete these steps. '+guardianDirections(g);
+      }
+    }
+    return c;
+  });
 }
 export function localTrack(t) {
   return {...t, units:t.units.map((u,i)=>({...u,title:cases[t.id].names[i]}))};

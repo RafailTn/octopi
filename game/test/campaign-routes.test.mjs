@@ -1,3 +1,4 @@
+import { districtProgress } from '../lib/clearance.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -134,23 +135,44 @@ test('all 24 campaign orders allow 25 finals and 16 boss victories with or witho
     for (const id of order) {
       const track = tracks.find(t => t.id === id);
       explored.add(id);
+      if (optional) followLeads(q,explored,explored.size-1);
+      const map = maps.get(id), foe = game.battle.foes[id], done = new Set();
       for (const i of track.units.keys()) {
         assert.equal(barrier(track,i,best,unitKey),-1);
         assert.equal(barrier(track,i+1,best,unitKey),i);
+        const guard = () => districtProgress(id,i,foe,key=>done.has(key));
+        const locals = map.objects.filter(o=>Math.max(0,o.unit)===i &&
+          (o.kind==='scout' || (o.kind==='keeper' && !o.linked)));
+        assert.equal(guard().total,locals.filter(o=>o.kind==='keeper').length);
+        assert.equal(guard().posts.length,locals.filter(o=>o.kind==='scout').length);
+        while (foe.monster < 4) {
+          const index = foe.monster, boss = B.ROSTERS[id][index];
+          for (const k of locals.filter(o=>o.territory===index)) {
+            assert.equal(guard().ready,false,k.id);
+            B.visit(game.battle,id,k.kind+':'+k.id);
+            if (k.kind==='scout') {
+              assert.ok(B.attemptField(game.battle,id,index,foe.field.attempt,k.id,true));
+            } else {
+              assert.ok(B.creditCommission(game.battle,id,k.id));
+              done.add(k.id);
+            }
+          }
+          // Derive the last district independently from the generated map.
+          const continues = map.rooms.some(r=>r.territory===index && r.unit>i);
+          if (continues) {
+            assert.equal(B.setPuzzle(game.battle,id,index,answers[boss.id]),false);
+            break;
+          }
+          assert.equal(guard().ready,false,boss.id);
+          assert.equal(campaign(game,best).filter(c=>c.complete).length,explored.size-1);
+          assert.ok(B.setPuzzle(game.battle,id,index,answers[boss.id]),boss.id);
+          assert.ok(B.completePuzzle(game.battle,id,index));
+          if (!guard().bosses) break;
+        }
+        assert.ok(guard().ready,unitKey(track,i));
         const final = guardians[id][i];
         assert.ok(final[0] && final[2] && final[3] && correct(final,String(final[1])),unitKey(track,i));
         passed.add(unitKey(track,i));
-      }
-      if (optional) followLeads(q,explored,explored.size-1);
-      for (const [i,boss] of B.ROSTERS[id].entries()) {
-        const keepers = maps.get(id).objects.filter(k => k.kind === 'keeper' && !k.linked && k.territory === i);
-        for (const k of keepers.slice(0,2)) {
-          assert.ok(B.creditCommission(game.battle,id,k.id));
-          assert.ok(B.visit(game.battle,id,'keeper:'+k.id));
-        }
-        assert.equal(campaign(game,best).filter(c => c.complete).length,explored.size-1);
-        assert.ok(B.setPuzzle(game.battle,id,i,answers[boss.id]),boss.id);
-        assert.ok(B.completePuzzle(game.battle,id,i));
       }
       const resolved = campaign(game,best).filter(c => c.complete);
       assert.deepEqual(new Set(resolved.map(c => c.id)),explored);

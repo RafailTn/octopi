@@ -9,10 +9,10 @@ import tempfile
 from playwright.sync_api import sync_playwright
 
 parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--short',action='store_true',help='Reverse island order, two home records per district and territory, fail and retry a checkpoint.')
+parser.add_argument('--reverse','--short',action='store_true',help='Reverse island order and fail and retry a checkpoint.')
 parser.add_argument('--web',action='store_true',help='Play the static build with browser saves.')
 args=parser.parse_args()
-short=args.short
+reverse=args.reverse
 
 root = Path(__file__).resolve().parents[2]
 boards = json.loads((root / "game/test/boards.json").read_text())
@@ -86,6 +86,8 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             boss=page.evaluate("""([island,index])=>{
               const v=P.gameView(island);
               if(!v.pending||v.position!==index)throw Error(JSON.stringify(v));
+              const g=P.investigations().find(c=>c.id===island).passed.indexOf(false);
+              if(P.guardianProgress(island,g).ready)throw Error('Guardian ready before '+v.monster);
               const door=w().map.objects.find(o=>o.kind==='monster'&&o.index===index);
               if(!w().canReach(door.x,door.y+1)) throw Error('Unreachable '+door.title);
               w().place(door.x,door.y+1);
@@ -108,7 +110,10 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                 else row.querySelectorAll('button')[value].click();
               });
             }""",boards[boss])
+            ink=page.evaluate("P.gameView().ink")
             click("Test mechanism")
+            assert page.evaluate("P.gameView().ink")==ink+5, boss
+            assert "+5 ink" in board.inner_text().lower(), boss
             board.get_by_text("Continue",exact=True).click()
             page.wait_for_function("args=>P.gameView(args[0]).position===args[1]+1 && w() && !document.querySelector('.boss-room')",arg=[island,index])
             if page.locator(".world-dialog:visible").count():
@@ -116,14 +121,11 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
 
         page.evaluate("()=>choose('Step ashore')")
         total=0
+        posts=0
         order=list(enumerate(tracks))
-        if short:
+        if reverse:
             order.reverse()
         for n,(island,units) in order:
-            if short:
-                # The two Driftwood districts each contain two boss territories.
-                units=[[entry for j,entry in enumerate(unit)
-                        if sum(prev[1]==entry[1] for prev in unit[:j])<2] for unit in units]
             total+=sum(map(len,units))
             if page.evaluate("w().island")!=island:
                 page.evaluate("()=>w().travel(w().find('dock'))")
@@ -134,6 +136,18 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                     page.evaluate("()=>choose('Step ashore')")
             assert page.evaluate("w().island")==island
             for i,unit in enumerate(units):
+                page.evaluate("""async ([island,unit])=>{
+                  const world=w();
+                  if (P.guardianProgress(island,unit).ready)throw Error('Guardian ready without local keepers');
+                  world.travel(world.find('guardian',unit));
+                  await waitFor(()=>document.querySelector('.world-dialog:not([hidden]) .vn-box'));
+                  const box=document.querySelector('.world-dialog .vn-box');
+                  for(let n=0;n<40 && document.querySelector('.vn-choices').hidden;n++)box.click();
+                  if([...document.querySelectorAll('.vn-choices button')].some(b=>/Face the guardian|Resume final/.test(b.textContent)))
+                    throw Error('Premature challenge at '+island+'/'+unit);
+                  await choose('Close');
+                  await waitFor(()=>!world.dialogOpen());
+                }""",[island,i])
                 for j,(lesson,index) in enumerate(unit):
                     page.evaluate("""async id=>{
                       const prior=w();
@@ -143,13 +157,38 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
                       await choose();
                       await session();
                       if(!P.isDone(id))throw Error('Unfiled '+id);
-                      await choose('Back to the island');
+                      if (id==='f02-conditional') {
+                        await choose('Mark on map · Beacon Watch');
+                        await waitFor(()=>document.querySelector('.world-map-note')?.innerText.includes('Beacon Watch'));
+                        document.querySelector('.world-map [data-close]').click();
+                      } else await choose('Back to the island');
                       await waitFor(()=>w() && !w().dialogOpen() && !w().sceneOpen());
                     }""",lesson)
                     upcoming=unit[j+1:] or (units[i+1] if i+1<len(units) else [])
+                    if j+1==len(unit) or upcoming[0][1]!=index:
+                        posts+=page.evaluate("""async ([island,index,unit])=>{
+                          const {fieldProblem}=await import('/octopi/game/lib/territories.js');
+                          const posts=w().map.objects.filter(o=>o.kind==='scout' && o.territory===index && Math.max(0,o.unit)===unit);
+                          for (const post of posts) {
+                            const v=P.gameView(island);
+                            if (v.pending || !v.missingPosts.some(p=>p.id===post.id) || P.guardianProgress(island,unit).ready)
+                              throw Error('Bypassed '+post.title);
+                            w().travel(post);
+                            await waitFor(()=>document.querySelector('.field-riddle[open] form'));
+                            const form=document.querySelector('.field-riddle form');
+                            form.querySelector('input').value=fieldProblem(island,index,v.field.attempt)[1].toFixed(6);
+                            form.requestSubmit();
+                            if(!P.gameView(island).field.cleared.includes(post.id))throw Error(form.innerText);
+                            if(P.gameView(island).ink!==v.ink+1 || !form.innerText.includes('+1 ink'))
+                              throw Error('Missing speaking tube reward at '+post.title);
+                            form.requestSubmit();
+                            await waitFor(()=>!w().dialogOpen());
+                          }
+                          return posts.length;
+                        }""",[island,index,i])
                     if not upcoming or upcoming[0][1]!=index:
                         battle(island,index)
-                if short and island=="causal" and i==0:
+                if reverse and island=="causal" and i==0:
                     print("Deliberate checkpoint miss",page.evaluate("""async ()=>{
                       const prior=w();
                       prior.travel(prior.find('guardian',0));
@@ -204,7 +243,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             saved=page.evaluate("import('/octopi/game/runtime/saves.js').then(s => s.readVoyage(1))")
         else:
             saved=json.loads((Path(state)/"progress.json").read_text())
-        assert total==(54 if short else 140)
+        assert total==140 and posts==7
         assert sum(bool(l.get("done")) for l in saved["lessons"].values())==total
         assert sum(c.get("best",0)>=.8 for c in saved["checkpoints"].values())==25
         assert saved["game"]["memories"]["council"]==6

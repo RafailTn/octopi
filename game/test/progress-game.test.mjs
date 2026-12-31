@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../runtime/progress.js';
-import { TUNING } from '../lib/battle.js';
+import { TUNING, ROSTERS, creditCommission } from '../lib/battle.js';
+import { bossArea } from '../lib/clearance.js';
+import { readFileSync } from 'node:fs';
+
+const boards = JSON.parse(readFileSync(new URL('./boards.json',import.meta.url)));
 
 const TODAY = '2026-12-26';
 const at = iso => new Date(`${iso}T12:00:00`).getTime();
@@ -64,7 +68,7 @@ test('lesson answers pay once per step; the first completion pays a bonus and in
   assert.equal(P.gameView().solved, 1, 'completion bonus is not an answer');
   assert.equal(sum.game.bonus.dealt, TUNING.lessonFirstDone);
   assert.ok(sum.game.starterInk > 0);
-  assert.equal(P.gameView().ink, 8);
+  assert.equal(P.gameView().ink, 10);
   assert.equal(P.gameView().dealtToday, 2 * TUNING.lessonAnswer + TUNING.lessonFirstDone);
   assert.deepEqual(events.map(e => e.type), ['strike', 'strike', 'strike']);
   P.onGame(null);
@@ -131,12 +135,12 @@ test('when the saved file cannot be read, nothing is saved on its own', async t 
   assert.equal(puts.length, 0);
 });
 
-test('a summon spends 8 ink and the companion joins the party', async t => {
-  await load(t, { version: 2, game: { gacha: { ink: 16 } } });
+test('a summon spends 10 ink and the companion joins the party', async t => {
+  await load(t, { version: 2, game: { gacha: { ink: 20 } } });
   const r = P.pullCompanion();
   assert.equal(r.companion.id, 'bernoulli');
-  assert.equal(P.gameView().cost, 8);
-  assert.equal(P.gameView().ink, 8);
+  assert.equal(P.gameView().cost, 10);
+  assert.equal(P.gameView().ink, 10);
   assert.deepEqual(P.gameView().party, ['bernoulli']);
   assert.equal(P.chargesLeft('bernoulli'), 2);
   assert.equal(P.spendHint('bernoulli'), true);
@@ -159,6 +163,10 @@ test('an answer hits the monster of its own island; a passed checkpoint opens th
   assert.ok(P.gameView('maths').solved === 1);
   assert.equal(P.gameView('foundations').solved, 0);
   assert.ok(P.lessonGate(second), 'locked below 80%');
+  P.recordCheckpoint('maths/0', 9, 10);
+  assert.ok(P.lessonGate(second), 'unfinished local commissions still bar passage');
+  for (const lesson of maths.units[0].lessons.filter(l=>l.id))
+    P.completeLesson(lesson.id,[answer('q1')]);
   P.recordCheckpoint('maths/0', 9, 10);
   assert.equal(P.lessonGate(second), null);
 });
@@ -306,10 +314,103 @@ test('territory visits and field attempts survive saves, misses and stale submis
   await P.saveNow();
   const saved=puts.at(-1);
   assert.equal(saved.game.battle.foes.foundations.field.attempt,3);
+  assert.equal(saved.game.gacha.ink, 1);
   assert.equal(P.fieldAnswer(P.gameView(),keeper,true),false);
-  assert.ok(P.fieldAnswer(P.gameView(),'f03-discrete',true));
-  assert.ok(P.gameView().pending);
+  assert.deepEqual(saved.game.battle.foes.foundations.field.cleared,[keeper]);
+  assert.equal(P.fieldAnswer(P.gameView(),'f03-discrete',true),false);
+  assert.ok(P.fieldAnswer(P.gameView(),'f01-randomness',true));
+  assert.equal(P.gameView().pending,false);
   assert.equal(P.fieldAnswer(P.gameView(),keeper,true),false);
-  assert.equal(P.gameView().ink,old.ink);
+  assert.equal(P.gameView().ink,old.ink+1);
   assert.deepEqual(P.progress().lessons,{});
+});
+
+test('seven speaking tubes and sixteen bosses award 87 ink once across the voyage', async t=>{
+  const puts = await load(t,{version:2});
+  const {battle} = P.progress().game;
+  let ink = 0;
+  for (const [island, bosses] of Object.entries(ROSTERS)) {
+    const view = () => P.gameView(island);
+    for (const [index, boss] of bosses.entries()) {
+      const {lessons, posts} = bossArea(island, index);
+      for (const id of lessons) creditCommission(battle, island, id);
+      for (const {id} of posts) {
+        assert.ok(P.fieldAnswer(view(), id, false));
+        assert.equal(view().ink, ink);
+        const prompt = view();
+        assert.ok(P.fieldAnswer(prompt, id, true));
+        assert.equal(P.fieldAnswer(prompt, id, true), false);
+        assert.ok(P.fieldAnswer(view(), id, true));
+        assert.equal(view().ink, ++ink);
+      }
+      assert.ok(P.visitBossPlace(island, 'a', index));
+      assert.ok(P.visitBossPlace(island, 'b', index));
+      assert.equal(P.finishBoss(island, index), false);
+      assert.equal(view().ink, ink);
+      assert.ok(P.savePuzzle(island, index, boards[boss.id]));
+      assert.ok(P.finishBoss(island, index));
+      assert.equal(P.finishBoss(island, index), false);
+      ink += 5;
+      assert.equal(view().ink, ink);
+    }
+    // On a rematch a tube can still advance the counter, without paying again.
+    const post = bossArea(island, 0).posts[0];
+    if (post) assert.ok(P.fieldAnswer(view(), post.id, true));
+    battle.foes[island].solved = view().required;
+    assert.ok(P.visitBossPlace(island, 'a', 0));
+    assert.ok(P.visitBossPlace(island, 'b', 0));
+    assert.ok(P.savePuzzle(island, bosses.length, boards[bosses[0].id]));
+    assert.ok(P.finishBoss(island, bosses.length));
+    assert.equal(view().ink, ink);
+  }
+  await P.saveNow();
+  assert.equal(ink, 87);
+  assert.equal(puts.at(-1).game.gacha.earned, 87);
+  assert.equal(puts.at(-1).game.gacha.ink, 87);
+});
+
+test('a saved final waits for all local work and both Driftwood victories, without losing the score', async t=>{
+  const key='foundations/0', island='foundations', score={right:7,total:8};
+  const puts=await load(t,{version:2,game:{finals:{[key]:score},battle:{foes:{
+    foundations:{monster:1,solved:80,visits:['keeper:a','keeper:b']},
+  }}},lessons:{'f03-discrete':{done:true},'f04-continuous':{done:true},'f05-summaries':{done:true}}});
+  const guard=()=>P.guardianProgress(island,0);
+  assert.deepEqual(guard().missing,['f01-randomness','f02-conditional']);
+  assert.deepEqual(guard().posts.map(p=>p.title),['Net Survey','Catch Ledger']);
+  assert.deepEqual(guard().opponents,['The Outlier']);
+  assert.equal(guard().pending,false);
+  assert.equal(P.investigations()[0].pending,false);
+  P.finishCheckpoint(key);
+  P.bankCheckpoint(key,8,8);
+  assert.deepEqual(P.pendingCheckpoint(key),score);
+  assert.equal(P.checkpointState(key),null);
+  for (const id of guard().missing) P.completeLesson(id,[answer('q1')]);
+  for (const {id} of guard().posts) {
+    assert.equal(P.gameView().pending,false);
+    assert.ok(P.fieldAnswer(P.gameView(),id,true));
+  }
+  assert.equal(P.gameView().pending,true);
+  assert.equal(guard().ready,false);
+  assert.ok(P.savePuzzle(island,1,boards.outlier));
+  assert.ok(P.finishBoss(island,1));
+  assert.equal(guard().pending,true);
+  assert.equal(P.investigations()[0].pending,true);
+  P.finishCheckpoint(key);
+  await P.saveNow();
+  assert.equal(puts.at(-1).checkpoints[key].best,7/8);
+  assert.equal(P.lessonGate('f06-sampling-variation'),null);
+});
+
+test('older passed guardians keep their gates open while an unfinished boss still needs its whole territory',async t=>{
+  await load(t,{version:2,checkpoints:{'foundations/0':{best:.8}},game:{battle:{foes:{
+    foundations:{monster:0,solved:10,visits:['keeper:a','keeper:b'],field:{attempt:3,last:'foundations-post-x0',run:3}},
+  }}},lessons:{'f01-randomness':{done:true},'f02-conditional':{done:true}}});
+  assert.equal(P.guardianProgress('foundations',0).passed,true);
+  assert.equal(P.lessonGate('f06-sampling-variation'),null);
+  assert.equal(P.gameView().pending,false);
+  assert.equal(P.fieldAnswer(P.gameView(),'foundations-post-x0',true),false);
+  assert.ok(P.fieldAnswer(P.gameView(),'f01-randomness',false));
+  assert.equal(P.gameView().pending,false);
+  assert.ok(P.fieldAnswer(P.gameView(),'foundations-post-x0',true));
+  assert.equal(P.gameView().pending,true);
 });

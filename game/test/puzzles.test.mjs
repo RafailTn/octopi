@@ -1,3 +1,4 @@
+import { clearTerritory } from './clear-territory.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -17,6 +18,8 @@ for (const {id,island} of B.ROSTER) test(id+' has a playable, resumable machine'
   assert.equal(B.setPuzzle(b,island,index,start),false);
   f.solved=B.monsterAt(island,index).required;
   f.visits=['a','b'];
+  assert.equal(B.setPuzzle(b,island,index,start),false);
+  clearTerritory(b,island);
   assert.equal(B.completePuzzle(b,island,index),false);
   for (const [i,c] of puzzle.controls.entries()) {
     for(let n=c.min;n<=c.max;n+=c.step) {
@@ -42,12 +45,14 @@ test('one board per island, independent across islands and safe across laps',()=
   for (const i of B.ISLAND_IDS) {
     const f=b.foes[i];
     f.solved=f.legacyCredit=300;
+    clearTerritory(b,i);
     assert.ok(B.setPuzzle(b,i,0,answers[B.monsterAt(i,0).id]));
     assert.equal(B.setPuzzle(b,i,1,answers[B.monsterAt(i,1).id]),false);
     assert.equal(B.setPuzzle(b,i,0,[999]),false);
   }
   const i='foundations', stale=b.foes[i].puzzle;
   for(let n=0;n<4;n++) {
+    clearTerritory(b,i);
     assert.ok(B.setPuzzle(b,i,n,answers[B.monsterAt(i,n).id]));
     assert.ok(B.completePuzzle(b,i,n));
   }

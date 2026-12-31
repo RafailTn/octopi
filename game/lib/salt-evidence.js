@@ -30,8 +30,8 @@ export function saltEvidence(state,story) {
     margins:margins.filter((_,i)=>lessons.includes(saltLessons[i])),
 
     lead:story.pending || story.count!==2 || !story.passed[0] ? null :
-      lessons.length>=2 ? 'Two Weather Station commissions are on file. Check Boss clue for your visits there. The inspection lamp is inside Saltstone Customs.' :
-      lessons.length ? 'Ask the other keepers at the Weather Station for a commission or field riddles. Saltstone Customs stands beside their desks.' :
+      lessons.length===saltLessons.length ? 'All three Weather Station commissions are on file. Check Boss clue for your visits there. The inspection lamp is inside Saltstone Customs.' :
+      lessons.length ? 'Ask the other keepers at the Weather Station to finish their commissions. Saltstone Customs stands beside their desks.' :
       'Beyond the Strand gate, look for the Weather Station. The Barnacled Librarian keeps the first Saltstone commission there. The customs stones on the Strand hold the comparison desk.'};
 }
 

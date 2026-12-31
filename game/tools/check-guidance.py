@@ -13,6 +13,9 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
              "battle": {"foes": {"foundations": {"monster": 4}}},
              "finals": {"foundations/1": {"right": 4, "total": 5}}},
              "checkpoints": {"foundations/0": {"best": .8}}}
+    # A deferred final with local records completed before reloading.
+    final['lessons'] = {k:{'done':True} for k in ('f06-sampling-variation','f07-clt','f08-pvalue',
+        'f09-power','f10-intervals','f11-correlation','f12-many-tests')}
     Path(state, "progress-2.json").write_text(json.dumps(final))
     del final["game"]["finals"]
     final["checkpoints"]["foundations/1"] = {"best": .8}
@@ -47,7 +50,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         assert not page.locator(".world-places").evaluate("el=>el.inert")
         assert "The dock" in page.locator(".world-places").text_content()
         blocked = page.locator(".world-place-group.locked").first.text_content()
-        assert all(term in blocked for term in ["0/2", "80%", "final riddle"])
+        assert all(term in blocked for term in ["0/5 filed", "Beacon Watch", "Catch Ledger", "Net Survey", "Noise Gremlin", "Outlier"])
         assert page.evaluate("""() => {
           const w=window.__octopi.world, was=w.pos();
           w.travel(w.find('keeper','f06-sampling-variation'));

@@ -25,16 +25,16 @@ const pairs = [
 
 export function campaignEvidence(state={}, {atHarbour=false}={}) {
   const {battle,journal,memories,quests}=state.game || {};
+  const isDone=id=>!!state.lessons?.[id]?.done;
   const foes={};
   for(const id of Object.keys(cases)) {
     const n=battle?.foes?.[id]?.monster;
-    foes[id]={monster:Number.isSafeInteger(n) && n>=0 ? n : 0};
+    foes[id]={field:battle?.foes?.[id]?.field,monster:Number.isSafeInteger(n) && n>=0 ? n : 0};
   }
   const stories=campaign({battle:{foes},journal,finals:state.game?.finals},key=>{
     const best=state.checkpoints?.[key]?.best;
     return Number.isFinite(best) && best<=1 ? best : 0;
-  });
-  const isDone=id=>!!state.lessons?.[id]?.done;
+  },isDone);
   const done=quests?.stories?.done || {};
   const testimony=[];
   for(const t of tales) for(const s of t.steps) {

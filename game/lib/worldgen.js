@@ -1,6 +1,6 @@
 import { LAMPS, CAMP_SIZE, FACADE_SIZE, landmarkSize } from './props.js';
 import { districtLandmark, repairDisplay } from './landmarks.js';
-import { outpostLessons } from './territories.js';
+import { outpostLessons, postId } from './territories.js';
 import { buildings, buildingFor } from './buildings.js';
 // The walkable world, generated from the course and a hand-made layout
 // (islands.js). Pure: no DOM, no dates; the same course always gives the same map.
@@ -789,7 +789,7 @@ function distribute(map,halls,posts,occupiedArt) {
       .sort((a,b)=>b.d-a.d);
     if (!clearings.length) throw new Error('No clearing for '+title);
     const {x,y}=clearings[0];
-    const post={kind:'scout',id:map.track+'-post-'+key,title,x,y,unit:r.unit};
+    const post={kind:'scout',id:postId(map.track,key),title,x,y,unit:r.unit};
     objects.push(post);
     occupied.push(post);
   }

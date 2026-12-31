@@ -22,7 +22,7 @@ function voyage(count, lessons=[],done={},passed=[true,false]) {
 const speak=(id,count,done={},lessons=[],complete=false)=>conversation(
   residents.find(p=>p.id===id),{count,complete},{voices:{}},[],{done},id=>lessons.includes(id)).join(' ');
 
-test('the register directs each Saltstone route to the physical desks and the Wrecklight lead survives either order',()=>{
+test('the register directs each Saltstone route to the physical desks and the Wrecklight lead accounts for older guardian victories',()=>{
   const map=generate(...islandInput(tracks[0],{tracks,unitEntries,cases}));
   const room=id=>{
     const o=map.objects.find(o=>o.id===id);
@@ -40,7 +40,7 @@ test('the register directs each Saltstone route to the physical desks and the Wr
   for(const passed of [false,true]) {
     const {pilot}=voyage(3,[],{},[true,passed]);
     assert.match(pilot.lead,/Wrecklight Keep/);
-    assert.equal(pilot.lead.includes('either first'),!passed);
+    assert.equal(pilot.lead.includes('then ask the guardian'),!passed);
     assert.equal(pilot.links.find(l=>l.id==='binding').text.includes('found the matching'),passed);
   }
   assert.match(voyage(4).pilot.lead,/guardian/);

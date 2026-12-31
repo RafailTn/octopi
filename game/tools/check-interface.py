@@ -99,9 +99,18 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
 
         # Changing a party member near the bottom must not restart the Camp screen.
         owned = {name: {'n': 1} for name in ['laplace','bernoulli','pascal','alhaytham']}
-        camp = {'traveller': 'female', 'gacha': {'owned': owned, 'party': ['laplace','bernoulli']}}
+        owned['bernoulli']['n'] = 2
+        camp = {'traveller': 'female', 'gacha': {'owned': owned, 'party': ['laplace','bernoulli'],
+                                                 'protection': {'rare': True}}}
         Path(state, 'progress-3.json').write_text(json.dumps({'version': 2, 'game': camp}))
-        p.goto(base + '?slot=3#/camp')
+        p.goto(base + '?slot=3#/pool')
+        p.locator('.pool-protected').wait_for()
+        p.get_by_text('Scientist upgrades', exact=True).click()
+        p.get_by_text('Summon odds and duplicates', exact=True).click()
+        fit('Tide Pool with protection and upgrades')
+        btn('Camp').click()
+        p.locator('.companion-card .scientist-upgrades').first.wait_for()
+        fit('Camp with upgrades')
         chips = p.locator('.companion-card .chip')
         last = chips.last
         last.focus()
@@ -118,8 +127,9 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         # Enter a real chamber with a disposable unlocked encounter. Substitute
         # the roster names in the same header to exercise the longest labels.
         foe = {'monster': 0, 'visits': ['h', 'x0'], 'solved': 10}
+        foe['field'] = dict(attempt=1, last='foundations-post-x0', run=1, cleared=['foundations-post-x0'])
         game = {'traveller': 'female', 'battle': {'foes': {'foundations': foe}}}
-        Path(state, 'progress-2.json').write_text(json.dumps({'version': 2, 'game': game}))
+        Path(state, 'progress-2.json').write_text(json.dumps({'version': 2, 'game': game, 'lessons': {k: {'done': True} for k in ('f01-randomness','f02-conditional')}}))
         p.goto(base + '?slot=2#/world')
         p.locator('.world-canvas').wait_for()
         p.evaluate("""() => {
@@ -221,8 +231,13 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             p.keyboard.press('Tab')
             assert plot.evaluate('e => e === document.activeElement && e.scrollWidth > e.clientWidth')
             p.keyboard.press('ArrowRight')
+            # Finish the keyboard pan before measuring a point for the mouse drag.
             p.locator('.w-plot.enlarged').evaluate("""async e => {
-                for (let n=0; n<40 && !e.scrollLeft; n++) await new Promise(requestAnimationFrame);
+                for (let n=0, still=0; n<40 && still<3; n++) {
+                    const x=e.scrollLeft;
+                    await new Promise(requestAnimationFrame);
+                    still=x>0 && x===e.scrollLeft ? still+1 : 0;
+                }
             }""")
             assert plot.evaluate('e=>e.scrollLeft > 0')
             assert plot.evaluate("""e => {

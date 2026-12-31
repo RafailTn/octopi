@@ -23,6 +23,7 @@ export const posts = {
 // The short introductory course needs guided practice for its four doors.
 export const canSkipPractice = (island, step) => island !== 'foundations' && step.support;
 
+export const postId = (island,key) => island+'-post-'+key;
 export const fieldKeeper = o => o.kind==='scout' || (o.kind==='keeper' && !o.linked);
 export const fieldLimit = 3;
 export const fieldBudget = required => Math.ceil(required*13/10);

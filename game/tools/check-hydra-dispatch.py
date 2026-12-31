@@ -8,7 +8,7 @@ import tempfile
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[2]
-entries = ["f09-power", "f10-intervals"]
+entries = ["f09-power", "f10-intervals", "f11-correlation", "f12-many-tests"]
 actions = {"nine/bundle":True,"nine/carbon":True,"envelope/take":True}
 foe = {"monster":3, "solved":0, "visits":["keeper:"+k for k in entries],
        "puzzle":{"position":3,"values":[19,0,0,1]}}

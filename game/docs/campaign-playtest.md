@@ -23,13 +23,13 @@ For long runs, the testers accelerated travel, dialogue and answer entry. The re
 | Route | Driftwood | Lattice | Reef | Keys | Order |
 | --- | ---: | ---: | ---: | ---: | --- |
 | All home commissions | 12 | 42 | 53 | 33 | Driftwood → Lattice → Reef → Keys |
-| Shorter selection | 8 | 20 | 16 | 10 | Keys → Reef → Lattice → Driftwood |
+| Reverse order and checkpoint retry | 12 | 42 | 53 | 33 | Keys → Reef → Lattice → Driftwood |
 
-Both routes test all 16 boss mechanisms, a wrong answer and correction at each of 25 guardian finals, six hearings and a reload after dawn. The shorter route also deliberately fails the first Keys checkpoint, checks that the next district stays locked and retries. The 54 commissions represent one viable selection. The minimum may be lower. The phone run used a 375 × 750 touch viewport in Chromium.
+Both routes complete all 140 home commissions and answer a field riddle at each of seven speaking tubes. They check that each guardian withholds the challenge on arrival, play all 16 boss mechanisms, try a wrong answer and a correction at each of the 25 guardian finals, finish six hearings and reload after dawn. The reverse route also fails the first Keys checkpoint, checks that the next district stays locked and retries.
 
 ## Difficulty and remaining questions
 
-The shorter route exposes gaps in preparation. For example, the first Reef guardian can ask for a posterior prediction before a player has worked through the related commission. On the Lattice, the same problem occurs with singular values. A player can now request a method after trying the problem. The 80% checkpoint, numerical answers and grading rules are unchanged.
+Earlier playtests allowed a shorter route with 54 commissions. Some players reached a final before studying the related commission. Current guardians require all home commissions in their own district. Players can still request a method after trying a final. The 80% checkpoint, numerical answers and grading rules are unchanged.
 
 These runs establish reachability and recovery. They cannot establish how long a new learner will struggle, whether the hints are enough, or what a player remembers a week later. In a human session, observe whether players find the dock unaided, return to a deferred final, explain a correction and apply the method to a different problem later.
 
@@ -39,7 +39,7 @@ From the repository root with the project environment and Playwright Chromium in
 
 ```sh
 .pixi/envs/default/bin/python game/tools/check-full-voyage.py
-.pixi/envs/default/bin/python game/tools/check-full-voyage.py --short
+.pixi/envs/default/bin/python game/tools/check-full-voyage.py --reverse
 .pixi/envs/default/bin/python game/tools/check-guidance.py
 .pixi/envs/default/bin/python game/tools/check-scene.py
 .pixi/envs/default/bin/python game/tools/check-concordance.py

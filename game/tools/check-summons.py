@@ -23,7 +23,8 @@ def check(browser, base, web=False):
     roster = page.evaluate("""async () => {
       const {COMPANIONS} = await import('/octopi/game/lib/companions.js');
       const P = await import('/octopi/game/runtime/progress.js');
-      P.progress().game.gacha.ink = 200;
+      // An older first commission paid 8 ink and used up the one-time bonus.
+      Object.assign(P.progress().game.gacha, {ink:8, starter:true});
       return COMPANIONS.map(c => [c.id, c.name, c.rarity]);
     }""")
 
@@ -32,6 +33,29 @@ def check(browser, base, web=False):
 
     def state():
         return page.evaluate("import('/octopi/game/runtime/progress.js').then(p=>p.progress().game.gacha)")
+
+    def revisit_pool(action):
+        click('← Island')
+        places = page.locator('.world-places')
+        places.wait_for()
+        if not places.evaluate('el => el.open'):
+            places.locator('summary').click()
+        places.get_by_role('button', name='The Tide Pool · ' + action, exact=True).click()
+        summon.wait_for()
+
+    def draw(key, rarity):
+        g = state()
+        eligible = [row[0] for row in roster if row[2] == rarity
+                    and (not g['protection'].get(rarity) or row[0] not in g['owned'])]
+        values = [(eligible.index(key) + .5) / len(eligible)]
+        if g['sinceLegendary'] < 29:
+            values.insert(0, {'common': .9, 'rare': .2, 'legendary': .01}[rarity])
+        page.evaluate("""values => {
+          const rand = Math.random;
+          Math.random = () => values.shift() ?? rand();
+          try { document.querySelector('.pool-draw .primary').click(); }
+          finally { Math.random = rand; }
+        }""", values)
 
     def playing(filename):
         page.wait_for_function("""file => {
@@ -45,13 +69,22 @@ def check(browser, base, web=False):
             page.screenshot(path=Path(directory) / (name + '.png'))
 
     click('Tide Pool')
-    summon = page.get_by_role('button', name='Summon · 8 ink', exact=True)
+    summon = page.get_by_role('button', name='Summon · 10 ink', exact=True)
     film = page.locator('.summon-film')
+    assert summon.is_disabled() and state()['ink'] == 8
+    assert 'Earn 2 more ink to summon your first scientist.' in page.locator('.pool-draw').inner_text()
+    assert '30 summons' in page.locator('.pool-countdown').inner_text()
+    assert '0/18 recruited' in page.locator('.pool-collection').inner_text()
+    for rarity, ink in [('common', 3), ('rare', 5), ('legendary', 7)]:
+        assert f'{ink} ink back' in page.locator('.pool-tier.rarity-' + rarity).inner_text()
+    click('Camp')
+    page.evaluate("import('/octopi/game/runtime/progress.js').then(p=>{p.progress().game.gacha.ink=250})")
+    click('Tide Pool')
     assert summon.is_enabled() and not requests
     summon.click()
     playing('summon-rare-bernoulli.mp4')
     assert summon.is_disabled() and not page.locator('.pull').count()
-    assert state()['ink'] == 192 and state()['owned'] == {'bernoulli': {'n': 1}}
+    assert state()['ink'] == 240 and state()['owned'] == {'bernoulli': {'n': 1}}
     assert all(r.endswith('/summon-rare-bernoulli.mp4') for r in requests)
     click('Mute')
     assert film.locator('video').evaluate('v => v.muted')
@@ -67,6 +100,8 @@ def check(browser, base, web=False):
         # Let the entire first reveal play without a skip.
     film.wait_for(state='detached')
     assert 'Bernoulli joins your party' in page.locator('.pool-result').inner_text()
+    assert '29 summons' in page.locator('.pool-countdown').inner_text()
+    assert '0/2 upgrades' in page.locator('.pool-result').inner_text()
     assert 'The ink gathers into the outline of a stranger.' in page.locator('.pool-result').inner_text()
     assert 'The dialogue is fictional.' in page.locator('.pool-result .companion-card').inner_text()
     assert page.locator('.pool-result').evaluate('el => document.activeElement === el')
@@ -83,14 +118,7 @@ def check(browser, base, web=False):
     # Pick a known rarity and scientist for each draw, exercising the real
     # roll, payment, save, player and result card, including a duplicate.
     for i, (key, name, rarity) in enumerate(roster):
-        index = [row[0] for row in roster if row[2] == rarity].index(key)
-        page.evaluate("""([roll, index]) => {
-          const values = [roll, (index + 0.5) / 6];
-          const rand = Math.random;
-          Math.random = () => values.shift() ?? rand();
-          try { document.querySelector('.pool-draw .primary').click(); }
-          finally { Math.random = rand; }
-        }""", [{'common': .9, 'rare': .2, 'legendary': .01}[rarity], index])
+        draw(key, rarity)
         playing(f'summon-{rarity}-{key}.mp4')
         if i % 2:
             click('Skip')
@@ -100,11 +128,25 @@ def check(browser, base, web=False):
         assert page.locator('.pool-result h3').inner_text() == name
         assert 'The ink gathers' not in page.locator('.pool-result').inner_text()
         assert 'The dialogue is fictional.' in page.locator('.pool-result .companion-card').inner_text()
-        assert page.locator('.pool-ink b').inner_text() == str(192 - 8*(i+1))
+        assert page.locator('.pool-ink b').inner_text() == str(240 - 10*(i+1))
         if key == 'bernoulli':
             assert 'one more hint' in page.locator('.pull-note').inner_text()
+            assert '1/2 upgrades' in page.locator('.pool-result').inner_text()
+            assert 'next Rare scientist will be new' in page.locator('.pull-note').inner_text()
+            page.reload()
+            summon.wait_for()
+            assert page.locator('.pool-protected').inner_text() == 'Next Rare is new'
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            shot('pool-protected-' + ('mobile' if web else 'desktop'))
+        if key == 'gosset':
+            assert not page.locator('.pool-protected').count()
+    assert '18/18 recruited' in page.locator('.pool-collection').inner_text()
+    page.get_by_text('Scientist upgrades', exact=True).click()
+    assert page.locator('.pool-roster li').count() == 18
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     click('Camp')
     card = page.locator('.companion-card', has_text='Jacob Bernoulli')
+    assert '1/2 upgrades' in card.inner_text()
     replay = card.get_by_role('button', name='Replay animation')
     replay.wait_for()
     before = state()
@@ -128,7 +170,7 @@ def check(browser, base, web=False):
     summon.dblclick(delay=50)
     page.locator('.pull').wait_for()
     after = state()
-    assert after['pulls'] == 20 and after['ink'] == before['ink'] - 8
+    assert after['pulls'] == 20 and after['ink'] == before['ink'] - 10
     drawn = [name for key, name, _ in roster if after['owned'][key] != before['owned'][key]]
     assert drawn == [page.locator('.pool-result h3').inner_text()]
     # A new activation is still allowed immediately, including from the keyboard.
@@ -144,8 +186,51 @@ def check(browser, base, web=False):
     page.reload()
     summon.wait_for()
     assert state()['pulls'] == 22 and not film.count()
+
+    # The final upgrade closes paid draws, even with ample ink after a reload.
+    page.emulate_media(reduced_motion='reduce')
+    page.unroute('**/*.mp4')
+    click('Camp')
+    page.evaluate("""async () => {
+      const P = await import('/octopi/game/runtime/progress.js');
+      P.chooseTraveller('female');
+      const g = P.progress().game.gacha;
+      for (const o of Object.values(g.owned)) o.n = 3;
+      g.owned.bernoulli.n = 2;
+      g.sinceLegendary = 29;
+      g.ink = 50;
+    }""")
+    click('Tide Pool')
+    assert 'on the next summon' in page.locator('.pool-countdown').inner_text()
+    draw('laplace', 'legendary')
+    assert '7 ink back' in page.locator('.pull-note').inner_text() and state()['ink'] == 47
+    assert '30 summons' in page.locator('.pool-countdown').inner_text()
+    assert not page.locator('.pool-protected').count()
+    revisit_pool('summon a scientist')
+    draw('bernoulli', 'rare')
+    assert summon.is_disabled() and state()['ink'] == 37
+    assert '2/2 upgrades' in page.locator('.pool-result').inner_text()
+    revisit_pool('view your collection')
+    assert summon.is_disabled() and state()['ink'] == 37
+    page.reload()
+    summon.wait_for()
+    assert summon.is_disabled() and 'Collection complete' in page.locator('.pool-next').inner_text()
+    assert '18/18 fully upgraded' in page.locator('.pool-collection').inner_text()
+    assert page.evaluate("""async () => {
+      const P = await import('/octopi/game/runtime/progress.js');
+      const UI = await import('/octopi/game/lib/ui.js');
+      return P.pullCompanion() === null && UI.poolOffer(P.gameView()) === null;
+    }""")
+    assert state()['ink'] == 37
+    click('Camp')
+    before = state()
+    replay.click()
+    playing('summon-rare-bernoulli.mp4')
+    page.keyboard.press('Escape')
+    film.wait_for(state='detached')
+    assert state() == before
     assert not errors and not page.evaluate('window.__octopi.errors')
-    print('Web' if web else 'Desktop', 'all 18 films, duplicate, skip, sound, replay, navigation, reduced motion, double-click, keyboard and error recovery passed', flush=True)
+    print('Web' if web else 'Desktop', 'all 18 films, protection, refunds, final upgrade, replay, input and error recovery passed', flush=True)
     page.close()
 
 

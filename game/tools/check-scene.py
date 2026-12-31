@@ -149,6 +149,9 @@ try:
         # 3. a remote keeper writes the greeting and the farewell.
         page.evaluate("""async () => {
             const P = await import('/octopi/game/runtime/progress.js');
+            const {findTrack}=await import('/octopi/content/course.js');
+            for(const {id} of findTrack('foundations').units[0].lessons)P.progress().lessons[id]={done:true};
+            P.progress().game.battle.foes.foundations.monster=2;
             P.recordCheckpoint('foundations/0', 8, 8);
             window.__octopi.world.refreshProgress();
         }""")
