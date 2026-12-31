@@ -13,8 +13,6 @@ import { COMPANIONS, RARITIES, PAINTED, byId } from './companions.js';
 import { TYPES } from './types.js';
 import { GACHA, INK_REWARDS, upgrades } from './gacha.js';
 import { playSummon } from './summon.js';
-import { scenery } from './scenery.js';
-import { portraitOf } from './vn.js';
 import { ISLANDS } from './story.js';
 
 const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
@@ -322,9 +320,11 @@ export function poolScreen({ go }) {
   return [
     button('← Island', () => go('/'), 'ghost small'),
     h('header', {class:'pool-header'},
-      portraitOf({art:scenery('pool')}, 'pool-art'),
-      h('div', {}, h('p', {class:'eyebrow'}, ISLANDS.foundations.name), h('h1', {}, 'The Tide Pool'),
-        h('p', { class:'pool-ink', 'aria-live':'polite' }, balance, ' Living Ink'))),
+      h('img', { class:'pool-banner', src:'/octopi/game/img/night/tide-pool.webp', width:2172, height:724,
+        alt:'Six Legendary scientists gather around a glowing bottle of Living Ink. From left to right, Pierre-Simon Laplace, Thomas Bayes, Emmy Noether, Leonhard Euler, Carl Friedrich Gauss and Sewall Wright.' }),
+      h('div', {class:'pool-caption'},
+        h('div', {}, h('p', {class:'eyebrow'}, ISLANDS.foundations.name), h('h1', {}, 'The Tide Pool')),
+        h('p', { class:'pool-ink', 'aria-live':'polite', 'aria-atomic':'true' }, balance, ' Living Ink'))),
     h('div', {class:'pool-draw'},
       h('div', { 'aria-live': 'polite' }, next, countdown, collection),
       h('div', { class: 'intro-actions' }, summon, button('Camp', () => go('/camp'), 'ghost')),

@@ -27,8 +27,6 @@
 :not(svg) > .marks { letter-spacing: .12em; font-size: 1.05rem; }
 .marks.hearts { color: var(--bad); }
 .marks.shields { color: var(--s2-text); }
-.pool-ink { margin: 0; font-size: 1rem; color: var(--text-soft); display: flex; align-items: baseline; gap: .4rem; }
-.pool-ink b { font-size: 1.5rem; color: var(--text-strong); font-variant-numeric: tabular-nums; }
 .ink-mark { color: var(--s4-text); }
 .battle-report { display: flex; gap: 1rem; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
 .battle-report p { margin: 0; }
@@ -127,10 +125,50 @@
 
 /* ---- the Tide Pool and camp ---- */
 .game-screen { max-width: 52rem; }
-.pool-header { display:flex; align-items:center; gap:1.25rem; flex-wrap:wrap; }
-.pool-art { flex:none; width:clamp(4rem,20vw,8rem); aspect-ratio:1; }
-.pool-header h1 { margin:0; }
-.pool-draw { margin:1.2rem 0; padding:1.1rem; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); }
+body:has(.tide-pool) { background:#080d1b; }
+.tide-pool {
+  --surface:#11192f; --raised:#202d49; --well:#0b1226; --line:#424d66; --line-strong:#8986a1;
+  --text:#e0e5f4; --text-soft:#b1bdd4; --text-strong:#fff1d6;
+  --accent:#f2c478; --accent-text:#ffd691; --on-accent:#22170d;
+  --s1:#7fc9d5; --s2:#ac9ae0; --note:#efbf6f; --radius:6px; --radius-s:4px;
+  color:var(--text); max-width:56rem; padding-inline:clamp(.75rem, 3vw, 1.5rem);
+}
+.tide-pool > .btn { margin-bottom:1rem; }
+.pool-header {
+  overflow:hidden; background:#080f25;
+  border:1px solid #a48a61; border-radius:var(--radius) var(--radius) 0 0;
+}
+/* Keep the whole panorama at its native ratio. Only the water sits behind the caption. */
+.pool-banner { display:block; width:100%; height:auto; }
+.pool-caption {
+  display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:.45rem 1rem;
+  position:relative; isolation:isolate; margin-top:-7%; padding:0 1.2rem 1rem;
+  text-shadow:0 2px 4px #030719; overflow-wrap:anywhere;
+}
+.pool-caption::before {
+  content:""; position:absolute; z-index:-1; inset:max(-5vw,-3rem) 0 0;
+  background:linear-gradient(transparent 46%, #080f25 98%),
+    linear-gradient(transparent, #080f25e6 50%) left / 35% 100% no-repeat,
+    linear-gradient(transparent, #080f25e6 50%) right / 28% 100% no-repeat;
+  mask-image:linear-gradient(90deg,black 24%,transparent 35% 72%,black 82%), linear-gradient(transparent 45%,black 86%);
+}
+.pool-caption .eyebrow { color:#f7ce89; margin:0 0 .2rem; font-size:.73rem; letter-spacing:.16em; }
+.pool-caption h1 { margin:0; color:#fff0d4; font:clamp(1.55rem,4vw,2.4rem)/1.1 Georgia,serif; letter-spacing:.025em; }
+.pool-ink { margin:0; font-size:1rem; color:#c2f4ff; line-height:1.25; }
+.pool-ink b { font-size:1.6rem; color:#97f2ff; font-variant-numeric:tabular-nums; }
+.pool-draw {
+  margin:0 0 1.2rem; padding:1.1rem 1.2rem; background:linear-gradient(#0d1429,var(--surface));
+  border:1px solid #6f604d; border-top:0; border-radius:0 0 var(--radius) var(--radius);
+}
+.pool-draw .btn { border-radius:var(--radius-s); }
+.pool-draw .btn.primary { box-shadow:inset 0 0 0 2px var(--accent), inset 0 0 0 3px #8f642f; }
+@media (max-width:620px) {
+  .pool-caption { margin-top:0; padding:.2rem .85rem .85rem; }
+  .pool-caption::before { inset:-4vw 0 0; background:linear-gradient(transparent, #080f25 4vw); mask-image:none; }
+  .pool-draw { padding:.85rem; }
+  .pool-ink { font-size:.9rem; }
+  .pool-ink b { font-size:1.25rem; }
+}
 .pool-draw .intro-actions { margin-top:.8rem; }
 .pool-draw .btn { max-width:100%; overflow-wrap:anywhere; }
 .pool-draw p { margin-block:0; }

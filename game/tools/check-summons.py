@@ -71,6 +71,9 @@ def check(browser, base, web=False):
     click('Tide Pool')
     summon = page.get_by_role('button', name='Summon · 10 ink', exact=True)
     film = page.locator('.summon-film')
+    banner = page.locator('.pool-banner')
+    banner.evaluate('img => img.decode()')
+    assert all(name in banner.get_attribute('alt') for _, name, rarity in roster if rarity == 'legendary')
     assert summon.is_disabled() and state()['ink'] == 8
     assert 'Earn 2 more ink to summon your first scientist.' in page.locator('.pool-draw').inner_text()
     assert '30 summons' in page.locator('.pool-countdown').inner_text()
@@ -136,6 +139,13 @@ def check(browser, base, web=False):
             page.reload()
             summon.wait_for()
             assert page.locator('.pool-protected').inner_text() == 'Next Rare is new'
+            assert banner.evaluate("""async img => {
+              await img.decode();
+              const art = img.getBoundingClientRect();
+              const caption = document.querySelector('.pool-caption').getBoundingClientRect();
+              return img.naturalWidth === 3 * img.naturalHeight && Math.abs(art.width - 3 * art.height) < 1
+                && art.left >= 0 && art.right <= innerWidth && caption.top >= art.top + art.height * .75;
+            }""")
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             shot('pool-protected-' + ('mobile' if web else 'desktop'))
         if key == 'gosset':
