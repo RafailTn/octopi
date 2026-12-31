@@ -17,7 +17,7 @@ export const buildings = [
       look:'A brass pipe runs down the shaft. A sounding line hangs from the crank.'},
   }),
   workplace('foundations','x1','net','Net Mender’s Shed',0,{
-    cell:1,left:false,row:7,motion:'lantern',
+    cell:1,left:false,row:7,
     station:{beat:'voyage/pins',name:'Chart table',
       look:'Two pinholes pierce the chart. The lamplight catches a smear of sealing wax.'},
   }),
@@ -28,26 +28,26 @@ export const buildings = [
     cell:9,left:false,row:6,motion:'rain',
   }),
   workplace('foundations','1','widow','Widow’s Cottage',3,{
-    cell:2,left:true,row:7,motion:'lantern',
+    cell:2,left:true,row:7,
     station:{beat:'nine/bundle',name:'Writing desk',
       look:'The papers lie face down beneath the lamp. One corner has been folded nine times.'},
   }),
   workplace('maths','x0','window','Frost Lookout',null,{
-    cell:3,left:true,row:6,motion:'dome',
+    cell:3,left:true,row:6,
     station:{beat:'window/pane',name:'Observatory window',
       look:'The brass catches turn in their sockets. A single pane looks down on the village.'},
   }),
   workplace('maths','0','apprentice','Clockmaker’s Workshop',4,{
-    cell:8,left:false,row:6,motion:'gear',
+    cell:8,left:false,row:6,
   }),
   workplace('maths','5','neris','Neris’s Cabin',5,{
     cell:14,left:true,row:7,motion:'fire',
   }),
   workplace('maths','8','cartographer','Cartographer’s Map Room',6,{
-    cell:1,left:false,row:6,motion:'lantern',
+    cell:1,left:false,row:6,
   }),
   workplace('maths','1','prism','Prism Polishing Studio',7,{
-    cell:15,left:true,row:6,motion:'gear',
+    cell:15,left:true,row:6,
   }),
   workplace('modelling','7','garden','Seed Nursery',null,{
     cell:10,left:true,row:7,motion:'spores',
@@ -67,20 +67,20 @@ export const buildings = [
     cell:11,left:true,row:7,motion:'fire',
   }),
   workplace('causal','4','hospital','Transfer Ward',null,{
-    cell:7,left:false,row:6,motion:'lantern',
+    cell:7,left:false,row:6,
     station:{beat:'blanket/return',name:'Receiving ledger',
       look:'A length of striped cloth holds the receiving book open at the crossings.'},
   }),
   workplace('causal','h','scribe','Scribe’s Office',10,{
-    cell:13,left:true,row:7,motion:'lantern',
+    cell:13,left:true,row:7,
   }),
   workplace('causal','2','clerk','Court of Petitions',null,{
-    cell:6,left:false,row:6,motion:'lantern',
+    cell:6,left:false,row:6,
     station:{beat:'plans/outside',name:'Hearing desk',
       look:'From this side of the door the chalk lines end at the threshold.'},
   }),
   workplace('causal','3','village','Village Infirmary',11,{
-    cell:7,left:true,row:6,motion:'lantern',
+    cell:7,left:true,row:6,
   }),
   workplace('causal','0','rain','Reservoir Watch House',12,{
     cell:5,left:false,row:7,motion:'rain',

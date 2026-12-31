@@ -47,17 +47,6 @@ export function paintThreshold(g,T){
   g.restore();
 }
 
-function lantern(g,x,y,t){
-  g.save();g.translate(x,y);
-  g.rotate(.034*Math.sin(t/1020));
-  g.fillStyle=ink;g.fillRect(-1,0,2,31);g.fillRect(-6,28,12,17);
-  g.fillRect(-8,29,16,3);g.fillRect(-8,42,16,3);
-  g.fillStyle=gold;g.fillRect(-5,31,10,10);
-  g.fillStyle=cream;g.fillRect(-3,32,6,8);g.fillRect(-6,28,12,1);
-  g.fillStyle='#804832';g.fillRect(-1,31,1,10);
-  light(g,0,36,32+Math.sin(t/608)*2);
-  g.restore();
-}
 export function paintRoom(g,T,art,background,t,done){
   g.save();
   g.scale(T/32,T/32);
@@ -68,7 +57,6 @@ export function paintRoom(g,T,art,background,t,done){
     g.fillStyle='#544050';for(let i=0;i<9;i++)g.fillRect(0,155+i*20,480,18);
     g.fillStyle='#713b45';g.fillRect(205,155,70,165);
   }
-  if(art.motion==='lantern')lantern(g,art.left?405:75,0,t);
   if(art.motion==='spores')for(let i=0;i<29;i++){
     const u=(i*173+t/45)%270;
     g.globalAlpha=.4+.36*Math.sin(i+u*.026);
@@ -83,29 +71,7 @@ export function paintRoom(g,T,art,background,t,done){
     const [x,y]={fen:[169,132],mould:[438,125],neris:[439,133],nurse:[291,132]}[art.id];
     light(g,x,y,53+4*Math.sin(t/140)+4*Math.cos(t/220),'255,115,23');
   }
-  if(art.motion==='gear'){
-    g.translate(art.id==='prism'?57:306,art.id==='prism'?119:60);
-    g.rotate(t/6300);
-    for(const c of [ink,gold]){
-      g.strokeStyle=c;g.lineWidth=c===ink?5:2;
-      g.beginPath();g.arc(0,0,12,0,2*Math.PI);g.stroke();
-      for(let i=0;i<12;i++){
-        g.beginPath();g.moveTo(0,i%3?-11:0);g.lineTo(0,-15);g.stroke();
-        g.rotate(Math.PI/6);
-      }
-    }
-  }
-  if(art.motion==='dome'){
-    g.strokeStyle='#ffdf8060';g.lineWidth=1;
-    const phase=t/28000;
-    for(let k=0;k<8;k++){
-      const a=phase+k*Math.PI/4;
-      if(Math.cos(a)<0)continue;
-      g.beginPath();g.moveTo(240+181*Math.sin(a),0);
-      g.quadraticCurveTo(240+216*Math.sin(a),51,240+220*Math.sin(a),120);g.stroke();
-    }
-    if(done['window/pane'])light(g,240,73,93,'154,215,255');
-  }
+  if(art.id==='window' && done['window/pane'])light(g,240,73,93,'154,215,255');
   g.restore();
 }
 
