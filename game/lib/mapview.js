@@ -5,6 +5,7 @@
 
 import { h, clear, button } from '../../app/runtime/dom.js';
 import { TILE, roomAt } from './worldgen.js';
+import { speechBubble } from './interior-art.js';
 
 // The end of the jetty lies outside the harbour's land region.
 export const placeRoom = (map, p) => p.kind === 'dock' ? map.rooms[0] : roomAt(map, p.x, p.y);
@@ -111,10 +112,23 @@ export function openMap(host, o) {
       g.fillStyle = col.strong; g.fillText(line, tx, ty + i * 14);
     });
   }
+  // Standing beside a door can cover the entire marker on a small chart.
+  // Move the balloon clear of the player and keep the balloon itself tappable.
+  const px=(o.at.x+.5)*k, py=(o.at.y+.5)*k, radius=Math.max(4,k*1.4);
+  const bubbles=[], scale=Math.min(1,k*.3);
+  for(const p of shown)if(o.hasConversation(p) && allowed(p)) {
+    const x=(p.x+.5)*k;
+    let y=(p.y+.5)*k;
+    if(Math.abs(x-px)<radius+8*scale && Math.abs(y-py)<radius+9*scale) {
+      y=y<=py ? py-radius-9*scale-1 : py+radius+6*scale+1;
+    }
+    speechBubble(g,x,y,scale);
+    bubbles.push({x,y,p});
+  }
   if (o.next) { const cx = (o.next.x + 0.5) * k, cy = (o.next.y + 0.5) * k; g.strokeStyle = col.accent; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, Math.max(6, k * 2.2), 0, Math.PI * 2); g.stroke(); }
   // you
   g.fillStyle = col.mascot; g.strokeStyle = col.strong; g.lineWidth = 2;
-  g.beginPath(); g.arc((o.at.x + 0.5) * k, (o.at.y + 0.5) * k, Math.max(4, k * 1.4), 0, Math.PI * 2); g.fill(); g.stroke();
+  g.beginPath(); g.arc(px,py,radius,0,Math.PI*2); g.fill(); g.stroke();
 
   // The door has its own symbol even if a different lead is pinned. Keep
   // both the star and the room name legible on a small, scaled canvas.
@@ -158,6 +172,8 @@ export function openMap(host, o) {
     const x = (e.clientX - r.left - canvas.clientLeft) * map.width / canvas.clientWidth;
     const y = (e.clientY - r.top - canvas.clientTop) * map.height / canvas.clientHeight;
     if (doorLabel && Math.abs(x*k-doorLabel.x) <= doorLabel.half && Math.abs(y*k-doorLabel.y) <= 8) return door;
+    const bubble=bubbles.find(b=>Math.abs(x*k-b.x)<=8*scale && Math.abs(y*k-b.y)<=6*scale);
+    if(bubble)return bubble.p;
     let best = null, bd = 3.2;
     for (const p of shown) { const d = Math.hypot(p.x + 0.5 - x, p.y + 0.5 - y); if (d < bd) { best = p; bd = d; } }
     return best;

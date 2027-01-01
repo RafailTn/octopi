@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { residents,conversation } from '../lib/remnants.js';
+import { residents,conversation,residentLines } from '../lib/remnants.js';
 import { landings } from '../lib/landings.js';
 import { drawFenTable } from '../lib/fen-table.js';
 
@@ -39,6 +39,25 @@ test('Fen points to the next unresolved action when the beacon is restored first
     assert.match(speak('fen',0,done),details);
     assert.doesNotMatch(speak('fen',0,done),/bell/);
     assert.match(speak('fen',1,done),/bell.*other cup/);
+  }
+});
+
+test('Fen keeps the shape of the Keepers optional and only discusses the Gremlin after the beacon is restored',()=>{
+  const fen=residents.find(p=>p.id==='fen');
+  const visit=(count,done={})=>residentLines(fen,{count},{voices:{},portClues:{fenCups:true}},[],{done});
+  const first=visit(0);
+  assert.match(first.story.at(-1),/second cup/);
+  assert.doesNotMatch(first.story.join(' '),/Living Ink|Gremlin/);
+  const shapes=first.topics.find(t=>t.label.includes('Keepers'));
+  assert.match(shapes.lines.join(' '),/Heron Archivist.*Living Ink.*My brother/);
+  for(const answer of [undefined,'name','hatch']) {
+    const done=answer ? {'knocking/answer':answer} : {};
+    assert.ok(!visit(0,done).topics.some(t=>t.label.includes('Gremlin')));
+    const lit=visit(1,done);
+    assert.match(lit.story.at(-1),answer ? /other cup/ : /Ask Pip/);
+    const gremlin=lit.topics.find(t=>t.label.includes('Gremlin'));
+    assert.match(gremlin.lines.join(' '),/rain on a bucket.*Noise gives it a body/);
+    assert.doesNotMatch(gremlin.lines.join(' '),/brother|hatch|bell/);
   }
 });
 

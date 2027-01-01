@@ -195,6 +195,11 @@ way, by the keeper or the gate guardian, in a small speech box.
   map or in **Places on this island**, or walk up and press Enter or Space.
   At the seven shared landmarks, choose **Enter** to go inside or inspect
   the landmark for its outdoor activities, records and shortcuts.
+- **New conversations.** A gold speech bubble marks a resident you’ve met
+  who has more to say. Look above them or their door, on the map, or for
+  **New conversation** in Places. A gold dot marks an unread question.
+  The bubble stays until you’ve heard all the available news. After a boss
+  victory, a message points you to someone with a new response.
 - **Inside**, walk up to the resident or a marked furnishing and press Enter
   or Space. You can also tap the person, the furnishing or the buttons below
   the room. Walk out through the bottom doorway, press Escape or choose
@@ -204,12 +209,12 @@ way, by the keeper or the gate guardian, in a small speech box.
   filled in from the lesson list (`lib/worldgen.js`), so a new lesson gets a
   keeper without editing a map. Roads loop; shortcuts into a district are
   barred by the same guardian as its main gate.
-- **Climates.** Each island has its own: Driftwood Isle a windy temperate
-  coast with gulls and falling leaves, The Lattice a snowbound height with firs,
-  Golem Reef a wet forest with passing showers, Arrowhead Keys dry
-  ground with palms and blowing dust. Each has a night palette, a tree
-  silhouette and a harbour building. Weather respects reduced motion.
-- **The traveller** can be male or female. Choose on first arrival or change at camp. Your traveller carries a lantern. The octopus lives inside it. The first scientist in your party walks with you on the islands, inside buildings and in boss chambers. Each completed lesson lights a pane at
+- **Climates.** Shore pines and sea thrift grow along Driftwood Isle’s windy
+  beaches. Snow gathers on the rowans and junipers of The Lattice. Golem
+  Reef’s showers feed tree ferns and luminous fungi. Agaves and prickly
+  pears grow among the palms of Arrowhead Keys. Each island has its own
+  night palette and harbour building. Weather respects reduced motion.
+- **The traveller** can be male or female. Choose on first arrival or change at camp. Your traveller carries a lantern. The octopus lives inside it. The first scientist in your party floats beside you as a spirit on the islands, inside buildings and in boss chambers. Stop for a moment to see each scientist's own expressions and gestures. Reduced motion keeps the spirit in a still pose as it follows you. Each completed lesson lights a pane at
   the harbour lodge. Completed fieldwork gives the telescope a blue glow.
   The game derives these changes from the same save as the lessons.
 - **Map and journal.** M opens a map that fills in as you walk and travels to
@@ -251,13 +256,15 @@ The research behind this is in `docs/exploration-research.md`.
 | `lib/` | the game rules (pure modules: battle, gacha, companions, hints, gates, problems, story, types) and the world (`worldgen.js`, `world.js`, `ui.js`) |
 | `lib/audio-manifest.js`, `media/audio/` | MP3 components, island scores, creature cues and the ten room loops shared across 29 interiors. The Outlier uses only the common chamber sounds. |
 | `lib/audio.js`, `lib/audio-mixer.js` | Game events, scheduled voices, environment changes, playback and cinematic handoff. The audition mixes and original masters stay outside the game. |
-| `lib/night.js`, `img/night/` | Night palettes, 32-pixel terrain tiles, local sprite sheets, moonlit horizon and lantern light. Sheets have four columns, with two rows for side strides and four for other sprites. Keep artwork aligned to the bottom of each cell and leave transparent gutters. |
+| `lib/night.js`, `img/night/` | Night palettes, 32-pixel terrain tiles, local sprite sheets, moonlit horizon and lantern light. Most sheets have four columns. The plant sheet has six columns and one row per island. Keep artwork aligned to the bottom of each cell and leave transparent gutters. |
 | `lib/engrave.js` | Water glints and fallback scenery while pixel art loads |
+| `lib/flora.js`, `lib/scenery-layout.js`, `img/night/flora.png` | Six plants per island join the original trees and giant fungus. Each species has a fixed size. Mature trees get the clearest plots first, leaving room for shrubs and flowers. Shore and inland habitats favour different species. Branches fade where they cover the traveller. |
 | `lib/motion.js`, `lib/camera.js` | movement and camera, pure and tested |
 | `lib/islands.js`, `lib/props.js`, `lib/ambient.js`, `lib/mapview.js` | island layouts and themes, code-drawn landmarks, leaves and gulls, the map overlay |
 | `lib/buildings.js`, `lib/interior.js`, `lib/interior-art.js`, `lib/indoor-quests.js` | entrances, residents, walkable rooms, furniture, story actions and their saved outcomes |
 | `lib/discoveries.js`, `lib/fieldwork/` | the finds with their sources, and the fieldwork models and views |
 | `lib/profile.js`, `lib/walker.js` | Side walk cycle, plus a fallback traveller while the sprite sheet loads |
+| `lib/follower.js`, `lib/spirit*.js`, `img/night/spirits.png` | The lead scientist follows the traveller's path. The sprite sheet has three 418 px cells per row in `AVATARS` order. Each spirit's face, gestures and props use coordinates within its own cell. |
 | `lib/keepers.js`, `img/keepers/` | Local keeper assignments and engravings shared between dialogue and the map. The original eight are in `img/scenery/`. |
 | `lib/cast.js` | the cast: each keeper, guardian, mob, creature and monster with a personality, a verbal habit, a typing pace and pauses, and their lines |
 | `lib/speakers.js` | who is speaking (name, picture, voice), shared by the world and the lesson flows |
@@ -329,6 +336,7 @@ node game/tools/validate.mjs                           # every lesson, then the 
 .pixi/envs/default/bin/python game/tools/check-game.py           # end to end: review, guardians, lesson, checkpoint, world
 .pixi/envs/default/bin/python game/tools/check-summons.py       # all 18 films on desktop and web, after the web build
 .pixi/envs/default/bin/python game/tools/check-companion-hints.py  # saved replies, limits and party changes
+.pixi/envs/default/bin/python game/tools/check-companion-walk.py   # floating, Camp swaps, buildings, boss chambers and reduced motion
 .pixi/envs/default/bin/python game/tools/check-assessment-recovery.py  # interrupted checkpoints and trials
 .pixi/envs/default/bin/python game/tools/check-investigations.py # the investigations in the game
 .pixi/envs/default/bin/python game/tools/check-doors.py          # solve locally with misses, then enter all 16 rooms

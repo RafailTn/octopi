@@ -18,6 +18,7 @@ import { reducedMotion } from '../../app/widgets/draw2d.js';
 import { monsterSpeaker } from './speakers.js';
 import { portraitOf } from './vn.js';
 import { cases, lanternMemory, wrecklight } from './concordance.js';
+import { unreadConversations, victoryNotice } from './resident-news.js';
 import * as P from '../runtime/progress.js';
 
 // Interactive points on the four 2×2 machine sheets, in local percentages.
@@ -198,7 +199,7 @@ export function bossDuel(room, host, done) {
   const beacon=id==='noise-gremlin', quiet=prefs.reduced || reducedMotion();
   const boss=host.querySelector('.chamber-boss'), scene=boss.parentNode;
   let stroke=null;
-  let values=saved || initialBoard(id), won=false, opened=false, render=null;
+  let values=saved || initialBoard(id), won=false, opened=false, render=null, notice='';
   document.querySelector('.victory')?.remove();
   const panel=h('section',{class:'chamber-challenge puzzle-intro','aria-label':monster});
   const start=button(saved?'Resume puzzle':'Start puzzle',open,'primary');
@@ -221,8 +222,9 @@ export function bossDuel(room, host, done) {
     const record=cases[island];
     const message=h('p',{class:'victory',role:'status'},monster+' defeated'+
       (position<4?' · '+record.pieces[index]+(index===3?' · '+record.document+' assembled. See Journal.':''):''));
+    if(notice)message.append(h('small',{class:'conversation-notice'},notice));
     document.body.append(message);
-    setTimeout(()=>message.remove(),3500);
+    setTimeout(()=>message.remove(),notice?6000:3500);
   }
 
   function open() {
@@ -403,7 +405,8 @@ export function bossDuel(room, host, done) {
     const check=button('Test mechanism',()=>{
       if(won) return;
       dirty=true;
-      const before=P.investigations().filter(c=>c.complete).length;
+      const previous=P.investigations(), before=previous.filter(c=>c.complete).length;
+      const prior=position<4 && unreadConversations(previous.find(c=>c.id===island),P.progress());
       if (!P.finishBoss(island,position)) {
         panel.dataset.reaction='warning';
         feedback.textContent=guide.warn+' '+puzzle.hint;
@@ -430,6 +433,7 @@ export function bossDuel(room, host, done) {
       art.querySelectorAll('button').forEach(el=>{el.disabled=true;});
       const finish=button('Continue',close,'primary'), record=cases[island];
       const investigations=P.investigations(), local=investigations.find(c=>c.id===island);
+      if(prior)notice=victoryNotice(prior,local,P.progress());
       const piece=position<4 && recordGuide && readFragment(id,P.quests().stories?.done,local.passed);
       const recovered=position<4 && h('p',{class:'instrument-record',tabindex:-1},record.document+' · '+record.pieces[index]);
       const jump=recovered && button('Read the finding ↓',()=>{
@@ -441,6 +445,7 @@ export function bossDuel(room, host, done) {
       desk.replaceChildren(...[
         h('small',{},monster+' · Defeated'+(room.lap ? '' : ' · +'+INK_REWARDS.boss+' ink')),jump,h('h2',{},puzzle.title),
         h('p',{role:'status'},puzzle.result),h('p',{class:'instrument-outcome'},guide.release),
+        notice?h('p',{class:'conversation-notice'},notice):null,
         hydra?h('p',{class:'reel-caption'},'Click. A breath. Then the same broken call, a little farther away.'):null,
         recovered,
         position<4 && (beacon || id==='outlier')?inspectFragment(beacon):null,

@@ -165,7 +165,7 @@ export function nightArt(redraw, bossIndex, climate, makeImage = () => new Image
     pending.clear();
     for(const name of Object.keys(art))if(name!=='dispose')delete art[name];
   }};
-  const sheets = ['places','relics','traces','keepers','horizon','ground','travellers','stride','gateposts','structures','strongholds','chambers','exteriors'];
+  const sheets = ['places','flora','relics','traces','keepers','horizon','ground','travellers','stride','gateposts','structures','strongholds','chambers','exteriors'];
   if(climate==='alpine' || climate==='tropic')sheets.push('annexes');
   for(const name of sheets){
     const img=makeImage(name);
@@ -175,7 +175,7 @@ export function nightArt(redraw, bossIndex, climate, makeImage = () => new Image
       if(name==='horizon') art.sky=img;
       else if(name==='ground' || name==='gateposts' || name==='chambers') art[name]=img;
       else {
-        const columns = name === 'strongholds' ? 2 : (name === 'structures' || name === 'annexes') ? 3 : 4;
+        const columns = {flora:6, strongholds:2, structures:3, annexes:3}[name] ?? 4;
         const n = img.width / columns;
         art[name] = Array.from({ length: columns * img.height / n }, (_, i) => {
           if(name==='places' && i>=8 && i<12)return treeCell(img,i-8);

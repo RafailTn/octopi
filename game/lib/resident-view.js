@@ -7,6 +7,12 @@ export function residentName(person,done) {
   return person.id==='name' && done?.['ember/offer'] ? 'Ember' : person.name;
 }
 
+export function markConversation(button,unread) {
+  button.classList.toggle('new-conversation',unread);
+  if(unread)button.setAttribute('aria-description','New conversation');
+  else button.removeAttribute('aria-description');
+}
+
 export function storyTitle(tale,done) {
   if(tale.id==='ember' && !done?.['ember/offer']) return 'A Name That Carries';
   if(tale.id==='sounder' && !done?.['sounder/key']) return 'Familiar handwriting';
@@ -29,5 +35,14 @@ export function residentTurn(id,dialogue,memory,ledger,lead) {
     if(lines.length===1) lines.push({text:lead,narr:true});
     else topics.push({label:'Where should I go?',lines:[{text:lead,narr:true}]});
   }
-  return {lines,topics};
+  // A return visit can change the greeting without unlocking any news.
+  // Directions are narration, never testimony. Unfinished topics stay marked
+  // until the last of their currently available lines has been heard.
+  const voice=memory.voices[id], unheard=new Set();
+  if(voice?.count) {
+    for(const text of [...lines,...topics.flatMap(t=>t.lines)]) {
+      if(typeof text==='string' && text!==dialogue.smallTalk && !voice.lines?.includes(text)) unheard.add(text);
+    }
+  }
+  return {lines,topics,unheard};
 }

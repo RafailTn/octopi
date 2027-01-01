@@ -135,6 +135,7 @@ export function enterChamber(stage, room, party, paint, stop, leave) {
       const distance = step(b,input || {x:0,y:0},dt/1000,blocked);
       if (input) hero.face = facing(hero.face,input);
       hero.moving = distance > .0001;
+      hero.idle = hero.moving ? 0 : hero.idle + dt;
       const stride=Math.floor(hero.phase/Math.PI);
       hero.phase = hero.moving ? hero.phase + distance*Math.PI/(hero.face[0] ? STEP_LENGTH : .8) : 0;
       if (hero.moving && Math.floor(hero.phase/Math.PI)!==stride) audio.step();

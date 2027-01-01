@@ -7,7 +7,7 @@ import { findPath } from './worldgen.js';
 import { makeFollower } from './follower.js';
 import { STEP_LENGTH } from './profile.js';
 import { buildingFor } from './buildings.js';
-import { residentName } from './resident-view.js';
+import { markConversation, residentName } from './resident-view.js';
 import { paintRoom, paintWorktable, paintThreshold } from './interior-art.js';
 
 export const floor = {width:15,height:10};
@@ -50,6 +50,12 @@ export function enterInterior(stage,building,resident,options) {
   const exit=button('Leave building',leave,'ghost small interior-exit');
   const greeting=()=> 'Talk to '+residentName(person,done).replace(/^(The|An|A) /,word=>word.toLowerCase());
   const greet=person && button(greeting(),()=>approach(person),'ghost small interior-person');
+  function updateGreeting() {
+    if(!greet)return;
+    greet.textContent=greeting();
+    markConversation(greet,options.hasConversation(person));
+  }
+  updateGreeting();
   const desk=art.station || building.exhibit;
   const use=desk && button(desk.name,()=>approach(furniture),'ghost small interior-furniture');
   const controls=h('div',{class:'interior-actions'},greet,use);
@@ -126,6 +132,7 @@ export function enterInterior(stage,building,resident,options) {
     const distance=step(b,input||{x:0,y:0},dt/1000,blocked);
     if(input)hero.face=facing(hero.face,input);
     hero.moving=distance>.0001;
+    hero.idle=hero.moving ? 0 : hero.idle+dt;
     const stride=Math.floor(hero.phase/Math.PI);
     hero.phase=hero.moving?hero.phase+distance*Math.PI/(hero.face[0]?STEP_LENGTH:.8):0;
     if (hero.moving && Math.floor(hero.phase/Math.PI)!==stride) audio.step();
@@ -171,7 +178,7 @@ export function enterInterior(stage,building,resident,options) {
       root.inert=value;
       if(value)halt();
       else {
-        if(greet)greet.textContent=greeting();
+        updateGreeting();
         // The new desk is on the other side of the aisle from the hearing.
         if(id==='clerk' && done['plans/outside'] && layout.tables.length===1){
           const next=roomLayout(id,done);

@@ -1,5 +1,6 @@
-"""Verify the lead scientist's actual walking frames on the island and in a chamber."""
+"""Verify the lead spirit on the island, in a building and in a boss chamber."""
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -25,81 +26,111 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.set_default_timeout(6000)
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
-        # Associate each generated walking strip with its source row and view.
-        # Record only frames painted on screen, not frames produced by the cache.
+        # Follow the source crop through the cached layers to the actual game canvases.
+        # Distinguish a gesture (redrawn frame) from floating (changing transform).
         page.add_init_script("""{
           const proto = CanvasRenderingContext2D.prototype, draw = proto.drawImage;
-          const strips = new WeakMap();
-          window.walk = new Set();
+          const source = new WeakMap(), revisions = new WeakMap();
+          window.visibleSpirits = [];
           proto.drawImage = function(src, ...args) {
-            const sheet = src.src?.endsWith('/night/companions.png');
-            if (sheet && this.canvas.width === 32*72 && args[2] === 72)
-              strips.set(this.canvas, [Math.floor(args[1]/72), args[0]/72]);
-            if (this.canvas.matches?.('.world-canvas, .chamber-floor')) {
-              const flip = this.getTransform().a < 0;
-              if (sheet) window.rest = [args[1]/72, args[0]/72, flip];
-              if (strips.has(src)) {
-                window.rest = null;
-                window.walk.add(JSON.stringify([...strips.get(src), flip, args[0]/72]));
+            if (src.src?.endsWith('/night/spirits.png'))
+              source.set(this.canvas, (args[1]*3+args[0])/418);
+            if (source.has(src)) {
+              if (this.canvas.matches('.world-canvas, .interior-floor, .chamber-floor')) {
+                const {e,f,a} = this.getTransform();
+                visibleSpirits.push({index:source.get(src), scene:this.canvas.classList[0],
+                  x:e, y:f, scale:a, pose:revisions.get(src)});
+                if (visibleSpirits.length>120) visibleSpirits.shift();
+              } else if (this.canvas.width===418) {
+                source.set(this.canvas,source.get(src));
+                revisions.set(this.canvas,(revisions.get(this.canvas)||0)+1);
               }
             }
             return draw.call(this, src, ...args);
           };
         }""")
         page.goto(base + '#/world')
-        page.wait_for_function('() => window.rest')
+        page.wait_for_function('() => visibleSpirits.length')
         rows = page.evaluate("""async () => (await import('/octopi/game/lib/follower.js')).AVATARS""")
         page.evaluate('window.island = __octopi.world; void 0')
 
-        def walk(key, name, column):
-            expected = [rows.index(name), column, key == 'ArrowLeft']
-            page.evaluate('walk.clear()')
-            page.keyboard.down(key)
-            try:
-                # The follower turns a tile after the traveller.
-                page.wait_for_function("""expected => [...walk].map(JSON.parse).filter(frame =>
-                    expected.every((value,i) => frame[i] === value)).length >= 5""", arg=expected)
-            finally:
-                page.keyboard.up(key)
-            page.wait_for_function('() => window.rest')
-            assert page.evaluate('rest') == expected, (key, name, page.evaluate('rest'))
+        def reset():
+            page.evaluate('visibleSpirits.length=0')
 
-        def steady_diagonal(horizontal, vertical, name, wait_for_turn, wait_for_stride):
-            page.evaluate('walk.clear()')
-            page.keyboard.down(horizontal)
-            page.keyboard.down(vertical)
-            try:
-                page.wait_for_function(wait_for_turn)
-                page.evaluate('walk.clear()')
-                page.wait_for_function(wait_for_stride)
-                frames = page.evaluate('[...walk].map(JSON.parse)')
-                views = {tuple(frame[:3]) for frame in frames}
-                assert len(frames) >= 5 and len(views) == 1, (views, len(frames))
-                row = rows.index(name)
-                assert views.pop() in [(row, 4, horizontal == 'ArrowLeft'),
-                                       (row, 2 if vertical == 'ArrowUp' else 0, False)]
-            finally:
-                page.keyboard.up(horizontal)
-                page.keyboard.up(vertical)
-            page.wait_for_function('() => window.rest')
+        def idle(name, scene):
+            reset()
+            page.wait_for_function("""() => new Set(visibleSpirits.map(f=>f.pose)).size>=5 &&
+              new Set(visibleSpirits.map(f=>f.y)).size>=5""")
+            frames = page.evaluate("visibleSpirits")
+            assert all(f['index']==rows.index(name) and f['scene']==scene for f in frames), frames[-1]
+            assert all(f['scale']>0 for f in frames)
 
-        walk('ArrowDown', 'pascal', 0)
-        walk('ArrowUp', 'pascal', 2)
+        def move(name, scene, *keys):
+            reset()
+            for key in keys:
+                page.keyboard.down(key)
+            try:
+                page.wait_for_function("""() => visibleSpirits.length>=6 &&
+                  visibleSpirits.some(f=>Math.hypot(f.x-visibleSpirits[0].x,f.y-visibleSpirits[0].y)>15)""")
+                frames = page.evaluate('visibleSpirits')
+                assert all(f['index']==rows.index(name) and f['scene']==scene for f in frames)
+                # The idle rig returns to its neutral pose while travelling.
+                assert len({f['pose'] for f in frames[-4:]}) == 1
+            finally:
+                for key in keys:
+                    page.keyboard.up(key)
+
+        idle('pascal', 'world-canvas')
+        move('pascal', 'world-canvas', 'ArrowDown')
+        move('pascal', 'world-canvas', 'ArrowUp')
         page.goto(base + '#/camp')
         page.locator('.companion-card', has_text='Blaise Pascal').locator('.chip').click()
         page.get_by_role('button', name='← Island').click()
         page.wait_for_selector('.world-canvas')
         assert page.evaluate('island === __octopi.world')
-        walk('ArrowDown', 'noether', 0)
+        idle('noether', 'world-canvas')
 
-        # A long open diagonal through the Foundry harbour. Wait until the
-        # scientist has rounded the initial turn before sampling the frames.
-        page.evaluate('island.place(26, 9)')
-        steady_diagonal('ArrowLeft', 'ArrowDown', 'noether',
-                        '() => island.state().x < 25', '() => island.state().x < 21')
-        state = page.evaluate('island.state()')
-        assert abs(state['x'] + state['y'] - 36) < .3, state
+        # Use the open diagonal through the Foundry harbour, including the first corner.
+        page.evaluate('island.place(26,9)')
+        page.keyboard.down('ArrowLeft')
+        page.keyboard.down('ArrowDown')
+        try:
+            page.wait_for_function('() => island.state().x < 25')
+            reset()
+            # Stop before the harbour railing at y=14.78 bends the path.
+            page.wait_for_function('() => island.state().x < 22')
+            pos = page.evaluate('island.state()')
+            assert abs(pos['x'] + pos['y'] - 36) < .35, pos
+            helper = pos['follower']
+            assert abs(math.hypot(pos['x']-helper['x'],pos['y']-helper['y'])-1)<.01, pos
+            assert page.evaluate('i=>visibleSpirits.length && visibleSpirits.every(f=>f.index===i && f.scale>0)',
+                                 rows.index('noether'))
+        finally:
+            page.keyboard.up('ArrowLeft')
+            page.keyboard.up('ArrowDown')
 
+        page.evaluate("""() => {
+          const door = island.entrance('mould');
+          island.place(door.x, door.y+1);
+        }""")
+        page.keyboard.press('Enter')
+        page.wait_for_selector('.interior-floor')
+        idle('noether', 'interior-floor')
+        move('noether', 'interior-floor', 'ArrowUp')
+        page.keyboard.press('Escape')
+        page.wait_for_selector('.interior-floor',state='detached')
+        # A legacy pending save still needs the first district's commissions.
+        page.evaluate("""async () => {
+          const P=await import('/octopi/game/runtime/progress.js');
+          const B=await import('/octopi/game/lib/battle.js');
+          const {findTrack}=await import('/octopi/content/course.js');
+          for(const {id} of findTrack('modelling').units[0].lessons) if(id) {
+            P.progress().lessons[id]={done:true};
+            B.creditCommission(P.progress().game.battle,'modelling',id);
+          }
+          __octopi.world.refreshProgress();
+          if (!P.gameView('modelling').pending) throw Error('First boss still sealed');
+        }""")
         page.evaluate("""() => {
           const door = island.find('monster');
           island.place(door.x, door.y+1);
@@ -107,13 +138,17 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         page.keyboard.press('ArrowUp')
         page.keyboard.press('Enter')
         page.wait_for_selector('.chamber-floor')
-        walk('ArrowRight', 'noether', 4)
-        walk('ArrowLeft', 'noether', 4)
-        steady_diagonal('ArrowRight', 'ArrowUp', 'noether',
-                        '() => [...walk].map(JSON.parse).some(([,column,flip]) => column === 2 || (column === 4 && !flip))',
-                        '() => walk.size >= 12')
+        idle('noether', 'chamber-floor')
+        move('noether', 'chamber-floor', 'ArrowRight')
+        move('noether', 'chamber-floor', 'ArrowLeft')
+        move('noether', 'chamber-floor', 'ArrowRight', 'ArrowUp')
+        page.emulate_media(reduced_motion='reduce')
+        page.wait_for_timeout(350)
+        reset()
+        page.wait_for_function('() => visibleSpirits.length>=8')
+        assert page.evaluate('new Set(visibleSpirits.map(f=>JSON.stringify(f))).size===1')
         assert not errors, errors
-        print('Cardinal and diagonal walking, resting frames, Camp leader change and chamber passed.')
+        print('Spirit hovering, movement, idle poses, Camp lead change, building, chamber and reduced motion passed.')
     finally:
         server.terminate()
         server.wait()

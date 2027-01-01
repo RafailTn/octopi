@@ -7,6 +7,7 @@ import { ROSTERS } from './battle.js';
 import { bossPortrait,bossSprite } from './boss-portrait.js';
 import { COMPANIONS } from './companions.js';
 import { AVATARS } from './follower.js';
+import { COLUMNS } from './spirit-art.js';
 import { rigFor } from './idle.js';
 
 const root='/octopi/game/img/';
@@ -14,7 +15,7 @@ const sheet=(file,cell,columns)=>({src:root+'night/'+file+'.png',cell,columns});
 const mask=src=>({src,mask:true});
 const person=(kind,island,cell,id,name,history,portrait,sprite=portrait)=>({
   key:kind+'/'+id,kind,island,cell,name,history,portrait,sprite,
-  motion:kind==='companion'?null:kind==='traveller'?'stride':rigFor(kind,island,cell,id).move
+  motion:kind==='companion'?'float':kind==='traveller'?'stride':rigFor(kind,island,cell,id).move
 });
 export const identities=[
   ...residents.map(r=>({
@@ -34,7 +35,7 @@ export const identities=[
     person('boss',island,i,b.id,b.name,b.epithet,
       bossPortrait(b.id),bossSprite(b.id)))),
   ...COMPANIONS.map(c=>person('companion',null,AVATARS.indexOf(c.id),c.id,c.name,c.years+' · '+c.epithet,
-    mask(root+'portraits/'+c.id+'.png'),sheet('companions',AVATARS.indexOf(c.id)*6,6))),
+    mask(root+'portraits/'+c.id+'.png'),sheet('spirits',AVATARS.indexOf(c.id),COLUMNS))),
   ...Object.entries(MOBS).flatMap(([island,list])=>list.map((name,i)=>
     person('creature',island,i,island+'-'+i,name,'Review encounter · '+island,mask(root+'mobs/'+island+'-'+i+'.png')))),
   ...['male','female'].map((id,i)=>({...person('traveller',null,i,id,'Sounder · '+id,'A letter in your own hand.',{src:root+'dialogue/sounder-'+id+'.webp'},sheet('travellers',8*i,4)),

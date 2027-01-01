@@ -17,7 +17,10 @@ test('canonical identities have complete and distinct source references',()=>{
       assert.ok(!all.has(digest),p.key);
       all.add(digest);
     }
-    if(p.kind==='companion')assert.equal(p.motion,null);
+    if(p.kind==='companion'){
+      assert.equal(p.motion,'float');
+      assert.deepEqual(p.sprite,{src:'/octopi/game/img/night/spirits.png',cell:p.cell,columns:3});
+    }
     else assert.ok(p.motion,p.key);
     if(p.kind==='resident')assert.ok(p.stories.length,p.name);
   }

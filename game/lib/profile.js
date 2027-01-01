@@ -1,6 +1,12 @@
 // Distance in tiles covered by one half-cycle of the side walk.
 export const STEP_LENGTH = 1.25;
 
+export const WALK_FRAMES = 32;
+
+export function walkIndex(phase) {
+  return Math.round(phase * WALK_FRAMES / (2*Math.PI)) % WALK_FRAMES;
+}
+
 // Right-facing poses in the 96px traveller cell. Each row gives the ankle
 // offset, heel lift, boot angle and knee position. First half bears weight,
 // second half recovers. The opposite leg starts eight poses later.
@@ -56,10 +62,10 @@ export function profileCycle(idle) {
   const light = lamp.getContext('2d');
   light.drawImage(idle,62,47,12,3,2,0,12,3);
   light.drawImage(idle,60,50,14,13,0,3,14,13);
-  return Array.from({length:32}, (_,i) => {
+  return Array.from({length:WALK_FRAMES}, (_,i) => {
     const frame = document.createElement('canvas');
     frame.width = frame.height = 96;
-    const g = frame.getContext('2d'), phase = i*Math.PI/16;
+    const g = frame.getContext('2d'), phase = i*2*Math.PI/WALK_FRAMES;
     const j = Math.floor(i/2)%8;
     const drop = i%2 ? (drops[j]+drops[(j+1)%8])/2 : drops[j];
     leg(g,footPose(phase+Math.PI),true,drop,idle);

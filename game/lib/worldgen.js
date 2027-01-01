@@ -465,6 +465,9 @@ export function generate(track, { caseIds = [], extraCases = [], halls = [], pos
   for (const o of objects) if (o.kind==='keeper' || o.kind==='scout')
     occupiedArt.push({x:o.x+.5,y:o.y+.86,size:1.2});
   clearScenery(map,occupiedArt);
+  // Keep the final silhouettes for larger crowns. Protect review slots
+  // even when empty, without clearing any extra tiles from the map.
+  map.occupiedArt=occupiedArt.concat(reviewPlots(map));
   if (halls.length) connectBuildingApproaches(map);
   return map;
 }
@@ -567,9 +570,14 @@ export function encounterSpot(map, anchor, actors, saved, watcher = false) {
   });
 }
 
-// Check the full visible extent after all placements, including the late
-// boss clearings. Allow for the largest sprite and its random offset.
+// Reserve the original grove footprint when generating terrain, including
+// the late boss clearings. sceneryLayout fits larger crowns in open space.
 export const sceneryExtent = {[TREE]:2.5, [ROCK]:1.4, [REED]:1.35};
+
+function reviewPlots(map) {
+  const slots=[map.harbourSlot,...map.objects.filter(o=>o.slot).map(o=>o.slot)];
+  return slots.map(p=>({x:p.x+.5,y:p.y+.86,size:1}));
+}
 
 // A ridge is a progression barrier, so use low stones at a gate
 // instead of opening a path or drawing a tall crag over the gatepost.
@@ -805,8 +813,7 @@ function distribute(map,halls,posts,occupiedArt) {
   // A review can occupy the tile beside a keeper, including under the eaves.
   const desks=objects.filter(o=>o.kind==='keeper' || o.kind==='scout')
     .map(o=>({x:o.x+.5,y:o.y+.86,size:1.6}));
-  for(const p of [map.harbourSlot,...keepers.map(k=>k.slot)])
-    desks.push({x:p.x+.5,y:p.y+.86,size:1});
+  desks.push(...reviewPlots(map));
   // The boss title and house sign project above their respective roofs.
   const strongholds=objects.filter(o=>o.kind==='monster');
   const nearHall=p=>strongholds.some(o=>Math.abs(p.x-o.x)<FACADE_SIZE+1 && Math.abs(p.y-o.y)<FACADE_SIZE+2);

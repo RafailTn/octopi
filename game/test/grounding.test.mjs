@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawStructure, travellerSole } from '../lib/grounding.js';
+import { drawStructure, plantOpacity, travellerSole } from '../lib/grounding.js';
 import { drawAftermath } from '../lib/quest-traces.js';
 import { copyPropCell, treeCell } from '../lib/night.js';
 
@@ -45,6 +45,22 @@ function context() {
     drawImage(sprite,...args) { this.layer=sprite; this.image=args; },
   };
 }
+
+test('only painted branches over the traveller fade, including mirrored canopies', () => {
+  const tree=cell(96,96), plot={x:5,y:5,size:3,flip:false};
+  for (let y=6;y<52;y++) tree.row(y,10,49);
+  for (let y=52;y<90;y++) tree.row(y,44,52);
+  assert.equal(plantOpacity(tree,plot,4.2,5.1),1); // In front.
+  assert.equal(plantOpacity(tree,plot,5.8,4),1); // Empty side of the crown.
+  assert.equal(plantOpacity(tree,plot,4.2,4),.35);
+  const tips=plantOpacity(tree,plot,4.2,2.5);
+  assert.ok(tips>.35 && tips<1);
+  plot.flip=true;
+  assert.equal(plantOpacity(tree,plot,4.2,4),1);
+  assert.equal(plantOpacity(tree,plot,5.8,4),.35);
+  for (const tile of [26,60,84]) drawStructure(context(),tree,0,0,tile,[3,3]);
+  assert.equal(tree.reads,1);
+});
 
 test('the planted boot sets each traveller pose’s ground line, independent of padding and zoom', () => {
   for (const bottom of [88, 89, 90, 92, 93]) {

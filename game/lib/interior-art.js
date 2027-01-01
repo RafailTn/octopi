@@ -5,6 +5,29 @@ import { light } from './night.js';
 // The room backdrops stop at the edge of the floor. Freestanding objects
 // share the game's depth ordering and can change without repainting a room.
 const ink='#160f20',gold='#ecb770',cream='#ffefb5';
+// An outlined speech balloon with three dark dots, legible against both
+// the snow and the night sky. Keep it still, like the quest diamond.
+export function speechBubble(g,x,y,scale) {
+  g.save();
+  g.translate(Math.round(x),Math.round(y));
+  g.scale(scale,scale);
+  g.fillStyle=ink;
+  g.fillRect(-8,-4,16,8);
+  g.fillRect(-6,-6,12,12);
+  g.fillRect(-5,5,5,4);
+  g.fillRect(-1,5,2,2);
+  g.fillStyle='#ffcb58';
+  g.fillRect(-6,-3,12,6);
+  g.fillRect(-5,-4,10,8);
+  g.fillRect(-3,4,3,2);
+  g.fillRect(-3,6,1,1);
+  g.fillStyle=cream;
+  g.fillRect(-5,-4,10,1);
+  g.fillStyle=ink;
+  for(const dx of [-5,-1,3])g.fillRect(dx,-1,2,2);
+  g.restore();
+}
+
 function diamond(g,x,y,r){
   g.save();g.translate(x,y);g.rotate(Math.PI/4);
   g.fillStyle=ink;g.fillRect(-r,-r,r*2,r*2);
@@ -14,7 +37,7 @@ function diamond(g,x,y,r){
 
 // A warm threshold and a house-shaped sign distinguish civilian entrances
 // from boss arches, including when scene lighting is turned down.
-export function doorMarker(g,x,y,top,T,active,glow,viewTop){
+export function doorMarker(g,x,y,top,T,active,glow,viewTop,news=false){
   glow(g,x,y-.38*T,T*.97);
   const u=Math.max(1,T/34);
   g.save();g.translate(Math.round(x),Math.round(y));
@@ -25,7 +48,11 @@ export function doorMarker(g,x,y,top,T,active,glow,viewTop){
   // The roof may be above the screen when standing close on a small device.
   const h=Math.round((Math.min(y-T,Math.max(top-9*u,viewTop+12*u))-y)/u);
   g.translate(0,h);
-  if(active){
+  if(news){
+    if(active)diamond(g,17,0,6);
+    else g.translate(9,0);
+    speechBubble(g,-17,0,1);
+  } else if(active){
     diamond(g,10,0,6);
     g.translate(-8,0);
   }

@@ -100,7 +100,7 @@ test('all sprite layers have valid joints and return to the same pose after 36 t
   }
 });
 
-test('historical companions keep a static likeness',()=>{
+test('spirits do not get a second idle rig from the resident renderer',()=>{
   AVATARS.forEach((id,i)=>assert.equal(rigFor('companion','',i,id),null));
 });
 

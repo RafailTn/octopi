@@ -23,7 +23,7 @@ function paintedBase(sprite, box) {
   // Keep each column's height, including the empty spans between legs.
   // Shadow pixels below the original anchor never move doors or lights.
   if (sprite.contactGap) bottoms.fill(0,...sprite.contactGap);
-  return {bottom:bottom || h, bottoms};
+  return {bottom:bottom || h, bottoms, pixels};
 }
 
 // The traveller's boots end above the edge of the cell. The lower boot
@@ -39,12 +39,34 @@ export function travellerSole(sprite) {
 }
 
 const bases = new WeakMap();
-function groundedSprite(sprite, box) {
-  if (bases.has(sprite)) return bases.get(sprite);
-  const {bottom, bottoms} = paintedBase(sprite, box);
+function groundedSprite(sprite, box, plant=false) {
+  const cached=bases.get(sprite);
+  if (cached && (!plant || cached.pixels)) return cached;
+  const {bottom, bottoms, pixels} = paintedBase(sprite, box);
   const base = {bottom, layer:buildingBase(sprite,box,bottom,bottoms)};
+  if (plant) base.pixels=pixels;
   bases.set(sprite,base);
   return base;
+}
+
+// Only painted branches obscure the traveller. Measure coverage of the
+// coat and hat in the same source pixels used to anchor the roots. A few
+// twig tips give a slight fade, a dense crown reveals the whole figure.
+export function plantOpacity(sprite,plot,x,feet) {
+  const box=sprite.box || {x:0,y:0,w:sprite.width,h:sprite.height};
+  const {bottom,pixels}=groundedSprite(sprite,box,true);
+  const dx=(x-plot.x)*(plot.flip ? -1 : 1), depth=plot.y-feet;
+  if (depth<=0 || depth>=plot.size || Math.abs(dx)>plot.size/2+.22) return 1;
+  const scale=Math.max(box.w,box.h)/plot.size;
+  const left=Math.max(0,Math.round(box.w/2+(dx-.22)*scale));
+  const right=Math.min(box.w,Math.round(box.w/2+(dx+.22)*scale));
+  const top=Math.max(0,Math.round(bottom-(depth+1.4)*scale));
+  const end=Math.round(bottom-depth*scale);
+  let cover=0;
+  for (let j=top;j<end;j++) for (let i=left;i<right;i++) {
+    if (pixels[(j*box.w+i)*4+3]>=120) cover++;
+  }
+  return 1-.65*Math.min(1,cover/(.16*scale*scale));
 }
 
 // fy is the depth-sorted ground line. Return the original canvas baseline

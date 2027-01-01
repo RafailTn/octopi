@@ -179,8 +179,19 @@ function exchange(person, story, memory, party, ledger, isDone=()=>false, harbou
   if (id==='fen') {
     const reply=fenReply(done,story.count>0);
     if(reply) current('What can you hear now?',reply);
-    else if (!count && memory.portClues?.fenCups)
-      current('Why the second cup?', 'The second cup? Leave it there, please. If I put it away I’ll spend all night listening for the cupboard door.');
+    else if (memory.portClues?.fenCups) {
+      const cups='The second cup? Leave it there, please. If I put it away I’ll spend all night listening for the cupboard door.';
+      if(!v.fen?.lines?.includes(cups)) current('Why the second cup?',cups);
+    }
+    const keepers='Why do Keepers take such strange shapes?';
+    add(keepers,'Watch the Heron Archivist over a ledger. Still as a piling. Then down comes the beak, right on the word you hoped she’d miss.');
+    add(keepers,'Living Ink remembers how a Keeper thinks. I reckon she could spear a mistake like that long before she had feathers.');
+    add(keepers,'Me? My brother could draw me in three strokes. Two eyebrows and the mouth I made when he put a wet spoon in the sugar. Gave the ink something to go on.');
+    if(story.count>0) {
+      const gremlin='Was the Noise Gremlin a Keeper?';
+      add(gremlin,'No. I once woke the whole watch over a signal that turned out to be rain on a bucket. I was so sure I heard a rhythm.');
+      add(gremlin,'When enough of us keep making the same mistake, the Noise gives it a body. Ours grew ears. I know what it’s like to listen that hard.');
+    }
   }
   if (id==='pip' && done['knocking/shell']) {
     current('What about the shell?',done['knocking/answer']?'Fen fitted a brass tube at the lighthouse. Now I can take a watch while he sleeps.':
@@ -279,13 +290,14 @@ export function residentLines(...args) {
   const lines=exchange(...args);
   const first=lines.find(line=>line.kind==='first');
   const lead=lines.findLast(line=>line.kind==='current') || lines.find(line=>line.kind==='news');
+  const visit=lines.find(line=>line.kind==='visit');
   const story=[first,lead].filter(Boolean);
-  if(!story.length) story.push(lines.find(line=>line.kind==='visit') || lines[0]);
+  if(!story.length) story.push(visit || lines[0]);
   const topics=new Map();
   for(const entry of lines) {
     if(story.includes(entry)) continue;
     if(!topics.has(entry.label)) topics.set(entry.label,[]);
     topics.get(entry.label).push(entry.text);
   }
-  return {story:story.map(line=>line.text),topics:Array.from(topics,([label,lines])=>({label,lines}))};
+  return {story:story.map(line=>line.text),topics:Array.from(topics,([label,lines])=>({label,lines})),smallTalk:visit?.text};
 }

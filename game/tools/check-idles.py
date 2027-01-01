@@ -157,7 +157,7 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             if(etched && maxDelta>56*56*.03) throw Error(label+' jumped '+maxDelta+' pixels');
             count++;
           }
-          const locals=await image('night/remnants'), party=await image('night/companions');
+          const locals=await image('night/remnants'), party=await image('night/spirits');
           const bosses=await image('night/bosses');
           for(const o of residents)
             check(locals,96,o.cell%8,Math.floor(o.cell/8),rigFor(o.kind,o.island,o.cell,o.id));
@@ -245,13 +245,30 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
               if(frames[0].every((v,k)=>v===frames[1][k]))throw Error(o.id+' ignored control '+index);
             }
           });
+          const {makeSpirit}=await import(lib+'spirits.js');
+          const seen=new Set();
           AVATARS.forEach((id,i)=>{
-            if(rigFor('companion','',i,id)) throw Error(id+' has an animated historical likeness');
-            g.clearRect(0,0,56,56);
-            g.drawImage(party,0,i*72,72,72,0,0,56,56);
-            if(!g.getImageData(0,0,56,56).data.some((v,i)=>i%4===3 && v))
-              throw Error(id+' is missing its still image');
+            const spirit=makeSpirit(party,i);
+            function draw(clock,idle,reduced=false) {
+              g.clearRect(0,0,56,56);
+              spirit(g,28,28,56,clock,idle,reduced,true);
+              return g.getImageData(0,0,56,56).data;
+            }
+            const rest=draw(0,0,true),still=draw(4400,4400,true);
+            if(!rest.every((v,k)=>v===still[k])) throw Error(id+' moved with reduced motion');
+            if(rest.filter((v,k)=>k%4===3 && v>150).length<250) throw Error(id+' is missing');
+            seen.add(rest.join(','));
+            // Hold hover time constant so a bob alone cannot pass the acting check.
+            const neutral=draw(2000,0);
+            let changed=0;
+            for(let ms=850;ms<7250;ms+=125){
+              const pose=draw(2000,ms);
+              if(pose.some((v,k)=>Math.abs(v-neutral[k])>16))changed++;
+            }
+            if(changed<10) throw Error(id+' has no discernible gesture');
+            count++;
           });
+          if(seen.size!==AVATARS.length) throw Error('Repeated spirit artwork');
 
           // Combine the three ink masks at the renderer's working size.
           async function engraving(path,kind,island,cell) {

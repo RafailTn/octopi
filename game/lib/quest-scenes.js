@@ -105,7 +105,8 @@ export function sideStories(q,resolved) {
   const list=known.sort((a,b)=>Number(finished(q,a))-Number(finished(q,b)));
   return h('section',{id:'side-stories',class:'quest-journal'},
     h('h2',{},'Letters and unfinished business'),
-    h('p',{},known.length?'Follow a lead through Places on this island. A diamond at a door marks an action inside.':'Look for residents outdoors and behind lit doors. Three dots mark someone you can talk to.'),
+    h('p',{},known.length?'Follow a lead through Places on this island. A diamond at a door marks an action inside.':'Look for residents outdoors and behind lit doors. Three dots mark someone you can talk to.',
+      ' A gold speech bubble means someone you’ve met has more to say. Look for the gold dot beside an unread question.'),
     list.map(t=>{
       const done=finished(q,t), letter=letterFrom(t,q);
       const n=progressOf(q,t);

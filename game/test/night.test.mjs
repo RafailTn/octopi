@@ -10,7 +10,7 @@ import { keeperCell } from '../lib/scenery.js';
 import { palette } from '../lib/night.js';
 
 test('local night assets have the dimensions used for sampling and portraits', () => {
-  for (const [name, w, h = w] of [['relics',576,288], ['bosses',512], ['strongholds',384], ['chambers',1536,1024], ['structures',288,192], ['gateposts',320,128], ['travellers',384], ['stride',384,192], ['places', 384], ['keepers', 384], ['cast', 256], ['ground', 384], ['horizon', 660, 220]]) {
+  for (const [name, w, h = w] of [['flora',576,384], ['relics',576,288], ['bosses',512], ['strongholds',384], ['chambers',1536,1024], ['structures',288,192], ['gateposts',320,128], ['travellers',384], ['stride',384,192], ['places', 384], ['keepers', 384], ['cast', 256], ['ground', 384], ['horizon', 660, 220]]) {
     const png = readFileSync(new URL('../img/night/' + name + '.png', import.meta.url));
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [w, h], name);
   }

@@ -115,8 +115,14 @@ export function seaBook(go) {
     sideStories(q,resolved),
     h('h2',{},'Recovered Memories'),
     fold('The Pelagic Archive',p('In the Age of Observation deep-sea octopuses gave us Living Ink. A line held a trace of the reasoning behind it. The library promised that no understanding should die with the person who acquired it.'),
-      p('Its shelves cross centuries and possible worlds. The Tide Pool releases echoes of real scholars. Their words here are imagined. Historical field notes and sources are kept separately.'),
-      known.some(c=>c.passed.some(Boolean))?p('The Keepers are workers and scholars preserved mid-task. The guardians still enforce their oath. Sometimes the same harbour lies under two skies. Their interference is the Noise.'):null,
+      p('Living Ink preserves meaning more faithfully than appearance. Many islanders owe their familiar faces to the little things other people remember about them.'),
+      p('A child has drawn a row of crooked smiles in the margin. Under the last one, in careful letters, “That’s Dad.”'),
+      p('The Archive’s shelves cross centuries and possible worlds. The Tide Pool releases echoes of real scholars. Their words here are imagined. Historical field notes and sources are kept separately.'),
+      known.some(c=>c.passed.some(Boolean))?[
+        p('The Keepers are workers and scholars preserved mid-task. Each took a shape that suited the way they thought. The Many-Eyed Sphere still sees a problem from several angles at once.'),
+        p('The guardians swore to let no one through a gate with an instrument they could not use. The ink shaped each guardian to keep that oath. At the Winter Sorting House, three heads bend over a single grain of grit.'),
+        p('Sometimes the same harbour lies under two skies. Their interference is the Noise.')
+      ]:null,
       known.some(c=>c.complete)?p('In the Age of Concordance the four institutions built the Forgotten Observatory. Under it, brass, glass, Living Ink and the minds of octopuses formed the Engine of Possibilities. Soon no important decision was taken without consulting its worlds.'):null,
       m.sunrise?p('The shelves still shine by tide power. The last connected octopus is free. The wheel spent its memory of the key, but it can still draw the sea.'):
       ready?p('The lantern holds the last connected octopus. It remembers other attempts. Each reconstruction costs it a little more. This time it has forgotten the shape of the key.'):null),
@@ -125,7 +131,7 @@ export function seaBook(go) {
       sketches.length===8 && ready?p('Fit the margins together. The hand starting the Engine bears the same ink stain as your cuff.'):null),
     fold('Voices of the Concordance',witnesses.length?null:p('Look for three dots above a resident or step through a lit doorway to meet someone inside.'),
       witnesses.map(r=>fold([residentName(r,q.done),residentBuilding(r.id,P.progress())?.name,ISLANDS[r.island].name].filter(Boolean).join(' · '),...voices[r.id].lines.map(p)))),
-    fold('Bestiary',p('Review creatures feed on fading memories. The errors that keep returning have taken rooms in the strongholds.'),
+    fold('Bestiary',p('Review creatures feed on fading memories. The monsters in the strongholds began as errors of reasoning. When the same mistake kept recurring, the Noise gave it a body.'),
       known.map(c=>c.foes.map((f,i)=>p(f.name+' · '+territories[c.id][i]+'. '+f.epithet)))) );
 }
 

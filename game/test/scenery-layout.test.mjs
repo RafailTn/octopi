@@ -4,12 +4,77 @@ import { tracks, unitEntries } from '../../content/course.js';
 import { cases } from '../../content/investigations.js';
 import { residents } from '../lib/remnants.js';
 import { islandInput } from '../lib/world-data.js';
-import { generate, footprintsOverlap, settleResidents, TILE as T } from '../lib/worldgen.js';
+import { blockedFn, generate, footprintsOverlap, settleResidents, TILE as T } from '../lib/worldgen.js';
 import { noise, sceneryLayout } from '../lib/scenery-layout.js';
 import { palette } from '../lib/night.js';
 import { rasterGround } from '../lib/terrain.js';
 
 const islands = tracks.map(t=>generate(...islandInput(t,{tracks,unitEntries,cases})));
+
+test('each island uses its six local plants and keeps mature trees at full size', () => {
+  const row={coast:0,alpine:1,tropic:2,arid:3};
+  for (const map of islands) {
+    const layout=wins=>sceneryLayout(map,settleResidents(map,residents,null,wins));
+    const first=layout(0), later=layout(4), cells=new Set();
+    const biome=row[map.climate];
+    for (const [y,line] of map.tiles.entries()) for (const [x,t] of line.entries()) {
+      const p=first[y][x];
+      assert.equal(!!p?.plant,t===T.TREE);
+      if (!p?.plant) continue;
+      const {plant}=p;
+      assert.equal(p.size,plant.size,plant.name+' at '+[x,y]);
+      assert.deepEqual(later[y][x].plant,plant);
+      cells.add((plant.sheet ?? 'flora')+'/'+plant.cell);
+    }
+    const expected=Array.from({length:6},(_,i)=>'flora/'+(biome*6+i));
+    expected.push('places/'+(8+biome));
+    if (map.climate==='tropic') expected.push('relics/2');
+    assert.deepEqual(cells,new Set(expected),map.track);
+  }
+});
+
+test('every district has tall canopy without crowding other crowns or local landmarks', () => {
+  for (const map of islands) {
+    const rows=sceneryLayout(map,settleResidents(map,residents,null));
+    const groves=new Set();
+    for (const p of rows.flat()) {
+      if (!p.plant) continue;
+      const x=Math.floor(p.x), y=Math.floor(p.y);
+      const where=map.track+' '+p.plant.name+' at '+[x,y];
+      assert.ok(!map.occupiedArt.some(s=>footprintsOverlap(p,s)),where);
+      if (p.size<2.4) continue;
+      groves.add(map.region[y][x]);
+      for (let j=y-3;j<=y+3;j++) for (let i=x-3;i<=x+3;i++) {
+        if ((x===i && y===j) || (x-i)**2+(y-j)**2>10) continue;
+        assert.notEqual(rows[j]?.[i]?.plant,p.plant,where);
+      }
+    }
+    for (const room of map.rooms) if (room.kind==='district')
+      assert.ok(groves.has(room.index),map.track+' '+room.key);
+  }
+});
+
+test('large plants clear reserved review slots and the open verges used for encounters', () => {
+  for (const map of islands) {
+    const locals=settleResidents(map,residents,null);
+    const rows=sceneryLayout(map,locals), blocked=blockedFn(map,locals);
+    function checkSpot({x,y}) {
+      const actor={x:x+.5,y:y+.86,size:1};
+      for (let j=y-1;j<=y+3;j++) for (let i=x-2;i<=x+2;i++) {
+        const p=rows[j]?.[i];
+        if (p?.plant) assert.ok(!footprintsOverlap(p,actor),map.track+' at '+[x,y]);
+      }
+    }
+    checkSpot(map.harbourSlot);
+    for (const o of map.objects) if (o.slot) checkSpot(o.slot);
+    // Test the whole pool of clear 3×3 verges before a save picks a watcher.
+    for (let y=1;y<map.height-2;y++) for (let x=1;x<map.width-1;x++) {
+      if ([-1,0,1].some(dx=>map.tiles[y+2][x+dx]===T.TREE ||
+        [-1,0,1].some(dy=>blocked(x+dx,y+dy) || map.tiles[y+dy][x+dx]===T.REED))) continue;
+      checkSpot({x,y});
+    }
+  }
+});
 
 test('every tree, crag, reed and ridge stone fits its neighbours and leaves a walking lane', () => {
   for (const map of islands) for (const wins of [0,4]) {
@@ -25,7 +90,7 @@ test('every tree, crag, reed and ridge stone fits its neighbours and leaves a wa
       assert.equal(Math.floor(p.y),y,where);
       assert.ok(!seen.some(q=>footprintsOverlap(p,q)),where);
       seen.push(p);
-      for (let j=y-2;j<=y;j++) for (let i=x-2;i<=x+2;i++) {
+      for (let j=y-Math.ceil(p.size);j<=y;j++) for (let i=x-2;i<=x+2;i++) {
         if ([T.PATH,T.FLOOR,T.PLANK].includes(map.tiles[j]?.[i]))
           assert.ok(!footprintsOverlap(p,{x:i+.5,y:j+.9,size:.8}),where);
       }

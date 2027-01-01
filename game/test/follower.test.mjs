@@ -1,16 +1,52 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { footPose } from '../lib/profile.js';
+import { footPose, WALK_FRAMES, walkIndex } from '../lib/profile.js';
 import { COMPANIONS } from '../lib/companions.js';
-import { AVATARS, makeFollower, WALK_FRAMES, walkIndex } from '../lib/follower.js';
+import { AVATARS, makeFollower } from '../lib/follower.js';
+import { CELL, COLUMNS, colours, mids, tails, plates, sockets, folds } from '../lib/spirit-art.js';
+import { spiritPose, expression } from '../lib/spirit-poses.js';
 import { body, step } from '../lib/motion.js';
 
-test('each gacha companion has a row of six poses', () => {
-  assert.deepEqual([...AVATARS].sort(), COMPANIONS.map(c => c.id).sort());
-  const png = readFileSync(new URL('../img/night/companions.png', import.meta.url));
-  assert.equal(png.readUInt32BE(16), 6 * 72);
-  assert.equal(png.readUInt32BE(20), AVATARS.length * 72);
+test('every recruit has a registered spirit and a fitted set of expressions', () => {
+  assert.deepEqual(AVATARS, COMPANIONS.map(c => c.id));
+  const png = readFileSync(new URL('../img/night/spirits.png', import.meta.url));
+  assert.equal(png.readUInt32BE(16), COLUMNS * CELL);
+  assert.equal(png.readUInt32BE(20), AVATARS.length / COLUMNS * CELL);
+  for (const data of [colours, mids, tails, plates, sockets, folds]) assert.equal(data.length, AVATARS.length);
+  const performances = new Set();
+  for (const [i,id] of AVATARS.entries()) {
+    const frames = Array.from({length:240},(_,k)=>expression(i,k/240));
+    assert.ok(frames.every(s=>Object.values(s).every(Number.isFinite)),id);
+    assert.ok(frames.some(s=>s.left===1 || s.right===1),id);
+    assert.ok(frames.some(s=>Math.abs(s.bow)>.2 || Math.abs(s.tilt)>.2),id);
+    performances.add(JSON.stringify(frames));
+  }
+  assert.equal(performances.size, AVATARS.length);
+});
+
+test('hover runs during travel, gestures wait for a stop and reduced motion freezes both', () => {
+  for(const [i,id] of AVATARS.entries()) {
+    const pose=(idle,clock=idle)=>spiritPose(i,clock,idle,false);
+    assert.notEqual(pose(0,100).hover,pose(0,800).hover,id);
+    assert.equal(pose(0,3900).gesture,0,id);
+    assert.equal(pose(750).gesture,0,id);
+    assert.ok(pose(3500).gesture>.35,id);
+    assert.equal(pose(7500).gesture,0,id);
+    assert.equal(pose(12000).cycle,1,id);
+    assert.deepEqual(spiritPose(i,2700,2700,true),spiritPose(i,13000,13000,true),id);
+  }
+});
+
+test('Noether holds her left eye closed while the opposite eye stays open', () => {
+  const noether=AVATARS.indexOf('noether');
+  for(let cycle=0;cycle<3;cycle++) {
+    for(let k=134;k<=148;k++) {
+      const {left,right}=expression(noether,k/240,cycle);
+      assert.deepEqual([left,right],[0,1]);
+    }
+    for (const u of [.52,.68]) assert.equal(expression(noether,u,cycle).right,0);
+  }
 });
 
 test('the follower rounds corners one tile behind at different frame rates', () => {
@@ -63,7 +99,7 @@ test('diagonal steering keeps the previous view until a clear turn reaches the f
   assert.deepEqual(p.face, [1,0]);
 });
 
-test('the scientist cycle visits all 32 traveller poses and wraps at the passing pose', () => {
+test('the traveller still visits all 32 walking poses and wraps at the passing pose', () => {
   assert.equal(WALK_FRAMES, 32);
   for (let i=0; i<=64; i++) {
     const phase = i*Math.PI/16;

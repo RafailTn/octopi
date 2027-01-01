@@ -391,7 +391,7 @@ export function campScreen({ go }) {
   return [
     button('← Island', () => go('/'), 'ghost small'),
     h('h1', {}, 'Camp'),
-    h('p', { class: 'intro-question' }, `Bring up to ${GACHA.party} scientists. The first one walks beside you. ${owned.length} of ${COMPANIONS.length} found.`),
+    h('p', { class: 'intro-question' }, `Bring up to ${GACHA.party} scientists. The first floats beside you as a spirit. Stand still to see what they do. ${owned.length} of ${COMPANIONS.length} found.`),
     owned.length ? [travelling, hintGuide()] : h('p', { class: 'note' }, `Summon a scientist at the Tide Pool for ${GACHA.cost} ink. ${inkShortfall(v)}`),
     h('div', { class: 'intro-actions' }, button('Tide Pool', () => go('/pool'), 'ghost')),
     h('div', { class: 'companion-grid' }, all.map(c => {

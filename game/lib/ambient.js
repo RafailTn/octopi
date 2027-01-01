@@ -9,17 +9,19 @@ import { TILE } from './worldgen.js';
 
 const hash = (x, y, k = 0) => { let n = (x * 374761393 + y * 668265263 + k * 1442695041) | 0; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 
-export function ambient(map) {
+export function ambient(map, scenery) {
   return {
     // view: { x0, x1, y0, y1 } in tiles
     draw(g, T, clock, col, view) {
       // leaves and butterflies belong to particular tiles
       for (let y = view.y0; y <= Math.min(map.height - 1, view.y1); y++) for (let x = view.x0; x <= view.x1; x++) {
         const t = map.tiles[y][x];
-        if (t === TILE.TREE && map.climate !== 'alpine' && map.climate !== 'arid' && hash(x, y, 60) < 0.1) {
+        if (t === TILE.TREE && scenery[y][x].plant.leaves && hash(x, y, 60) < 0.1) {
           const p = (clock / 5200 + hash(x, y, 61)) % 1;
           if (p > 0.55) continue;                                 // most of the time nothing falls
-          const q = p / 0.55, lx = (x + 0.5 + Math.sin(q * 9 + x) * 0.25 + q * 0.3) * T, ly = (y - 0.45 + q * 1.25) * T;
+          const tree=scenery[y][x], q=p/.55;
+          const lx=(tree.x+Math.sin(q*9+x)*.25+q*.3)*T;
+          const ly=(tree.y-.08-tree.size*.68*(1-q))*T;
           g.save(); g.translate(lx, ly); g.rotate(q * 7 + x);
           g.fillStyle = col.canopy; g.strokeStyle = col.inkDark; g.lineWidth = Math.max(0.8, T / 44); g.globalAlpha = q > 0.85 ? (1 - q) / 0.15 : 1;
           g.beginPath(); g.ellipse(0, 0, T * 0.075, T * 0.035, 0, 0, Math.PI * 2); g.fill(); g.stroke();

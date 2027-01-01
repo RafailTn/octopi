@@ -180,6 +180,22 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         assert 'Ask Old Fen' in archive.locator('.recovered-piece').first.inner_text()
         page.goto(base+'#/world')
         page.wait_for_selector('.world-canvas')
+        # An interrupted visit stays marked across a refresh. Read the actual
+        # questions one by one, without filing a quest or taking a second visit.
+        lighthouse=page.locator('.world-places button').filter(has_text='Enter Lighthouse')
+        assert 'New conversation' in lighthouse.text_content()
+        visit('fen')
+        questions=page.locator('.vn-choices .resident-topic.new-conversation')
+        assert any('Gremlin' in label for label in questions.all_text_contents())
+        count=save()['game']['memories']['voices']['fen']['count']
+        for _ in range(questions.count()):
+            questions.first.tap()
+            advance()
+        assert not questions.count()
+        assert save()['game']['memories']['voices']['fen']['count']==count
+        page.keyboard.press('Escape')
+        leave_building(page,'fen')
+        assert 'New conversation' not in lighthouse.text_content()
         # A question on the menu is not testimony until you ask it.
         visit('orra')
         before=save()['game']['memories']['voices']['orra']

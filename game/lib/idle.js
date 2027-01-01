@@ -33,7 +33,7 @@ const accents = {
 // Repeated sprites keep their character's gesture with individual timing.
 export function rigFor(kind,island,cell,id) {
   const score=signatures[kind==='scout'?'keeper':kind]?.[island]?.[cell];
-  if (kind==='companion') return null; // Historical likenesses always use the still cell.
+  if (kind==='companion') return null; // Spirits use their own layers and timing in spirits.js.
   let seed=2166136261;
   for (const c of [kind,island,cell,id].join('/')) seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
   const move=kind==='resident'?residentsIdle[id]:score?.name;
