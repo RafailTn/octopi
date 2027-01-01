@@ -1,3 +1,4 @@
+import { drawDie } from './spirit-die.js';
 import { CELL, COLUMNS, TURN_CELL, canvas, colours, mids, tails, profileTips, rearTips, shape, pieces, rearPieces, curls } from './spirit-art.js';
 import { makeActor, makeRearHead } from './spirit-face.js';
 import { makeTail, FRAME_SIZE } from './spirit-tail.js';
@@ -53,11 +54,13 @@ function separateProp(base, i) {
   const g = base.getContext('2d');
   const part = pieces[i];
   if (part) {
-    const piece = canvas(),
-      d = piece.getContext('2d');
-    shape(d, part.outline);
-    d.clip();
-    d.drawImage(base, 0, 0);
+    const piece = i === 2 ? null : canvas();
+    if (piece) {
+      const d = piece.getContext('2d');
+      shape(d, part.outline);
+      d.clip();
+      d.drawImage(base, 0, 0);
+    }
     g.save();
     shape(g, part.outline);
     if (i === 10) {
@@ -80,21 +83,16 @@ function separateProp(base, i) {
     }
     g.restore();
     if (i === 2) {
-      line(
-        g,
-        [
-          [28, 264],
-          [30, 255],
-          [41, 254],
-          [46, 259],
-          [53, 258],
-          [61, 264],
-          [72, 269],
-          [80, 269],
-        ],
-        '#20111e',
-        5
-      );
+      // Continue the fingertip outlines and the shoulder revealed by the toss.
+      line(g, part.rim, '#20111e', 4.2);
+      g.beginPath();
+      g.moveTo(96, 210);
+      g.bezierCurveTo(105, 235, 97, 250, 80, 269);
+      g.lineTo(101, 260);
+      g.lineTo(105, 219);
+      g.fillStyle = '#211222';
+      g.fill();
+      line(g, [[81, 270], [93, 259], [101, 253]], '#301727', 4);
     }
     if (i === 5) {
       line(
@@ -220,16 +218,23 @@ function turnLeaf(c, u) {
   c.drawImage(pages.get(k), 32, 140, 144, 90);
   c.restore();
 }
-function articulate(c, i, u, a, piece) {
+function articulate(c, i, u, a, piece, rear = false) {
   const {
     pivot: [x, y],
   } = pieces[i];
   c.save();
+  if (pieces[i].frontClip && !rear) {
+    // Let the fingertips hide the bottom edge only while the die is cupped.
+    shape(c, pieces[i].frontClip);
+    c.clip();
+  }
   c.translate(x, y);
   if (i === 2) {
     const k = gate(u, 0.18, 0.47);
     c.translate(-9 * Math.sin(k * Math.PI), -194 * k * (1 - k));
-    c.rotate(tau * ease(k));
+    drawDie(c, tau * (0.65 * k + 0.35 * ease(k)));
+    c.restore();
+    return;
   }
   if (i === 5) {
     const k = gate(u, 0.1, 0.76),
@@ -251,7 +256,7 @@ function motion(c, i, u, col, piece) {
     h = gate(u, 0.1, 0.78),
     a = swell(h);
   const glint = (x, y, n = 14, q = a) => spark(c, x, y, n, col, q);
-  if (piece) articulate(c, i, u, a, piece);
+  if (pieces[i]) articulate(c, i, u, a, piece);
   switch (i) {
     // laplace
     case 0: {
@@ -489,7 +494,7 @@ function behindShoulder(c, i, u, piece) {
   if (i === 10) c.rotate(-0.29);
   c.scale(-scale, scale);
   c.translate(-px, -py);
-  articulate(c, i, u, swell(gate(u, 0.1, 0.78)), piece);
+  articulate(c, i, u, swell(gate(u, 0.1, 0.78)), piece, true);
   c.restore();
 }
 
@@ -540,6 +545,22 @@ function travelView(sheet, i, profile) {
   const y = Math.floor(i / COLUMNS) * TURN_CELL;
   const source = body.getContext('2d', { willReadFrequently: true });
   source.drawImage(sheet, x, y, TURN_CELL, TURN_CELL, 0, 0, CELL, CELL);
+  if (profile && i === 2) {
+    // Remove the flat die, then tuck the replacement behind the cupped hand.
+    source.save();
+    shape(source, pieces[i].profileCut);
+    source.clip();
+    source.clearRect(0, 0, CELL, CELL);
+    source.restore();
+    source.save();
+    // Restore the shadow between the thumb and index finger.
+    line(source, [[60, 276], [68, 282], [78, 281], [83, 278], [85, 270], [90, 267]], '#251423', 6.5);
+    source.globalCompositeOperation = 'destination-over';
+    source.translate(65, 246);
+    source.scale(1.1, 1.04);
+    drawDie(source, 0);
+    source.restore();
+  }
   if (!profile && rearPieces[i]?.cut) {
     source.save();
     shape(source, rearPieces[i].cut);
