@@ -2,12 +2,14 @@
 // Delay the gesture until the traveller settles, then leave some breathing
 // room before the next performance. All timing follows the world clock.
 export function spiritPose(i, clock, idle, reduced) {
-  if (reduced) return { hover: 0, gesture: 0, cycle: 0 };
+  if (reduced) return { hover: 0, wave: null, gesture: 0, cycle: 0 };
   const time = Math.max(0, idle - 800 - (i % 5) * 100);
   const interval = 8500 + (i % 4) * 450;
   const elapsed = time % interval;
   return {
     hover: phase(clock / 6000 + i * 0.381966),
+    // Keep the tail's own rhythm across stops, turns and idle gestures.
+    wave: Math.floor(phase(clock / (2100 + (i % 5) * 94) + i * 0.381966) * 40) / 40,
     gesture: elapsed < 6000 ? Math.floor(elapsed / 25) / 240 : 0,
     cycle: Math.floor(time / interval) % 3,
   };
@@ -20,12 +22,39 @@ export const ease = (t) => 0.5 - 0.5 * Math.cos(Math.PI * clamp(t));
 export const gate = (v, a, b) => clamp((v - a) / (b - a));
 export const swell = (t) => Math.sin(Math.PI * clamp(t)) ** 2;
 
+// Compare the two sets of feet in tile space, independent of hover,
+// camera and zoom. At rest the three-quarter views keep both eyes visible.
+function idleHeading(hero, spirit) {
+  if (!spirit) return 'front';
+  const dx = hero.x - spirit.x, dy = hero.y - spirit.y;
+  if (Math.hypot(dx, dy) < 0.05) return 'front';
+  if (-dy > Math.abs(dx) * 1.1) return 'back';
+  if (Math.abs(dx) < dy * 0.4) return 'front';
+  return dx < 0 ? 'idle-left' : 'idle-right';
+}
+
+// Hold the travel pose through short pauses, but never carry it across rooms.
+export function spiritHeading() {
+  let lastTraveller, heading;
+  return (traveller, reduced, position) => {
+    if (traveller.moving) {
+      const [x, y] = traveller.face;
+      heading = x < 0 ? 'left' : x > 0 ? 'right' : y < 0 ? 'back' : 'front';
+      lastTraveller = traveller;
+    } else if (reduced || traveller !== lastTraveller || traveller.idle >= 350) {
+      heading = idleHeading(traveller.b, position);
+      lastTraveller = null;
+    }
+    return heading;
+  };
+}
+
 const resting = [
   0.83, 0.87, 0.876, 0.755, 0.835, 0.825, 0.81, 0.851, 0.84, 0.83, 0.797, 0.87, 0.89, 0.848, 0.82, 0.862,
   0.84, 0.85,
 ];
 // Each gesture has anticipation, a hold for the thought to register and its own recovery.
-export function expression(i, u, cycle = 0) {
+export function expression(i, u, cycle = 0, direction = 'front') {
   const between = (a, b, c, d) => ease(gate(u, a, b)) * (1 - ease(gate(u, c, d)));
   const focus = between(0.064, 0.12, 0.43, 0.5),
     reply = between(0.42, 0.53, 0.685, 0.81);
@@ -273,6 +302,15 @@ export function expression(i, u, cycle = 0) {
   left = Math.max(left, flutter);
   right = Math.max(right, flutter);
   const amount = cycle === 2 ? 0.8 : 1;
+  if (direction === 'idle-left' || direction === 'idle-right') {
+    // Meet the traveller's gaze between actions. The scientist looks
+    // back down at their own instrument during the gesture.
+    const attention = 1 - between(0.01, 0.075, 0.74, 0.86);
+    x -= attention * 0.94;
+    tilt -= attention * 0.55;
+    // Preserve the winking eye when the whole three-quarter pose is mirrored.
+    if (direction === 'idle-right' && (i === 2 || i === 6)) [left, right] = [right, left];
+  }
   return {
     left,
     right,

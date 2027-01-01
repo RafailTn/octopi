@@ -2034,7 +2034,7 @@ export function mountWorld(host, opts) {
     drawWalker(g, fx, fy, T * 1.05, { face: actor.face, phase: actor.phase, moving: actor.moving, idle: reduced ? 0 : actor.idle, col, wading: actor === me && tileAt(map, actor.tile.x, actor.tile.y) === TILE.SHALLOW });
   }
 
-  let companions = null, spirit = null;
+  let companions = null, turns = null, spirit = null;
   function syncFollower() {
     const next = AVATARS.indexOf(P.gameView(island).party[0]);
     if (avatar === next) return;
@@ -2049,14 +2049,17 @@ export function mountWorld(host, opts) {
       companions = makeImage();
       companions.onload = redraw;
       companions.src = '/octopi/game/img/night/spirits.png';
+      turns = makeImage();
+      turns.onload = redraw;
+      turns.src = '/octopi/game/img/night/spirit-turns.webp';
     }
   }
   syncFollower();
   function follower(g, T, actor = me, companion = lead) {
     if (avatar < 0 || !companions?.naturalWidth) return;
-    spirit ??= makeSpirit(companions, avatar);
+    spirit ??= makeSpirit(companions, avatar, turns);
     const {x,y} = companion.p;
-    spirit(g, x*T, (y + MOVE.hh - .83)*T, 1.08*T, clock, actor.idle, reduced, prefs.particles);
+    spirit(g, x*T, (y + MOVE.hh - .83)*T, 1.08*T, clock, actor, reduced, prefs.particles, companion.p);
   }
   // What lies on the ground: footprints, ripples and bent reeds; where a
   // click is leading and the way there; and the ground a watching mob can see.
@@ -2501,6 +2504,7 @@ export function mountWorld(host, opts) {
       localsArt.onload=null;
       if(operatorArt)operatorArt.onload=null;
       if(companions)companions.onload=null;
+      if(turns)turns.onload=null;
       chamber?.destroy();
       interior?.destroy();
       motion.removeEventListener('change',updateMotion);

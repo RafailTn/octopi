@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import { footPose, WALK_FRAMES, walkIndex } from '../lib/profile.js';
 import { COMPANIONS } from '../lib/companions.js';
 import { AVATARS, makeFollower } from '../lib/follower.js';
-import { CELL, COLUMNS, colours, mids, tails, plates, sockets, folds } from '../lib/spirit-art.js';
-import { spiritPose, expression } from '../lib/spirit-poses.js';
+import { CELL, COLUMNS, colours, mids, tails, profileTips, rearTips, plates, napes, sockets, folds } from '../lib/spirit-art.js';
+import { spiritPose, spiritHeading, expression } from '../lib/spirit-poses.js';
 import { body, step } from '../lib/motion.js';
 
 test('every recruit has a registered spirit and a fitted set of expressions', () => {
@@ -13,7 +13,8 @@ test('every recruit has a registered spirit and a fitted set of expressions', ()
   const png = readFileSync(new URL('../img/night/spirits.png', import.meta.url));
   assert.equal(png.readUInt32BE(16), COLUMNS * CELL);
   assert.equal(png.readUInt32BE(20), AVATARS.length / COLUMNS * CELL);
-  for (const data of [colours, mids, tails, plates, sockets, folds]) assert.equal(data.length, AVATARS.length);
+  for (const data of [colours, mids, tails, profileTips, rearTips, plates, napes, sockets, folds])
+    assert.equal(data.length, AVATARS.length);
   const performances = new Set();
   for (const [i,id] of AVATARS.entries()) {
     const frames = Array.from({length:240},(_,k)=>expression(i,k/240));
@@ -25,10 +26,50 @@ test('every recruit has a registered spirit and a fitted set of expressions', ()
   assert.equal(performances.size, AVATARS.length);
 });
 
+test('spirits follow the travel heading briefly, then turn toward the traveller', () => {
+  const heading = spiritHeading();
+  const hero = {b:{x:3,y:4}, face:[0,-1], moving:false, idle:0};
+  const west = {x:2,y:4};
+  assert.equal(heading(hero, false, west), 'idle-right');
+  hero.moving = true;
+  for (const [x,y,view] of [[0,-1,'back'],[1,0,'right'],[0,1,'front'],[-1,0,'left']]) {
+    hero.face = [x,y];
+    assert.equal(heading(hero, false, west), view);
+  }
+  hero.moving = false;
+  hero.idle = 200;
+  assert.equal(heading(hero, false, west), 'left');
+  hero.idle = 600;
+  assert.equal(heading(hero, false, west), 'idle-right');
+  hero.idle = 0;
+  hero.moving = true;
+  assert.equal(heading(hero, true, west), 'left');
+  hero.moving = false;
+  assert.equal(heading(hero, true, west), 'idle-right');
+  hero.moving = true;
+  assert.equal(heading(hero, false, west), 'left');
+  assert.equal(heading({...hero,moving:false}, false, west), 'idle-right');
+});
+
+test('idle views use relative position, including diagonals and overlapping feet', () => {
+  const heading = spiritHeading();
+  const hero = {b:{x:10,y:15}, face:[1,0], moving:false, idle:2000};
+  for (const [x,y,view] of [
+    [11,15,'idle-left'],[9,15,'idle-right'],[10,14,'front'],[10,16,'back'],
+    [10.01,16,'back'],[9.99,14,'front'],[10.7,14.3,'idle-left'],[9.3,15.7,'idle-right'],
+    [10,15,'front'],
+  ]) {
+    assert.equal(heading(hero, false, {x,y}), view);
+  }
+});
+
 test('hover runs during travel, gestures wait for a stop and reduced motion freezes both', () => {
   for(const [i,id] of AVATARS.entries()) {
     const pose=(idle,clock=idle)=>spiritPose(i,clock,idle,false);
     assert.notEqual(pose(0,100).hover,pose(0,800).hover,id);
+    assert.notEqual(pose(0,100).wave,pose(0,800).wave,id);
+    assert.equal(pose(0,3500).wave,pose(3500,3500).wave,id);
+    assert.equal(spiritPose(i,2700,2700,true).wave,null,id);
     assert.equal(pose(0,3900).gesture,0,id);
     assert.equal(pose(750).gesture,0,id);
     assert.ok(pose(3500).gesture>.35,id);
@@ -44,6 +85,8 @@ test('Noether holds her left eye closed while the opposite eye stays open', () =
     for(let k=134;k<=148;k++) {
       const {left,right}=expression(noether,k/240,cycle);
       assert.deepEqual([left,right],[0,1]);
+      const mirrored=expression(noether,k/240,cycle,'idle-right');
+      assert.deepEqual([mirrored.left,mirrored.right],[1,0]);
     }
     for (const u of [.52,.68]) assert.equal(expression(noether,u,cycle).right,0);
   }

@@ -264,7 +264,7 @@ The research behind this is in `docs/exploration-research.md`.
 | `lib/buildings.js`, `lib/interior.js`, `lib/interior-art.js`, `lib/indoor-quests.js` | entrances, residents, walkable rooms, furniture, story actions and their saved outcomes |
 | `lib/discoveries.js`, `lib/fieldwork/` | the finds with their sources, and the fieldwork models and views |
 | `lib/profile.js`, `lib/walker.js` | Side walk cycle, plus a fallback traveller while the sprite sheet loads |
-| `lib/follower.js`, `lib/spirit*.js`, `img/night/spirits.png` | The lead scientist follows the traveller's path. The sprite sheet has three 418 px cells per row in `AVATARS` order. Each spirit's face, gestures and props use coordinates within its own cell. |
+| `lib/follower.js`, `lib/spirit*.js`, `img/night/spirits.png`, `img/night/spirit-turns.webp` | The lead scientist follows the traveller's heading while moving and turns toward them at rest. Three-quarter poses use three 418 px cells per row in `AVATARS` order. The second sheet pairs three left profiles with three rear views per row in 288 px cells. Profiles and three-quarter poses mirror together with their props. Tail pivots, head outlines and gestures use 418 px coordinates. |
 | `lib/keepers.js`, `img/keepers/` | Local keeper assignments and engravings shared between dialogue and the map. The original eight are in `img/scenery/`. |
 | `lib/cast.js` | the cast: each keeper, guardian, mob, creature and monster with a personality, a verbal habit, a typing pace and pauses, and their lines |
 | `lib/speakers.js` | who is speaking (name, picture, voice), shared by the world and the lesson flows |

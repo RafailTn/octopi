@@ -1,9 +1,7 @@
-import { CELL, canvas, shape, plates, sockets, folds, ridges } from './spirit-art.js';
+import { CELL, canvas, shape, plates, napes, sockets, folds, ridges } from './spirit-art.js';
 import { tau, clamp, expression } from './spirit-poses.js';
 
-function detach(i, body) {
-  const [mouth, palette, pivot, edge] = plates[i],
-    colors = palette.split(' ').map((s) => '#' + s);
+function detach(body, edge, palette, { collarStart = -1, rear = false } = {}) {
   const head = canvas(),
     ctx = body.getContext('2d'),
     hc = head.getContext('2d', { willReadFrequently: true });
@@ -15,32 +13,54 @@ function detach(i, body) {
   // Preserve the full opaque outline and extend the shadow under the collar for the nod.
   for (let x = 0, j = 2; x < CELL; x++) {
     while (x > edge[j]) j += 2;
-    const split = Math.round(
+    let split = Math.round(
       edge[j - 1] + ((edge[j + 1] - edge[j - 1]) * (x - edge[j - 2])) / (edge[j] - edge[j - 2])
     );
-    const attached = A[((split + 3) * CELL + x) * 4 + 3] > 180;
+    // At the sides of the nape, follow the last ink of each curl or
+    // tassel into the clear space above the shoulder.
+    if (rear) {
+      for (let y = split; y < split + 18; y++) {
+        if (A[(y * CELL + x) * 4 + 3] < 16) {
+          split = y;
+          break;
+        }
+      }
+    }
+    const seam = (split * CELL + x) * 4;
+    const below = seam + 3 * CELL * 4;
+    const attached = A[below + 3] > 180 && (!rear || A[seam + 3] > 100);
     for (let y = 0; y < split; y++) {
       const k = (y * CELL + x) * 4;
       B[k] = A[k];
       B[k + 1] = A[k + 1];
       B[k + 2] = A[k + 2];
       B[k + 3] = A[k + 3];
-      if (
-        attached &&
-        y > split - 13 &&
-        (i !== 6 || x > 186) &&
-        (i !== 9 || x > 197) &&
-        (i !== 13 || x > 143)
-      ) {
-        A[k] = coat >> 16;
-        A[k + 1] = (coat >> 8) & 255;
-        A[k + 2] = coat & 255;
+      if (attached && y > split - 13 && x > collarStart) {
+        // Extend the colour of the collar behind the longer wigs.
+        A[k] = rear ? A[below] : coat >> 16;
+        A[k + 1] = rear ? A[below + 1] : (coat >> 8) & 255;
+        A[k + 2] = rear ? A[below + 2] : coat & 255;
       } else A[k + 3] = 0;
     }
   }
   ctx.putImageData(src, 0, 0);
   hc.putImageData(dst, 0, 0);
-  return { mouth, colors, pivot, head };
+  return head;
+}
+
+// Seen from behind, the same glance, nod and head tilt move the hair
+// relative to the collar. The face and its features stay hidden.
+export function makeRearHead(i, body) {
+  const head = detach(body, napes[i], plates[i][1], { rear: true });
+  const x = CELL / 2, y = 175;
+  return function drawRearHead(c, u, lap) {
+    const s = expression(i, u, lap);
+    c.save();
+    c.translate(x - 3 * s.x, y - 5 * s.bow);
+    c.rotate((1.6 * s.bow - 3.85 * s.tilt - 1.25 * s.x) * Math.PI / 180);
+    c.drawImage(head, -x, -y);
+    c.restore();
+  };
 }
 // Build small eyelid cels from the lashes and skin already in the sprite.
 // Reuse each combination of gaze, closure and smile for this spirit.
@@ -166,7 +186,7 @@ function fitLid(head, i, side) {
       lid,
       dx,
       dy,
-      (i === 2 || i === 4 || i === 7 || i === 15 || (i === 6 && side)) && s.joy > 0.28
+      (i === 2 || i === 4 || i === 7 || i === 15 || i === 6) && s.joy > 0.28
     );
     if (tile) c.drawImage(tile, x0, top);
   };
@@ -282,17 +302,15 @@ function drawMouth(c, i, S, { mouth, colors }) {
 
 // Only the current lead owns a set of layers and facial cels.
 export function makeActor(i, body) {
-  const face = detach(i, body);
-  const {
-    head,
-    pivot: [px, py],
-  } = face;
+  const [mouth, palette, [px, py], edge] = plates[i];
+  const head = detach(body, edge, palette, { collarStart: { 6: 186, 9: 197, 13: 143 }[i] });
+  const face = { mouth, colors: palette.split(' ').map((s) => '#' + s) };
   const eyes = [fitLid(head, i, 0), fitLid(head, i, 1)].filter(Boolean);
   const brows = [];
   const faceCel = canvas(),
     g = faceCel.getContext('2d');
-  return function drawActor(c, u, lap) {
-    const s = expression(i, u, lap);
+  return function drawActor(c, u, lap, direction) {
+    const s = expression(i, u, lap, direction);
     g.clearRect(0, 0, CELL, CELL);
     g.drawImage(head, 0, 0);
     liftBrow(g, i, s, head, brows);

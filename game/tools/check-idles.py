@@ -246,12 +246,17 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
             }
           });
           const {makeSpirit}=await import(lib+'spirits.js');
+          const turns=new Image();
+          turns.src='/octopi/game/img/night/spirit-turns.webp';
+          await turns.decode();
           const seen=new Set();
           AVATARS.forEach((id,i)=>{
-            const spirit=makeSpirit(party,i);
-            function draw(clock,idle,reduced=false) {
+            const spirit=makeSpirit(party,i,turns);
+            const traveller={b:{x:0,y:0}};
+            function draw(clock,idle,reduced=false,face=null,position={x:0,y:-1}) {
               g.clearRect(0,0,56,56);
-              spirit(g,28,28,56,clock,idle,reduced,true);
+              Object.assign(traveller,{idle,face,moving:!!face});
+              spirit(g,28,28,56,clock,traveller,reduced,!face,position);
               return g.getImageData(0,0,56,56).data;
             }
             const rest=draw(0,0,true),still=draw(4400,4400,true);
@@ -266,6 +271,44 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
               if(pose.some((v,k)=>Math.abs(v-neutral[k])>16))changed++;
             }
             if(changed<10) throw Error(id+' has no discernible gesture');
+            // Hold hover and tail time fixed. Check that the head still
+            // performs the gesture in both three-quarter views and from behind.
+            const idleViews=new Set();
+            for(const position of [{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}]){
+              const pose=ms=>draw(2000,ms,false,null,position);
+              const start=pose(600);
+              idleViews.add(start.join(','));
+              const changed=[1750,2500,3100,3800,4400,4900].filter(ms=>
+                pose(ms).subarray(0,56*24*4).some((v,k)=>Math.abs(v-start[k])>16));
+              if(changed.length<2) throw Error(id+' missed idle gesture at '+JSON.stringify(position));
+              const still=draw(0,0,true,null,position);
+              if(draw(2200,3200,true,null,position).some((v,k)=>v!==still[k]))
+                throw Error(id+' idle reduced motion at '+JSON.stringify(position));
+            }
+            if(idleViews.size!==4) throw Error(id+' ignored the traveller’s position');
+            const views=new Set();
+            for(const face of [[0,1],[0,-1],[-1,0],[1,0]]){
+              const still=draw(0,0,true,face);
+              if(still.filter((v,k)=>k%4===3 && v>150).length<250) throw Error(id+' missing view '+face);
+              if(draw(2100,0,true,face).some((v,k)=>v!==still[k])) throw Error(id+' reduced motion '+face);
+              views.add(still.join(','));
+              // Sample at equal hover height with particles off. The outline
+              // below the waist must change independently of the face and coat.
+              const base=draw(0,0,false,face);
+              let moved=false;
+              for(let n=1;n<=5;n++){
+                const next=draw(6000*n,0,false,face);
+                let delta=0;
+                for(let k=3;k<base.length;k+=4){
+                  if(Math.abs(base[k]-next[k])<60) continue;
+                  if(k<4*56*32) throw Error(id+' upper body moved '+face);
+                  if(k>=4*56*40) delta++;
+                }
+                if(delta>=10) moved=true;
+              }
+              if(!moved) throw Error(id+' tail is still '+face);
+            }
+            if(views.size!==4) throw Error(id+' repeated travel view');
             count++;
           });
           if(seen.size!==AVATARS.length) throw Error('Repeated spirit artwork');

@@ -27,21 +27,25 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         # Follow the source crop through the cached layers to the actual game canvases.
-        # Distinguish a gesture (redrawn frame) from floating (changing transform).
+        # Distinguish new tail cels from the transform that floats the whole sprite.
         page.add_init_script("""{
           const proto = CanvasRenderingContext2D.prototype, draw = proto.drawImage;
           const source = new WeakMap(), revisions = new WeakMap();
           window.visibleSpirits = [];
           proto.drawImage = function(src, ...args) {
             if (src.src?.endsWith('/night/spirits.png'))
-              source.set(this.canvas, (args[1]*3+args[0])/418);
+              source.set(this.canvas, {index:(args[1]*3+args[0])/418, view:'front'});
+            if (src.src?.endsWith('/night/spirit-turns.webp')) {
+              const x=args[0]/288, y=args[1]/288;
+              source.set(this.canvas, {index:y*3+x%3, view:x<3?'profile':'back'});
+            }
             if (source.has(src)) {
               if (this.canvas.matches('.world-canvas, .interior-floor, .chamber-floor')) {
                 const {e,f,a} = this.getTransform();
-                visibleSpirits.push({index:source.get(src), scene:this.canvas.classList[0],
+                visibleSpirits.push({...source.get(src), scene:this.canvas.classList[0],
                   x:e, y:f, scale:a, pose:revisions.get(src)});
                 if (visibleSpirits.length>120) visibleSpirits.shift();
-              } else if (this.canvas.width===418) {
+              } else {
                 source.set(this.canvas,source.get(src));
                 revisions.set(this.canvas,(revisions.get(this.canvas)||0)+1);
               }
@@ -63,19 +67,33 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
               new Set(visibleSpirits.map(f=>f.y)).size>=5""")
             frames = page.evaluate("visibleSpirits")
             assert all(f['index']==rows.index(name) and f['scene']==scene for f in frames), frames[-1]
-            assert all(f['scale']>0 for f in frames)
+            if scene == 'chamber-floor':
+                # The chamber has open floor to the left of the spawn.
+                dx, dy = 1, 0
+            else:
+                pos = page.evaluate('island.interior() || island.state()')
+                helper = pos.get('helper') or pos['follower']
+                dx, dy = pos['x']-helper['x'], pos['y']-helper['y']
+            view = 'back' if -dy > abs(dx)*1.1 else 'front'
+            mirror = view=='front' and dx>0 and dx>=dy*.4
+            assert all(f['view']==view and (f['scale']<0)==mirror for f in frames), (dx,dy,frames[-1])
 
         def move(name, scene, *keys):
             reset()
             for key in keys:
                 page.keyboard.down(key)
             try:
-                page.wait_for_function("""() => visibleSpirits.length>=6 &&
-                  visibleSpirits.some(f=>Math.hypot(f.x-visibleSpirits[0].x,f.y-visibleSpirits[0].y)>15)""")
+                views = {'ArrowUp':'back', 'ArrowDown':'front', 'ArrowLeft':'profile', 'ArrowRight':'profile'}
+                page.wait_for_function("""expected => {
+                  const recent=visibleSpirits.slice(-4);
+                  return visibleSpirits.length>=6 && recent.every(f=>expected.includes(f.view)) &&
+                    new Set(visibleSpirits.map(f=>f.pose)).size>=3 &&
+                    visibleSpirits.some(f=>Math.hypot(f.x-visibleSpirits[0].x,f.y-visibleSpirits[0].y)>15);
+                }""", arg=[views[key] for key in keys])
                 frames = page.evaluate('visibleSpirits')
                 assert all(f['index']==rows.index(name) and f['scene']==scene for f in frames)
-                # The idle rig returns to its neutral pose while travelling.
-                assert len({f['pose'] for f in frames[-4:]}) == 1
+                assert all((f['scale']<0)==(f['view']=='profile' and 'ArrowRight' in keys)
+                           for f in frames[-4:]), frames[-4:]
             finally:
                 for key in keys:
                     page.keyboard.up(key)
@@ -108,6 +126,12 @@ with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
         finally:
             page.keyboard.up('ArrowLeft')
             page.keyboard.up('ArrowDown')
+
+        # Let the short travel hold expire. The diagonal must settle into
+        # the three-quarter pose on the traveller's side of the follower.
+        page.wait_for_function('() => !island.state().vx && !island.state().vy')
+        page.wait_for_timeout(450)
+        idle('noether', 'world-canvas')
 
         page.evaluate("""() => {
           const door = island.entrance('mould');

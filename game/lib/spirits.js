@@ -1,6 +1,7 @@
-import { CELL, COLUMNS, canvas, colours, mids, tails, shape, pieces, curls } from './spirit-art.js';
-import { makeActor } from './spirit-face.js';
-import { phase, clamp, ease, gate, swell, tau, spiritPose } from './spirit-poses.js';
+import { CELL, COLUMNS, TURN_CELL, canvas, colours, mids, tails, profileTips, rearTips, shape, pieces, rearPieces, curls } from './spirit-art.js';
+import { makeActor, makeRearHead } from './spirit-face.js';
+import { makeTail, FRAME_SIZE } from './spirit-tail.js';
+import { phase, clamp, ease, gate, swell, tau, spiritPose, spiritHeading } from './spirit-poses.js';
 
 function point(c, x, y, r, col, a = 1) {
   c.save();
@@ -473,27 +474,131 @@ function motion(c, i, u, col, piece) {
   }
 }
 
-// Keep the artwork in its original orientation, including the hand holding
-// each instrument and the eye that winks. The path supplies the motion.
-export function makeSpirit(sheet, i) {
+// Use the original prop and its timing behind the shoulder, so the
+// glider, die and star are whole as they lift.
+function behindShoulder(c, i, u, piece) {
+  const [x, y, scale] = rearPieces[i].at;
+  const [px, py] = pieces[i].pivot;
+  c.save();
+  c.translate(x, y);
+  if (i === 2) {
+    // Pascal's die clears his wide curls only at the top of the toss.
+    const toss = swell(gate(u, 0.18, 0.47));
+    c.translate(44 * toss, -17 * toss);
+  }
+  if (i === 10) c.rotate(-0.29);
+  c.scale(-scale, scale);
+  c.translate(-px, -py);
+  articulate(c, i, u, swell(gate(u, 0.1, 0.78)), piece);
+  c.restore();
+}
+
+function rearMotion(c, i, u, col) {
+  const a = swell(gate(u, 0.1, 0.78));
+  switch (i) {
+    case 0: // Laplace's orbit disappears behind his hair.
+      if (Math.cos(tau * u) > -0.5 || Math.sin(tau * u) > 0)
+        point(c, 295 + 41 * Math.cos(tau * u), 212 + 13 * Math.sin(tau * u), 8, col);
+      break;
+    case 4: // Bubbles above Gosset's glass.
+      for (let k = 0; k < 3; k++) {
+        const f = phase(u * 2 - k * 0.18);
+        point(c, 276 + k * 11, 173 - 39 * f, 5, col, swell(f));
+      }
+      break;
+    case 6:
+      spark(c, 296, 202 - 12 * a, 13, col, 0.2 + 0.65 * a);
+      break;
+    case 10: {
+      const swing = 0.29 + 0.31 * Math.sin(tau * 3 * u);
+      spark(c, 309 + 58 * Math.sin(swing), 175 + 58 * Math.cos(swing), 9, col, a);
+      break;
+    }
+    case 11: // Pin the turning leaf to the spine on the far side of the book.
+      c.save();
+      c.translate(280, 211);
+      c.scale(-1.04, 0.96);
+      c.translate(-100, -211);
+      turnLeaf(c, u);
+      c.restore();
+      break;
+    case 12:
+      spark(c, 326, 191, 14, col, swell(gate(u, 0.2, 0.68)));
+      break;
+    case 14:
+      shine(c, 304, 232, 44, col, 0.56 + 0.3 * Math.sin(tau * u * 5));
+      break;
+    case 17:
+      spark(c, 315, 166, 15, col, swell(gate(u, 0.16, 0.63)));
+      break;
+  }
+}
+
+function travelView(sheet, i, profile) {
+  const body = canvas();
+  const x = (i % COLUMNS + (profile ? 0 : COLUMNS)) * TURN_CELL;
+  const y = Math.floor(i / COLUMNS) * TURN_CELL;
+  const source = body.getContext('2d', { willReadFrequently: true });
+  source.drawImage(sheet, x, y, TURN_CELL, TURN_CELL, 0, 0, CELL, CELL);
+  if (!profile && rearPieces[i]?.cut) {
+    source.save();
+    shape(source, rearPieces[i].cut);
+    source.clip();
+    source.clearRect(0, 0, CELL, CELL);
+    if (i === 10) {
+      // Complete the epaulette hidden behind Lagrange's swinging weight.
+      line(source, [[318,224],[323,229],[325,239],[331,250]], '#102529', 8);
+      line(source, [[316,227],[322,243],[326,249]], '#586e6b', 5);
+    }
+    source.restore();
+  }
+  const head = profile ? null : makeRearHead(i, body);
+  const tail = profile
+    ? makeTail(body, profileTips[i], tails[i][1] - 18, true)
+    : makeTail(body, rearTips[i], tails[i][1] + 6);
+  return { body, head, tail, mid: profile ? 228 : CELL / 2 };
+}
+
+export function makeSpirit(sheet, i, turns) {
   const body = canvas(),
     source = body.getContext('2d', { willReadFrequently: true });
   source.drawImage(sheet, (i % COLUMNS) * CELL, Math.floor(i / COLUMNS) * CELL, CELL, CELL, 0, 0, CELL, CELL);
   const piece = separateProp(body, i);
   const actor = makeActor(i, body);
-  const col = colours[i],
-    [tx, ty] = tails[i];
-  const frame = canvas(),
+  const front = { tail: makeTail(body, ...tails[i]), mid: mids[i] };
+  const heading = spiritHeading();
+  const col = colours[i];
+  const frame = canvas(FRAME_SIZE),
     ink = frame.getContext('2d');
-  let lastGesture, lastCycle;
+  let profile, rear, lastView, lastDirection, lastWave, lastGesture, lastCycle, tx, ty;
+  function viewFor(direction) {
+    if (!turns?.naturalWidth) return front;
+    if (direction === 'back') return rear ??= travelView(turns, i, false);
+    if (direction === 'left' || direction === 'right') return profile ??= travelView(turns, i, true);
+    return front;
+  }
   // Draw from a single composited frame so that downsampling preserves
   // the fine lines between a cheek, a lens and an eyelid at distant zoom.
-  return function drawSpirit(c, x, y, size, clock, idle, reduced, particles) {
-    const { hover: u, gesture, cycle } = spiritPose(i, clock, idle, reduced);
-    if (gesture !== lastGesture || cycle !== lastCycle) {
-      ink.clearRect(0, 0, CELL, CELL);
-      actor(ink, gesture, cycle);
-      motion(ink, i, gesture, col, piece);
+  return function drawSpirit(c, x, y, size, clock, traveller, reduced, particles, position) {
+    const { hover: u, wave, gesture, cycle } = spiritPose(i, clock, traveller.idle, reduced);
+    const direction = heading(traveller, reduced, position);
+    const view = viewFor(direction);
+    if (view !== lastView || direction !== lastDirection || wave !== lastWave || gesture !== lastGesture || cycle !== lastCycle) {
+      ink.clearRect(0, 0, frame.width, frame.height);
+      ink.globalAlpha = 0.95;
+      [tx, ty] = view.tail(ink, wave);
+      if (view === rear && rearPieces[i]) behindShoulder(ink, i, gesture, piece);
+      if (view.body) ink.drawImage(view.body, 0, 0);
+      if (view === rear) rearMotion(ink, i, gesture, col);
+      view.head?.(ink, gesture, cycle);
+      ink.globalAlpha = 1;
+      if (view === front) {
+        actor(ink, gesture, cycle, direction);
+        motion(ink, i, gesture, col, piece);
+      }
+      lastView = view;
+      lastDirection = direction;
+      lastWave = wave;
       lastGesture = gesture;
       lastCycle = cycle;
     }
@@ -508,7 +613,10 @@ export function makeSpirit(sheet, i) {
     c.scale(1, 0.17);
     shine(c, 0, 1240, 98 - lift * 0.58, col, 0.2 + lift * 0.003);
     c.restore();
-    c.translate(sway - mids[i], lift - CELL / 2);
+    c.translate(sway, lift);
+    // Turn the complete pose so the book, hand and turning page stay together.
+    if (direction === 'right' || direction === 'idle-right') c.scale(-1, 1);
+    c.translate(-view.mid, -CELL / 2);
     shine(c, tx, ty - 15, 84, col, 0.107 + 0.034 * Math.cos(t * 2));
     c.imageSmoothingEnabled = true;
     c.imageSmoothingQuality = 'medium';
