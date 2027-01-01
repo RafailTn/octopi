@@ -44,7 +44,11 @@ export const LAYOUTS = {
       { at: [2, 0], of: 1, name: 'The Weather Station', landmark: 'vane', finds: ['fisher-1935'] },
     ],
     shortcuts: [['h', 'x2']],
-    rooms: { h: { landmark: 'well' }, 0: { landmark: 'stones', finds: ['kolmogorov-1933'] }, 1: { landmark: 'well', finds: ['gosset-1908'] } },
+    rooms: {
+      h: { landmark: 'well' },
+      0: { landmark: 'stones', landmarkDx: 4, finds: ['kolmogorov-1933'] },
+      1: { landmark: 'well', finds: ['gosset-1908'] },
+    },
   },
   maths: {
     theme: 'lattice',

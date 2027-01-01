@@ -12,6 +12,20 @@ import { skiffBerth } from '../lib/driftwood-watch.js';
 
 const maps=tracks.map(t=>generate(...islandInput(t,{tracks,unitEntries,cases})));
 
+test('the customs stones stand on grass east of the Strand square, clear of the paths',()=>{
+  const map=maps.find(m=>m.track==='foundations');
+  const room=map.rooms.find(r=>r.key==='0');
+  const stones=map.props.find(p=>p.landmark && p.room===room.index);
+  const {facade,display}=stones;
+  assert.ok(facade.x-facade.size/2>room.centre.x+2);
+  assert.equal(map.tiles[room.centre.y-1][room.centre.x+1],TILE.PATH);
+  for(const {x,y,size} of [facade,display]){
+    for(let i=Math.floor(x-size/2);i<x+size/2;i++)
+      for(let j=Math.floor(y-size);j<y;j++)
+        assert.equal(map.tiles[j][i],TILE.GRASS,'customs plot at '+[i,j]);
+  }
+});
+
 test('road lamps avoid the entire guardian, including the row behind the head',()=>{
   for(const map of maps)for(const p of map.props.filter(p=>p.lamp)){
     const lamp={x:p.x+.5,y:p.y+.95,size:LAMPS[p.kind][2]};

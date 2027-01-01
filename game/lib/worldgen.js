@@ -261,11 +261,18 @@ export function generate(track, { caseIds = [], extraCases = [], halls = [], pos
     plaza.used = true;
     const pc = { x: plaza.cx, y: plaza.cy + 1 };
     r.centre = pc;
-    // the landmark stands at a corner of the square, so the ways across it are clear
+    // Most landmarks occupy the upper-right corner. The customs stones
+    // stand farther east on the grass, leaving that corner open to traffic.
     const kind = r.spec.landmark || 'stones';
-    const facade = {x:pc.x+1.5, y:pc.y-.14, size:landmarkSize(kind,districtLandmark(track.id,r.key))};
+    const landmarkX = pc.x + (r.spec.landmarkDx ?? 1);
+    const facade = {x:landmarkX+.5, y:pc.y-.14, size:landmarkSize(kind,districtLandmark(track.id,r.key))};
     const display=repairDisplay(track.id,r.key,facade);
-    prop(kind, pc.x + 1, pc.y - 1, { landmark: true, room: r.index, facade, display });
+    prop(kind, landmarkX, pc.y - 1, { landmark: true, room: r.index, facade, display });
+    // Outside the plaza, keep the whole arch clear of lanes passing behind it.
+    if (Math.abs(landmarkX - pc.x) > 1) {
+      for (let x = Math.floor(facade.x-facade.size/2); x < facade.x+facade.size/2; x++)
+        for (let y = Math.floor(facade.y-facade.size); y < facade.y; y++) noRoad.add(key(x,y));
+    }
     // Keep pond edges off the full base, including any reward stand.
     // These reservations do not block the plaza or its approaches.
     for(const part of display ? [facade,display] : [facade]){
@@ -273,7 +280,11 @@ export function generate(track, { caseIds = [], extraCases = [], halls = [], pos
       for(let x=Math.floor(part.x-part.size/2);x<part.x+part.size/2;x++)
         keep(x,Math.floor(part.y));
     }
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!(dx === 1 && dy === -1)) { set(pc.x + dx, pc.y + dy, roadT); keep(pc.x + dx, pc.y + dy); }
+    for (let y = pc.y-1; y <= pc.y+1; y++) for (let x = pc.x-1; x <= pc.x+1; x++) {
+      if (x === landmarkX && y === pc.y-1) continue;
+      set(x, y, roadT);
+      keep(x, y);
+    }
     const square = { x: pc.x, y: pc.y };
     // the sign at the way in, the guardian at the way out (or by the square, in the last district)
     const beside = (a, k) => (a.horiz ? [a.x, a.cross + k] : [a.cross + k, a.y]);
