@@ -48,7 +48,9 @@ Select **New Voyage** to choose a slot and traveller, then read the opening lett
 
 The Nameless Passenger meets you at the Driftwood jetty. Ask about your lantern and the Concordance, then choose **Step ashore**. Each new port has its own welcome. On an existing voyage, use **Recall the crossing** with the harbour resident or read the port account in the Journal under **Investigations**. A welcome grants no testimony, academic credit or visit progress.
 
-**Sound** starts at the title if your browser permits it. Choose **Enable sound** or use a game control to begin playback. The title and Sounder’s Desk each have a mute button. Open **Settings** to adjust music, ambience, sound effects and cinematics. All voyages in this browser share those preferences.
+**Sound** starts automatically at the title when you open **Octopi Game** from the Omarchy launcher, unless you muted it. The launcher uses a dedicated browser profile, so it starts with default settings the first time and remembers your choices after that. Your saved voyages stay in the same place.
+
+In a regular browser tab, choose **Enable sound** or use a game control if the browser blocks autoplay. The title and Sounder’s Desk each have a mute button. Open **Settings** to adjust music, ambience, sound effects and cinematics. All voyages in the same browser profile share those preferences.
 
 **Study audio** defaults to **Quiet ambience**. This softens the environment and leaves the answer cues audible. **Soft study music** adds a quiet instrumental track. **Silence** also mutes answer and reward sounds while studying. The written feedback and puzzle clues remain available in every mode.
 

@@ -66,20 +66,21 @@ export class SoundDirector {
     m.load(id).then(buffer=>{
       if (this.layers.get(slot)!==layer) return;
       if (!buffer) return ended();
-      let offset=0;
+      let offset=0, fade=slot==='near' ? .5 : 1.85;
       if (id==='title' || id==='tide') {
         // Align both stems to one clock even if one takes longer to decode.
-        // Leave the last twenty seconds of each score cycle empty.
+        // Bring up the surf in the first second, then let the theme enter.
         const cycle=56.25;
+        fade=1;
         if (id==='title') {
           const padded=m.ctx.createBuffer(buffer.numberOfChannels,Math.round(cycle*buffer.sampleRate),buffer.sampleRate);
           for (let i=0;i<buffer.numberOfChannels;i++)
-            padded.copyToChannel(buffer.getChannelData(i),i,2*buffer.sampleRate);
+            padded.copyToChannel(buffer.getChannelData(i),i,buffer.sampleRate);
           buffer=padded;
         }
         offset=(m.now-this.arrival)%cycle;
       }
-      layer.voice=m.play(id,buffer,{...layer,loop,offset,fade:slot==='near' ? .5 : 1.85,ended});
+      layer.voice=m.play(id,buffer,{...layer,loop,offset,fade,ended});
     });
   }
 

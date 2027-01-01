@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 from time import monotonic
@@ -9,6 +10,25 @@ from playwright.sync_api import sync_playwright
 from web_preview import serve_web
 
 root = Path(__file__).resolve().parents[2]
+
+
+def playback_flags(state, base, env):
+    autoplay = '--autoplay-policy=no-user-gesture-required'
+    if not all(shutil.which(tool) for tool in ('bash', 'jq', 'setsid', 'mkfifo')):
+        return [autoplay]  # Browser-only checks without the Linux launcher.
+
+    # Capture the actual launcher arguments without opening a desktop window.
+    launcher = Path(state) / 'omarchy-launch-or-focus-webapp'
+    launcher.write_text('#!/bin/bash\nprintf "%s\\0" "$@"\n')
+    launcher.chmod(0o700)
+    data = Path(state) / 'app data'
+    args = subprocess.check_output([root/'game/bin/octopi-game'], text=True, env={
+        **env, 'PATH': state + os.pathsep + env['PATH'], 'XDG_DATA_HOME': str(data),
+    }).rstrip('\0').split('\0')
+    assert args[1] == base and autoplay in args
+    # Playwright supplies an isolated data directory of its own.
+    args.remove(f'--user-data-dir={data}/octopi-game/browser')
+    return args[2:]
 
 
 def wait(page, expression):
@@ -35,6 +55,8 @@ def check(browser, base, web):
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(base)
+    # Playwright evaluation can activate a page. Check for playback first.
+    page.get_by_role('button', name='Mute sound', exact=True).wait_for()
     attach(page)
     wait(page, """mix.ctx.state==='running' &&
       director.layers.get('score')?.voice && director.layers.get('bed')?.voice""")
@@ -209,13 +231,14 @@ def blocked(pw, base):
 
 
 with tempfile.TemporaryDirectory() as state, sync_playwright() as pw:
+    env = {**os.environ, 'OCTOPI_GAME_STATE_DIR':state, 'XDG_RUNTIME_DIR':state}
     desktop = subprocess.Popen(['node', str(root/'game/server.mjs'), '--ready-file', '-', '--port', '0',
-                                '--no-runtime-file', '--no-idle-exit'], stdout=subprocess.PIPE,
-                               text=True, env={**os.environ, 'OCTOPI_GAME_STATE_DIR':state})
+                                '--no-idle-exit'], stdout=subprocess.PIPE, text=True, env=env)
     web, address = serve_web()
     try:
-        browser = pw.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
-        check(browser, json.loads(desktop.stdout.readline())['url'], False)
+        base = json.loads(desktop.stdout.readline())['url']
+        browser = pw.chromium.launch(args=playback_flags(state, base, env))
+        check(browser, base, False)
         check(browser, address, True)
         browser.close()
         blocked(pw, address)

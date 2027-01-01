@@ -20,7 +20,12 @@ open_window() {
   # Chromium calls the window chrome-<host>_<path>-Default and Brave brave-...; match either.
   class="127.0.0.1__octopi-game-Default"
   if command -v omarchy-launch-or-focus-webapp >/dev/null; then
-    exec omarchy-launch-or-focus-webapp "$class" "$url"
+    # Autoplay is a browser startup setting. Use a persistent game profile so
+    # an already running browser cannot swallow the flag or inherit it.
+    local profile="${XDG_DATA_HOME:-$HOME/.local/share}/octopi-game/browser"
+    exec omarchy-launch-or-focus-webapp "$class" "$url" \
+      --user-data-dir="$profile" --autoplay-policy=no-user-gesture-required \
+      --no-first-run --no-default-browser-check
   fi
   # Not on Omarchy: open the default browser instead.
   if command -v xdg-open >/dev/null; then
