@@ -282,7 +282,10 @@ draw('maths-4',
  [0,0,-1,-1, -2,-1,0,2,3,3, 2,1,0,-1, -1,0,1,2],
  [0,0,1,1, 2,1,0,0,1,2, 1,2,3,2, 2,1,0,0],
  (a,b,h,y,i)=>{
-  const x=32+h,t=14+y,j=13+a,k=27-round(a*.55)+b;
+  const x=32+h,t=14+y;
+  // Roll the wrist outward at the apex. Leave the marble against open
+  // sky beside the hood, including in the held ready pose.
+  const [j,k]=i===8?[26,10]:i===9?[23,9]:[13+a,27-round(a*.55)+b];
   cape(x,t,21,45+b,3,58);trunk(x,t,'linen',61);
   arm(x+7,t,48,27+y,49,26+b,4,true);urn(47,20+b);hand(49,26+b);
   hood(x,7+y,Math.sign(h));l(7,x-6,9+y,x+3,13+y,x+6,11+y);

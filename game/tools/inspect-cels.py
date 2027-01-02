@@ -9,13 +9,15 @@ specs=json.loads(subprocess.check_output(['node','--input-type=module','-e',
     "import {campaignCels} from './lib/pilot-cels.js'; console.log(JSON.stringify(campaignCels))"],cwd=game))
 specs['tower']={'src':'/octopi/game/img/pilot/beacon-head.png','cols':4,'rows':2,'size':128}
 
-# Cloth around the moving joints, in source pixels. The stock violet metal
-# stroke is still used for tools, but should never fill a sleeve or trunk.
+# Moving joints, in source pixels. The stock violet metal stroke belongs
+# on tools, but should never fill a sleeve, wing or articulated arm.
 joint_boxes={
+    'keeper/foundations/3':(32,31,53,45), 'keeper/maths/5':(6,17,26,40),
+    'keeper/causal/2':(24,9,53,28), 'keeper/causal/4':(38,8,56,22),
     'keeper/causal/3':(11,9,23,21), 'keeper/causal/5':(39,19,52,35),
     'keeper/causal/6':(25,24,42,38), 'keeper/causal/7':(25,17,45,27),
     'keeper/modelling/2':(36,18,51,30), 'keeper/modelling/3':(24,23,50,39),
-    'keeper/modelling/6':(36,18,49,29),
+    'keeper/modelling/4':(6,10,26,26), 'keeper/modelling/6':(36,18,49,29),
 }
 metal={(80,67,102),(120,105,135),(169,155,179)}
 
@@ -64,6 +66,14 @@ for key,s in specs.items():
         if key == 'keeper/causal/6':
             # Check underneath the glove even when it lifts clear of the hip.
             assert alpha.crop((30,34,35,43)).getextrema()[0]==255,(key,i,'missing thigh')
+        if key == 'keeper/modelling/5' and i in (7,8):
+            assert all(alpha.getpixel((x,12))==255 for x in (36,37)),(key,i,'hole in closed jaw')
+        if key == 'guardian/maths-4' and i in (8,9):
+            # The hood drops one pixel during the lift. The hand and marble
+            # must leave both amber eyes visible, including the ready hold.
+            eye_y=8 if i==8 else 9
+            eyes=[cell.getpixel((x,eye_y)) for x in (34,37)]
+            assert all(r>190 and g>120 and b<170 and a>190 for r,g,b,a in eyes),(key,i,'hidden eye')
         if key == 'keeper/causal/0':
             # The far sleeve sits behind the warm engraved coat. The old
             # violet arm covered the chest even though its outline was joined.

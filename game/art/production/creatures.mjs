@@ -127,16 +127,34 @@ animal('maths-0',[
  [24,34,36,39,55,5],[13,27,37,36,56,3],[5,21,35,37,58,2],[3,18,33,40,58,1],
  [10,23,36,38,57,3],[4,16,39,33,54,5],[2,11,41,28,50,6],[3,12,43,26,47,7],
  [7,18,42,29,49,6],[12,24,39,32,53,4],[8,20,35,38,59,2],[4,16,33,41,60,0]
-],({band:b,oval:o,eye,l,p,d},[u,v,a,x,y,k])=>{
+],({band:b,oval:o,eye,l,p,d},[u,v,a,x,y,k],i)=>{
  for(let j=0;j<3;j++){
   const h=20+j*4;
   b([[h,30,1.8],[h+2,35,1.5],[h-3+j*5,37,1],[h-7+j*7,45-k,1]],far);
  }
- b([[25,29,2],[34,30,2],[42,a,4],[47,a+5,4],[46,46,3],[x+5,y-6,1.5],[x,y,1]]);
- for(const [m,n] of [[37,a-2],[42,a],[45,a+4],[45,Math.max(a+6,45)]]){
-  l(deep,m-1,n+3,m+1,n-1,m+4,n-2);l(gold,m,n+2,m+2,n-1);
+ // Curl the abdomen into the base of the sting during the threat. The
+ // bands turn with the last segments as the point swings under the legs.
+ const curl=[
+  [42,38,46,44,44,48,39,50],
+  [41,38,44,44,41,49,35,49],
+  [40,38,42,44,39,48,33,48],
+  [41,38,44,44,41,48,36,49],
+  [42,38,46,44,44,48,39,49]
+ ][i-13];
+ if(curl){
+  const [m,n,r,s,t,w,j,h]=curl;
+  b([[25,29,2],[34,30,2],[m,n,4],[r,s,4],[t,w,3.8],[j,h,2.4],[x,y,1]]);
+  for(const [cx,cy,dx,dy] of [[m-3,n-3,2,-1],[m+1,n+2,2,-1],[r-1,s+1,2,1],[t-1,w,1,2]]){
+   l(deep,cx-dx,cy-dy,cx+dx,cy+dy);l(gold,cx-dx,cy-dy,cx,cy);
+  }
+  p(ink,x,y,j-1,h-2,j+2,h,j+1,h+2);l(moon,x+2,y,j-1,h-1);
+ }else{
+  b([[25,29,2],[34,30,2],[42,a,4],[47,a+5,4],[46,46,3],[x+5,y-6,1.5],[x,y,1]]);
+  for(const [m,n] of [[37,a-2],[42,a],[45,a+4],[45,Math.max(a+6,45)]]){
+   l(deep,m-1,n+3,m+1,n-1,m+4,n-2);l(gold,m,n+2,m+2,n-1);
+  }
+  p(ink,x,y,x+2,y-8,x+4,y-6,x+8,y-5);l(moon,x+1,y-2,x+4,y-6);
  }
- p(ink,x,y,x+2,y-8,x+4,y-6,x+8,y-5);l(moon,x+1,y-2,x+4,y-6);
  for(const [X,Y,w] of [[61,v,4],[57,u,6]]){
   const A=40,B=Math.round((Y+25)/2);
   p(ink,23,26,A-3,B-w+1,X-6,Y-1,X,Y,X-3,Y+6,A+6,B+w,25,28);

@@ -49,13 +49,25 @@ keeper(1,[
  [33,52,25,18,40,19,2],[36,51,25,17,41,20,1],[39,50,26,17,41,20,0],[38,51,26,17,42,21,-1],
  [34,52,27,16,42,22,-2],[30,52,28,16,42,23,-3],[26,50,29,15,42,24,-2],[24,49,28,16,41,25,-1],[26,50,26,17,41,23,0],[29,51,25,18,40,20,1],
  [33,51,27,16,39,18,0],[35,49,29,15,37,16,-1],[34,47,31,15,34,15,-2],[33,46,31,15,35,15,-1]
-],({print,l,o,band,ring},[x,y,a,b,u,v,t])=>{
+],({print,l,d,o,band,ring},[x,y,a,b,u,v,t])=>{
  print((h,k)=>h<29||h>36||k<40);
- o(B,32,26,11);o(R,32,26,10);o(G,32,26,9);
- for(const [h,k] of [[32,16],[37,18],[40,21],[42,26],[40,31],[37,34],[32,36],[27,34],[24,31],[22,26],[24,21],[27,18]]){
-   l(S,h,k,Math.round((h*4+32)/5),Math.round((k*4+26)/5));
+ // A tarnished bezel casts a crescent of shade onto the enamel. Keep
+ // the reflection fixed under the hands as they sweep across the dial.
+ const enamel=[0x4c3546,0x76505a,0x9d7062,0xbc8e71,0xd4a978,0xe8c384,0xf5d697,0xffe6aa];
+ for(let j=-11;j<=11;j++)for(let i=-11;i<=11;i++){
+   const r=Math.hypot(i,j);
+   if(r>10.9)continue;
+   const light=6.2-(i+j)*.12-Math.max(0,r-7)*1.6;
+   const stipple=((i*3+j*5+80)%7-3)*.14;
+   d(enamel[Math.max(0,Math.min(7,Math.round(light+stipple)))],32+i,26+j);
  }
- band(I,a,b,1,32,26,1,u,v,1);l(D,32,26,u,v);ring(32,26,3);
+ l(0xc69b7a,22,23,24,19,27,17);l(0xdda978,35,36,39,34,41,32);
+ l(0xffedb5,25,24,26,21,28,20);d(0xffedb5,29,19);
+ for(const [h,k] of [[32,16],[37,18],[40,21],[42,26],[40,31],[37,34],[32,36],[27,34],[24,31],[22,26],[24,21],[27,18]]){
+   l(0x69414a,h,k,Math.round((h*4+32)/5),Math.round((k*4+26)/5));
+ }
+ band(0x38263a,a,b,.65,32,26,1,u,v,.65);l(0x75505a,32,26,u,v);
+ o(0x352336,32,26,2);o(0xac7156,32,26,1);d(0xffdfa1,31,25);
  band(I,32,38,1.5,x,y,1.5);l(R,32,39,x,y);ring(x,y,3);o(W,x,y,1);
  ring(46,19,4);l(G,46+t,16,46,19,46-t,22);l(L,43,19-t,49,19+t);
 });
@@ -66,21 +78,33 @@ keeper(2,[
  [36,11,57,3,54,30,1],[37,10,58,2,55,29,1],[38,10,59,2,57,28,0],[38,11,59,3,57,29,1],
  [37,13,58,6,56,33,1],[35,15,57,10,54,38,1],[34,12,56,8,56,35,2],[33,8,53,2,58,27,2],[35,7,55,2,58,22,1],[36,9,57,2,56,25,1],
  [36,12,57,4,54,32,2],[34,15,56,9,53,37,3],[32,17,52,15,49,42,4],[33,16,53,14,50,41,3]
-],({print,l,p,ring,ridge,o},[x,y,a,b,u,v,h])=>{
- print((r,t)=>r<21||t>32&&r<26+(t-32)*.68||r<30&&t>23);
- ridge(19,31,5,23,31,6,28,28,4);
- for(let j=6;j>=0;j--){
-   const f=Math.round(a+(u-a)*j/6)+(j>0&&j<5?3:0),k=Math.round(b+(v-b)*j/6);
-   const r=x-Math.floor(j*.8),t=y+2*j;
-   p(I,r-3,t,r+4,t-4,f-8,k,f,k,f-7,k+3,r,t+5);
-   p(j%2?D:M,r-2,t,r+4,t-3,f-2,k+1,f-8,k+2,r,t+4);
-   l(L,r,t-1,r+5,t-3,f-3,k);l(S,r,t+2,f-6,k+1);
+],({print,l,p,d,drape},[x,y,a,b,u,v,h])=>{
+ const iron=[0x181228,0x4b3949,0x806472,0xa48483,0xcba592];
+ const back=[0x150f26,0x362639,0x705461,0x92737b,0xb99588];
+ // The last three feathers tuck back toward the flank. Their tips lag
+ // behind the wrist, while the leading edge rides the raised knuckle.
+ const sweep=[0,3,3,2,1,-2,-7,-12,-18];
+ const trail=[0,1,3,5,7,9,10,10,9];
+ for(let j=8;j>=0;j--){
+   const f=Math.round(a+(u-a)*j/8)+sweep[j];
+   const k=Math.round(b+(v-b)*j/8)+trail[j];
+   const r=x-Math.round(j*1.25),t=y+2*j;
+   const m=Math.round((r+f)/2),n=Math.round((t+k)/2)-1;
+   const tones=j%3===2?back:iron;
+   const tipY=Math.round(k+(n-k)*.25);
+   drape(tones,r,t,3.8,m,n,j===0?2.3:3.5,f-3,tipY,2.1,f,k,.7);
+   l(tones[3],m-3,n-1,m,n-1,m+2,n);
+   d(tones[4],m+1,n-1);d(tones[2],f-2,tipY);
  }
- ridge(21,27,4,x-5,y+5,4,x,y,4);ring(x,y,5);ring(23,27,4);
- for(const [a,b] of [[x,y],[23,27]]){
-  l(L,a-3,b,a+3,b);l(M,a,b-3,a,b+3);o(B,a,b,1);
- }
- p(I,10,20,3,24+h,9,23+h,13,21);l(M,5,23+h,11,21);
+ // Retain the breast and engraved shoulder. The wrist bearing travels
+ // as a solid part, recessed into the coverts above the flight feathers.
+ drape(back,23,27,5,x-6,y+5,5,x,y,5);
+ drape(iron,22,24,2.4,x-6,y-1,3.4,x+2,y-3,2.4);
+ print((r,t)=>r<21||t>32&&r<26+(t-32)*.68||r<30&&t>23||Math.hypot(r-24,t-28)<6);
+ print((r,t)=>Math.hypot(r-35,t-15)<5.4,x-35,y-15);
+ l(iron[4],x-3,y-2,x-1,y-3,x+1,y-3);d(0xe2b480,x-1,y-3);
+ d(iron[1],x,y+1);d(0xc39772,x,y);
+ p(I,10,20,3,24+h,9,23+h,13,21);l(iron[3],5,23+h,11,21);
 });
 
 // Warm shadow, leather, worn cloth and rim light from the Keys engravings.
@@ -133,13 +157,36 @@ keeper(4,[
  [47,19,51,8,59,3,47],[46,19,50,8,58,4,47],[45,18,49,8,56,4,46],[46,18,50,7,57,3,45],
  [47,21,53,11,60,8,45],[49,22,55,13,61,11,48],[48,19,54,9,61,5,50],[46,16,50,5,57,2,50],[44,15,47,5,51,2,48],[45,17,49,6,55,3,46],
  [47,18,52,7,60,5,47],[49,18,55,8,60,7,48],[50,19,57,11,60,10,50],[49,19,56,10,60,8,51]
-],({print,l,ridge,ring,o},[x,y,u,v,a,b,h])=>{
+],({print,l,d,o,drape},[x,y,u,v,a,b,h])=>{
  print((r,t)=>(r<37||t>34||t>25&&r<43)&&!(r>48&&t>=59)&&!(r>=19&&r<24&&t>=62));
- l(I,x,y,x-1,y+5,h+1,y+9,h,y+14);l(M,x,y+1,x,y+5,h,y+9);
- ridge(36,20,3,x,y,2);ridge(x,y,2,u,v,2);
- ring(37,20,3);ring(x,y,3);o(B,x,y,1);ring(u,v,2);
- for(let j=0;j<3;j++)ridge(u,v,1,u+3,v-3+j*2,1,a,b+j*3,1,a+1,b+j*3+1,1);
- ridge(u,v,1,u+3,v+1,1,u+4,v+3,1);
+ // Warm painted wood, sampled from the arm braced on the floor. A
+ // narrow dark socket separates the two turned, tapered sections.
+ const ivory=[0x180f2a,0x443347,0x816972,0xb89994,0xd3b299];
+ const [ink,shade,half,light,edge]=ivory;
+ l(ink,x,y,x-1,y+5,h+1,y+9,h,y+14);l(half,x,y+2,x,y+5,h,y+9);
+ d(half,h,y+13);d(shade,h-1,y+14);
+ const m=Math.round((37+x)/2),n=Math.round((20+y)/2);
+ const f=Math.round((2*x+u)/3),g=Math.round((2*y+v)/3);
+ drape(ivory,36,20,2.7,m,n,2.6,x,y,1.8);
+ drape(ivory,x,y,1.9,f,g,2.7,u,v,1.45);
+ l(light,m-1,n-1,m+1,n-1);d(edge,m,n-1);
+ l(light,f-1,g+1,f,g-1);d(edge,f,g-1);
+ for(const [j,k] of [[37,20],[x,y]]){
+   o(ink,j,k,2);o(shade,j,k,1);l(half,j-1,k,j,k-1,j+1,k-1);
+   d(0xcea581,j,k-1);d(0x916d62,j,k);
+ }
+ // The palm rolls forward. Stagger the middle and curled fingers so
+ // the reach still has negative space when the wrist folds back.
+ const knuckle=Math.min(a-2,u+4);
+ drape(ivory,u,v,1.35,knuckle,v-2,2.25);
+ l(shade,u-1,v,u,v+1);d(light,u+1,v-1);
+ l(ink,knuckle-1,v-3,a-2,b-1,a,b,a+1,b+1);
+ l(half,knuckle-1,v-3,a-2,b-1,a,b);d(light,a-2,b-1);
+ l(ink,knuckle,v-2,a,b+2,a+1,b+3);
+ l(half,knuckle,v-2,a-1,b+2,a,b+2);
+ l(shade,knuckle,v-1,a-2,b+4,a-1,b+5);
+ l(half,knuckle,v-1,a-2,b+3);
+ l(shade,u+1,v,u+3,v+1,u+3,v+3);d(half,u+2,v+1);
 });
 
 // Cinder Smith. The haft passes behind the visor. The free forearm

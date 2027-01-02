@@ -34,20 +34,50 @@ keeper(1,[
  [47,33,-2,0,-1],[49,34,-1,-1,-2],[50,35,1,-1,-1],[51,36,2,0,0],
  [53,37,3,1,1],[54,39,4,2,2],[52,38,2,3,3],[47,34,-1,2,3],[42,30,-4,0,0],[44,31,-3,-1,-2],
  [46,32,-1,0,-1],[43,29,0,1,0],[38,27,1,2,1],[37,28,0,2,0]
-],({print,l,o,band,eye,ring},[m,y,k,v,t],i)=>{
- print((x,y)=>((x-32)/26)**2+((y-30)/25)**2<1);
- for(const [x,b,u,h] of [[20,17,7,6],[44,19,4,3],[16,42,3,4],[44,41,5,4],[32,26,2,2],[28,31,2,2],[35,33,2,2],[29,49,2,2]]){
-   const f=u===7?k:Math.round(t*u/7),a=b+(u===7?v:0);
-   o(I,x,b,u+2,h+2);o(R,x,b,u+1,h+1);o(G,x,b,u,h);
-   o(I,x+f,a,Math.max(1,Math.floor(u/4)),h-Math.abs(a-b));o(W,x+f-1,a-1,1);
-   l(S,x-u,b-1,x-1,b-h+1,x+u,b-1);
+],({sample,d,l,o,band},[m,y,k,v,t])=>{
+ // Wrap the back of the meridian around the sphere. Pick up adjacent
+ // engraving in the tracks vacated by BOTH bands of the original globe.
+ const brass=0xa98c75,glow=0xefd196;
+ l(S,32,3,28,4,23,10,23,53,27,59,32,61);
+ for(let j=5;j<=55;j++)for(let x=6;x<59;x++){
+   if(((x-32)/26)**2+((j-30)/25)**2>=1)continue;
+   const belt=36-Math.round((x-31)**2/230);
+   const arc=49-Math.round((j-30)**2/75);
+   const a=Math.abs(arc-x)<=1?x+3:x;
+   const b=Math.abs(j-belt)<=1?j+(j<belt?-3:3):j;
+   const c=sample(a,b)??sample(x,j)??S;
+   // Avoid picking up the lamps of a neighbouring socket in a repair.
+   d((a!==x||b!==j)&&(c>>16)-(c&255)>28?sample(x-4,33)??S:c,x,j);
  }
- const path=[32,3,1,m-4,9,1,m,21,1,m,y,1,m-3,49,1,37,59,1,32,61,1];
- band(I,...path);l(R,32,3,m-4,9,m,21,m,y,m-3,49,37,59,32,61);
- band(I,6,26,1,2,30,1,6,y-2,1,27,y+1,1,m,y,1,59,31,1,61,28,1,57,25,1);
- l(R,6,26,2,30,6,y-2,27,y+1,m,y,59,31,61,28,57,25);
- ring(m,y,3);o(G,m,y,1);o(G,32,3,1);o(B,32,61,1);
- l(W,5,y-7,5,y+1);l(G,2,y-3,8,y-3);
+ // Keep the bevels and asymmetrical sockets. Light pools on the lower
+ // lip, with a much smaller catchlight on the travelling slit.
+ for(const [x,b,u,h] of [[19,16,6.6,5.3],[44,19,2.7,2.8],[15,42,2.7,3.2],[44,41,3.7,3.1],[32,25,1.8,1.6],[27,29,1.8,1.8],[34,31,1.8,1.8],[28,49,1.8,1.8]]){
+   const f=u>5?k:Math.round(t*u/7),lead=u>5?v:0;
+   for(let j=-Math.ceil(h)-1;j<=h+1;j++)for(let i=-Math.ceil(u)-1;i<=u+1;i++){
+     const a=i/u,c=(j+i*.38)/h,r=a*a+c*c;
+     if(r>1.16)continue;
+     const slit=(i+.28*j-f)/Math.max(.5,u*.18),lift=(j-lead*.66)/h;
+     const iris=slit*slit+lift*lift*1.35;
+     const edge=r-.22*c+.12*a;
+     const gold=edge>1.04?0x967154:edge>.81?0xc49461:edge>.57?0xefbc73:edge>.34?0xffdb8b:0xffeaaa;
+     d(iris<.85?0x21182c:iris<1.6?0x81503e:gold,x+i,b+j);
+   }
+   d(0xfff6c6,x+f-1,b-1+Math.round(lead/2));
+   if(u>5)l(0xfff0b4,x+2,b+1,x+3,b);
+ }
+ const orbit=[32,3,Math.round((32+m)/2),5,m-3,10,m,21,m,y,m-2,47,Math.round((m+33)/2),57,36,60,32,61];
+ const bandY=Math.round(30+(y-30)*.55);
+ const equator=[6,25,3,27,2,bandY,6,bandY+2,16,y,28,y+1,m,y,56,32,60,30,61,28,57,25];
+ for(const path of [orbit,equator]){
+   band(0x211b33,...path.flatMap((p,i)=>i%2?[p,1]:[p]));
+   l(brass,...path);
+ }
+ l(0xcfaa79,orbit[2],5,m-3,10);l(glow,19,y,24,y+1);
+ l(0x78605c,m-2,47,orbit[12],57);
+ o(0x251d31,m,y,3);o(0x9b7758,m,y,2);o(glow,m,y,1);d(W,m-1,y-1);
+ o(glow,32,3,1);d(B,32,61);
+ l(brass,5,bandY-5,5,bandY+4);l(glow,2,bandY,8,bandY);
+ o(W,5,bandY,1);
 });
 
 // Glacier Sentinel. The two gauntlets lock across the breast one by one.
@@ -56,7 +86,7 @@ keeper(2,[
  [9,40,55,42,17,49],[10,39,54,42,17,49],[11,38,54,41,16,48],[10,40,55,41,16,49],
  [9,42,56,43,17,50],[13,39,56,44,16,50],[20,33,54,43,14,49],[29,29,48,38,14,49],[28,30,36,31,15,48],[17,36,46,37,16,48],
  [11,39,53,40,15,47],[13,36,52,36,13,45],[14,31,51,30,11,43],[15,32,50,31,12,44]
-],({print,p,l,drape},[a,b,c,e,u,v])=>{
+],({print,p,l,d,drape},[a,b,c,e,u,v])=>{
  print((x,y)=>y>=47&&x>=13&&x<=51||x>=20&&x<=44||y<21&&x>14&&x<49);
  const stone=[0x150f26,0x342d49,0x595168,0x7f7686,0xaba0a8];
  // Paint the far hand first. Each set of points follows its own wrist,
@@ -68,18 +98,26 @@ keeper(2,[
    l(stone[1],h-s,w+1,k-3*s,21,k-2*s,25);
    l(stone[4],h+s,w,k-2*s,21,k-s,24);
    const len=Math.hypot(x-k,y-26),dx=(x-k)/len,dy=(y-26)/len;
-   const facet=(along,across)=>[k+along*dx+across*dy,26+along*dy-across*dx];
-   for(const j of [1,-1,0]){
-     const centre=j*3.1,end=len+(j===0?7:j===s?3.5:5);
-     const q=(t,n)=>facet(t,centre+n);
-     p(stone[0],...q(-4,0),...q(-1,-2.5),...q(len,-2),...q(end,-.5),...q(len+1,1.6),...q(0,2.6));
-     p(stone[2],...q(-2,0),...q(0,-1.7),...q(len,-1.2),...q(end-1,-.5),...q(len,.8),...q(0,1.7));
-     l(stone[3],...q(0,1),...q(len*.5,.5),...q(len+1,0));
-     l(stone[4],...q(-1,0),...q(len*.35,-1),...q(len*.6,-.5));
-     l(stone[1],...q(len*.5,1.4),...q(len*.8,1),...q(end-1,-.5));
-     l(j===0?W:0xc9a679,...q(-2,0),...q(0,-1),...q(2,0));
-     l(j===0?A:stone[4],...q(len*.8,-1),...q(len,0),...q(end-2,-.5));
-   }
+   const q=(along,across)=>[k+along*dx-s*across*dy,26+along*dy+s*across*dx];
+   // The smaller spurs split off from a shared block of ice. Stagger
+   // the fractures so the arm still has mass when viewed end-on.
+   drape(stone,...q(-1,1),4.6,...q(len*.43,3.2),3.1,...q(len-2,4.1),2.1,...q(len+2,4.9),.55);
+   drape(stone,...q(2,-1),4.1,...q(len*.62,-3.2),2.7,...q(len+1,-3.6),1.6,...q(len+4,-4.2),.6);
+   drape(stone,...q(-2,0),3.5,...q(len*.28,.2),4.8,...q(len*.8,.5),3.6,...q(len+2,-.2),2.2,...q(len+7,-1),.55);
+   p(stone[1],...q(len*.45,-2),...q(len*.7,-2.6),...q(len+5,-1),...q(len,-1.5));
+   l(stone[3],...q(1,2),...q(len*.5,2.6),...q(len*.82,1.5));
+   l(stone[2],...q(len*.4,3.5),...q(len*.6,3),...q(len,2));
+   l(stone[4],...q(len*.52,1.7),...q(len*.72,1.5),...q(len+1,.2));
+   l(stone[3],...q(len*.4,-3),...q(len*.6,-4),...q(len*.88,-4));
+   l(stone[2],...q(-1,-2),...q(3,-.4),...q(len*.61,-1.2));
+   // Warm light catches the chipped, upward-facing elbow and skips
+   // across one broken plane on the outside of the wrist.
+   p(stone[2],...q(2,4),...q(-5,4.4),...q(-2,.3),...q(2,-2));
+   l(stone[4],...q(-4,4),...q(-2,3),...q(0,1));
+   l(0xc69e77,...q(0,3.9),...q(-.6,.6),...q(.4,-2));
+   l(0xf7d08c,...q(-1,2),...q(0,.3),...q(1,-1.5));d(0xffedb5,...q(0,1));
+   l(0xcab08d,...q(len*.48,4.8),...q(len*.59,4.7));
+   d(0xeed6aa,...q(len*.53,4.8));
  }
 });
 
@@ -89,13 +127,20 @@ keeper(3,[
  [51,39,45,58,4,19],[51,38,45,58,5,17],[52,38,46,58,6,16],[52,39,46,58,6,18],
  [52,38,45,58,7,20],[53,36,45,56,8,21],[54,35,48,54,7,22],[54,38,50,57,5,23],[53,40,50,60,4,22],[52,39,47,59,5,21],
  [51,37,44,57,5,17],[50,36,44,56,4,15],[49,34,43,54,2,13],[49,35,43,55,3,14]
-],({print,p,l,ridge,drape,glove,ring},[x,y,a,b,u,v])=>{
+],({print,l,ridge,drape,glove,ring},[x,y,a,b,u,v])=>{
  // The halo's left arc and its small radial spike sit behind the scarf.
  print((h,k)=>!(h>=45&&k>26)&&!(h<26&&k<=21&&k>=13));
  l(0x514b63,23,11,23,14,25,17);
- p(I,30,12,23,v-4,u+5,v-2,u,v+3,u+10,v+1,16,v+4,25,v,31,15);
- p(M,30,13,22,v-3,u+6,v-1,u+2,v+1,18,v,25,v-1,31,14);l(L,27,13,20,v-2,u+6,v);
  const wool=[0x19142f,0x37304b,0x524b63,0x6f677a,0x897f8b];
+ // The split ends of the scarf curl at different heights. Keep the
+ // underside a value darker than the lit crease at the knot.
+ const j=Math.round(14+(v-15)*.64);
+ drape(wool,29,14,2.7,23,j+1,2.7,19,v,2.3,15,v+2,1.4,u+6,v+3,.6);
+ drape(wool,29,13,2.2,24,j,2.8,18,v-2,2.5,u+6,v-1,1.9,u+2,v+2,1,u,v+1,.55);
+ l(wool[1],27,14,23,j+1,19,v,17,v);
+ l(wool[3],25,j-1,21,v-2,18,v-3);
+ l(wool[4],u+5,v-1,u+7,v-2,u+8,v-2);
+ l(wool[2],17,v+1,14,v+2,u+6,v+3);
  drape(wool,40,25,3.6,43,y-8,3.1,x-2,y-6,2.2,x,y-5,1.5);
  l(wool[1],41,26,41,y-8,43,y-6);
  l(wool[3],42,y-10,43,y-8,45,y-8);
@@ -112,15 +157,41 @@ keeper(4,[
  [51,18,10,0,0],[51,17,9,0,-1],[50,17,9,-1,-1],[50,18,11,-1,0],
  [50,19,13,0,1],[48,21,16,1,2],[45,23,20,2,4],[44,24,21,2,5],[46,22,18,1,4],[49,20,14,0,2],
  [52,17,9,1,0],[54,16,8,2,-1],[55,14,6,3,-1],[54,15,7,3,0]
-],({print,l,p,ridge,glove},[x,y,t,a,b])=>{
- const face=(u,v)=>u>26&&u<42&&v<16&&v>=2&&((u-33)**2+(v-10)**2<69||u>34&&v>7&&v<13);
+],({print,l,d,band,drape},[x,y,t,a,b])=>{
+ // Outline the crescent separately from the one-pixel halo, including
+ // the two rows where the tip shares a contour with the rim.
+ const face=(u,v)=>v>=2&&v<=15&&u>=(v===2?31:v===3?29:v===4||v>=13?28:27)
+   &&u<=(v===9||v===10?41:38);
  print((u,v)=>!face(u,v)&&!(u>46&&v<25));
- p(I,28,15,38,15,39,19,31,23,26,18);l(R,26,17,32,21,37,17);
+ const vestment=[0x160f2b,0x302845,0x504764,0x71687b,0x988b97];
+ const bone=[0x20172e,0x473b4b,0x705c5a,0x9d8372,0xd1ae80];
+ // The neck is behind the moving crescent. Retain the embroidered
+ // collar below it and turn a narrow gilt edge over the front fold.
+ drape(vestment,31,14,2.4,33,17,3.8,34,19,3.2);
+ print((u,v)=>u>=26&&u<=40&&v>=18&&v<=23);
+ l(vestment[1],26,18,31,22,34,22,39,18);
+ l(0x9f805f,26,17,31,21,34,21,39,17);
+ l(0xe1b979,28,18,30,20);d(0xffdf96,33,21);
  print(face,a,b);
- ridge(45,23,4,48,24,3,x,y,2);
- p(I,45,24,x+2,y+2,53,34,48,30);l(M,x,y+2,51,30);
- for(const k of [-1,1])ridge(x+k,y,1,x+k,t,1);
- glove(x,y);
+ // Let the hanging sleeve gather at the elbow as the wrist descends.
+ // The pauldrons sit behind it, and the old wrist leaves no dark cut.
+ const j=Math.round(48+(x-50)*.5),k=Math.max(26,y+4);
+ drape(vestment,44,23,3.5,j,k,4.7,j+1,k+5,3.2,51,34,1.3);
+ drape(vestment,j,k+2,3.8,j+1,k-1,4,x,y+4,3.3,x,y+1,2.4);
+ l(vestment[1],j-2,k+4,j-1,k,x-2,y+4);
+ l(vestment[3],j+1,k+2,j+2,k-1,x+1,y+4);
+ l(vestment[2],j+3,k+1,j+2,k+5,51,34);
+ l(0x8e725d,x-2,y+3,x,y+4,x+2,y+3);d(0xe4c084,x-1,y+3);
+ // The fingers turn into the palm at the bottom of the blessing.
+ const tilt=y>21?-1:0,tip=x+tilt;
+ band(vestment[0],x-1,y,1.3,tip-1,t+2,1.2,tip,t,.7);
+ band(vestment[1],x+1,y,1,tip+2,t+3,1.1,tip+2,t+1,.7);
+ l(bone[3],x-1,y,tip-1,t+2,tip,t);
+ l(bone[3],x+1,y,tip+2,t+3,tip+2,t+1);
+ d(bone[4],tip-1,t+2);d(bone[4],tip+2,t+1);
+ drape(bone,x,y+1,1.9,x,y,2.5,x,y-1,2.1);
+ l(bone[3],x-2,y-1,x-1,y,x,y-1);d(bone[4],x-1,y-1);
+ l(bone[1],x,y+1,x+1,y,x+1,y-1);
 });
 
 // Oracle. The leading vanes close first, pinions trail. The outstretched
@@ -129,25 +200,55 @@ keeper(5,[
  [4,58,59,59,0],[5,57,59,58,0],[6,55,58,57,-1],[6,54,57,56,-1],
  [4,56,59,57,0],[3,58,60,58,1],[7,57,58,59,2],[13,54,54,57,3],[17,51,49,53,2],[10,55,55,56,1],
  [4,57,59,57,-1],[3,53,60,54,-2],[2,48,61,49,-4],[3,49,60,50,-3]
-],({print,ridge,l,p,glove},[a,b,c,e,h],i)=>{
- for(const [s,x,y] of [[1,a,b],[-1,c,e]]){
-   const r=32-8*s,t=32-14*s;
-   ridge(r,22,5,t,12+h,4,x+3*s,25+h,3);
-   for(let j=0;j<6;j++){
-     const end=x+(3+j*2)*s,k=y-4*j;
-     const m=Math.round((x+t)/2)+s*j;
-     p(I,t+j*s,13+h,m-4*s,24+h,end-s*2,k-7,end,k,m+5*s,29+h,t+j*s,20+h);
-     p(j%2?D:M,t+j*s,15+h,m-3*s,24+h,end,k-3,m+3*s,29+h);
-     l(L,t+j*s,16+h,m-2*s,24+h,end,k-4);
+],({print,d,l,p,drape},[a,b,c,e,h])=>{
+ const shadow=[0x160f2a,0x302846,0x4d445e,0x655b73,0x827a87];
+ const feather=[0x201830,0x413754,0x6a6077,0x93889a,0xb6a9ac];
+ const ivory=[0x21182e,0x514050,0x897575,0xc0a88b,0xffdda2];
+ for(const [s,u,y] of [[1,a,b],[-1,63-c,e]]){
+   // Work from the wing root outwards. A bent leading edge carries
+   // the coverts, while the long flight feathers swing in beneath it.
+   const X=x=>s===1?x:63-x;
+   const top=11+h,tip=Math.round(7+u*.88),bow=Math.round(3+u*.72);
+   const bend=Math.round(10+u*.41),mid=29+h;
+   p(shadow[1],X(26),21,X(17),top,X(bend),top+6,X(bow),mid,X(tip),y-7,X(22),36+h,X(26),27);
+   for(let j=4;j>=0;j--){
+     const root=X(bend+j*2),start=19+h+j;
+     const arc=X(bow+3*j),end=X(tip+Math.round(j*(3.25-u*.1)));
+     const low=y-[0,4,9,15,19][j],k=Math.round((low+mid)/2);
+     const shaft=Math.round(arc*.65+end*.35);
+     const tones=j<2?feather:shadow;
+     drape(tones,root,start,3,arc,mid,3.4,shaft,k,3,end-s,low-4,1.6,end,low,.5);
+     l(tones[1],arc+s,mid+1,shaft+s,k,end,low-3);
+     l(tones[3],arc-s,mid+2,shaft-s,k,shaft,k+2);
+     l(tones[2],end-2*s,low-6,end-s,low-3);
+     if(j<2)l(tones[4],shaft-s,k-2,shaft-s,k+1);
    }
-   for(let j=0;j<3;j++)ridge(r-j*s,22,3,t+j*s,13+h+j*3,2,x+(j+2)*s,25+h+j*3,1);
+   for(let j=2;j>=0;j--){
+     const sx=X(17+j),ex=X(bend+j*3),ey=top+10+j*3;
+     drape(shadow,sx,top+2,2.7,ex,ey,3.9,ex-s,ey+8-j,1.9,ex,ey+11-j,.6);
+     l(shadow[3],ex+s,ey-2,ex,ey,ex-s,ey+4);
+     l(shadow[1],ex+s,ey+2,ex,ey+7-j);
+   }
+   drape(feather,X(25),21,2.9,X(20),top+5,2.6,X(18),top,2.8,
+     X(bend),top+5,3.3,X(bow+2),mid-5,3.3,X(bow),mid+3,2.5,X(bow),mid+10,.7);
+   l(feather[1],X(17),top+2,X(bend+2),top+7,X(bow+3),mid-4);
+   l(feather[4],X(17),top-1,X(bend),top+4,X(bend-1),top+6);
+   l(feather[3],X(bow+2),mid-7,X(bow),mid-3,X(bow-1),mid+1);
+   d(0xdac6ac,X(17),top);d(0xb9a59b,X(bend-1),top+5);
  }
- print((x,y)=>x>=22&&x<42);
+ print((x,y)=>x>=22&&x<42&&(y<23||x>=25&&x<=38||y>30));
+ l(shadow[1],41,13,41,14,40,15);
+ // Warm porcelain against the cool pinions. A shaded underside holds
+ // the separation between the palms and the wing even at full fold.
  for(const s of [-1,1]){
-   const x=32+s*18,y=29+h;
-   if(i===7 || i===8)l(I,x-s*3,y-3,x-s*4,y,x-s*3,y+3);
-   ridge(32+s*7,23,2,32+s*10,27,2,32+s*16,y,1);
-   glove(x,y,s);
+   const x=32+s*18,y=30+h,elbow=32+s*8;
+   drape(feather,32+s*6,20,2.4,elbow,26+h*.4,2.5,elbow+s*3,28+h*.6,2);
+   drape(ivory,elbow,26+h*.4,1.8,elbow+s*5,y-1,2,x,y,1.8,x+2*s,y-1,1.1);
+   l(ivory[3],elbow,26+h*.4,elbow+s*4,y-2,x,y-1);
+   l(ivory[4],elbow+s*2,26+h*.4,elbow+s*4,y-2);
+   l(ivory[1],x-s*2,y+1,x,y+2,x+2*s,y+1,x+3*s,y-1);
+   l(ivory[3],x-s,y,x+s,y,x+3*s,y-2);
+   d(ivory[4],x,y-1);d(ivory[2],x-2*s,y-2);
  }
 });
 
