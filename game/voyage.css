@@ -42,8 +42,6 @@
 .lantern {right:13%;top:16%;opacity:var(--windows);animation:window 11s ease infinite}
 .mist {inset:41% 5% 37% 18%;background:radial-gradient(ellipse,#aec8da26,transparent 65%);animation:drift 18s ease-in-out infinite alternate}
 .wake {inset:53% 24% 31% 43%;background:repeating-linear-gradient(176deg,transparent 0 11px,#f1e7c150 12px,transparent 13px 22px);mask-image:radial-gradient(ellipse,black,transparent 66%);animation:drift 4s ease-in-out infinite alternate}
-.sound {top:63%;left:44%;width:30%;height:7%;background:radial-gradient(ellipse,#000c17d9,transparent 70%);animation:submerge 22s ease-in-out infinite}
-@keyframes submerge{0%,100%{opacity:0;transform:translateX(-70%)}55%{opacity:.9;transform:translateX(15%)}85%{opacity:0;transform:translateX(50%)}}
 @keyframes drift{from{transform:translate(-8%,3%);opacity:.25}to{transform:translate(8%,-4%);opacity:.95}}
 @keyframes window{30%,60%{opacity:.03}}
 @keyframes flicker{0%,60%{opacity:.4}50%,100%{opacity:.88}}

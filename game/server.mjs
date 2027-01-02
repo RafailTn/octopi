@@ -143,6 +143,12 @@ function shutdown() {
 }
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
+// The native window holds the write end of this pipe. EOF also covers a crash
+// of the parent, so the private server cannot outlive its desktop session.
+if (process.argv.includes('--exit-on-stdin-end')) {
+  process.stdin.on('end', shutdown);
+  process.stdin.resume();
+}
 
 // ---- disk helpers ----------------------------------------------------------
 function writeAtomic(file, text) {

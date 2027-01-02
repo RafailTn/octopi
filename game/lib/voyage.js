@@ -65,7 +65,7 @@ function playOpening(scene){
 
 export async function titleScreen(app, startVoyage){
   const panel=h('section',{class:'title-panel'});
-  const scene=h('main',{class:'observatory-title'},['wake','mist','sound','lamp','lantern'].map(c=>h('i',{class:c,'aria-hidden':'true'})),panel);
+  const scene=h('main',{class:'observatory-title'},['wake','mist','lamp','lantern'].map(c=>h('i',{class:c,'aria-hidden':'true'})),panel);
   clear(app).append(scene);
   let back, busy=false;
   function show(parent,...nodes){

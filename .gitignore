@@ -5,6 +5,7 @@ shots/
 /character-review-153/
 /summon-preview/
 /dist/
+/.tauri-tools/
 /.site-octopi/
 /.local-archives/
 

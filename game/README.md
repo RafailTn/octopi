@@ -10,6 +10,8 @@ To move a voyage, choose **Save & Return to Title**, then **Save Files** and **E
 
 ## Play locally
 
+The optional [Tauri prototype for Linux](desktop/README.md) runs in a native window and keeps its trial voyages separate. The usual desktop launcher remains available.
+
 ```
 game/bin/octopi-game                   # open the game in its own window
 node game/server.mjs                   # or just start the server (http://127.0.0.1:47412/octopi-game)
