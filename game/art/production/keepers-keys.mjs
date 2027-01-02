@@ -1,4 +1,4 @@
-import {actor,I,S,D,M,L,H,G,W,B,R,T,A} from './keepers-ink.mjs';
+import {actor,I,S,M,L,G,W,B,R,T} from './keepers-ink.mjs';
 const keeper=(n,poses,draw)=>actor('causal',n,poses,draw);
 
 // Brass Engineer. Grip, heel, elbow, jaw offset, lean and dip. The far
@@ -7,7 +7,7 @@ keeper(0,[
  [48,18,46,26,42,22,1,0,0],[47,18,44,26,42,22,0,0,0],[46,17,42,25,41,22,0,0,0],[47,18,44,26,42,23,1,0,0],
  [49,19,48,27,43,24,1,1,0],[50,19,50,27,44,24,2,1,1],[47,18,44,26,43,24,2,1,1],[43,15,37,21,41,22,1,0,0],[41,13,34,17,40,21,0,0,0],[45,17,40,24,41,22,0,0,0],
  [49,18,47,26,43,22,0,0,0],[51,18,52,26,44,22,1,1,0],[54,17,58,24,46,21,2,2,0],[53,18,56,25,46,22,2,2,0]
-],({print,ridge,band,l,p,d,ring,o},[x,y,a,b,u,v,t,lean,dip])=>{
+],({print,band,l,p,d,o},[x,y,a,b,u,v,t,lean,dip])=>{
  // Match the warm ink, half-tones and worn edges of the other sleeve.
  const shade=0x392c44,fold=0x594759,coat=0x79636e,edge=0x987d82;
  const sx=37+lean,sy=14+dip;
@@ -29,18 +29,32 @@ keeper(0,[
  l(edge,u+1,v-1,u+2,v-2);d(shade,u-1,v+1);d(fold,u+1,v);
  const cx=Math.round((u+2*x)/3),cy=Math.round((v+2*y)/3);
  l(shade,cx-1,cy-1,cx+1,cy+1);d(edge,cx-1,cy-1);
- ridge(a,b,1.5,x,y,2,50,10,2);
- ring(50,9,4);o(D,50,9,2);l(H,48,8,50,7,52,8);
- p(I,45+t,9,47+t,5,50+t,4,48+t,8,52+t,10,55+t,7,54+t,12,50+t,14);
- l(L,46+t,9,47+t,6,49+t,5);l(M,47+t,10,51+t,12,54+t,9);
- // Shadow on the inside of the open jaw, below the fixed nut's highlight.
- l(I,49+t,8,52+t,9,53+t,8);
- l(H,50,7,51,8);
+ // Cold shadow under the forging, warm reflected light on the bevel.
+ // The two worn patches on the shaft travel with the grip and heel.
+ const deep=0x302339,steel=0x584354,patina=0x816270,brass=0xb48b79,
+       glint=0xdeb586,shine=0xffdfa0;
+ band(I,a,b,1.5,x,y,2,50,10,2);
+ band(steel,a,b,.5,x,y,1,50,10,1);
+ l(patina,a,b,x,y,50,10);
+ l(brass,a,b,(a+x)/2,(b+y)/2);d(glint,(3*a+x)/4,(3*b+y)/4);
+ l(brass,(x+50)/2,(y+10)/2,50,10);
+ // The nut stays put as the jaws turn around it. Leave a dark line
+ // between the inner faces and the little bright facet on the nut.
+ o(I,50,9,4);o(deep,50,9,3);
+ p(deep,45+t,9,47+t,5,50+t,4,48+t,8,52+t,10,55+t,7,54+t,12,50+t,14);
+ p(patina,46+t,9,48+t,5,49+t,5,48+t,9,52+t,11,54+t,9,53+t,12,50+t,13);
+ l(steel,47+t,9,50+t,12,53+t,12);l(I,49+t,8,52+t,9,53+t,8);
+ l(brass,46+t,9,48+t,6,49+t,5);l(glint,47+t,7,48+t,5);
+ d(shine,49+t,5);d(glint,46+t,9);d(steel,49+t,6);
+ l(brass,47+t,10,49+t,11);l(brass,52+t,11,54+t,9);
+ d(glint,54+t,8);d(glint,48+t,10);d(patina,50+t,13);
+ d(I,49,7);d(shine,50,7);d(G,51,7);d(R,51,8);d(B,52,8);
  // A rolled cuff and gloved fingers wrap over the near side of the haft.
  o(I,x,y,3);o(fold,x,y,2);l(fold,cx,cy,x-1,y+1);
  l(coat,x-2,y,x-1,y-1,x+1,y-1);l(edge,x-1,y-1,x,y-2);
  l(shade,x-1,y,x+1,y);l(coat,x-1,y+1,x+1,y+1);
- d(edge,x+1,y-1);d(fold,x-2,y+2);o(G,a,b,1);
+ d(edge,x+1,y-1);d(fold,x-2,y+2);
+ o(steel,a,b,1);d(glint,a-1,b);d(shine,a,b-1);d(brass,a,b);
 });
 
 // Walking Clock. Wind at the little side wheel. The pendulum runs on
